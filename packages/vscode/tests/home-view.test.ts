@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { parseHomeAction } from '../src/home-view.js';
+import { parseHomeAction } from '../src/views/home.js';
 
 describe('parseHomeAction', () => {
     it('accepts known payload-free actions', () => {

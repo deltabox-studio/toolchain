@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 
-import { actionGroups, groupedActions } from './actions.js';
+import { actionGroups, groupedActions } from './actions-catalog.js';
 import { executePromptAction, vscodePromptHost, type PromptAction } from './prompt.js';
 
 const RUN_COMMAND = 'deltabox.toolchain.actions.run';

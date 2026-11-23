@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import * as vscode from 'vscode';
 
-import { isCmdShim, windowsShimCommand } from './win-spawn.js';
+import { isCmdShim, windowsShimCommand } from '../utils/win-spawn.js';
 
 const IS_WINDOWS = process.platform === 'win32';
 

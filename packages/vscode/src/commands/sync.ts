@@ -2,7 +2,7 @@ import path from 'node:path';
 
 import * as vscode from 'vscode';
 
-import type { Project } from '../projects.js';
+import type { Project } from '../core/projects.js';
 import type { CommandDeps } from './deps.js';
 
 export interface SyncCommands {

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
-import { SyncScheduler } from '../src/sync-scheduler.js';
+import { SyncScheduler } from '../src/runtime/scheduler.js';
 
 describe('SyncScheduler', () => {
     beforeEach(() => vi.useFakeTimers());

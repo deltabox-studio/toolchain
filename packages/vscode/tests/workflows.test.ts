@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { parseWorkflowTargets, workflowQuickPickItems } from '../src/workflows.js';
+import { parseWorkflowTargets, workflowQuickPickItems } from '../src/core/workflows.js';
 
 describe('parseWorkflowTargets', () => {
     it('parses vendor workflows and keeps their provider', () => {

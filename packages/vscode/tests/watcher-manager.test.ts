@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
-import { DEFAULT_TSCONFIG_FILES, type WatchInputs } from '../src/watch-inputs.js';
-import { WatcherManager } from '../src/watcher-manager.js';
+import { DEFAULT_TSCONFIG_FILES, type WatchInputs } from '../src/core/watch-inputs.js';
+import { WatcherManager } from '../src/runtime/watcher.js';
 
 type Handler = (uri: { fsPath: string }) => void;
 

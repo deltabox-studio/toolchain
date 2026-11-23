@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
-import type { Project } from '../src/projects.js';
+import type { Project } from '../src/core/projects.js';
 
 const mocks = vi.hoisted(() => ({ projects: [] as Project[] }));
 
@@ -13,8 +13,8 @@ vi.mock('vscode', () => ({
     commands: { executeCommand: vi.fn() },
 }));
 
-vi.mock('../src/projects.js', async importOriginal => {
-    const actual = await importOriginal<typeof import('../src/projects.js')>();
+vi.mock('../src/core/projects.js', async importOriginal => {
+    const actual = await importOriginal<typeof import('../src/core/projects.js')>();
     return { ...actual, discoverProjects: () => mocks.projects };
 });
 

@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 
-import { withBuiltinTemplates } from './builtins.js';
-import { captureCli } from './cli.js';
+import { captureCli } from '../cli/index.js';
+import { withBuiltinTemplates } from '../core/builtins.js';
 
 /**
  * The templates the extension renders, mirroring `dbx template:list --json`

@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 
-import { discoverProjects, type Project } from '../projects.js';
+import { discoverProjects, type Project } from '../core/projects.js';
 import type { CommandDeps } from './deps.js';
 import { pickProjects } from './helpers.js';
 

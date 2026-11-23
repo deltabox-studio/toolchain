@@ -37,7 +37,7 @@ import {
     resolveCliCommand,
     setDbxSource,
     setExtensionInfo,
-} from '../src/cli.js';
+} from '../src/cli/index.js';
 
 const dirs: string[] = [];
 

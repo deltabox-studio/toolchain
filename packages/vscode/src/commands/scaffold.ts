@@ -2,8 +2,8 @@ import path from 'node:path';
 
 import * as vscode from 'vscode';
 
-import { pickPaged, vscodePromptHost } from '../prompt.js';
-import { loadTemplates, type Template } from '../templates.js';
+import { pickPaged, vscodePromptHost } from '../views/prompt.js';
+import { loadTemplates, type Template } from '../views/templates.js';
 import type { CommandDeps } from './deps.js';
 
 export interface ScaffoldCommands {

@@ -9,14 +9,14 @@ vi.mock('vscode', () => ({
     window: { showWarningMessage: vi.fn() },
 }));
 
-import { groupedActions } from '../src/actions.js';
+import { groupedActions } from '../src/views/actions-catalog.js';
 import {
     executePromptAction,
     pickPaged,
     promptArguments,
     type PromptHost,
     type PromptItem,
-} from '../src/prompt.js';
+} from '../src/views/prompt.js';
 
 type Pick = PromptItem<unknown> | { label: string; navigation: { type: string; page?: number } };
 

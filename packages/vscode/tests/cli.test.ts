@@ -8,7 +8,12 @@ vi.mock('vscode', () => ({}));
 
 import type * as vscode from 'vscode';
 
-import { bundledCliEntry, exitCodeOf, pinnedToolchainSpec, setExtensionInfo } from '../src/cli.js';
+import {
+    bundledCliEntry,
+    exitCodeOf,
+    pinnedToolchainSpec,
+    setExtensionInfo,
+} from '../src/cli/index.js';
 
 /** A minimal fake extension (only the fields `setExtensionInfo` reads). */
 function fakeExtension(extensionPath: string, version?: string): vscode.Extension<unknown> {

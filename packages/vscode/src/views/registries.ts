@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 
-import { captureCli } from './cli.js';
-import { sanitizePathForDisplay } from './paths.js';
+import { captureCli } from '../cli/index.js';
+import { sanitizePathForDisplay } from '../utils/paths.js';
 
 /** A detected registry (mirrors `dbx registry --json`). */
 export interface RegistryEntry {

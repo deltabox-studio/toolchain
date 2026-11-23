@@ -1,7 +1,7 @@
 import type * as vscode from 'vscode';
 
-import type { CapturedResult } from '../cli.js';
-import type { Project } from '../projects.js';
+import type { CapturedResult } from '../cli/index.js';
+import type { Project } from '../core/projects.js';
 
 /** Shared dependencies for the extracted extension command handlers. */
 export interface CommandDeps {

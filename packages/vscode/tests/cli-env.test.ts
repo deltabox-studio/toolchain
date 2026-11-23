@@ -11,7 +11,7 @@ vi.mock('vscode', () => ({
     },
 }));
 
-import { formatImportGroupDefaultsEnv } from '../src/cli.js';
+import { formatImportGroupDefaultsEnv } from '../src/cli/index.js';
 
 describe('formatImportGroupDefaultsEnv', () => {
     it('enables the CLI env var when the setting is on', () => {

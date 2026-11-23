@@ -8,7 +8,7 @@ import {
     isSafeRelativeGlob,
     parseWatchInputs,
     planWatchTargets,
-} from '../src/watch-inputs.js';
+} from '../src/core/watch-inputs.js';
 
 describe('watch inputs', () => {
     it('falls back to the default inputs and tsconfig names', () => {

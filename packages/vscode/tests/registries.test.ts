@@ -25,7 +25,7 @@ vi.mock('vscode', () => ({
     TreeItemCollapsibleState: { None: 0, Collapsed: 1, Expanded: 2 },
 }));
 
-vi.mock('../src/cli.js', () => ({
+vi.mock('../src/cli/index.js', () => ({
     captureCli: vi.fn(async () => ({
         code: 0,
         stdout: JSON.stringify({
@@ -43,7 +43,7 @@ vi.mock('../src/cli.js', () => ({
     })),
 }));
 
-import { RegistryTreeProvider } from '../src/registries.js';
+import { RegistryTreeProvider } from '../src/views/registries.js';
 
 describe('RegistryTreeProvider', () => {
     it('sanitizes system paths in the Registries view', async () => {

@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 
-import type { Project } from '../projects.js';
+import type { Project } from '../core/projects.js';
 
 /** Prompt for a subset of projects (multi-select). */
 export async function pickProjects(

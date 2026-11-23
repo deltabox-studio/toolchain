@@ -4,8 +4,8 @@ import path from 'node:path';
 
 import * as vscode from 'vscode';
 
-import { withBuiltinProviders } from './builtins.js';
-import { captureCli } from './cli.js';
+import { captureCli } from '../cli/index.js';
+import { withBuiltinProviders } from '../core/builtins.js';
 
 /**
  * The provider descriptors the extension renders. They mirror the JSON emitted

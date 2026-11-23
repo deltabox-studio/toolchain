@@ -1,6 +1,10 @@
 import * as vscode from 'vscode';
 
-import { parseWorkflowTargets, type WorkflowTarget, workflowQuickPickItems } from '../workflows.js';
+import {
+    parseWorkflowTargets,
+    type WorkflowTarget,
+    workflowQuickPickItems,
+} from '../core/workflows.js';
 import type { CommandDeps } from './deps.js';
 
 const WORKFLOW_IDS = ['ci', 'changelog', 'release', 'sync', 'issues'];

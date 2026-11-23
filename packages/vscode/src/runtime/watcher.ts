@@ -2,7 +2,7 @@ import path from 'node:path';
 
 import * as vscode from 'vscode';
 
-import { planWatchTargets, type WatchInputs } from './watch-inputs.js';
+import { planWatchTargets, type WatchInputs } from '../core/watch-inputs.js';
 
 export interface WatcherManagerOptions {
     /** Whether auto-sync is enabled (re-read on every rebuild). */

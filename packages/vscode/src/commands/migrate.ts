@@ -2,7 +2,7 @@ import path from 'node:path';
 
 import * as vscode from 'vscode';
 
-import { discoverProjects } from '../projects.js';
+import { discoverProjects } from '../core/projects.js';
 import type { CommandDeps } from './deps.js';
 
 /** The `dbx migrate --from` sources, plus "all detected". */

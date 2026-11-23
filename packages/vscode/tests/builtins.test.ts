@@ -3,16 +3,16 @@ import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 const { captureCli } = vi.hoisted(() => ({ captureCli: vi.fn() }));
 
 vi.mock('vscode', () => ({}));
-vi.mock('../src/cli.js', () => ({ captureCli }));
+vi.mock('../src/cli/index.js', () => ({ captureCli }));
 
 import {
     BUILTIN_PROVIDERS,
     BUILTIN_TEMPLATES,
     withBuiltinProviders,
     withBuiltinTemplates,
-} from '../src/builtins.js';
-import { loadProviders } from '../src/providers.js';
-import { loadTemplates } from '../src/templates.js';
+} from '../src/core/builtins.js';
+import { loadProviders } from '../src/views/providers.js';
+import { loadTemplates } from '../src/views/templates.js';
 
 beforeEach(() => captureCli.mockReset());
 

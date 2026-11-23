@@ -1,5 +1,5 @@
-import type { Provider, ProviderCommand } from './providers.js';
-import type { Template } from './templates.js';
+import type { Provider, ProviderCommand } from '../views/providers.js';
+import type { Template } from '../views/templates.js';
 
 /**
  * The builtin providers and templates the extension always renders.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { sanitizePathForDisplay } from '../src/paths.js';
+import { sanitizePathForDisplay } from '../src/utils/paths.js';
 
 const home = 'C:\\Users\\me';
 const env = {

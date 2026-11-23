@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 
-import { sanitizePathForDisplay } from '../paths.js';
+import { sanitizePathForDisplay } from '../utils/paths.js';
 import {
     loadProviders,
     type Provider,
@@ -12,8 +12,8 @@ import {
     readProviderRegistry,
     writeGlobalProviders,
     writeProviderRegistry,
-} from '../providers.js';
-import type { RegistryItemNode } from '../registries.js';
+} from '../views/providers.js';
+import type { RegistryItemNode } from '../views/registries.js';
 import type { CommandDeps } from './deps.js';
 
 export interface ProviderRegistryDeps extends CommandDeps {

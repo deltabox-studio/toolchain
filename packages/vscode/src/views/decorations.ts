@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 
-import { ManagedFileIndex } from './managed-files.js';
-import { discoverProjects } from './projects.js';
+import { ManagedFileIndex } from '../core/managed-files.js';
+import { discoverProjects } from '../core/projects.js';
 
 /** The theme color contributed in `package.json` for managed files. */
 export const MANAGED_FILE_COLOR_ID = 'deltabox.managedFileForeground';
