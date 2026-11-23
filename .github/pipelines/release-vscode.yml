@@ -26,11 +26,6 @@ stages:
     - checkout: self
       fetchDepth: 1
 
-    - task: UseNode@1
-      displayName: 'Use node $(nodeVersion)'
-      inputs:
-        version: $(nodeVersion)
-
     # Reads `$(extensionWorkspaceDir)/package.json` and queries the VS Code
     # Marketplace for that version. `alreadyPublished` is exposed as a stage
     # output so the Build/Release stages can skip when it is `true`.
@@ -44,7 +39,7 @@ stages:
           $ErrorActionPreference = 'Stop'
           $pkg = Get-Content '$(extensionWorkspaceDir)/package.json' -Raw | ConvertFrom-Json
           $id = "$($pkg.publisher).$($pkg.name)"
-          $version = (node scripts/vscode-marketplace-version.mjs).Trim()
+          $version = $pkg.version
           Write-Host "Checking $id v$version on the VS Code Marketplace..."
 
           $published = $false
@@ -128,8 +123,8 @@ stages:
           Write-Host "##vso[task.setvariable variable=prerelease;isOutput=true]$($isPrerelease.ToString().ToLowerInvariant())"
 
     - script: |
-        node scripts/vscode-marketplace-version.mjs --write
-      displayName: 'Normalize the Marketplace extension version'
+        node -e 'const fs=require("fs");const p="$(extensionWorkspaceDir)/package.json";const j=JSON.parse(fs.readFileSync(p,"utf8"));const v=j.version;if(v.includes("-")){j.version=v.split("-")[0];fs.writeFileSync(p,JSON.stringify(j,null,4)+"\n");console.log("Normalized pre-release "+v+" to "+j.version);}'
+      displayName: 'Normalize a pre-release extension version'
 
     - script: |
         $(packageManager) build
