@@ -5,14 +5,16 @@ import {
     buildProjectGraph,
     loadToolchainConfig,
     orderProjects,
+    reportConfigError,
     runSync,
     runWatch,
+    warnUnmanagedProject,
     writeProjectGraph,
 } from '@deltabox/toolchain/core';
 import { logger, sectionConfig, withSpinner } from '@deltabox/toolchain/shared';
 
 import { defaultSyncTasks } from '../../sync.js';
-import { getConfigSelection } from '../config-selection.js';
+import { configLoaderOptions, getConfigSelection } from '../config-selection.js';
 import { rootCliProgram } from '../engine.js';
 import { baseOptions, watchOptions } from './shared.js';
 
@@ -108,17 +110,24 @@ export function syncCommand() {
                     if (rootIndex >= 0) ordered.push(...ordered.splice(rootIndex, 1));
                     for (const relDir of ordered) {
                         const dir = path.resolve(context.cwd, relDir);
-                        const loaded = await loadToolchainConfig(dir, {
-                            tolerant: true,
-                            ...selection,
-                        });
+                        const loaded = await loadToolchainConfig(
+                            dir,
+                            configLoaderOptions(selection)
+                        );
                         if (loaded.error) {
-                            logger.error(loaded.error);
+                            reportConfigError(dir, loaded.error);
                             process.exitCode = 1;
                             continue;
                         }
                         // A configless project is skipped unless it was opted in.
-                        if (!loaded.managed) continue;
+                        if (!loaded.managed) {
+                            // The graph matched a config here, so skipping it is an
+                            // error the user must see (and only once per project).
+                            if (graph.dbxProjects.some(project => project.dir === relDir)) {
+                                warnUnmanagedProject(dir, relDir === '.' ? 'the root' : relDir);
+                            }
+                            continue;
+                        }
                         const result = await withSpinner(
                             () =>
                                 runSync({

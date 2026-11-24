@@ -45,7 +45,11 @@ import rootPkg from '../../package.json' with { type: 'json' };
 import type { ConfigProgram, ResolveConfigProgramCommands } from '../config.js';
 import type { CliCommandContext, CliOption } from '../shared.js';
 import { syncCommands } from './commands/index.js';
-import { extractConfigSelection, setConfigSelection } from './config-selection.js';
+import {
+    configLoaderOptions,
+    extractConfigSelection,
+    setConfigSelection,
+} from './config-selection.js';
 import { withDogfoodGroups } from './groups.js';
 import { setPassthroughCommand, withCliContext } from './register.js';
 import { withToolingRouting } from './tooling-commands.js';
@@ -249,6 +253,7 @@ const globalOptions = [
     { flags: '--no-update-check', description: 'Do not check for a newer dbx version.' },
     { flags: '--config <file>', description: 'Use a specific dbx config file.' },
     { flags: '--no-config', description: 'Ignore discovered config; use CLI flags/env only.' },
+    { flags: '--strict', description: 'Fail instead of tolerating a broken config.' },
     { flags: '-V, --version', description: 'Output the version number.' },
 ] as const;
 
@@ -435,9 +440,8 @@ export async function runCli(
     // a denied provider cannot appear in help/completion. Hooks are skipped:
     // this is a metadata-only load (the command action loads the real context).
     const registration = await loadToolchainConfig(process.cwd(), {
-        tolerant: true,
+        ...configLoaderOptions(selection),
         skipHooks: true,
-        ...selection,
     });
     const commands = builtinCommands(registration.config);
     const commandNames = builtinCommandNames(commands);

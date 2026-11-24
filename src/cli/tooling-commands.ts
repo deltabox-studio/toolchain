@@ -25,7 +25,7 @@ import {
 import { which } from 'vite-plugin-dbx';
 
 import { discoverTooling } from '../tooling.js';
-import { getConfigSelection } from './config-selection.js';
+import { configLoaderOptions } from './config-selection.js';
 
 type Kind = 'fmt' | 'lint';
 type Tool = FormatterTool | LinterTool;
@@ -220,9 +220,8 @@ async function runDiscoveredTool(
     if (path.resolve(cwd) !== path.resolve(context.cwd)) {
         try {
             const loaded = await loadToolchainConfig(cwd, {
-                tolerant: true,
+                ...configLoaderOptions(),
                 skipHooks: true,
-                ...getConfigSelection(),
             });
             config = loaded.config;
         } catch {

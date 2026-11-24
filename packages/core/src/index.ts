@@ -5,6 +5,7 @@
  */
 
 export * from './editor-config.js';
+export * from './diagnostics.js';
 export * from './fmt-groups.js';
 export * from './format-managed.js';
 export * from './gitignore.js';

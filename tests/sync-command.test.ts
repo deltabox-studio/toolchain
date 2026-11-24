@@ -2,8 +2,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vite-plus/test';
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vite-plus/test';
 
+import { resetProjectConfigWarnings } from '@deltabox/toolchain/core';
 import { logger, type ToolchainCommandContext } from '@deltabox/toolchain/shared';
 
 import { syncCommand } from '../src/cli/commands/sync.js';
@@ -119,5 +120,65 @@ describe('sync command flag combinations', () => {
         await expect(
             syncCommand().run?.({ recursive: true, watch: true }, context(cwd))
         ).rejects.toThrow(/--recursive.*--watch/);
+    });
+});
+
+describe('sync --recursive project diagnostics', () => {
+    const originalExitCode = process.exitCode;
+
+    beforeEach(() => {
+        resetProjectConfigWarnings();
+    });
+
+    afterEach(() => {
+        process.exitCode = originalExitCode;
+        resetProjectConfigWarnings();
+        vi.restoreAllMocks();
+    });
+
+    it('warns once when a graph project is not managed', async () => {
+        const cwd = tmp();
+        fs.writeFileSync(path.join(cwd, 'package.json'), '{"name":"root"}\n');
+        const app = path.join(cwd, 'packages', 'app');
+        fs.mkdirSync(app, { recursive: true });
+        fs.writeFileSync(path.join(app, 'package.json'), '{"name":"app"}\n');
+        // Matches the plugin source check, but exports no dbx plugin descriptor.
+        fs.writeFileSync(path.join(app, 'vite.config.mjs'), '// dbx(\nexport default {};\n');
+
+        const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
+
+        await syncCommand().run?.({ recursive: true, quiet: true }, context(cwd));
+
+        const messages = warn.mock.calls.map(call => call[0]);
+        expect(messages.filter(message => message?.includes('packages/app'))).toHaveLength(1);
+
+        // A second pass in the same process must not repeat the warning.
+        warn.mockClear();
+        await syncCommand().run?.({ recursive: true, quiet: true }, context(cwd));
+        expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('packages/app'));
+    });
+
+    it('reports a broken plugin config once', async () => {
+        const cwd = tmp();
+        fs.writeFileSync(path.join(cwd, 'package.json'), '{"name":"root"}\n');
+        const app = path.join(cwd, 'packages', 'app');
+        fs.mkdirSync(app, { recursive: true });
+        fs.writeFileSync(path.join(app, 'package.json'), '{"name":"app"}\n');
+        fs.writeFileSync(
+            path.join(app, 'vite.config.mjs'),
+            '// dbx(\nthrow new Error("broken plugin config");\n'
+        );
+
+        const error = vi.spyOn(logger, 'error').mockImplementation(() => {});
+
+        await syncCommand().run?.({ recursive: true, quiet: true }, context(cwd));
+        expect(process.exitCode).toBe(1);
+        expect(error).toHaveBeenCalledTimes(1);
+        expect(error.mock.calls[0]?.[0]).toContain('broken plugin config');
+
+        // The project is loaded again on the next walk; do not repeat the error.
+        error.mockClear();
+        await syncCommand().run?.({ recursive: true, quiet: true }, context(cwd));
+        expect(error).not.toHaveBeenCalled();
     });
 });

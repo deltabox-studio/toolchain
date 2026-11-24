@@ -1,5 +1,6 @@
 import { intro, outro } from '@clack/prompts';
 
+import { reportConfigWarning } from '@deltabox/toolchain/core';
 import {
     getLogOverrides,
     logger,
@@ -64,7 +65,7 @@ export function withCliContext<TCommands extends readonly CliCommand[]>(
                 try {
                     const loaded = await loadContext(cwd);
                     const selection = getConfigSelection();
-                    if (loaded.error) logger.warn(loaded.error);
+                    if (loaded.error) reportConfigWarning(cwd, loaded.error);
                     setLogConfig(loaded.config.logger);
                     if (values.quiet === true) {
                         setLogOverrides({ ...getLogOverrides(), level: 'error' });

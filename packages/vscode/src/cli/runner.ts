@@ -105,6 +105,10 @@ export function createCliRunner({
     };
 
     const runCli = (cwd: string, args: string[]): Promise<number> => {
+        // Never add `--strict`: the extension must keep working when a workspace
+        // config is broken. The CLI is tolerant by default and reports the
+        // failure as a warning/output-channel error instead of taking the views
+        // down.
         const cliArgs = withFormatting(withConfigless(args));
         if (cliArgs[0] === 'sync' && !cliArgs.includes('--check') && !cliArgs.includes('--json')) {
             return runSyncCli(cwd, cliArgs);

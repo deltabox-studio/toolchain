@@ -16,6 +16,7 @@ command line.
 | `--no-update-check` | Do not check for a newer `dbx` version.                        |
 | `--config <file>`   | Use a specific config file instead of discovering one.         |
 | `--no-config`       | Ignore config files and use CLI flags/env defaults only.       |
+| `--strict`          | Fail on a broken config instead of tolerating it.              |
 | `-H, --help`        | Display help for the program or subcommand.                    |
 | `-V, --version`     | Output the version number.                                     |
 
@@ -23,6 +24,13 @@ These override the [`logger` config](/guide/config/logging) and may appear
 before or after the subcommand. `--config` resolves relative to the current
 directory (absolute paths are used as-is); `--no-config` skips discovery
 entirely (including inherited parent configs).
+
+Config loading is tolerant by default: a `dbx.config.*` or a `dbx()` Vite config
+that fails to import is reported as a warning and the command continues with the
+parent/default config, so one broken workspace never takes down unrelated
+commands (or the VS Code views). Pass `--strict` to disable that behavior: the
+error is thrown and the command (or `dbx sync --recursive` walk) fails instead.
+The VS Code extension never passes `--strict`, so its views keep working.
 
 `dbx` checks the npm registry in the background (about once a day) and prints a
 short notice with a link to the release when a newer version is published. The
@@ -185,15 +193,15 @@ import {
 } from '@deltabox/toolchain/cli';
 ```
 
-| Export                                 | Description                                                            |
-| -------------------------------------- | ---------------------------------------------------------------------- |
-| `createCli(commands?, options?)`       | Build the `dbx` engine program (global flags + built-in commands).     |
-| `runCli(argv?, options?)`              | Parse and run the CLI (extracts logger flags, then defaults Vite+).    |
-| `builtinCommands()`                    | The commands built into the root CLI (config commands need an engine). |
-| `withCliContext(commands)`             | Wrap commands with dbx config loading, logging and framing.            |
-| `withDefaultVite(argv, commandNames?)` | Insert `vite` before a bare Vite+ command (built-ins win).             |
-| `extractLogOptions(argv)`              | Pull `--log-level` / `--color` / `--no-color` out of argv.             |
-| `extractConfigSelection(argv)`         | Pull `--config <file>` / `--no-config` out of argv.                    |
+| Export                                 | Description                                                                       |
+| -------------------------------------- | --------------------------------------------------------------------------------- |
+| `createCli(commands?, options?)`       | Build the `dbx` engine program (global flags + built-in commands).                |
+| `runCli(argv?, options?)`              | Parse and run the CLI (extracts logger flags, then defaults Vite+).               |
+| `builtinCommands()`                    | The commands built into the root CLI (config commands need an engine).            |
+| `withCliContext(commands)`             | Wrap commands with dbx config loading, logging and framing.                       |
+| `withDefaultVite(argv, commandNames?)` | Insert `vite` before a bare Vite+ command (built-ins win).                        |
+| `extractLogOptions(argv)`              | Pull `--log-level` / `--color` / `--no-color` out of argv.                        |
+| `extractConfigSelection(argv)`         | Pull `--config <file>` / `--no-config` / `--configless` / `--strict` out of argv. |
 
 `createCli(commands)` accepts a typed command array (for example from
 `defineCliCommand`) and keeps the command/option types on `program.commands`;

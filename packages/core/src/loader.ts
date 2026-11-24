@@ -62,9 +62,12 @@ export interface LoadedConfig {
     /** The `vite.config.*` that carries the `dbx()` plugin, when {@link plugin}. */
     pluginPath?: string;
     /**
-     * Set when a `dbx.config.*` file could not be imported (in tolerant mode):
-     * the config fell back to an empty/parent config so unrelated commands
-     * (eg. `template:list`, `providers`) still work.
+     * Set when a config file could not be imported (in tolerant mode): a
+     * `dbx.config.*`, a parent config, or a `vite.config.*` that the graph
+     * matched as a dbx plugin. The load falls back to an empty/parent config so
+     * unrelated commands (eg. `template:list`, `providers`) still work; the CLI
+     * warns, and commands that depend on the config (eg. `sync`) fail instead of
+     * silently skipping the project.
      */
     error?: string;
 }
@@ -74,7 +77,8 @@ export interface LoadToolchainConfigOptions {
      * Never throw when a config file fails to import: fall back to an
      * empty/parent config and record {@link LoadedConfig.error} instead. Used by
      * the CLI so a broken config does not take down unrelated commands (and the
-     * VS Code tree views that drive them). Default: `false` (throw).
+     * VS Code tree views that drive them). Pass `--strict` on the CLI (or set
+     * this to `false`) to fail loudly instead. Default: `false` (throw).
      */
     tolerant?: boolean;
     /** Load this config file instead of discovering `dbx.config.*`. */
@@ -199,6 +203,15 @@ function descriptorConfig(descriptor: DbxPluginDescriptor): ToolchainConfig {
     return toolchain;
 }
 
+interface PluginProbe {
+    /** The `vite.config.*` that matched the dbx plugin source check. */
+    path: string;
+    /** The collected toolchain config (absent when evaluation failed). */
+    config?: ToolchainConfig;
+    /** Why the config could not be evaluated (tolerant mode only). */
+    error?: string;
+}
+
 /**
  * Read the `dbx()` plugin options out of a project's `vite.config.*`.
  *
@@ -212,7 +225,11 @@ async function readPluginConfig(
     tsconfig: string | false,
     fresh: boolean,
     tolerant: boolean
-): Promise<{ config: ToolchainConfig; path: string } | undefined> {
+): Promise<PluginProbe | undefined> {
+    // Resolve the candidate first so an evaluation failure can name the file.
+    // `accept` below would skip it anyway; this keeps the tolerant error useful.
+    const candidate = findViteConfigFile(cwd);
+    if (!candidate || !isDbxPluginConfig(candidate)) return undefined;
     try {
         // `accept` skips a generated shim or a config that never references dbx,
         // so those are never imported (a non-plugin Vite config can fail to load
@@ -247,8 +264,14 @@ async function readPluginConfig(
         }
         return { config, path: loaded.path };
     } catch (error) {
-        if (tolerant) return undefined;
-        throw error;
+        if (!tolerant) throw error;
+        // The graph flags this file as a dbx project (source check), so a
+        // failure is a real project error, not "not a dbx project". Surface it
+        // instead of dropping the plugin layer silently.
+        return {
+            path: candidate,
+            error: `failed to load ${candidate}: ${errorMessage(error)}`,
+        };
     }
 }
 
@@ -553,7 +576,9 @@ export async function loadToolchainConfig(
                 fresh,
                 tolerant
             );
-            if (probed) {
+            if (probed?.error) {
+                if (!error) error = probed.error;
+            } else if (probed?.config) {
                 parentConfig = probed.config;
                 config = parentConfig;
             }
@@ -623,7 +648,11 @@ export async function loadToolchainConfig(
     let pluginPath: string | undefined;
     if (!options.noConfig && !options.config && !options.skipPluginProbe) {
         const probed = await readPluginConfig(cwd, ownTsconfig, fresh, tolerant);
-        if (probed) {
+        if (probed?.error) {
+            // The graph still lists this file as a dbx project, so keep the
+            // failure visible instead of silently treating it as configless.
+            if (!error) error = probed.error;
+        } else if (probed?.config) {
             plugin = true;
             pluginPath = probed.path;
             if (managed) {

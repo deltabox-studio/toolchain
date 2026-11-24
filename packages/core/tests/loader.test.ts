@@ -949,6 +949,39 @@ describe('dbx() plugin config', () => {
         expect(loaded.managed).toBe(false);
     });
 
+    it('records a matched plugin config that fails to evaluate (tolerant)', async () => {
+        const cwd = tmp();
+        const file = path.join(cwd, 'vite.config.mjs');
+        fs.writeFileSync(
+            file,
+            [
+                '// dbx( makes the source matcher treat this as a plugin config',
+                'throw new Error("broken plugin config");',
+                '',
+            ].join('\n')
+        );
+
+        const loaded = await loadToolchainConfig(cwd, { tolerant: true });
+        expect(loaded.plugin).toBe(false);
+        expect(loaded.managed).toBe(false);
+        expect(loaded.error).toContain(file);
+        expect(loaded.error).toContain('broken plugin config');
+    });
+
+    it('throws a matched plugin config failure in strict mode', async () => {
+        const cwd = tmp();
+        fs.writeFileSync(
+            path.join(cwd, 'vite.config.mjs'),
+            [
+                '// dbx( makes the source matcher treat this as a plugin config',
+                'throw new Error("broken plugin config");',
+                '',
+            ].join('\n')
+        );
+
+        await expect(loadToolchainConfig(cwd)).rejects.toThrow(/broken plugin config/);
+    });
+
     it('skips the plugin probe when asked', async () => {
         const cwd = tmp();
         writePluginConfig(cwd, { project: { name: 'plugin-app' } });

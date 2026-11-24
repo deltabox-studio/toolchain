@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { extractConfigSelection } from '../src/cli/config-selection.js';
+import { configLoaderOptions, extractConfigSelection } from '../src/cli/config-selection.js';
 
 const passthrough = (name: string): boolean => name === 'vite' || name.startsWith('vite:');
 
@@ -52,6 +52,37 @@ describe('extractConfigSelection', () => {
         expect(extractConfigSelection(['vite', 'build', '--config', 'x'], passthrough)).toEqual({
             argv: ['vite', 'build', '--config', 'x'],
             selection: {},
+        });
+    });
+
+    it('extracts --strict before and after a normal subcommand', () => {
+        expect(extractConfigSelection(['node', 'dbx', 'sync', '--strict'])).toEqual({
+            argv: ['node', 'dbx', 'sync'],
+            selection: { strict: true },
+        });
+        expect(extractConfigSelection(['node', 'dbx', '--strict', 'sync'])).toEqual({
+            argv: ['node', 'dbx', 'sync'],
+            selection: { strict: true },
+        });
+    });
+
+    it('leaves --strict after a provider passthrough untouched', () => {
+        expect(
+            extractConfigSelection(['node', 'dbx', 'vite', 'build', '--strict'], passthrough)
+        ).toEqual({
+            argv: ['node', 'dbx', 'vite', 'build', '--strict'],
+            selection: {},
+        });
+    });
+});
+
+describe('configLoaderOptions', () => {
+    it('is tolerant by default and strict only when asked', () => {
+        expect(configLoaderOptions({})).toEqual({ tolerant: true });
+        expect(configLoaderOptions({ strict: true })).toEqual({ tolerant: false });
+        expect(configLoaderOptions({ strict: true, config: 'dbx.ts' })).toEqual({
+            config: 'dbx.ts',
+            tolerant: false,
         });
     });
 });
