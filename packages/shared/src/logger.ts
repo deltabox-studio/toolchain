@@ -82,7 +82,8 @@ export interface Logger extends ToolchainLogger {
     info(message?: string): void;
     success(message?: string): void;
     warn(message?: string, id?: string): void;
-    error(message?: string, id?: string): void;
+    /** Log an error; an `Error` also prints its (dimmed red) stack trace. */
+    error(message?: string | Error, id?: string): void;
 }
 
 /** Whether a value is a valid {@link LogLevel}. */
@@ -103,6 +104,51 @@ export function normalizeLogLevel(value: unknown, fallback: LogLevel = 'info'): 
 export function stripAnsi(text: string): string {
     // eslint-disable-next-line no-control-regex
     return text.replace(/\x1b\[[0-9;]*m/g, '');
+}
+
+/**
+ * A path-like token in an error message: an absolute (`C:\…`, `/…`) or relative
+ * path, or a file name with a common config/source extension.
+ */
+const ERROR_PATH =
+    /((?:[A-Za-z]:)?(?:[\\/][^\s:'"`()[\]{}]+)+|\b[\w@.+-]+\.(?:[cm]?[jt]sx?|jsonc?|mdx?|ya?ml|toml|txt)\b)/g;
+
+/** Render error text: red, with path-like tokens dimmed. */
+function errorText(text: string, colors: Colors): string {
+    return text
+        .split(ERROR_PATH)
+        .map((part, index) => (index % 2 === 1 ? colors.dim(colors.red(part)) : colors.red(part)))
+        .join('');
+}
+
+/** Dim path-like tokens in a human message (info/debug). */
+function dimPaths(text: string, colors: Colors): string {
+    return text
+        .split(ERROR_PATH)
+        .map((part, index) => (index % 2 === 1 ? colors.dim(part) : part))
+        .join('');
+}
+
+/**
+ * Format an error for the CLI: the message is red (paths dimmed red) and the
+ * stack frames are dimmed red. Colours are no-ops when the logger has colour
+ * disabled, so the same helper works for `--no-color`.
+ */
+export function formatError(
+    error: unknown,
+    colors: Colors = pc.createColors(true),
+    options: { stack?: boolean } = {}
+): string {
+    const value = error instanceof Error ? error : new Error(String(error));
+    const message = errorText(value.message, colors);
+    if (options.stack === false || !value.stack) return message;
+    const frames = value.stack
+        .split('\n')
+        .slice(1)
+        .map(line => line.trim())
+        .filter(Boolean)
+        .map(line => colors.dim(colors.red(line)));
+    return frames.length > 0 ? `${message}\n${frames.join('\n')}` : message;
 }
 
 /** A clack `log.*` renderer. */
@@ -190,15 +236,32 @@ export function createLogger(options: LoggerOptions = {}): Logger {
     if (typeof options.color === 'boolean') applyColorEnv(options.color);
 
     const withPrefix = (message: string): string =>
-        !prefix || message === '' || /^\s/.test(message) ? message : `${prefix}${message}`;
+        !prefix || message === '' || /^\s/.test(message)
+            ? message
+            : `${colors.dim(prefix)}${message}`;
 
     const withId = (message: string, id: string | undefined): string =>
         id ? `[${formatMessageId(id)}] ${message}` : message;
 
+    // Level-coloured human output. Errors get the richer formatter (red message,
+    // dimmed paths + stack) and keep the `[ID]` prefix for suppression/debugging.
+    const plainMessage = (message: string): string => withPrefix(dimPaths(message, colors));
+    const successMessage = (message: string): string => colors.green(withPrefix(message));
+    const debugMessage = (message: string): string => colors.dim(withPrefix(message));
+    const warnMessage = (message: string, id?: string): string =>
+        colors.yellow(withPrefix(withId(message, id)));
+    const errorMessage = (message: string | Error | undefined, id?: string): string => {
+        const text =
+            message instanceof Error
+                ? formatError(message, colors)
+                : errorText(message ?? '', colors);
+        return withPrefix(withId(text, id));
+    };
+
     // clack renders each message as one line: `<symbol>  <message>` (spacing 0
     // drops the blank guide lines, multi-line messages get the guide bar).
     const render = (fn: ClackLog, message: string, output?: NodeJS.WriteStream): void => {
-        fn(withPrefix(message), { spacing: 0, ...(output ? { output } : {}) });
+        fn(message, { spacing: 0, ...(output ? { output } : {}) });
     };
 
     const custom = options.logger;
@@ -224,8 +287,9 @@ export function createLogger(options: LoggerOptions = {}): Logger {
                 }
             },
             error: (message = '', id?: string) => {
-                if (threshold <= LEVELS.error && !isSuppressed(message, id)) {
-                    withWriteHooks(() => custom.error(message, id));
+                if (threshold <= LEVELS.error && !isSuppressed(String(message), id)) {
+                    const text = message instanceof Error ? formatError(message, colors) : message;
+                    withWriteHooks(() => custom.error(text, id));
                 }
             },
         };
@@ -249,27 +313,34 @@ export function createLogger(options: LoggerOptions = {}): Logger {
             }),
         debug: (message = '') => {
             if (threshold <= LEVELS.debug) {
-                withWriteHooks(() => render(clackLog.message, message));
+                withWriteHooks(() => render(clackLog.message, debugMessage(message)));
             }
         },
         info: (message = '') => {
             if (threshold <= LEVELS.info) {
-                withWriteHooks(() => render(clackLog.info, message));
+                withWriteHooks(() => render(clackLog.info, plainMessage(message)));
             }
         },
         success: (message = '') => {
             if (threshold <= LEVELS.info) {
-                withWriteHooks(() => render(clackLog.success, message));
+                withWriteHooks(() => render(clackLog.success, successMessage(message)));
             }
         },
         warn: (message = '', id?: string) => {
             if (threshold <= LEVELS.warn && !isSuppressed(message, id)) {
-                withWriteHooks(() => render(clackLog.warn, withId(message, id), process.stderr));
+                withWriteHooks(() =>
+                    render(clackLog.warn, warnMessage(message, id), process.stderr)
+                );
             }
         },
         error: (message = '', id?: string) => {
-            if (threshold <= LEVELS.error && !isSuppressed(message, id)) {
-                withWriteHooks(() => render(clackLog.error, withId(message, id), process.stderr));
+            if (
+                threshold <= LEVELS.error &&
+                !isSuppressed(message instanceof Error ? message.message : message, id)
+            ) {
+                withWriteHooks(() =>
+                    render(clackLog.error, errorMessage(message, id), process.stderr)
+                );
             }
         },
     };

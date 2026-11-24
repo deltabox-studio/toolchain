@@ -464,8 +464,13 @@ export async function runCli(
     try {
         await program.invokeAsync(userArgv);
     } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        logger.error(message);
+        // Argv/usage errors are expected: keep them short. Anything else is a
+        // real failure, so print the (dimmed red) stack to make it debuggable.
+        if (error instanceof ConfigProgramError) {
+            logger.error(error.message);
+        } else {
+            logger.error(error instanceof Error ? error : String(error));
+        }
         // Opt-in only: `helpOnError` keeps short, scriptable failures by default.
         if (error instanceof ConfigProgramError && program.helpOnError) {
             logger.write('err', `${program.formatHelp()}\n`);

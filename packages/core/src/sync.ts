@@ -90,6 +90,11 @@ export function selectSyncTasks(tasks: SyncTask[], only: string[]): SyncTask[] {
     return only.map(name => byName.get(name)!);
 }
 
+/** Coerce a thrown value to an `Error` (hooks may throw strings). */
+function asError(value: unknown): Error {
+    return value instanceof Error ? value : new Error(String(value));
+}
+
 /**
  * Run every enabled sync task, writing the managed files and pruning files that
  * are no longer generated. With `check: true` nothing is written: drift is
@@ -135,7 +140,12 @@ export async function runSync(options: RunSyncOptions): Promise<SyncResult> {
         },
     };
     const hooks = config.hooks ?? {};
-    await hooks.beforeSync?.(ctx);
+    try {
+        await hooks.beforeSync?.(ctx);
+    } catch (error) {
+        ctx.error = asError(error);
+        throw error;
+    }
 
     const applicable = tasks.filter(
         task =>
@@ -157,11 +167,16 @@ export async function runSync(options: RunSyncOptions): Promise<SyncResult> {
     const files: ManagedFile[] = [];
     for (const task of active) {
         log(`  - ${task.name}`);
-        await hooks.beforeTask?.({ task, ctx });
-        const result = await task.run(ctx);
-        const produced = Array.isArray(result) ? result : undefined;
-        if (produced) files.push(...produced);
-        await hooks.afterTask?.({ task, ctx, ...(produced ? { files: produced } : {}) });
+        try {
+            await hooks.beforeTask?.({ task, ctx });
+            const result = await task.run(ctx);
+            const produced = Array.isArray(result) ? result : undefined;
+            if (produced) files.push(...produced);
+            await hooks.afterTask?.({ task, ctx, ...(produced ? { files: produced } : {}) });
+        } catch (error) {
+            ctx.error = asError(error);
+            throw error;
+        }
     }
 
     // A task must never write outside the project root (eg. `..` or an absolute

@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vite-plus/test';
 
-import { readJsoncFile, type SyncTask } from '@deltabox/toolchain/shared';
+import { readJsoncFile, type SyncContext, type SyncTask } from '@deltabox/toolchain/shared';
 
 import { readManifest, writeManifest } from '../src/manifest.js';
 import { runSync } from '../src/sync.js';
@@ -472,6 +472,50 @@ describe('runSync', () => {
         )!;
         expect(settings['editor.formatOnSave']).toBe(true);
         expect(settings['x.y']).toBe(true);
+    });
+});
+
+describe('runSync error context', () => {
+    it('records a task failure on the context before re-throwing', async () => {
+        const cwd = tmp();
+        let seen: SyncContext | undefined;
+        const task: SyncTask = {
+            name: 'boom',
+            run: ctx => {
+                seen = ctx;
+                throw new Error('task failed');
+            },
+        };
+
+        await expect(
+            runSync({ tasks: [task], cwd, config: {}, tokens: {}, quiet: true })
+        ).rejects.toThrow('task failed');
+        expect(seen?.error).toBeInstanceOf(Error);
+        expect(seen?.error?.message).toBe('task failed');
+    });
+
+    it('records a beforeSync failure on the context', async () => {
+        const cwd = tmp();
+        let seen: SyncContext | undefined;
+        const task: SyncTask = { name: 'x', run: () => [] };
+
+        await expect(
+            runSync({
+                tasks: [task],
+                cwd,
+                config: {
+                    hooks: {
+                        beforeSync: ctx => {
+                            seen = ctx;
+                            throw new Error('hook failed');
+                        },
+                    },
+                },
+                tokens: {},
+                quiet: true,
+            })
+        ).rejects.toThrow('hook failed');
+        expect(seen?.error?.message).toBe('hook failed');
     });
 });
 

@@ -90,10 +90,7 @@ export function withCliContext<TCommands extends readonly CliCommand[]>(
                     if (framed) outro(process.exitCode ? 'Failed' : 'Done');
                 } catch (error) {
                     if (onError && context) await onError(error, context);
-                    else {
-                        const message = error instanceof Error ? error.message : String(error);
-                        logger.error(message);
-                    }
+                    else logger.error(error instanceof Error ? error : String(error));
                     if (framed) outro('Failed');
                     process.exitCode = 1;
                 } finally {

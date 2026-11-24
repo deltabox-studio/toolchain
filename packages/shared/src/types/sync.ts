@@ -56,6 +56,8 @@ export interface SyncContext {
     log: (message: string) => void;
     /** Emit a warning (respects `--quiet` and `logger.suppress`). */
     warn: (message: string, id?: string) => void;
+    /** The error that aborted the current run (set before it is re-thrown). */
+    error?: Error;
     /** Dry run: report drift without writing files (including snapshots). */
     check?: boolean;
     /** Repo-relative files the previous sync managed (from the manifest). */
