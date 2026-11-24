@@ -3,13 +3,14 @@
  *
  * Spinners are purely cosmetic: they must never run for machine output
  * (`--json`), colourless/quiet runs, CI, or a non-TTY stream. `withSpinner`
- * makes that decision once, always stops the spinner on errors, and pauses the
- * animation while the shared logger writes so task lines never corrupt it.
+ * makes that decision once, always stops the spinner on errors, and buffers
+ * human log lines while it animates so they cannot corrupt the line or create a
+ * new spinner frame per message.
  */
 
 import { spinner as clackSpinner } from '@clack/prompts';
 
-import { getLogOverrides, logger, setLogWriteHooks } from './logger.js';
+import { bufferLogs, getLogOverrides, logger } from './logger.js';
 
 let spinnerOverride: boolean | undefined;
 
@@ -58,6 +59,11 @@ export function canShowSpinner(
     return true;
 }
 
+export interface SpinnerController {
+    /** Update the spinner text in place (no new line). */
+    message(text: string): void;
+}
+
 export interface WithSpinnerOptions<T> {
     /** Text shown while the task runs. */
     start: string;
@@ -80,19 +86,25 @@ function messageOf<T>(value: string | ((value: T) => string) | undefined, input:
 /**
  * Run `task` behind a clack spinner. The spinner is stopped on success and
  * failure (and the error rethrown), and no spinner output is produced when the
- * environment is non-interactive. Log writes pause the animation and resume it
- * afterwards, so sync/task lines stay readable.
+ * environment is non-interactive. Human log writes are buffered while the
+ * spinner owns the line and flushed when it stops, so task lines never corrupt
+ * the animation or create a new spinner line per message.
  */
 export async function withSpinner<T>(
-    task: () => Promise<T>,
+    task: (spinner: SpinnerController) => Promise<T>,
     options: WithSpinnerOptions<T>
 ): Promise<T> {
     const enabled = options.enabled ?? canShowSpinner(options.stream, options.env);
     // A nested run inherits the outer spinner; two animations would fight over
     // the same line.
-    if (!enabled || activeSpinner) return task();
+    if (!enabled || activeSpinner) return task({ message: () => {} });
 
-    const spin = clackSpinner(options.stream ? { output: options.stream } : {});
+    const spin = clackSpinner({
+        ...(options.stream ? { output: options.stream } : {}),
+        // The guide bar is repeated around every paused/restarted frame; the
+        // log lines are the content, so keep the spinner itself minimal.
+        withGuide: false,
+    });
     let message = options.start;
     let running = false;
 
@@ -100,18 +112,22 @@ export async function withSpinner<T>(
         spin.start(message);
         running = true;
     };
-    const pause = (): void => {
-        if (!running) return;
-        spin.clear();
-        running = false;
-    };
-    const resume = (): void => {
-        if (running) return;
-        start();
+    const controller: SpinnerController = {
+        message: text => {
+            message = text;
+            spin.message(text);
+        },
     };
     const spinner: ActiveSpinner = {
-        pause,
-        resume,
+        pause: () => {
+            if (!running) return;
+            spin.clear();
+            running = false;
+        },
+        resume: () => {
+            if (running) return;
+            start();
+        },
         cancel: () => {
             if (!running) return;
             running = false;
@@ -120,15 +136,19 @@ export async function withSpinner<T>(
     };
 
     activeSpinner = spinner;
-    setLogWriteHooks({ before: pause, after: resume });
+    const releaseLogs = bufferLogs();
     try {
         start();
-        const result = await task();
+        const result = await task(controller);
         message = messageOf(options.success, result) || options.start;
         if (running) {
-            spin.stop(message);
+            // Erase the animation, flush the task lines it displaced, then print
+            // the final summary as a normal coloured line.
+            spin.clear();
             running = false;
         }
+        releaseLogs();
+        if (message) logger.success(message);
         return result;
     } catch (error) {
         const fallback = error instanceof Error ? error.message : String(error);
@@ -144,7 +164,7 @@ export async function withSpinner<T>(
             spin.stop(message);
             running = false;
         }
-        setLogWriteHooks(undefined);
+        releaseLogs();
         activeSpinner = undefined;
     }
 }

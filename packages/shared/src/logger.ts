@@ -422,6 +422,63 @@ function build(): Logger {
 
 let active = build();
 
+/** A human log entry held while a spinner owns the terminal. */
+interface BufferedLog {
+    level: 'debug' | 'info' | 'success' | 'warn' | 'error';
+    message: string | Error;
+    id?: string;
+}
+
+let logBuffer: BufferedLog[] | undefined;
+
+function emitBufferedLog(entry: BufferedLog): void {
+    switch (entry.level) {
+        case 'debug':
+            active.debug(entry.message as string);
+            break;
+        case 'info':
+            active.info(entry.message as string);
+            break;
+        case 'success':
+            active.success(entry.message as string);
+            break;
+        case 'warn':
+            active.warn(entry.message as string, entry.id);
+            break;
+        case 'error':
+            active.error(entry.message, entry.id);
+            break;
+    }
+}
+
+/**
+ * Hold human log output until the returned `release()` is called. Spinners use
+ * this so their animation owns the terminal line; task lines are flushed once
+ * the spinner has stopped instead of being interleaved with every frame.
+ * Nested buffers append to the outer one.
+ */
+export function bufferLogs(): () => void {
+    const previous = logBuffer;
+    logBuffer = [];
+    let released = false;
+    return () => {
+        if (released) return;
+        released = true;
+        const buffered = logBuffer;
+        logBuffer = previous;
+        if (!buffered) return;
+        for (const entry of buffered) {
+            if (logBuffer) logBuffer.push(entry);
+            else emitBufferedLog(entry);
+        }
+    };
+}
+
+function pushLog(entry: BufferedLog): void {
+    if (logBuffer) logBuffer.push(entry);
+    else emitBufferedLog(entry);
+}
+
 /** Apply the `logger` section from the loaded `dbx.config.*`. */
 export function setLogConfig(options: LoggerConfig | boolean | undefined): void {
     configOptions = pick(options);
@@ -460,9 +517,10 @@ export const logger: Logger = {
     raw: (message = '') => active.raw(message),
     rawError: (message = '') => active.rawError(message),
     write: (channel, text) => active.write(channel, text),
-    debug: (message = '') => active.debug(message),
-    info: (message = '') => active.info(message),
-    success: (message = '') => active.success(message),
-    warn: (message = '', id?: string) => active.warn(message, id),
-    error: (message = '', id?: string) => active.error(message, id),
+    debug: (message = '') => pushLog({ level: 'debug', message }),
+    info: (message = '') => pushLog({ level: 'info', message }),
+    success: (message = '') => pushLog({ level: 'success', message }),
+    warn: (message = '', id?: string) => pushLog({ level: 'warn', message, ...(id ? { id } : {}) }),
+    error: (message = '', id?: string) =>
+        pushLog({ level: 'error', message, ...(id ? { id } : {}) }),
 };

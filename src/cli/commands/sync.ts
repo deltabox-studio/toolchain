@@ -11,7 +11,7 @@ import {
     warnUnmanagedProject,
     writeProjectGraph,
 } from '@deltabox/toolchain/core';
-import { logger, sectionConfig, withSpinner } from '@deltabox/toolchain/shared';
+import { canShowSpinner, logger, sectionConfig, withSpinner } from '@deltabox/toolchain/shared';
 
 import { defaultSyncTasks } from '../../sync.js';
 import { configLoaderOptions, getConfigSelection } from '../config-selection.js';
@@ -108,29 +108,49 @@ export function syncCommand() {
                     const ordered = orderProjects(graph.projects);
                     const rootIndex = ordered.indexOf('.');
                     if (rootIndex >= 0) ordered.push(...ordered.splice(rootIndex, 1));
-                    for (const relDir of ordered) {
-                        const dir = path.resolve(context.cwd, relDir);
-                        const loaded = await loadToolchainConfig(
-                            dir,
-                            configLoaderOptions(selection)
-                        );
-                        if (loaded.error) {
-                            reportConfigError(dir, loaded.error);
-                            process.exitCode = 1;
-                            continue;
-                        }
-                        // A configless project is skipped unless it was opted in.
-                        if (!loaded.managed) {
-                            // The graph matched a config here, so skipping it is an
-                            // error the user must see (and only once per project).
-                            if (graph.dbxProjects.some(project => project.dir === relDir)) {
-                                warnUnmanagedProject(dir, relDir === '.' ? 'the root' : relDir);
-                            }
-                            continue;
-                        }
-                        const result = await withSpinner(
-                            () =>
-                                runSync({
+                    const label = (relDir: string): string =>
+                        relDir === '.' ? 'the root' : relDir;
+                    const outOfDate = (): number =>
+                        results.filter(entry => !entry.result.upToDate).length;
+                    const written = (): number =>
+                        results.reduce((total, entry) => total + entry.result.written.length, 0);
+                    const summary = (): string =>
+                        check
+                            ? `Checked ${results.length} project(s)${
+                                  outOfDate() > 0 ? `, ${outOfDate()} out of date` : ''
+                              }.`
+                            : `Synced ${results.length} project(s) (${written()} file(s) written).`;
+                    // A non-TTY/CI run has no spinner to carry the summary, so
+                    // print it explicitly instead of finishing silently.
+                    const showSpinner = !quiet && canShowSpinner();
+
+                    // One spinner for the whole walk: the per-project task lines
+                    // are suppressed (the graph can have dozens of projects) and
+                    // the spinner message tracks the current one.
+                    await withSpinner(
+                        async progress => {
+                            for (const relDir of ordered) {
+                                progress.message(`Syncing ${label(relDir)}...`);
+                                const dir = path.resolve(context.cwd, relDir);
+                                const loaded = await loadToolchainConfig(
+                                    dir,
+                                    configLoaderOptions(selection)
+                                );
+                                if (loaded.error) {
+                                    reportConfigError(dir, loaded.error);
+                                    process.exitCode = 1;
+                                    continue;
+                                }
+                                // A configless project is skipped unless it was opted in.
+                                if (!loaded.managed) {
+                                    // The graph matched a config here, so skipping it is an
+                                    // error the user must see (and only once per project).
+                                    if (graph.dbxProjects.some(project => project.dir === relDir)) {
+                                        warnUnmanagedProject(dir, label(relDir));
+                                    }
+                                    continue;
+                                }
+                                const result = await runSync({
                                     tasks: defaultSyncTasks(),
                                     only,
                                     cwd: dir,
@@ -141,17 +161,39 @@ export function syncCommand() {
                                     ...(loaded.plugin ? { plugin: true } : {}),
                                     check,
                                     quiet,
+                                    // The spinner reports progress; the per-task
+                                    // detail would repeat the same block per project.
+                                    log: () => {},
                                     ...(format !== undefined ? { format } : {}),
-                                }),
-                            {
-                                start: `Syncing ${relDir === '.' ? 'the root' : relDir}...`,
-                                success: `Synced ${relDir === '.' ? 'the root' : relDir}.`,
-                                enabled: quiet ? false : undefined,
+                                });
+                                results.push({ dir: relDir, result });
+                                if (check && !result.upToDate) process.exitCode = 1;
                             }
-                        );
-                        results.push({ dir: relDir, result });
-                        if (check && !result.upToDate) process.exitCode = 1;
+                        },
+                        {
+                            start: 'Syncing projects...',
+                            success: summary,
+                            enabled: showSpinner,
+                        }
+                    );
+                    if (!showSpinner && !quiet) logger.success(summary());
+
+                    // `--check` details are suppressed with the task logs above;
+                    // print only the projects that actually drifted.
+                    if (check && !quiet) {
+                        for (const entry of results) {
+                            if (entry.result.upToDate) continue;
+                            const prefix = entry.dir === '.' ? '' : `${entry.dir}/`;
+                            logger.info(`${label(entry.dir)} is out of date:`);
+                            for (const file of entry.result.changed) {
+                                logger.info(`  M ${prefix}${file}`);
+                            }
+                            for (const file of entry.result.removed) {
+                                logger.info(`  D ${prefix}${file}`);
+                            }
+                        }
                     }
+
                     const unmanaged = check && results.length === 0 && graph.projects.length > 0;
                     if (unmanaged) {
                         logger.error('no managed projects found; nothing to sync.');
