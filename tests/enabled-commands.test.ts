@@ -118,5 +118,23 @@ describe('enabled CLI commands', () => {
             process.stdout.write = original;
         }
         expect(raw.join('')).toContain('"enabled": false');
+        expect(raw.join('')).toContain('"source": "config"');
+    });
+
+    it('marks a default enabled state as coming from the setting default', async () => {
+        const cwd = tmp();
+        const command = enabledCommands().find(item => item.name === 'enabled');
+        const raw: string[] = [];
+        const original = process.stdout.write;
+        process.stdout.write = ((chunk: string | Uint8Array) => {
+            raw.push(String(chunk));
+            return true;
+        }) as typeof process.stdout.write;
+        try {
+            await command!.run({ json: true }, context(cwd));
+        } finally {
+            process.stdout.write = original;
+        }
+        expect(raw.join('')).toContain('"source": "default"');
     });
 });

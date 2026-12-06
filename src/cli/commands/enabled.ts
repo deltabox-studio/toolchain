@@ -39,6 +39,7 @@ export function enabledCommands() {
                         JSON.stringify(
                             {
                                 ...resolved,
+                                source: context.config.enabled === undefined ? 'default' : 'config',
                                 global: readGlobalEnabled() ?? null,
                             },
                             null,

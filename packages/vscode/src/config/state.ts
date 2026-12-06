@@ -49,8 +49,13 @@ export function createEnabledState(): EnabledState {
             const parsed = JSON.parse(result.stdout) as {
                 enabled?: unknown;
                 scope?: unknown;
+                source?: unknown;
             };
             if (typeof parsed.enabled !== 'boolean') return;
+            if (parsed.source === 'default') {
+                enabledConfig = undefined;
+                return;
+            }
             const scope = parsed.scope === 'global' ? 'global' : 'workspace';
             enabledConfig = { enabled: { scope, disabled: !parsed.enabled } };
         } catch {
