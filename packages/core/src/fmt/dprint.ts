@@ -11,13 +11,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { renderViteTarget } from '../migrate/vite-target.js';
 import type {
     MigrationContext,
     MigrationFile,
     MigrationResult,
     ToolchainMigration,
-} from '../migrate/types/index.js';
-import { renderViteTarget } from '../migrate/vite-target.js';
+} from '../types/index.js';
 
 type Json = Record<string, any>;
 

@@ -176,6 +176,9 @@
             "@deltabox/toolchain/docker": [
                 "../../docker/src/index.ts"
             ],
+            "@deltabox/toolchain/core/types": [
+                "../../core/src/types/index.ts"
+            ],
             "@deltabox/toolchain/core/package.json": [
                 "../../core/package.json"
             ],

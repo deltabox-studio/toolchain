@@ -12,13 +12,13 @@ import path from 'node:path';
 
 import { readJsonFile } from '@deltabox/toolchain/shared/node';
 
+import { renderViteTarget } from '../migrate/vite-target.js';
 import type {
     MigrationContext,
     MigrationFile,
     MigrationResult,
     ToolchainMigration,
-} from '../migrate/types/index.js';
-import { renderViteTarget } from '../migrate/vite-target.js';
+} from '../types/index.js';
 
 type Json = Record<string, any>;
 

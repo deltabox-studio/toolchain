@@ -18,6 +18,7 @@
             "@deltabox/toolchain/core/lint",
             "@deltabox/toolchain/core/migrate",
             "@deltabox/toolchain/core/package.json",
+            "@deltabox/toolchain/core/types",
             "@deltabox/toolchain/docker",
             "@deltabox/toolchain/docker/*",
             "@deltabox/toolchain/docker/package.json",

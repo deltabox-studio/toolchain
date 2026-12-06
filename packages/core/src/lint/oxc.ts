@@ -13,12 +13,6 @@ import path from 'node:path';
 
 import { readJsonc } from '../fmt/biome-migration.js';
 import { readManifest } from '../manifest.js';
-import type {
-    MigrationContext,
-    MigrationFile,
-    MigrationResult,
-    ToolchainMigration,
-} from '../migrate/types/index.js';
 import { serializeTs } from '../migrate/vite-target.js';
 import {
     foldToolchainSection,
@@ -26,6 +20,12 @@ import {
     renderFreshSectionsConfig,
     renderFreshViteConfig,
 } from '../migrate/vite.js';
+import type {
+    MigrationContext,
+    MigrationFile,
+    MigrationResult,
+    ToolchainMigration,
+} from '../types/index.js';
 
 type Json = Record<string, unknown>;
 

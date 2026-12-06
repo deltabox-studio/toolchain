@@ -168,6 +168,9 @@
             "@deltabox/toolchain/docs/*": [
                 "../../apps/docs/src/*"
             ],
+            "@deltabox/toolchain/core/types": [
+                "../core/src/types/index.ts"
+            ],
             "@deltabox/toolchain/core/package.json": [
                 "../core/package.json"
             ],

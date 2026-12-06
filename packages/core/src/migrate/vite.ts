@@ -23,7 +23,7 @@ import type {
     MigrationResult,
     ToolchainMigration,
     UnmappedItem,
-} from './types/index.js';
+} from '../types/index.js';
 import {
     findTopLevelValue,
     findViteConfig,
