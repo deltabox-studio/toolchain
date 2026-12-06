@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 const mocks = vi.hoisted(() => ({
     horizontal: 'auto' as unknown,
-    breakpoints: [270, 450, 854, 1000] as unknown,
+    breakpoints: [300, 450, 854, 1000] as unknown,
 }));
 
 vi.mock('vscode', () => ({
@@ -21,7 +21,7 @@ import { DEFAULT_STYLE_BREAKPOINTS, homeStyleSettings } from '../src/config/inde
 
 beforeEach(() => {
     mocks.horizontal = 'auto';
-    mocks.breakpoints = [270, 450, 854, 1000];
+    mocks.breakpoints = [300, 450, 854, 1000];
 });
 
 describe('homeStyleSettings', () => {

@@ -923,7 +923,7 @@ function _createExtensionManifest<TOverrides extends CreateExtensionManifestOver
                     },
                     minItems: 4,
                     maxItems: 4,
-                    default: [270, 450, 854, 1000],
+                    default: [300, 450, 854, 1000],
                     description:
                         'Home dashboard width breakpoints in pixels (exactly four values). They control when the cards/buttons switch between one, two, three and four columns.',
                 },

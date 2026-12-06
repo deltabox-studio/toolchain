@@ -19,6 +19,8 @@ export interface HomeProject {
     syncedAt?: string;
     /** Number of files recorded in the project manifest. */
     trackedFiles: number;
+    /** Whether this is the deepest project owning the active editor file. */
+    active?: boolean;
 }
 
 export interface HomeModel {
@@ -39,8 +41,6 @@ export interface HomeModel {
     packageManager?: string;
     /** ISO timestamp of the most recent sync across every project. */
     lastSync?: string;
-    /** Directory of the deepest project owning the active editor file. */
-    activeProjectDir?: string;
     /** The stable/dev counterpart extension. */
     companion: { label: string; available: boolean };
     /** Home layout settings. */

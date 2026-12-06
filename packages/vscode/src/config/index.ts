@@ -7,7 +7,7 @@ import { extensionManifest } from '../manifest/index.js';
 import type { HomeBreakpoints, HomeStyleSettings, WatchInputs } from '../types/index.js';
 
 /** The default Home breakpoints (pixels). */
-export const DEFAULT_STYLE_BREAKPOINTS: HomeBreakpoints = [270, 450, 854, 1000];
+export const DEFAULT_STYLE_BREAKPOINTS: HomeBreakpoints = [300, 450, 854, 1000];
 
 /** The `deltabox.toolchain` workspace configuration. */
 export function config(): vscode.WorkspaceConfiguration {

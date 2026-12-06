@@ -898,7 +898,7 @@
                     "minItems": 4,
                     "maxItems": 4,
                     "default": [
-                        270,
+                        300,
                         450,
                         854,
                         1000

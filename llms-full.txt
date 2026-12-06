@@ -10890,7 +10890,7 @@ Each item names the config key to opt out with, and opens the existing file.
 | `deltabox.toolchain.decorateManagedFiles`            | `true`                  | Show a `dbx` badge and blue label color on files recorded in the project manifests.                        |
 | `deltabox.toolchain.watch`                           | `[]` (resolved)         | Inputs that trigger a sync (empty = resolved from the config).                                             |
 | `deltabox.toolchain.style.horizontal`                | `auto`                  | `auto` follows the Home view's width/orientation; `true`/`false` force horizontal/vertical.                |
-| `deltabox.toolchain.style.breakpoints`               | `[270, 450, 854, 1000]` | Four Home width breakpoints in pixels for the one/two/three/four-column card and button grids.             |
+| `deltabox.toolchain.style.breakpoints`               | `[300, 450, 854, 1000]` | Four Home width breakpoints in pixels for the one/two/three/four-column card and button grids.             |
 | `deltabox.toolchain.version`                         | `""` (auto)             | Pin the `@deltabox/toolchain` version this workspace runs.                                                 |
 | `deltabox.registrySearchPaths`                       | `[]`                    | Template registry search paths (dirs or `http(s)` URLs).                                                   |
 | `deltabox.providerRegistrySearchPaths`               | `[]`                    | Provider registry search paths (JSON files/dirs/URLs).                                                     |

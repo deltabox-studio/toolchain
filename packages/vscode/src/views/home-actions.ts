@@ -33,6 +33,16 @@ export function buildHomeModel({ providers, enabled, companion }: HomeModelDeps)
         editor && editor.document.uri.scheme === 'file'
             ? deepestProjectDir(editor.document.uri.fsPath, projects)
             : undefined;
+    const sameDir = (left: string, right: string): boolean =>
+        process.platform === 'win32'
+            ? path.resolve(left).toLowerCase() === path.resolve(right).toLowerCase()
+            : path.resolve(left) === path.resolve(right);
+    const activeProject = activeProjectDir
+        ? projects.find(project => sameDir(project.dir, activeProjectDir))
+        : undefined;
+    const ordered = activeProject
+        ? [activeProject, ...projects.filter(project => project !== activeProject)]
+        : projects;
     return {
         enabled: enabledState.enabled,
         enabledSource: enabledState.source,
@@ -46,7 +56,7 @@ export function buildHomeModel({ providers, enabled, companion }: HomeModelDeps)
                 provider.commands.length > 0 &&
                 provider.available !== false
         ),
-        projects: projects.map(project => ({
+        projects: ordered.map(project => ({
             label: project.label,
             dir: project.dir,
             relativePath: project.relativePath,
@@ -55,11 +65,11 @@ export function buildHomeModel({ providers, enabled, companion }: HomeModelDeps)
             plugin: project.plugin,
             dependencies: project.dependencies,
             ...(project.syncedAt ? { syncedAt: project.syncedAt } : {}),
+            ...(project === activeProject ? { active: true } : {}),
             trackedFiles: project.trackedFiles,
         })),
         ...(graph?.packageManager ? { packageManager: graph.packageManager } : {}),
         ...(syncTimes.length ? { lastSync: syncTimes[syncTimes.length - 1] } : {}),
-        ...(activeProjectDir ? { activeProjectDir } : {}),
         companion: {
             label: companion.counterpartLabel,
             available: companion.available(),
