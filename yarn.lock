@@ -811,7 +811,6 @@ __metadata:
     "@types/node": "catalog:"
     "@typescript/native-preview": "catalog:"
     ajv: "npm:^8.20.0"
-    cross-env: "catalog:"
     dotenv: "catalog:"
     glob: "catalog:"
     jsonc-parser: "catalog:"
@@ -8836,6 +8835,23 @@ __metadata:
   languageName: node
   linkType: hard
 
+"toolchain-vscode-dev@workspace:packages/vscode/dev":
+  version: 0.0.0-use.local
+  resolution: "toolchain-vscode-dev@workspace:packages/vscode/dev"
+  dependencies:
+    "@deltabox/toolchain-pack": "workspace:*"
+    "@types/mocha": "npm:^10.0.10"
+    "@types/node": "catalog:"
+    "@types/vscode": "npm:^1.85.0"
+    "@vscode/test-cli": "npm:^0.0.15"
+    "@vscode/test-electron": "npm:^3.1.0"
+    tsx: "catalog:"
+    type-fest: "catalog:"
+    typescript: "catalog:"
+    vite-plus: "catalog:"
+  languageName: unknown
+  linkType: soft
+
 "toolchain-vscode@workspace:packages/vscode":
   version: 0.0.0-use.local
   resolution: "toolchain-vscode@workspace:packages/vscode"
@@ -8846,6 +8862,9 @@ __metadata:
     "@types/vscode": "npm:^1.85.0"
     "@vscode/test-cli": "npm:^0.0.15"
     "@vscode/test-electron": "npm:^3.1.0"
+    cross-env: "catalog:"
+    tsx: "catalog:"
+    type-fest: "catalog:"
     typescript: "catalog:"
     vite-plus: "catalog:"
   languageName: unknown

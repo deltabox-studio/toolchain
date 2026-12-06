@@ -1,4 +1,4 @@
-import type { ConfigMeta } from './types.ts';
+import type { ConfigMeta } from './types.js';
 
 /**
  * Consumer-facing ambient metadata types for Zod's `.meta()`.

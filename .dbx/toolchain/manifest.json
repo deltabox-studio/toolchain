@@ -57,6 +57,7 @@
             "@deltabox/toolchain/vite",
             "dbx-vscode-test-workspace/*",
             "toolchain-vscode",
+            "toolchain-vscode-dev/*",
             "toolchain-vscode/*",
             "vite-plugin-dbx",
             "vite-plugin-dbx/*",
@@ -88,6 +89,7 @@
         "packages/template/tsconfig.json",
         "packages/tsconfig/tsconfig.json",
         "packages/vite/tsconfig.json",
+        "packages/vscode/dev/tsconfig.json",
         "packages/vscode/tsconfig.json",
         "tsconfig.json"
     ],
@@ -114,6 +116,7 @@
         "packages/template/tsconfig.json": "created",
         "packages/tsconfig/tsconfig.json": "created",
         "packages/vite/tsconfig.json": "created",
+        "packages/vscode/dev/tsconfig.json": "adopted",
         "packages/vscode/tsconfig.json": "created",
         "tsconfig.json": "created"
     }

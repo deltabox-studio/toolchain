@@ -8,7 +8,7 @@ import { withFolderTree } from 'vitepress-plugin-folder-tree';
 import { groupIconMdPlugin, groupIconVitePlugin } from 'vitepress-plugin-group-icons';
 import llmstxt from 'vitepress-plugin-llms';
 
-import pkg from '../../../package.json';
+import pkg from '../../../package.json' with { type: 'json' };
 
 const CURRENT_YEAR = new Date().getFullYear();
 

@@ -3,7 +3,7 @@
     "version": "3.0.0-beta.7",
     "private": true,
     "description": "Plugin for Vite/Vite+ with rich extras: project synchronization, a config generator, tsconfig management, MCP server, CI/changelog automation, providers, catalogs and managed files.",
-    "author": "Victor Sango <victor@deltabox.studio>",
+    "author": "Victor Sango <victor@dbx.studio>",
     "repository": {
         "type": "git",
         "url": "git+https://github.com/deltabox-studio/toolchain.git",

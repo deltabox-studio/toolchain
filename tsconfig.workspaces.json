@@ -17,6 +17,9 @@
             "toolchain-vscode/*": [
                 "./packages/vscode/src/*"
             ],
+            "toolchain-vscode-dev/*": [
+                "./packages/vscode/dev/src/*"
+            ],
             "toolchain-vscode": [
                 "./packages/vscode/src/extension.ts"
             ],

@@ -115,14 +115,14 @@ describe('vite.config.ts shim', () => {
     });
 
     it('uses a custom `resolveVite` import specifier', () => {
-        const source = renderViteConfig('vite-plus', undefined, './src/vite.ts');
-        expect(source).toContain("import { resolveVite } from './src/vite.ts';");
+        const source = renderViteConfig('vite-plus', undefined, './src/vite.js');
+        expect(source).toContain("import { resolveVite } from './src/vite.js';");
     });
 
     it('rewrites relative shim imports from the repo root', () => {
         const repo = makeTmp();
-        expect(resolveShimImport('./src/vite.ts', path.join(repo, 'packages/core'))).toBe(
-            '../../src/vite.ts'
+        expect(resolveShimImport('./src/vite.js', path.join(repo, 'packages/core'))).toBe(
+            '../../src/vite.js'
         );
         expect(resolveShimImport('vite-plugin-dbx', repo)).toBe('vite-plugin-dbx');
     });
