@@ -82,6 +82,60 @@ A stable release can group every prerelease since the last stable release into
 one GitHub Release body with `changelog.release.group: true`. See
 [Grouped release bodies](/guide/changelog/release#grouped-release-bodies).
 
+## `skip`
+
+`versioning.skip` skips one or more candidate versions. When the normal bump
+produces a skipped version, the bump advances the semver index the rule
+constrains until it produces a non-skipped version:
+
+```ts
+ci: {
+    changelog: {
+        versioning: {
+            skip: ['2.1.4', { pattern: '^2\\.1\\.5$' }],
+        },
+    },
+}
+```
+
+The rule is applied per semver index, so a skip on a major does not walk the
+patch or minor: skipping uneven majors turns `3.0.0` into `4.0.0`, a skipped
+minor turns `2.1.4` into `2.2.0`, and a skipped patch turns `2.1.4` into
+`2.1.5`. The configured bump is kept when it already clears the rule (an
+exact-version skip on a major release stays a major release), and a prerelease
+counter advances before any numeric index changes. Contiguous skipped values
+are walked until the first non-skipped version; a rule that matches every
+candidate is reported as an error instead of silently staying skipped.
+
+Each rule is one of:
+
+| Value              | Skips                                                        |
+| ------------------ | ------------------------------------------------------------ |
+| `'2.1.4'`          | That exact version (a leading `v` is ignored).               |
+| `false`            | Nothing; explicitly disables skipping.                       |
+| `{ pattern: ... }` | Candidate versions matching the regular expression.          |
+| `{ match: ... }`   | Candidate versions containing the substring.                 |
+| callback           | Returns `true` for a candidate version (TS/JS configs only). |
+| `[...]`            | Any rule in the list; the first match wins.                  |
+
+The callback receives `{ version, current, level }`, where `version` is the
+candidate being tested:
+
+```ts
+versioning: {
+    skip: ({ version }) => version.endsWith('.0'),
+}
+```
+
+`skip` is a scoped option too, so a workspace can skip a private version while
+the root keeps the normal sequence:
+
+```ts
+versioning: {
+    skip: { target: 'packages/legacy', options: '2.1.4' },
+}
+```
+
 ## Version hooks
 
 Use [`toolchain.hooks.beforeVersion`](/guide/config/hooks#beforeversion) for

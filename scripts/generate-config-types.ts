@@ -103,6 +103,7 @@ const imports = [
     "import type { OxlintConfig } from './config-schema/generated/oxlint-config.js';",
     "import type { DprintConfig, EslintConfig, PrettierConfig } from './config-schema/vendor-types.js';",
     "import type { ChangelogBreakingCommit } from './changelog-breaking.js';",
+    "import type { ChangelogSkipContext } from './changelog-skip.js';",
     "import type { ChangelogGroupContext, ChangelogGroupsContext, ChangelogGroupsSetting } from './changelog-groups.js';",
     "import type { ChangelogBumpRuleCallbackContext, ChangelogCommitFormatContext, ChangelogProviderContext } from './changelog-callbacks.js';",
     "import type { ToolchainLogger } from './logger.js';",

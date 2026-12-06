@@ -2,6 +2,7 @@ export * from './bin.js';
 export * from './changelog-breaking.js';
 export * from './changelog-callbacks.js';
 export * from './changelog-groups.js';
+export * from './changelog-skip.js';
 export * from './fs-utils.js';
 export * from './global-paths.js';
 export * from './ignore.js';

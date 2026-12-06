@@ -421,6 +421,49 @@ const changelogTargetedBumpSchema = changelogTargetedOption(
     'ChangelogTargetedBump'
 ).describe('A bump rule globally, or per-target via `{ target, include, exclude, options }`.');
 
+/** A version matcher used by `versioning.skip`. */
+const changelogSkipPatternSchema = z.object({
+    pattern: z
+        .string()
+        .describe('A regular expression matched against the version that would be written.')
+        .optional(),
+    match: z.string().describe('A substring of the version that would be written.').optional(),
+});
+
+/** The context handed to a custom version-skip predicate. */
+const changelogSkipContextSchema = z.object({
+    version: z.string().describe('The version that would be written next.'),
+    current: z.string().describe('The version the bump started from.'),
+    level: z.enum(['major', 'minor', 'patch']).describe('The semver bump being applied.'),
+});
+
+/** A custom version-skip predicate (TS/JS configs only). */
+const changelogSkipCallbackSchema = z
+    .function({
+        input: [changelogSkipContextSchema],
+        output: z.boolean(),
+    })
+    .describe('Return true to skip the candidate version (TS/JS configs only).')
+    .meta({ tsType: '((ctx: ChangelogSkipContext) => boolean)' });
+
+/** One `versioning.skip` value: an exact version, false, a matcher or a callback. */
+const changelogSkipValueSchema = z.union([
+    z.literal(false),
+    z.string().describe('Skip this exact version (eg. `2.1.4`).'),
+    changelogSkipPatternSchema,
+    changelogSkipCallbackSchema,
+]);
+
+/** Skip one or more candidate versions (a value or a list of values). */
+export const changelogSkipSettingSchema = z
+    .union([changelogSkipValueSchema, z.array(changelogSkipValueSchema)])
+    .describe(
+        'Skip one or more candidate versions: an exact version string such as `2.1.4`, ' +
+            '`false` (disabled), `{ pattern }` / `{ match }` against the candidate version, ' +
+            'or a callback (TS/JS configs only). A list skips any matching version.'
+    )
+    .meta({ id: 'ChangelogSkipSetting' });
+
 /** Options for `ci.changelog.versioning` when configured as an object. */
 export const changelogVersioningConfigSchema = z
     .object({
@@ -475,6 +518,14 @@ export const changelogVersioningConfigSchema = z
             'ChangelogTargetedAllowOverBump'
         )
             .describe('Enable over-bumping globally, or per-target via `{ target, options }`.')
+            .optional(),
+        skip: changelogTargetedOption(changelogSkipSettingSchema, 'ChangelogTargetedSkip')
+            .describe(
+                'Skip one or more candidate versions globally, or per-target via ' +
+                    '`{ target, options }`. A skipped bump advances the constrained semver ' +
+                    'index (odd majors move the major; a skipped minor or patch advances that ' +
+                    'index) until it produces a version that no skip matcher matches.'
+            )
             .optional(),
         commit: changelogTargetedOption(
             changelogCommitFormatConfigSchema.describe(
@@ -622,7 +673,9 @@ export const changelogBreakingCallbackSchema = z
 /** How breaking changes are detected. */
 export const changelogBreakingSettingSchema = z
     .union([
-        z.boolean(),
+        // Only `false` is meaningful (disable detection); a bare `true` is too
+        // vague, so the schema emits the literal `false` instead of `boolean`.
+        z.literal(false),
         z.enum(['conventional', 'any']),
         changelogBreakingPatternSchema,
         changelogBreakingCallbackSchema,

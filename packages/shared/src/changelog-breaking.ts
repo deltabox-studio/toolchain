@@ -24,7 +24,7 @@ export interface ChangelogBreakingCommit {
  * - a callback: a custom predicate (TS/JS configs only).
  */
 export type ChangelogBreakingSetting =
-    | boolean
+    | false
     | 'conventional'
     | 'any'
     | { pattern?: string; match?: string }

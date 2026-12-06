@@ -5,6 +5,7 @@ import {
     type ChangelogBreakingSetting,
     type ChangelogBumpRuleContext,
     type ChangelogConfig,
+    type ChangelogSkipContext,
     logger,
     readJsonFile,
 } from '@deltabox/toolchain/shared';
@@ -17,7 +18,13 @@ import { relatedWorkspacePaths } from './graph.js';
 import { parseExistingChangelog } from './reformat.js';
 import { globWorkspaces, isCommitReleased, readReleasedHashes, repoRoot } from './repo.js';
 import { resolveScopedOption } from './target.js';
-import { bumpVersion, isPrereleaseVersion, stableVersionOf } from './version.js';
+import {
+    bumpPrerelease,
+    bumpVersion,
+    bumpVersionIndex,
+    isPrereleaseVersion,
+    stableVersionOf,
+} from './version.js';
 
 /** The configured custom bump rules (major/minor/patch only, possibly targeted). */
 type BumpRules = Record<string, unknown>;
@@ -39,6 +46,8 @@ export interface ResolvedVersioning {
     bump?: BumpRules;
     /** Apply a bump per matching change instead of once (globally or per target). */
     allowOverBump?: unknown;
+    /** Candidate versions to skip (globally or per target). */
+    skip?: unknown;
     /** Changelog provider id, callback, or custom provider object. */
     provider?: unknown;
     /** Commit formatting options. */
@@ -65,6 +74,7 @@ export function resolveVersioning(changelog?: ChangelogConfig): ResolvedVersioni
         ...(versioning.allowOverBump !== undefined
             ? { allowOverBump: versioning.allowOverBump }
             : {}),
+        ...(versioning.skip !== undefined ? { skip: versioning.skip } : {}),
         ...(versioning.provider !== undefined ? { provider: versioning.provider } : {}),
         ...(versioning.commit ? { commit: versioning.commit } : {}),
     };
@@ -345,6 +355,101 @@ export function overBumpFor(versioning: ResolvedVersioning, dir: string, root: s
     );
 }
 
+/** The context handed to a `versioning.skip` callback. */
+export type SkipVersionContext = ChangelogSkipContext;
+
+/** Resolve `versioning.skip` for a directory. */
+export function skipFor(
+    versioning: ResolvedVersioning,
+    dir: string,
+    root: string
+): unknown | undefined {
+    return resolveScopedOption<unknown>(versioning.skip as never, dir, root);
+}
+
+/** Whether a skip rule matches the candidate version. */
+export function skipVersionMatches(rule: unknown, context: SkipVersionContext): boolean {
+    // A bare `true` is intentionally not accepted by the schema: it would skip
+    // every version. `false` means "no skipping", never "skip everything".
+    if (rule === false || rule === undefined || rule === null || rule === true) return false;
+    if (typeof rule === 'string') {
+        return context.version === rule.trim().replace(/^v/, '');
+    }
+    if (rule instanceof RegExp) return rule.test(context.version);
+    if (Array.isArray(rule)) return rule.some(entry => skipVersionMatches(entry, context));
+    if (typeof rule === 'function') {
+        return Boolean((rule as (ctx: SkipVersionContext) => boolean)(context));
+    }
+    if (typeof rule === 'object') {
+        const source = rule as Record<string, unknown>;
+        if (typeof source.pattern === 'string') {
+            try {
+                return new RegExp(source.pattern).test(context.version);
+            } catch {
+                return false;
+            }
+        }
+        if (typeof source.match === 'string') return context.version.includes(source.match);
+    }
+    return false;
+}
+
+/** The indices a skip can advance, lowest first. */
+const SKIP_INDEXES = ['prerelease', 'patch', 'minor', 'major'] as const;
+type SkipIndex = (typeof SKIP_INDEXES)[number];
+/** Cap an in-place index walk so a rule covering a range still moves on. */
+const MAX_SKIP_STEPS_PER_INDEX = 100;
+
+/** Advance one skip dimension, keeping the prerelease dimension separate. */
+function advanceSkipIndex(version: string, index: SkipIndex, prerelease?: string): string {
+    if (index === 'prerelease') {
+        return isPrereleaseVersion(version) ? bumpPrerelease(version) : version;
+    }
+    return bumpVersionIndex(version, index, prerelease);
+}
+
+/**
+ * Advance a skipped candidate to the next version no skip rule matches.
+ *
+ * The rule is constrained per semver index: the configured bump is walked first
+ * and kept when it clears the rule; otherwise the lowest index whose advance
+ * clears it wins. That keeps constraints local - skipping uneven majors turns
+ * `3.0.0` into `4.0.0` instead of walking `3.0.x` - while an exact-version skip
+ * keeps the release level (`3.0.0` skipped by a major bump yields `4.0.0`).
+ */
+function advancePastSkip(
+    candidate: string,
+    prerelease: string | undefined,
+    matches: (version: string) => boolean,
+    advance: (from: string, first: boolean) => string
+): string {
+    if (!matches(candidate)) return candidate;
+    // Keep the configured bump going while it clears the rule on its own. This
+    // preserves the release level for exact-version skips and continues a
+    // prerelease counter before touching a numeric index.
+    let preferred = candidate;
+    for (let step = 0; step < MAX_SKIP_STEPS_PER_INDEX; step += 1) {
+        preferred = advance(preferred, false);
+        if (!matches(preferred)) return preferred;
+    }
+    // The configured level cannot clear the rule (eg. odd majors with a patch
+    // bump): advance the lowest index whose next value clears it. The cap is per
+    // index so a rule covering a whole range still moves on to the next index.
+    for (const index of SKIP_INDEXES) {
+        let attempt = candidate;
+        for (let step = 0; step < MAX_SKIP_STEPS_PER_INDEX; step += 1) {
+            const advanced = advanceSkipIndex(attempt, index, prerelease);
+            if (advanced === attempt) break;
+            attempt = advanced;
+            if (!matches(attempt)) return attempt;
+        }
+    }
+    throw new Error(
+        `changelog: versioning.skip matches every candidate from "${candidate}"; ` +
+            'narrow the rule so it eventually stops matching.'
+    );
+}
+
 /** Resolve the major/minor/patch bump rules for a directory. */
 export function bumpRulesFor(
     rules: BumpRules | undefined,
@@ -380,13 +485,24 @@ export function planVersions(options: PlanVersionsOptions): VersionPlan {
     // once, as long as that stable version has not shipped yet.
     const nextVersion = (dir: string, current: string, type: BumpType): string => {
         const prerelease = prereleaseFor(versioning, dir, root);
-        if (prerelease !== undefined && prerelease.trim() !== '') {
-            return bumpVersion(current, type, prerelease);
-        }
-        if (isPrereleaseVersion(current) && !stableExists(dir, stableVersionOf(current))) {
-            return bumpVersion(current, type, undefined, { stableExists: false });
-        }
-        return bumpVersion(current, type);
+        const advance = (from: string, first: boolean): string => {
+            if (prerelease !== undefined && prerelease.trim() !== '') {
+                return bumpVersion(from, type, prerelease);
+            }
+            if (first && isPrereleaseVersion(from) && !stableExists(dir, stableVersionOf(from))) {
+                return bumpVersion(from, type, undefined, { stableExists: false });
+            }
+            return bumpVersion(from, type, undefined, first ? {} : { stableExists: true });
+        };
+        const version = advance(current, true);
+        const skip = skipFor(versioning, dir, root);
+        if (skip === undefined) return version;
+        return advancePastSkip(
+            version,
+            prerelease,
+            candidate => skipVersionMatches(skip, { version: candidate, current, level: type }),
+            advance
+        );
     };
 
     const rootVersion = nextVersion(root, options.rootVersion, bump);
