@@ -103,9 +103,34 @@ patch or minor: skipping uneven majors turns `3.0.0` into `4.0.0`, a skipped
 minor turns `2.1.4` into `2.2.0`, and a skipped patch turns `2.1.4` into
 `2.1.5`. The configured bump is kept when it already clears the rule (an
 exact-version skip on a major release stays a major release), and a prerelease
-counter advances before any numeric index changes. Contiguous skipped values
-are walked until the first non-skipped version; a rule that matches every
-candidate is reported as an error instead of silently staying skipped.
+counter advances before any numeric index changes.
+
+### Node-style stable majors
+
+Node.js treats **even** major versions as LTS/stable and **odd** majors as
+Current. If you want the same policy for your releases, skip odd majors:
+
+```ts
+versioning: {
+    skip: ({ version }) => Number(version.split('.')[0]) % 2 === 1,
+}
+```
+
+With that rule a patch bump from `3.0.5` produces `4.0.0` and a minor bump from
+`3.4.0` produces `4.0.0`; the minor/patch inside `3.x` is never used to escape
+the major constraint.
+
+### More examples
+
+| Rule                                              | Start           | Result         |
+| ------------------------------------------------- | --------------- | -------------- |
+| `'2.1.4'`                                         | `2.1.3` (patch) | `2.1.5`        |
+| `['2.1.1', '2.1.2']`                              | `2.1.0` (patch) | `2.1.3`        |
+| `{ pattern: '^2\\.1\\.' }`                        | `2.1.4` (patch) | `2.2.0`        |
+| `{ match: '-beta.1' }` with `prerelease`          | `2.0.0-beta.0`  | `2.0.0-beta.2` |
+| `{ pattern: '^[23]\\.' }`                         | `2.0.0` (minor) | `4.0.0`        |
+| odd-major callback                                | `3.0.5` (patch) | `4.0.0`        |
+| `{ target: 'packages/legacy', options: '2.1.4' }` | `2.1.3` (patch) | `2.1.5`        |
 
 Each rule is one of:
 
@@ -135,6 +160,11 @@ versioning: {
     skip: { target: 'packages/legacy', options: '2.1.4' },
 }
 ```
+
+Contiguous skipped values are walked until the first non-skipped version. A rule
+that matches every candidate is an error (`versioning.skip matches every
+candidate...`) rather than a silent no-op, so a misconfigured rule can never
+leave a release permanently stuck on the same version.
 
 ## Version hooks
 
