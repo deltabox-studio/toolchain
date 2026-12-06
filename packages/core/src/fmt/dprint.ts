@@ -16,8 +16,8 @@ import type {
     MigrationFile,
     MigrationResult,
     ToolchainMigration,
-} from './types/index.js';
-import { renderViteTarget } from './vite-target.js';
+} from '../migrate/types/index.js';
+import { renderViteTarget } from '../migrate/vite-target.js';
 
 type Json = Record<string, any>;
 

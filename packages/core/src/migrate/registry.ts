@@ -7,11 +7,11 @@
  * and appending it to {@link migrations}.
  */
 
-import { biomeToOx } from './biome.js';
-import { dprintToOx } from './dprint.js';
-import { eslintToOx } from './eslint.js';
-import { oxcToToolchain } from './oxc.js';
-import { prettierToOx } from './prettier.js';
+import { biomeToOx } from '../fmt/biome-migration.js';
+import { dprintToOx } from '../fmt/dprint.js';
+import { prettierToOx } from '../fmt/prettier.js';
+import { eslintToOx } from '../lint/eslint.js';
+import { oxcToToolchain } from '../lint/oxc.js';
 import type {
     MigrateTool,
     MigrationContext,

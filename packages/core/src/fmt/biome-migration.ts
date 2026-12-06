@@ -10,15 +10,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { mapBiomeToOxfmt } from './oxfmt-map.js';
-import { mapBiomeToOxlint } from './oxlint-map.js';
+import { mapBiomeToOxlint } from '../lint/oxlint-map.js';
 import type {
     MigrationContext,
     MigrationFile,
     MigrationResult,
     ToolchainMigration,
-} from './types/index.js';
-import { renderViteTarget } from './vite-target.js';
+} from '../migrate/types/index.js';
+import { renderViteTarget } from '../migrate/vite-target.js';
+import { mapBiomeToOxfmt } from './oxfmt-map.js';
 
 /** The Biome config file names, in priority order. */
 export const BIOME_CONFIG_FILES = ['biome.json', 'biome.jsonc'] as const;

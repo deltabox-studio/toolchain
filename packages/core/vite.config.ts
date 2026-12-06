@@ -5,6 +5,11 @@ import { workspaceViteConfig } from '../../scripts/workspace-vite.js';
 
 export default defineConfig(
     workspaceViteConfig({
-        entry: { index: 'src/index.ts' },
+        entry: {
+            index: 'src/index.ts',
+            fmt: 'src/fmt/index.ts',
+            lint: 'src/lint/index.ts',
+            migrate: 'src/migrate/index.ts',
+        },
     })
 );

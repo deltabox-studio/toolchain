@@ -73,8 +73,38 @@
             "@deltabox/toolchain/template": [
                 "./packages/template/src/index.ts"
             ],
+            "@deltabox/toolchain/shared/tooling/vite-project": [
+                "./packages/shared/src/tooling/vite-project.ts"
+            ],
+            "@deltabox/toolchain/shared/tooling/vite-defaults": [
+                "./packages/shared/src/tooling/vite-defaults.ts"
+            ],
             "@deltabox/toolchain/shared/package.json": [
                 "./packages/shared/package.json"
+            ],
+            "@deltabox/toolchain/shared/node": [
+                "./packages/shared/src/node.ts"
+            ],
+            "@deltabox/toolchain/shared/fs/ignore": [
+                "./packages/shared/src/fs/ignore.ts"
+            ],
+            "@deltabox/toolchain/shared/fs/fs-utils": [
+                "./packages/shared/src/fs/fs-utils.ts"
+            ],
+            "@deltabox/toolchain/shared/cli/spinner": [
+                "./packages/shared/src/cli/spinner.ts"
+            ],
+            "@deltabox/toolchain/shared/cli/run": [
+                "./packages/shared/src/cli/run.ts"
+            ],
+            "@deltabox/toolchain/shared/cli/logger": [
+                "./packages/shared/src/cli/logger.ts"
+            ],
+            "@deltabox/toolchain/shared/cli/global-paths": [
+                "./packages/shared/src/cli/global-paths.ts"
+            ],
+            "@deltabox/toolchain/shared/cli/bin": [
+                "./packages/shared/src/cli/bin.ts"
             ],
             "@deltabox/toolchain/shared/*": [
                 "./packages/shared/src/*"
@@ -156,6 +186,15 @@
             ],
             "@deltabox/toolchain/core/package.json": [
                 "./packages/core/package.json"
+            ],
+            "@deltabox/toolchain/core/migrate": [
+                "./packages/core/src/migrate/index.ts"
+            ],
+            "@deltabox/toolchain/core/lint": [
+                "./packages/core/src/lint/index.ts"
+            ],
+            "@deltabox/toolchain/core/fmt": [
+                "./packages/core/src/fmt/index.ts"
             ],
             "@deltabox/toolchain/core/*": [
                 "./packages/core/src/*"

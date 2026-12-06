@@ -8,7 +8,7 @@ import {
     renderBiomeConfig,
     renderBiomeJson,
     resolveBiomeArray,
-} from '../src/biome.js';
+} from '../src/fmt/biome.js';
 
 describe('biome templates', () => {
     it('exposes the raw config', () => {

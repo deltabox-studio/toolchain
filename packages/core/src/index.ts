@@ -4,7 +4,9 @@
  * regenerate the managed outputs (workflows, tsconfigs, biome.json, ...).
  */
 
-export * from './biome.js';
+export * from './fmt/index.js';
+export * from './lint/index.js';
+export * from './migrate/index.js';
 export * from './editor-config.js';
 export * from './diagnostics.js';
 export * from './fmt-groups.js';

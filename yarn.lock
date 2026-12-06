@@ -653,7 +653,6 @@ __metadata:
     "@deltabox/toolchain-pack": "workspace:*"
     "@deltabox/toolchain-shared": "workspace:*"
     "@types/node": "catalog:"
-    glob: "catalog:"
     typescript: "catalog:"
     vite-plus: "catalog:"
   languageName: unknown
