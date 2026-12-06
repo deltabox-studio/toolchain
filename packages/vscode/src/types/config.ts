@@ -87,12 +87,15 @@ export interface CompanionDeps {
     log: (line: string) => void;
 }
 
+/** The four Home width breakpoints in pixels (one/two/three/four columns). */
+export type HomeBreakpoints = [number, number, number, number];
+
 /** Home dashboard layout settings (VS Code settings, not toolchain config). */
 export interface HomeStyleSettings {
     /** Lay out the Home columns horizontally instead of vertically. */
     horizontal: boolean | 'auto';
-    /** Width breakpoints in pixels (one, two and three columns). */
-    breakpoints: number[];
+    /** Width breakpoints in pixels (one, two, three and four columns). */
+    breakpoints: HomeBreakpoints;
 }
 
 export interface GlobalSettingsDeps {

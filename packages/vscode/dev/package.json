@@ -885,12 +885,15 @@
                     "items": {
                         "type": "number"
                     },
+                    "minItems": 4,
+                    "maxItems": 4,
                     "default": [
                         270,
                         450,
-                        854
+                        854,
+                        1000
                     ],
-                    "description": "Home dashboard width breakpoints in pixels. They control when the cards/buttons switch between one, two and three columns."
+                    "description": "Home dashboard width breakpoints in pixels (exactly four values). They control when the cards/buttons switch between one, two, three and four columns."
                 },
                 "deltabox.dev.toolchain.watch": {
                     "type": "array",

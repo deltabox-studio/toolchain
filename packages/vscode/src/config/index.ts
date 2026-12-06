@@ -4,10 +4,10 @@ import { captureCli } from '../cli/index.js';
 import { WATCH_INPUTS_TIMEOUT_MS } from '../constants/index.js';
 import { defaultWatchInputs, parseWatchInputs } from '../core/watch-inputs.js';
 import { extensionManifest } from '../manifest/index.js';
-import type { HomeStyleSettings, WatchInputs } from '../types/index.js';
+import type { HomeBreakpoints, HomeStyleSettings, WatchInputs } from '../types/index.js';
 
 /** The default Home breakpoints (pixels). */
-export const DEFAULT_STYLE_BREAKPOINTS = [270, 450, 854] as const;
+export const DEFAULT_STYLE_BREAKPOINTS: HomeBreakpoints = [270, 450, 854, 1000];
 
 /** The `deltabox.toolchain` workspace configuration. */
 export function config(): vscode.WorkspaceConfiguration {
@@ -20,18 +20,13 @@ export function config(): vscode.WorkspaceConfiguration {
 export function homeStyleSettings(): HomeStyleSettings {
     const value = config().get<boolean | string>('style.horizontal', 'auto');
     const horizontal = value === true || value === false ? value : 'auto';
-    const raw = config().get<number[]>('style.breakpoints', Array.from(DEFAULT_STYLE_BREAKPOINTS));
-    const breakpoints = [
-        ...new Set(
-            (Array.isArray(raw) ? raw : [])
-                .map(value => Number(value))
-                .filter(value => Number.isFinite(value) && value > 0)
-        ),
-    ].sort((a, b) => a - b);
-    return {
-        horizontal,
-        breakpoints: breakpoints.length === 3 ? breakpoints : Array.from(DEFAULT_STYLE_BREAKPOINTS),
-    };
+    const raw = config().get<number[]>('style.breakpoints', [...DEFAULT_STYLE_BREAKPOINTS]);
+    const values = (Array.isArray(raw) ? raw : []).map(value => Number(value));
+    const valid = values.length === 4 && values.every(value => Number.isFinite(value) && value > 0);
+    const breakpoints = (valid ? [...values] : [...DEFAULT_STYLE_BREAKPOINTS]).sort(
+        (a, b) => a - b
+    ) as HomeBreakpoints;
+    return { horizontal, breakpoints };
 }
 
 /**

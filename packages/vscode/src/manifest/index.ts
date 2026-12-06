@@ -921,9 +921,11 @@ function _createExtensionManifest<TOverrides extends CreateExtensionManifestOver
                     items: {
                         type: 'number',
                     },
-                    default: [270, 450, 854],
+                    minItems: 4,
+                    maxItems: 4,
+                    default: [270, 450, 854, 1000],
                     description:
-                        'Home dashboard width breakpoints in pixels. They control when the cards/buttons switch between one, two and three columns.',
+                        'Home dashboard width breakpoints in pixels (exactly four values). They control when the cards/buttons switch between one, two, three and four columns.',
                 },
                 [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.watch` as const]: {
                     type: 'array',

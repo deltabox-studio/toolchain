@@ -1,5 +1,5 @@
 import type { GenerateCommands, SyncCommands } from './commands.js';
-import type { EnabledState, EnabledToggle } from './config.js';
+import type { EnabledState, EnabledToggle, HomeBreakpoints } from './config.js';
 import type { Project } from './core.js';
 
 /* -------------------------------------------------------------------------- */
@@ -44,7 +44,7 @@ export interface HomeModel {
     /** The stable/dev counterpart extension. */
     companion: { label: string; available: boolean };
     /** Home layout settings. */
-    style: { horizontal: boolean | 'auto'; breakpoints: number[] };
+    style: { horizontal: boolean | 'auto'; breakpoints: HomeBreakpoints };
 }
 
 export type HomeAction =

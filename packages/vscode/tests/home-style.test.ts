@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 const mocks = vi.hoisted(() => ({
     horizontal: 'auto' as unknown,
-    breakpoints: [270, 450, 854] as unknown,
+    breakpoints: [270, 450, 854, 1000] as unknown,
 }));
 
 vi.mock('vscode', () => ({
@@ -21,7 +21,7 @@ import { DEFAULT_STYLE_BREAKPOINTS, homeStyleSettings } from '../src/config/inde
 
 beforeEach(() => {
     mocks.horizontal = 'auto';
-    mocks.breakpoints = [270, 450, 854];
+    mocks.breakpoints = [270, 450, 854, 1000];
 });
 
 describe('homeStyleSettings', () => {
@@ -32,10 +32,10 @@ describe('homeStyleSettings', () => {
         });
 
         mocks.horizontal = true;
-        mocks.breakpoints = [200, 600, 1000];
+        mocks.breakpoints = [200, 600, 1000, 1400];
         expect(homeStyleSettings()).toEqual({
             horizontal: true,
-            breakpoints: [200, 600, 1000],
+            breakpoints: [200, 600, 1000, 1400],
         });
 
         mocks.horizontal = 'nope';
@@ -43,10 +43,13 @@ describe('homeStyleSettings', () => {
     });
 
     it('sorts the breakpoints and falls back when malformed', () => {
-        mocks.breakpoints = [900, 300, 600];
-        expect(homeStyleSettings().breakpoints).toEqual([300, 600, 900]);
+        mocks.breakpoints = [1200, 300, 800, 600];
+        expect(homeStyleSettings().breakpoints).toEqual([300, 600, 800, 1200]);
 
-        mocks.breakpoints = ['nope', 300, 600];
+        mocks.breakpoints = [300, 600, 800];
+        expect(homeStyleSettings().breakpoints).toEqual([...DEFAULT_STYLE_BREAKPOINTS]);
+
+        mocks.breakpoints = ['nope', 300, 600, 800];
         expect(homeStyleSettings().breakpoints).toEqual([...DEFAULT_STYLE_BREAKPOINTS]);
 
         mocks.breakpoints = 'not-an-array';

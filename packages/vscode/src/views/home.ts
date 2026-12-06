@@ -358,12 +358,20 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
     const horizontalLayout = document.getElementById('horizontalLayout');
     const toggleToolchain = document.getElementById('toggleToolchain');
     let columns = 1;
-    let breakpoints = [270, 450, 854];
+    let breakpoints = [270, 450, 854, 1000];
     let horizontalMode = 'auto';
 
     function applyColumns() {
       const width = projectListWrap ? projectListWrap.clientWidth : window.innerWidth;
-      const next = width <= breakpoints[0] ? 1 : width <= breakpoints[2] ? 2 : 3;
+      const next = width <= breakpoints[0]
+        ? 1
+        : width <= breakpoints[1]
+          ? 2
+          : width <= breakpoints[2]
+            ? 2
+            : width <= breakpoints[3]
+              ? 3
+              : 4;
       if (next === columns) return;
       columns = next;
       document.documentElement.style.setProperty('--dbx-columns', String(columns));
@@ -519,9 +527,9 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       const projects = model.projects || [];
 
       const style = model.style || {};
-      breakpoints = Array.isArray(style.breakpoints) && style.breakpoints.length === 3
+      breakpoints = Array.isArray(style.breakpoints) && style.breakpoints.length === 4
         ? style.breakpoints
-        : [270, 450, 854];
+        : [270, 450, 854, 1000];
       horizontalMode = style.horizontal === true || style.horizontal === false
         ? style.horizontal
         : 'auto';
