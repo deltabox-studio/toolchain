@@ -66,7 +66,9 @@ code --install-extension packages/vscode/dev/deltabox-toolchain-dev.vsix --force
 ```
 
 `--force` replaces the previous dev build in place. Reload the window afterwards
-(**Developer: Reload Window**).
+(**Developer: Reload Window**). The dev extension starts disabled so it does not
+fight the stable extension; enable it from the Home view's **Enable toolchain**
+button (or `deltabox.dev.toolchain.enabled`).
 
 The dev shell is generated, not hand-maintained: `packages/vscode/dev/package.json`
 and its resources are written from the real extension manifest by

@@ -199,6 +199,14 @@ the stable and dev extensions. `dbx reset --global` clears the active scope's
 global state (a stable reset keeps the isolated scopes), and
 `--vscode-scope <scope>` targets a specific one.
 
+Only one of the stable and dev extensions can be enabled at once. The dev
+extension starts disabled (`deltabox.dev.toolchain.enabled: false`); toggling
+either extension disables the counterpart when it is installed, and restores
+the counterpart's previous setting when toggled back. The Home view's
+**Enable/Disable toolchain** button does the same. A project's
+`toolchain.enabled` config has the highest precedence: the Home button is
+disabled and the extension reports that only one of the two can be enabled.
+
 A project's `toolchain.enabled` config takes precedence over both settings. The
 extension resolves it through the project's CLI (`dbx enabled --json`), so a
 disabled config keeps auto-sync off even when the VS Code setting is on.
@@ -235,23 +243,25 @@ Each item names the config key to opt out with, and opens the existing file.
 
 ## Settings
 
-| Setting                                              | Default         | Description                                                                                                |
-| ---------------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------- |
-| `deltabox.toolchain.enabled`                         | `true`          | Auto sync on watched changes. A project's `toolchain.enabled` config takes precedence.                     |
-| `deltabox.toolchain.debounce`                        | `300`           | Debounce (ms) before a sync.                                                                               |
-| `deltabox.toolchain.command`                         | `sync`          | The command to run on change.                                                                              |
-| `deltabox.toolchain.manageConfigless`                | `false`         | Manage projects without their own `dbx.config.*` (passes `--configless` to sync/watch).                    |
-| `deltabox.toolchain.containerizeTemplates`           | `false`         | Generate Docker artifacts when scaffolding a new project (also prompted per create).                       |
-| `deltabox.toolchain.formatManagedFiles`              | `true`          | Format the managed files written by `dbx sync` (adds `--no-format` when disabled).                         |
-| `deltabox.toolchain.formatManagedFilesFix`           | `true`          | Rewrite managed files when formatting instead of check mode (adds `--no-format-fix` when disabled).        |
-| `deltabox.toolchain.formatManagedFilesCommand`       | `""`            | Override the managed-file formatter command (`{files}` expands to the files). Empty = auto-detect.         |
-| `deltabox.toolchain.formatManagedFilesExclude`       | `[]`            | Managed files to leave unformatted (globs; passed to `dbx sync --format-exclude`).                         |
-| `deltabox.toolchain.enableFormatImportGroupDefaults` | `true`          | Add the resolved workspace `sortImports` custom group when syncing; set `false` to manage groups yourself. |
-| `deltabox.toolchain.decorateManagedFiles`            | `true`          | Show a `dbx` badge and blue label color on files recorded in the project manifests.                        |
-| `deltabox.toolchain.watch`                           | `[]` (resolved) | Inputs that trigger a sync (empty = resolved from the config).                                             |
-| `deltabox.toolchain.version`                         | `""` (auto)     | Pin the `@deltabox/toolchain` version this workspace runs.                                                 |
-| `deltabox.registrySearchPaths`                       | `[]`            | Template registry search paths (dirs or `http(s)` URLs).                                                   |
-| `deltabox.providerRegistrySearchPaths`               | `[]`            | Provider registry search paths (JSON files/dirs/URLs).                                                     |
+| Setting                                              | Default                       | Description                                                                                                |
+| ---------------------------------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `deltabox.toolchain.enabled`                         | `true`                        | Auto sync on watched changes. A project's `toolchain.enabled` config takes precedence.                     |
+| `deltabox.toolchain.debounce`                        | `300`                         | Debounce (ms) before a sync.                                                                               |
+| `deltabox.toolchain.command`                         | `sync`                        | The command to run on change.                                                                              |
+| `deltabox.toolchain.manageConfigless`                | `false`                       | Manage projects without their own `dbx.config.*` (passes `--configless` to sync/watch).                    |
+| `deltabox.toolchain.containerizeTemplates`           | `false`                       | Generate Docker artifacts when scaffolding a new project (also prompted per create).                       |
+| `deltabox.toolchain.formatManagedFiles`              | `true`                        | Format the managed files written by `dbx sync` (adds `--no-format` when disabled).                         |
+| `deltabox.toolchain.formatManagedFilesFix`           | `true`                        | Rewrite managed files when formatting instead of check mode (adds `--no-format-fix` when disabled).        |
+| `deltabox.toolchain.formatManagedFilesCommand`       | `""`                          | Override the managed-file formatter command (`{files}` expands to the files). Empty = auto-detect.         |
+| `deltabox.toolchain.formatManagedFilesExclude`       | `[]`                          | Managed files to leave unformatted (globs; passed to `dbx sync --format-exclude`).                         |
+| `deltabox.toolchain.enableFormatImportGroupDefaults` | `true`                        | Add the resolved workspace `sortImports` custom group when syncing; set `false` to manage groups yourself. |
+| `deltabox.toolchain.decorateManagedFiles`            | `true`                        | Show a `dbx` badge and blue label color on files recorded in the project manifests.                        |
+| `deltabox.toolchain.watch`                           | `[]` (resolved)               | Inputs that trigger a sync (empty = resolved from the config).                                             |
+| `deltabox.toolchain.style.horizontal`                | `false`                       | Lay out the Home dashboard columns horizontally instead of vertically.                                     |
+| `deltabox.toolchain.style.breakpoints`               | `["270px", "450px", "854px"]` | Home width breakpoints for the one/two/three-column card and button grids.                                 |
+| `deltabox.toolchain.version`                         | `""` (auto)                   | Pin the `@deltabox/toolchain` version this workspace runs.                                                 |
+| `deltabox.registrySearchPaths`                       | `[]`                          | Template registry search paths (dirs or `http(s)` URLs).                                                   |
+| `deltabox.providerRegistrySearchPaths`               | `[]`                          | Provider registry search paths (JSON files/dirs/URLs).                                                     |
 
 `deltabox.toolchain.enableFormatImportGroupDefaults` (default `true`) adds the
 resolved `workspace` group to Oxfmt's `sortImports.customGroups` when the
