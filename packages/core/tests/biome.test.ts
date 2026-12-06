@@ -11,8 +11,11 @@ import {
 } from '../src/fmt/biome.js';
 
 describe('biome templates', () => {
-    it('exposes the raw config', () => {
+    it('exposes the merged default config', () => {
         expect(biomeConfig.$schema).toContain('biomejs.dev');
+        expect(biomeConfig.formatter).toBeDefined();
+        expect(biomeConfig.linter).toBeDefined();
+        expect(biomeConfig.vcs).toBeDefined();
     });
 
     it('resolves replacement tokens', () => {

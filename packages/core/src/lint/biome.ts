@@ -1,4 +1,5 @@
 import {
+    type BiomeConfig,
     isPlainObject,
     regenerateEnabled,
     sectionConfig,
@@ -10,11 +11,11 @@ import { findBiomeConfig } from '../fmt/biome-detect.js';
 import { readJsonc } from '../fmt/jsonc.js';
 import { mapBiomeToOxfmt } from '../fmt/oxfmt-map.js';
 import type { UnmappedItem } from '../types/index.js';
-import biomeLintConfigJson from './biome-config.json' with { type: 'json' };
+import biomeLintDefaultsJson from './biome-defaults.json' with { type: 'json' };
 import { mapBiomeToOxlint } from './oxlint-map.js';
 
-/** The default Biome linter configuration. */
-export const biomeLintConfig = biomeLintConfigJson;
+/** The default Biome linter fragment (merged into the generated `biome.json`). */
+export const biomeLintConfig = biomeLintDefaultsJson as BiomeConfig & { $schema: string };
 
 /** Whether `lint.biome` is opted in. */
 export function biomeLintEnabled(config: ToolchainConfig): boolean {

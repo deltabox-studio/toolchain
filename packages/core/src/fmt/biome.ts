@@ -1,5 +1,6 @@
 import {
     applyReplacementsDeep,
+    type BiomeConfig,
     isPlainObject,
     type Replacements,
     type SyncTask,
@@ -16,16 +17,13 @@ import {
     biomeLintRegenerate,
 } from '../lint/biome.js';
 import type { UnmappedItem } from '../types/index.js';
-import biomeFmtConfigJson from './biome-config.json' with { type: 'json' };
+import biomeFmtDefaultsJson from './biome-defaults.json' with { type: 'json' };
 import { findBiomeConfig } from './biome-detect.js';
 import { readJsonc } from './jsonc.js';
 import { mapBiomeToOxfmt } from './oxfmt-map.js';
 
-/** The default Biome formatter configuration. */
-export const biomeFmtConfig = biomeFmtConfigJson;
-
-/** The full Biome configuration (formatter + linter). */
-export const biomeConfig = { ...biomeFmtConfigJson, ...biomeLintConfig };
+/** The default Biome formatter fragment (merged into the generated `biome.json`). */
+export const biomeFmtConfig = biomeFmtDefaultsJson as BiomeConfig & { $schema: string };
 
 /** Read a Biome config and map it to Oxfmt options. */
 export function deriveBiomeOxfmt(
@@ -117,6 +115,14 @@ export function mergeBiomeConfig(base: unknown, patch: unknown): unknown {
     }
     return patch;
 }
+
+/**
+ * The full default Biome config. Biome uses a single `biome.json`, so the fmt
+ * and lint fragments are deep-merged (arrays unioned) into one config.
+ */
+export const biomeConfig = mergeBiomeConfig(biomeFmtConfig, biomeLintConfig) as BiomeConfig & {
+    $schema: string;
+};
 
 /** Scope-only import groups (eg. `@org/**`) have no meaning without a scope. */
 function withoutUnscopedGroups(value: unknown, replacements: Replacements): unknown {
