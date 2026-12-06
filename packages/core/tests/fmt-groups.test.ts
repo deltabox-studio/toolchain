@@ -6,11 +6,8 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 
-import {
-    applyFmtCustomGroups,
-    DEFAULT_FMT_RULES,
-    VSCODE_SCOPE_ENV,
-} from '@deltabox/toolchain/shared';
+import { VSCODE_SCOPE_ENV } from '@deltabox/toolchain/shared';
+import { applyFmtCustomGroups, DEFAULT_FMT_RULES } from '@deltabox/toolchain/shared/node';
 
 import {
     FORMAT_IMPORT_GROUP_DEFAULTS_ENV,

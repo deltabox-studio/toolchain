@@ -13,14 +13,12 @@ import path from 'node:path';
 import {
     declaredDependencies,
     type FormatterTool,
-    isIgnoredPath,
     type PackageJson,
-    readJsonAt,
     resolveFmtTools,
     sectionConfig,
-    spawnCross,
     type ToolchainConfig,
 } from '@deltabox/toolchain/shared';
+import { isIgnoredPath, readJsonAt, spawnCross } from '@deltabox/toolchain/shared/node';
 
 /** The `sync.format` setting: a boolean or an options object. */
 export type ManagedFormatSetting =

@@ -17,12 +17,11 @@ import {
     type FormatterTool,
     LINTER_DEPENDENCIES,
     type LinterTool,
-    mergeJsonAt,
     type PackageJson,
-    readJsonAt,
     type ToolingSelection,
     type ToolingTool,
 } from '@deltabox/toolchain/shared';
+import { mergeJsonAt, readJsonAt } from '@deltabox/toolchain/shared/node';
 
 import { detectPackageManager, type PackageManager } from './graph.js';
 

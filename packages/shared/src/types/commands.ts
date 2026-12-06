@@ -1,7 +1,7 @@
 import type { Simplify } from 'type-fest';
 
-import type { ProjectType } from '../config-types.js';
-import type { Replacements } from '../template.js';
+import type { ProjectType } from '../config/config-types.js';
+import type { Replacements } from '../utils/template.js';
 import type { Awaitable } from './common.js';
 import type { SyncTask } from './sync.js';
 import type { ToolchainConfig } from './toolchain.js';

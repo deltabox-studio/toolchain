@@ -2,7 +2,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import {
-    logger,
     type ManagedFile,
     type ProjectType,
     type Replacements,
@@ -11,6 +10,7 @@ import {
     type SyncTask,
     type ToolchainConfig,
 } from '@deltabox/toolchain/shared';
+import { logger } from '@deltabox/toolchain/shared/node';
 
 import {
     formatManagedFiles,

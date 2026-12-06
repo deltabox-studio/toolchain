@@ -1,4 +1,4 @@
-import { logger } from '@deltabox/toolchain/shared';
+import { logger } from '@deltabox/toolchain/shared/node';
 
 import { toolchainVersions } from '../../versions.js';
 import { rootCliProgram } from '../engine.js';

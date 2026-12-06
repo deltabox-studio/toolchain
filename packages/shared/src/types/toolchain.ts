@@ -1,4 +1,4 @@
-import type { ToolchainConfigSections } from '../config-types.js';
+import type { ToolchainConfigSections } from '../config/config-types.js';
 
 /**
  * The complete tooling configuration a consumer declares (under

@@ -1,5 +1,5 @@
-import { sectionConfig } from './toolchain.js';
-import type { ToolchainConfig } from './types/index.js';
+import { sectionConfig } from '../config/toolchain.js';
+import type { ToolchainConfig } from '../types/index.js';
 
 /** The tsconfig file names a project reads and patches (custom names honoured). */
 export interface TsconfigFileNameSet {

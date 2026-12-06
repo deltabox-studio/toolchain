@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { findOwnCliEntry, spawnCross } from '@deltabox/toolchain/shared';
+import { findOwnCliEntry, spawnCross } from '@deltabox/toolchain/shared/node';
 
 import type { McpTool, McpToolInputSchema, McpToolResult } from './types/index.js';
 

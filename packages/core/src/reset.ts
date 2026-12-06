@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { globalToolchainDir, globalToolchainRoot } from '@deltabox/toolchain/shared';
+import { globalToolchainDir, globalToolchainRoot } from '@deltabox/toolchain/shared/node';
 
 import { findConfigFile } from './loader.js';
 import { MANIFEST_DIR, readManifest } from './manifest.js';

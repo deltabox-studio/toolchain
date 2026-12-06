@@ -18,7 +18,6 @@ import {
     type PackageJson,
     type ProjectType,
     projectFromPackageJson,
-    readJsonAt,
     type Replacements,
     resolveTokens,
     sectionConfig,
@@ -27,6 +26,7 @@ import {
     type ToolchainLoaderConfig,
     type ToolchainProjectConfig,
 } from '@deltabox/toolchain/shared';
+import { readJsonAt } from '@deltabox/toolchain/shared/node';
 
 import { resolveProjectType } from './project-type.js';
 import { readGlobalEnabled } from './provider-registry.js';

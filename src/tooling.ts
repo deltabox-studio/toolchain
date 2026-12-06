@@ -16,9 +16,6 @@ import {
     readJsonc,
 } from '@deltabox/toolchain/migrate';
 import {
-    applyFmtCustomGroups,
-    DEFAULT_FMT_RULES,
-    DEFAULT_LINT_RULES,
     deepMerge,
     FORMATTER_PRECEDENCE,
     isPlainObject,
@@ -27,8 +24,6 @@ import {
     type FormatterTool,
     type LinterTool,
     type PackageJson,
-    readJsonAt,
-    readJsoncAt,
     resolveFmtTools,
     resolveLintTools,
     sectionConfig,
@@ -41,6 +36,13 @@ import {
     warningMessage,
     type WarningId,
 } from '@deltabox/toolchain/shared';
+import {
+    applyFmtCustomGroups,
+    DEFAULT_FMT_RULES,
+    DEFAULT_LINT_RULES,
+    readJsonAt,
+    readJsoncAt,
+} from '@deltabox/toolchain/shared/node';
 
 type Json = Record<string, unknown>;
 

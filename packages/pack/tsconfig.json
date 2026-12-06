@@ -66,8 +66,38 @@
             "@deltabox/toolchain/template": [
                 "../template/src/index.ts"
             ],
+            "@deltabox/toolchain/shared/tooling/vite-project": [
+                "../shared/src/tooling/vite-project.ts"
+            ],
+            "@deltabox/toolchain/shared/tooling/vite-defaults": [
+                "../shared/src/tooling/vite-defaults.ts"
+            ],
             "@deltabox/toolchain/shared/package.json": [
                 "../shared/package.json"
+            ],
+            "@deltabox/toolchain/shared/node": [
+                "../shared/src/node.ts"
+            ],
+            "@deltabox/toolchain/shared/fs/ignore": [
+                "../shared/src/fs/ignore.ts"
+            ],
+            "@deltabox/toolchain/shared/fs/fs-utils": [
+                "../shared/src/fs/fs-utils.ts"
+            ],
+            "@deltabox/toolchain/shared/cli/spinner": [
+                "../shared/src/cli/spinner.ts"
+            ],
+            "@deltabox/toolchain/shared/cli/run": [
+                "../shared/src/cli/run.ts"
+            ],
+            "@deltabox/toolchain/shared/cli/logger": [
+                "../shared/src/cli/logger.ts"
+            ],
+            "@deltabox/toolchain/shared/cli/global-paths": [
+                "../shared/src/cli/global-paths.ts"
+            ],
+            "@deltabox/toolchain/shared/cli/bin": [
+                "../shared/src/cli/bin.ts"
             ],
             "@deltabox/toolchain/shared/*": [
                 "../shared/src/*"
@@ -134,6 +164,15 @@
             ],
             "@deltabox/toolchain/core/package.json": [
                 "../core/package.json"
+            ],
+            "@deltabox/toolchain/core/migrate": [
+                "../core/src/migrate/index.ts"
+            ],
+            "@deltabox/toolchain/core/lint": [
+                "../core/src/lint/index.ts"
+            ],
+            "@deltabox/toolchain/core/fmt": [
+                "../core/src/fmt/index.ts"
             ],
             "@deltabox/toolchain/core/*": [
                 "../core/src/*"

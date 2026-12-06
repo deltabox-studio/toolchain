@@ -7,14 +7,13 @@ import { writeDockerFiles } from '@deltabox/toolchain/docker';
 import {
     DEFAULT_PACKAGE_MANAGER_VERSIONS,
     defineCliCommand,
-    logger,
     parseToolVersions,
     type ProjectType,
     type Replacements,
     sectionConfig,
     type ToolchainCommandContext,
-    withSpinner,
 } from '@deltabox/toolchain/shared';
+import { logger, withSpinner } from '@deltabox/toolchain/shared/node';
 import { tsconfigFileNames, type TsconfigExtendsOptions } from '@deltabox/toolchain/tsconfig';
 
 import { hasCatalog } from '../catalogs.js';

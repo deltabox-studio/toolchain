@@ -11,7 +11,7 @@ import {
     DEFAULT_LINT_IGNORE_PATTERNS,
     isIgnoredPath,
     resolveIgnorePatterns,
-} from '../src/ignore.js';
+} from '../src/fs/ignore.js';
 
 function tmp(): string {
     return fs.mkdtempSync(path.join(os.tmpdir(), 'dbx-ignore-'));

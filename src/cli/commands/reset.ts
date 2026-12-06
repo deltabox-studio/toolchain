@@ -1,5 +1,5 @@
 import { resetProjects } from '@deltabox/toolchain/core';
-import { logger, withSpinner } from '@deltabox/toolchain/shared';
+import { logger, withSpinner } from '@deltabox/toolchain/shared/node';
 import { restoreTsconfigOverrides } from '@deltabox/toolchain/tsconfig';
 
 import { rootCliProgram } from '../engine.js';

@@ -30,6 +30,16 @@
     },
     "exports": {
         ".": "./dist/index.js",
+        "./cli/bin": "./dist/cli/bin.js",
+        "./cli/global-paths": "./dist/cli/global-paths.js",
+        "./cli/logger": "./dist/cli/logger.js",
+        "./cli/run": "./dist/cli/run.js",
+        "./cli/spinner": "./dist/cli/spinner.js",
+        "./fs/fs-utils": "./dist/fs/fs-utils.js",
+        "./fs/ignore": "./dist/fs/ignore.js",
+        "./node": "./dist/node.js",
+        "./tooling/vite-defaults": "./dist/tooling/vite-defaults.js",
+        "./tooling/vite-project": "./dist/tooling/vite-project.js",
         "./package.json": "./package.json"
     },
     "homepage": "https://toolchain.dbx.studio",

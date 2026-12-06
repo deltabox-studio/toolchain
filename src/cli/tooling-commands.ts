@@ -16,12 +16,11 @@ import {
     defineCliCommand,
     type FormatterTool,
     type LinterTool,
-    logger,
     sectionConfig,
-    spawnCross,
     type CliCommand,
     type ToolchainCommandContext,
 } from '@deltabox/toolchain/shared';
+import { logger, spawnCross } from '@deltabox/toolchain/shared/node';
 import { which } from 'vite-plugin-dbx';
 
 import { discoverTooling } from '../tooling.js';

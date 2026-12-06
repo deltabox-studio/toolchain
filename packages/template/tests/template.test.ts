@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
-import { logger } from '@deltabox/toolchain/shared';
+import { logger } from '@deltabox/toolchain/shared/node';
 
 import {
     addTemplateSource,

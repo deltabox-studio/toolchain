@@ -12,9 +12,7 @@ import path from 'node:path';
 
 import {
     deepMerge,
-    insertMissingJsonc,
     isPlainObject,
-    readJsoncFile,
     regenerateEnabled,
     resolveFmtTool,
     resolveFmtTools,
@@ -27,6 +25,7 @@ import {
     type ToolchainVscodeSettings,
     warningMessage,
 } from '@deltabox/toolchain/shared';
+import { insertMissingJsonc, readJsoncFile } from '@deltabox/toolchain/shared/node';
 
 const FORMATTER_EXTENSIONS: Record<string, string> = {
     oxc: 'oxc.oxc-vscode',

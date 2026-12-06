@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 
 import { createConfigEngine, formatGenerated } from '@deltabox/toolchain/config';
-import { logger } from '@deltabox/toolchain/shared';
+import { logger } from '@deltabox/toolchain/shared/node';
 
 import { sanitizeJsonSchema } from './lib/sanitize-json-schema.js';
 

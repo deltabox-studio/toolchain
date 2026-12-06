@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import { logger } from '@deltabox/toolchain/shared';
+import { logger } from '@deltabox/toolchain/shared/node';
 
 /**
  * Projects already reported in this process. One command (or one recursive

@@ -10,7 +10,7 @@ import {
     globalToolchainDir,
     globalToolchainRoot,
     isDefaultGlobalScope,
-} from '../src/index.js';
+} from '../src/cli/global-paths.js';
 
 let home: string;
 

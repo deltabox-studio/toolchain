@@ -16,7 +16,7 @@ import {
     declaresVitePlus as declaresVitePlusShared,
     logger,
     spawnCross,
-} from '@deltabox/toolchain/shared';
+} from '@deltabox/toolchain/shared/node';
 
 const IS_WINDOWS = process.platform === 'win32';
 

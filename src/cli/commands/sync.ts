@@ -11,7 +11,8 @@ import {
     warnUnmanagedProject,
     writeProjectGraph,
 } from '@deltabox/toolchain/core';
-import { canShowSpinner, logger, sectionConfig, withSpinner } from '@deltabox/toolchain/shared';
+import { sectionConfig } from '@deltabox/toolchain/shared';
+import { canShowSpinner, logger, withSpinner } from '@deltabox/toolchain/shared/node';
 
 import { defaultSyncTasks } from '../../sync.js';
 import { configLoaderOptions, getConfigSelection } from '../config-selection.js';

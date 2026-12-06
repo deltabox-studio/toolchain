@@ -4,8 +4,8 @@
  * shared so `dbx.config.*` gets callback-aware types without a package cycle.
  */
 
-import type { ChangelogBreakingSetting } from './changelog-breaking.js';
-import type { Logger } from './logger.js';
+import type { Logger } from '../cli/logger.js';
+import type { ChangelogBreakingSetting } from './breaking.js';
 
 /** The subset of a commit exposed to changelog callbacks. */
 export interface ChangelogCommitRecord {

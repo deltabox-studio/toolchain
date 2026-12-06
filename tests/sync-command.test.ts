@@ -5,7 +5,8 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vite-plus/test';
 
 import { resetProjectConfigWarnings } from '@deltabox/toolchain/core';
-import { logger, type ToolchainCommandContext } from '@deltabox/toolchain/shared';
+import { type ToolchainCommandContext } from '@deltabox/toolchain/shared';
+import { logger } from '@deltabox/toolchain/shared/node';
 
 import { syncCommand } from '../src/cli/commands/sync.js';
 import { watchCommand } from '../src/cli/commands/watch.js';

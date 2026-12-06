@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import type { TsConfigJson } from 'type-fest';
 
-import { logger } from '@deltabox/toolchain/shared';
+import { logger } from '@deltabox/toolchain/shared/node';
 
 import { mergeOverride } from '../../overrides.js';
 import {

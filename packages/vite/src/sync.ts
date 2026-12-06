@@ -15,15 +15,11 @@ import path from 'node:path';
 
 import { findViteConfigFile, resolveFmtCustomGroups } from '@deltabox/toolchain/core';
 import {
-    applyFmtCustomGroups,
     applyReplacementsDeep,
-    DEFAULT_FMT_RULES,
-    DEFAULT_LINT_RULES,
     deepMerge,
     isPlainObject,
     type ManagedFile,
     type PackageJson,
-    readJsonAt,
     regenerateEnabled,
     resolveOxcFmtConfig,
     resolveOxcLintConfig,
@@ -33,6 +29,12 @@ import {
     type ToolchainOxfmtConfig,
     type ToolchainViteConfig,
 } from '@deltabox/toolchain/shared';
+import {
+    applyFmtCustomGroups,
+    DEFAULT_FMT_RULES,
+    DEFAULT_LINT_RULES,
+    readJsonAt,
+} from '@deltabox/toolchain/shared/node';
 
 import { declaresVitePlus } from './vp.js';
 

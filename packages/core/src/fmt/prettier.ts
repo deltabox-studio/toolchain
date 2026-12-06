@@ -10,15 +10,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { readJsonFile } from '@deltabox/toolchain/shared';
+import { readJsonFile } from '@deltabox/toolchain/shared/node';
 
 import type {
     MigrationContext,
     MigrationFile,
     MigrationResult,
     ToolchainMigration,
-} from './types/index.js';
-import { renderViteTarget } from './vite-target.js';
+} from '../migrate/types/index.js';
+import { renderViteTarget } from '../migrate/vite-target.js';
 
 type Json = Record<string, any>;
 

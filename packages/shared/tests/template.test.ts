@@ -6,7 +6,7 @@ import {
     createReplacer,
     extractTokens,
     hasUnresolvedTokens,
-} from '../src/template.js';
+} from '../src/utils/template.js';
 
 describe('applyReplacements', () => {
     it('replaces tokens with values', () => {

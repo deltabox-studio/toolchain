@@ -2,7 +2,8 @@
 
 import path from 'node:path';
 
-import { logger, defineCliCommand, withSpinner } from '@deltabox/toolchain/shared';
+import { defineCliCommand } from '@deltabox/toolchain/shared';
+import { logger, withSpinner } from '@deltabox/toolchain/shared/node';
 
 import mcpPkg from '../../package.json' with { type: 'json' };
 import {

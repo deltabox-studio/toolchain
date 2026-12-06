@@ -1,7 +1,7 @@
-import type { OxfmtConfig } from './config-schema/generated/oxfmt-config.js';
-import type { OxlintConfig } from './config-schema/generated/oxlint-config.js';
-import { DEFAULT_FMT_IGNORE_PATTERNS, DEFAULT_LINT_IGNORE_PATTERNS } from './ignore.js';
-import { isPlainObject } from './object-utils.js';
+import type { OxfmtConfig } from '../config-schema/generated/oxfmt-config.js';
+import type { OxlintConfig } from '../config-schema/generated/oxlint-config.js';
+import { DEFAULT_FMT_IGNORE_PATTERNS, DEFAULT_LINT_IGNORE_PATTERNS } from '../fs/ignore.js';
+import { isPlainObject } from '../utils/object-utils.js';
 
 /** A deeply readonly view of a config object (for the literal default values). */
 export type DeepReadonly<T> = T extends readonly (infer U)[]

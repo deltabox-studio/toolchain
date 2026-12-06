@@ -13,8 +13,12 @@ import { fileURLToPath } from 'node:url';
 export function workspacePackageAliases(): Record<string, string> {
     return {
         '@deltabox/toolchain/shared': '@deltabox/toolchain-shared',
+        '@deltabox/toolchain/shared/node': '@deltabox/toolchain-shared/node',
         '@deltabox/toolchain/config/cli': '@deltabox/toolchain-config/cli',
         '@deltabox/toolchain/config': '@deltabox/toolchain-config',
+        '@deltabox/toolchain/core/fmt': '@deltabox/toolchain-core/fmt',
+        '@deltabox/toolchain/core/lint': '@deltabox/toolchain-core/lint',
+        '@deltabox/toolchain/core/migrate': '@deltabox/toolchain-core/migrate',
         '@deltabox/toolchain/core': '@deltabox/toolchain-core',
         '@deltabox/toolchain/changelog/cli': '@deltabox/toolchain-changelog/cli',
         '@deltabox/toolchain/changelog': '@deltabox/toolchain-changelog',
@@ -47,8 +51,12 @@ export function workspaceSourceAliases(root?: string): Record<string, string> {
 
     return {
         '@deltabox/toolchain/shared': pkg('shared'),
+        '@deltabox/toolchain/shared/node': sub('shared', 'node.ts'),
         '@deltabox/toolchain/config/cli': sub('config', 'cli/index.ts'),
         '@deltabox/toolchain/config': pkg('config'),
+        '@deltabox/toolchain/core/fmt': sub('core', 'fmt/index.ts'),
+        '@deltabox/toolchain/core/lint': sub('core', 'lint/index.ts'),
+        '@deltabox/toolchain/core/migrate': sub('core', 'migrate/index.ts'),
         '@deltabox/toolchain/core': pkg('core'),
         '@deltabox/toolchain/changelog/cli': sub('changelog', 'cli/index.ts'),
         '@deltabox/toolchain/changelog': pkg('changelog'),

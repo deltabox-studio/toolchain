@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { readJsonFile } from '@deltabox/toolchain/shared';
+import { readJsonFile } from '@deltabox/toolchain/shared/node';
 
 import { discoverWorkspaceDirs, repoRoot } from './repo.js';
 

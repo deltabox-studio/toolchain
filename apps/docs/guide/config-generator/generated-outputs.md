@@ -2,7 +2,7 @@
 
 Every generator reads from the same Zod, untyped or plain-value schema. The
 engine's own config model is the living example: its types are committed at
-[packages/shared/src/config-types.ts](https://github.com/deltabox-studio/toolchain/blob/main/packages/shared/src/config-types.ts).
+[packages/shared/src/config/config-types.ts](https://github.com/deltabox-studio/toolchain/blob/main/packages/shared/src/config/config-types.ts).
 
 For the engine/standalone call forms and the full option list per generator, see
 [Generate](/guide/config-generator/generate). For every export and option, see
@@ -177,4 +177,4 @@ own `vite.config.ts` (4-space indent, single quotes, `trailingComma: 'es5'`,
 language, and `options.options` to override any single option.
 
 For a full, real example of the generated config types, see
-`packages/shared/src/config-types.ts`.
+`packages/shared/src/config/config-types.ts`.

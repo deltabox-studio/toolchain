@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { insertMissingJsonc, readJsoncFile } from '@deltabox/toolchain/shared';
+import { insertMissingJsonc, readJsoncFile } from '@deltabox/toolchain/shared/node';
 
 /** A supported install scope. */
 export type McpScope = 'project' | 'global';

@@ -6,9 +6,8 @@ import {
     type ChangelogBumpRuleContext,
     type ChangelogConfig,
     type ChangelogSkipContext,
-    logger,
-    readJsonFile,
 } from '@deltabox/toolchain/shared';
+import { logger, readJsonFile } from '@deltabox/toolchain/shared/node';
 
 import type { BumpType, CommitRecord } from '../types/index.js';
 import { isBreakingCommit } from './breaking.js';

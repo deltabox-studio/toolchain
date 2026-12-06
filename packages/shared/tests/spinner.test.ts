@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
-import { logger, setLogConfig, setLogOverrides, stripAnsi } from '../src/index.js';
-import { canShowSpinner, setSpinnerEnabled, withSpinner } from '../src/spinner.js';
+import { logger, setLogConfig, setLogOverrides, stripAnsi } from '../src/cli/logger.js';
+import { canShowSpinner, setSpinnerEnabled, withSpinner } from '../src/cli/spinner.js';
 
 const tty = { isTTY: true } as NodeJS.WriteStream;
 const pipe = { isTTY: false } as NodeJS.WriteStream;

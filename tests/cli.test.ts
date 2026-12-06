@@ -5,12 +5,8 @@ import path from 'node:path';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
 import { addProjectProviderRegistry } from '@deltabox/toolchain/core';
-import {
-    type CliCommand,
-    getLogOverrides,
-    logger,
-    setLogOverrides,
-} from '@deltabox/toolchain/shared';
+import { type CliCommand } from '@deltabox/toolchain/shared';
+import { getLogOverrides, logger, setLogOverrides } from '@deltabox/toolchain/shared/node';
 
 import { projectsCommand } from '../src/cli/commands/projects.js';
 import { providerPassthroughCommands } from '../src/cli/commands/providers.js';

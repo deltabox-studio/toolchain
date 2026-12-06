@@ -3,7 +3,11 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vite-plus/test';
 
-import { applyFmtCustomGroups, DEFAULT_FMT_RULES, DEFAULT_LINT_RULES } from '../src/index.js';
+import {
+    applyFmtCustomGroups,
+    DEFAULT_FMT_RULES,
+    DEFAULT_LINT_RULES,
+} from '../src/tooling/vite-defaults.js';
 
 /** The vendored Oxlint schema's rule-name map. */
 function schemaRules(): Record<string, unknown> {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { toYaml } from '../src/yaml.js';
+import { toYaml } from '../src/utils/yaml.js';
 
 describe('toYaml', () => {
     it('emits maps, inline arrays and quoted scalars', () => {

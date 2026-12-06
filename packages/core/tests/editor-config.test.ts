@@ -4,7 +4,8 @@ import path from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 
-import { readJsoncFile, type SyncContext } from '@deltabox/toolchain/shared';
+import { type SyncContext } from '@deltabox/toolchain/shared';
+import { readJsoncFile } from '@deltabox/toolchain/shared/node';
 
 import { editorConfigSyncTask, toolingConfigTask } from '../src/index.js';
 

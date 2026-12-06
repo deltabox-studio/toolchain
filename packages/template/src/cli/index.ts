@@ -13,12 +13,11 @@ import {
 } from '@deltabox/toolchain/core';
 import {
     defineCliCommand,
-    logger,
     parseToolVersions,
     type Replacements,
     sectionConfig,
-    withSpinner,
 } from '@deltabox/toolchain/shared';
+import { logger, withSpinner } from '@deltabox/toolchain/shared/node';
 
 import {
     addGlobalSource,

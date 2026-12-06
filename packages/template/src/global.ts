@@ -17,14 +17,16 @@ import path from 'node:path';
 import { providerRegistryPaths } from '@deltabox/toolchain/core';
 import {
     DEFAULT_VSCODE_SCOPE,
-    globalCliConfigFilePath,
-    globalRegistryDir,
-    globalToolchainDir as sharedGlobalToolchainDir,
     registrySourceAllowed,
     type RegistryPolicy,
     type ToolchainTemplateSource,
     vscodeExtensionSetting,
 } from '@deltabox/toolchain/shared';
+import {
+    globalCliConfigFilePath,
+    globalRegistryDir,
+    globalToolchainDir as sharedGlobalToolchainDir,
+} from '@deltabox/toolchain/shared/node';
 
 import { BUILTIN_TEMPLATES } from './builtin.js';
 import { loadLocalTemplates } from './local.js';

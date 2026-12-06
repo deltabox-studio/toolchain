@@ -1,7 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
 
-import { DEFAULT_VSCODE_SCOPE, resolveVscodeScope } from './vscode.js';
+import { DEFAULT_VSCODE_SCOPE, resolveVscodeScope } from '../config/vscode.js';
 
 /**
  * User-level toolchain state paths.

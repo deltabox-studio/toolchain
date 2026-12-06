@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 
-import { readJsonFile } from '@deltabox/toolchain/shared';
+import { readJsonFile } from '@deltabox/toolchain/shared/node';
 
 import { repoRoot } from './repo.js';
 

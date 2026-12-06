@@ -10,7 +10,7 @@ import {
     setLogConfig,
     setLogOverrides,
     stripAnsi,
-} from '../src/index.js';
+} from '../src/cli/logger.js';
 
 /** Capture stdout/stderr into arrays for the duration of a test. */
 function capture() {

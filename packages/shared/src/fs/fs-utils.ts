@@ -1,7 +1,7 @@
 ﻿import fs from 'node:fs';
 import path from 'node:path';
 
-import { deepMerge, isPlainObject, isUnsafeKey } from './object-utils.js';
+import { deepMerge, isPlainObject, isUnsafeKey } from '../utils/object-utils.js';
 
 /** VS Code arrays that are additive rather than replaced. */
 const UNION_ARRAY_KEYS = new Set(['recommendations', 'extensions']);

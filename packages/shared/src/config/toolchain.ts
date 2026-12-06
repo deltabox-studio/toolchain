@@ -12,10 +12,7 @@
  * `config-types.ts`. Only `hooks` (functions) is hand-written.
  */
 
-import { isVendorWorkflowConfig } from './config-schema/workflow.js';
-import type { ChangelogConfig, CiChangelogConfig, ToolchainCiConfig } from './config-types.js';
-import { deepMerge, isPlainObject } from './object-utils.js';
-import type { Replacements } from './template.js';
+import { isVendorWorkflowConfig } from '../config-schema/workflow.js';
 import type {
     DbxConfig,
     DbxConfigFunction,
@@ -26,10 +23,10 @@ import type {
     ToolchainConfig,
     ToolchainEnabledSetting,
     ToolchainSection,
-} from './types/index.js';
-
-export * from './config-schema/index.js';
-export * from './config-types.js';
+} from '../types/index.js';
+import { deepMerge, isPlainObject } from '../utils/object-utils.js';
+import type { Replacements } from '../utils/template.js';
+import type { ChangelogConfig, CiChangelogConfig, ToolchainCiConfig } from './config-types.js';
 
 /**
  * Identity helper that gives a config file full type-checking + autocomplete.

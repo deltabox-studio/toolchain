@@ -14,12 +14,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import {
-    spawnCross,
     sectionConfig,
     sectionEnabled,
     type ToolchainConfig,
     type WorkflowSetting,
 } from '@deltabox/toolchain/shared';
+import { spawnCross } from '@deltabox/toolchain/shared/node';
 
 import {
     isEnabled,

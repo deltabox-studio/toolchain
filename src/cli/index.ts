@@ -26,17 +26,19 @@ import { migrateCommands } from '@deltabox/toolchain/migrate/cli';
 import { cleanupCommands } from '@deltabox/toolchain/pack/cli';
 import { projectCommands } from '@deltabox/toolchain/project/cli';
 import {
+    type LoggerOptions,
+    type CliCommand,
+    type ToolchainCommandContext,
+    type ToolchainConfig,
+} from '@deltabox/toolchain/shared';
+import {
     cancelActiveSpinner,
     getLogOverrides,
     LOG_LEVELS,
     logger,
     normalizeLogLevel,
     setLogOverrides,
-    type LoggerOptions,
-    type CliCommand,
-    type ToolchainCommandContext,
-    type ToolchainConfig,
-} from '@deltabox/toolchain/shared';
+} from '@deltabox/toolchain/shared/node';
 import { templateCommands } from '@deltabox/toolchain/template/cli';
 import { tsconfigCommands } from '@deltabox/toolchain/tsconfig/cli';
 import { resolveVpCommand, viteCommands } from 'vite-plugin-dbx/cli';

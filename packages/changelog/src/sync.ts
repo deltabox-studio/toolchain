@@ -3,7 +3,6 @@ import path from 'node:path';
 
 import {
     changelogSectionEnabled,
-    declaresVitePlus,
     type ManagedFile,
     resolveChangelogBranches,
     resolveChangelogConfig,
@@ -13,10 +12,10 @@ import {
     sectionEnabled,
     type SyncTask,
     type ToolchainConfig,
-    usesVitePlus,
     type WorkflowOptions,
     type WorkflowSetting,
 } from '@deltabox/toolchain/shared';
+import { declaresVitePlus, usesVitePlus } from '@deltabox/toolchain/shared/node';
 
 import {
     DEPENDABOT_SECURITY_FILE,

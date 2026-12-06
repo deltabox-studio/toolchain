@@ -5,7 +5,7 @@ import { Readable, Writable } from 'node:stream';
 
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 
-import { readJsoncFile } from '@deltabox/toolchain/shared';
+import { readJsoncFile } from '@deltabox/toolchain/shared/node';
 
 import mcpPkg from '../package.json' with { type: 'json' };
 import { createServeServer } from '../src/cli/index.js';

@@ -3,7 +3,6 @@ import path from 'node:path';
 
 import {
     type ManagedFile,
-    readJsonFile,
     regenerateEnabled,
     type SyncTask,
     sectionConfig,
@@ -11,6 +10,7 @@ import {
     toYaml,
     type YamlValue,
 } from '@deltabox/toolchain/shared';
+import { readJsonFile } from '@deltabox/toolchain/shared/node';
 
 /**
  * The catalogs feature: a package catalog (`package -> version range`) written

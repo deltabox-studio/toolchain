@@ -5,7 +5,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 
 import { runSync } from '@deltabox/toolchain/core';
-import { DEFAULT_FMT_RULES, DEFAULT_LINT_RULES } from '@deltabox/toolchain/shared';
+import { DEFAULT_FMT_RULES, DEFAULT_LINT_RULES } from '@deltabox/toolchain/shared/node';
 
 import {
     detectViteSpecifier,

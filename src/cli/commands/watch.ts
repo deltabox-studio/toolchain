@@ -1,5 +1,6 @@
 import { resolveWatchInputFiles, runWatch } from '@deltabox/toolchain/core';
-import { logger, sectionConfig, type ToolchainWatchConfig } from '@deltabox/toolchain/shared';
+import { sectionConfig, type ToolchainWatchConfig } from '@deltabox/toolchain/shared';
+import { logger } from '@deltabox/toolchain/shared/node';
 
 import { defaultSyncTasks } from '../../sync.js';
 import { rootCliProgram } from '../engine.js';

@@ -10,15 +10,13 @@ import type { TsConfigJson } from 'type-fest';
 
 import {
     deepMerge,
-    logger,
-    readJsonFile,
-    resolveIgnorePatterns,
     sectionConfig,
     sectionEnabled,
     type ToolchainConfig,
     type ToolchainTsconfigConfig,
     warningMessage,
 } from '@deltabox/toolchain/shared';
+import { logger, readJsonFile, resolveIgnorePatterns } from '@deltabox/toolchain/shared/node';
 
 import {
     autoStatePath,

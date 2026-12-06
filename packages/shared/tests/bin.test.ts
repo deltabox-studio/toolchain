@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 
-import { findOwnCliEntry, localToolchainVersion } from '../src/index.js';
+import { findOwnCliEntry, localToolchainVersion } from '../src/cli/bin.js';
 
 const tmpDirs: string[] = [];
 

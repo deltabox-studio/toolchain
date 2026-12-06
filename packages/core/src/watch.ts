@@ -5,10 +5,7 @@ import { globSync } from 'glob';
 
 import {
     deepMerge,
-    isIgnoredPath,
-    logger,
     type ProjectType,
-    resolveIgnorePatterns,
     sectionConfig,
     sectionEnabled,
     type SyncTask,
@@ -16,6 +13,7 @@ import {
     type TsconfigFileNameSet,
     tsconfigFileNames,
 } from '@deltabox/toolchain/shared';
+import { isIgnoredPath, logger, resolveIgnorePatterns } from '@deltabox/toolchain/shared/node';
 
 import { buildProjectGraph, type ProjectGraph } from './graph.js';
 import {

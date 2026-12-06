@@ -12,7 +12,6 @@ import type { ViteUserConfig } from 'vite-plus';
 
 import { loadToolchainConfig, resolveFmtCustomGroups } from '@deltabox/toolchain/core';
 import {
-    applyFmtCustomGroups,
     applyReplacementsDeep,
     type DbxConfig,
     deepMerge,
@@ -27,6 +26,7 @@ import {
     type ToolchainOxfmtConfig,
     type ToolchainViteConfig,
 } from '@deltabox/toolchain/shared';
+import { applyFmtCustomGroups } from '@deltabox/toolchain/shared/node';
 
 import { viteConfigObject } from './sync.js';
 
