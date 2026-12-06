@@ -13,6 +13,8 @@ import {
     runSync,
     runWatch,
     defaultSyncTasks,
+    // the CLI + VS Code extension version pair
+    toolchainVersions,
     // opt-in-by-presence helpers
     sectionEnabled,
     sectionConfig,
@@ -42,3 +44,7 @@ import {
 const { config, tokens, projectType } = await loadToolchainConfig(process.cwd());
 await runSync({ tasks: defaultSyncTasks(), cwd: process.cwd(), config, tokens, projectType });
 ```
+
+`toolchainVersions()` returns `{ dbx, vscode }` for the running CLI and the VS
+Code extension version it expects; `dbx version --json` prints the same pair.
+`dbx sync` records it in `.dbx/toolchain/manifest.json` under `versions`.

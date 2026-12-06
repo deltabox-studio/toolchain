@@ -117,6 +117,13 @@ the manifest (it holds no absolute paths):
 `dbx sync` adds this block to an existing `.gitignore` automatically, so you only
 need to add it by hand when the repo has no `.gitignore` yet.
 
+The manifest also records the versions that last synced it (`versions.dbx` and
+`versions.vscode`). The CLI and the VS Code extension are versioned
+independently, so the extension checks the pair it actually talks to instead of
+assuming the two versions are equal. A workspace can therefore pin a different
+dbx version while still advertising the matching extension version. Use
+`dbx version --json` to print the pair for the running CLI.
+
 ## What gets managed
 
 | Area                                                                | Section in the config         |
