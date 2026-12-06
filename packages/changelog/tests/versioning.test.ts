@@ -422,6 +422,22 @@ describe('versioning plans', () => {
             )
         ).toBe('4.0.0-beta.0');
     });
+
+    it('throws instead of silently keeping a match-everything version', () => {
+        expect(() =>
+            planVersions({
+                versioning: {
+                    enabled: true,
+                    target: 'uniform',
+                    skip: { pattern: '.*' },
+                },
+                rootVersion: '1.0.0',
+                bump: 'patch',
+                range: 'HEAD',
+                root,
+            })
+        ).toThrow(/versioning\.skip matches every candidate/);
+    });
 });
 
 describe('discoverVersionPackages', () => {
