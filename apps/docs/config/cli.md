@@ -17,6 +17,7 @@ Generated from the same `CliCommand` descriptors the `dbx` binary registers.
 | [`dbx enabled`](#enabled)                               | Print whether the toolchain is enabled for this project (and the scope).                        |
 | [`dbx enable`](#enable)                                 | Enable the toolchain (workspace scope by default).                                              |
 | [`dbx disable`](#disable)                               | Disable the toolchain (workspace scope by default).                                             |
+| [`dbx version`](#version)                               | Print the dbx CLI version and the matching deltabox toolchain VS Code extension version.        |
 | [`dbx project init`](#project-init)                     | Scaffold a single-package TypeScript project.                                                   |
 | [`dbx project init monorepo`](#project-init-monorepo)   | Scaffold a monorepo root (add --example for one example workspace).                             |
 | [`dbx project init workspace`](#project-init-workspace) | Scaffold a monorepo workspace package into an existing monorepo root.                           |
@@ -162,6 +163,12 @@ Disable the toolchain (workspace scope by default).
 - `--vscode-scope ‹scope›` — VS Code setting scope (default: stable/DBX_VSCODE_SCOPE).
 - `--cwd ‹dir›` — Project root (default: cwd).
 - `--json` — Print the result as JSON.
+
+## `dbx version`
+
+Print the dbx CLI version and the matching deltabox toolchain VS Code extension version.
+
+- `--json` — Print the versions as JSON.
 
 ## `dbx project init`
 

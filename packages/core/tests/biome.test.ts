@@ -4,18 +4,15 @@ import {
     BIOME_RESET,
     biomeConfig,
     biomeSyncTask,
-    biomeVscodeSettings,
     removeBiomeEntry,
     renderBiomeConfig,
     renderBiomeJson,
-    renderVscodeSettings,
     resolveBiomeArray,
-} from '../src/index.js';
+} from '../src/biome.js';
 
 describe('biome templates', () => {
     it('exposes the raw config', () => {
         expect(biomeConfig.$schema).toContain('biomejs.dev');
-        expect(biomeVscodeSettings['biome.lsp.watcher.kind']).toBe('none');
     });
 
     it('resolves replacement tokens', () => {
@@ -43,28 +40,9 @@ describe('biome templates', () => {
         expect(json).not.toContain('{{');
     });
 
-    it('serializes vscode settings', () => {
-        expect(() => JSON.parse(renderVscodeSettings())).not.toThrow();
-    });
-
-    it('writes biome.json when the biome section is enabled', async () => {
+    it('writes biome.json from fmt.biome / lint.biome', async () => {
         const task = biomeSyncTask();
         expect(task.enabled?.({})).toBe(false);
-        expect(task.enabled?.({ biome: true })).toBe(true);
-        const files = await task.run({
-            cwd: '/repo',
-            projectType: 'project',
-            config: { biome: true },
-            tokens: { name: 'myapp', scope: '@org' },
-            log: () => {},
-            warn: () => {},
-        });
-        expect(files?.[0]?.path).toBe('biome.json');
-        expect(JSON.parse(files?.[0]?.content ?? '{}')).toHaveProperty('$schema');
-    });
-
-    it('writes biome.json from fmt.biome / lint.biome too', async () => {
-        const task = biomeSyncTask();
         const config = {
             fmt: { biome: { formatter: { indentWidth: 2 } } },
             lint: {
@@ -115,24 +93,6 @@ describe('biome templates', () => {
         const biome = JSON.parse(files?.[0]?.content ?? '{}');
         expect(biome).toHaveProperty('$schema');
         expect(biome.formatter).toBeDefined();
-    });
-
-    it('ignores a disabled biome section overrides', async () => {
-        const task = biomeSyncTask();
-        const files = await task.run({
-            cwd: '/repo',
-            projectType: 'project',
-            config: {
-                biome: { enabled: false, overrides: { formatter: { indentWidth: 2 } } },
-                fmt: { biome: { formatter: { lineWidth: 80 } } },
-            },
-            tokens: { name: 'myapp' },
-            log: () => {},
-            warn: () => {},
-        });
-        const biome = JSON.parse(files?.[0]?.content ?? '{}');
-        expect(biome.formatter.lineWidth).toBe(80);
-        expect(biome.formatter.indentWidth).toBe(4);
     });
 
     it('merges overrides (arrays union, objects deep-merge)', () => {
@@ -195,14 +155,18 @@ describe('biome templates', () => {
         expect(groups).toContainEqual(['@/pages/**']);
     });
 
-    it('resolves override sources in order', async () => {
+    it('resolves fmt/lint override sources in order', async () => {
         const task = biomeSyncTask();
         const files = await task.run({
             cwd: '/repo',
             projectType: 'project',
             config: {
-                biome: { overrides: { files: { includes: ['!packages/x/**'] } } },
                 fmt: {
+                    biome: {
+                        files: { includes: ['!packages/x/**'] },
+                    },
+                },
+                lint: {
                     biome: {
                         files: { includes: [removeBiomeEntry('!packages/x/**'), '!packages/y/**'] },
                     },

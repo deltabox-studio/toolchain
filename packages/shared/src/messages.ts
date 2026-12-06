@@ -28,15 +28,8 @@ export const WARNING_MAP = {
         'Remove them from `toolchain.tsconfig.overrides` to keep the restored files.',
 } as const;
 
-/** Error messages emitted by sync tasks. */
-export const ERROR_MAP = {
-    'deprecated.section.biome':
-        '`toolchain.biome` is deprecated: use `toolchain.fmt.biome` / `toolchain.lint.biome` instead.',
-} as const;
-
 export type WarningId = keyof typeof WARNING_MAP;
-export type ErrorId = keyof typeof ERROR_MAP;
-export type MessageId = WarningId | ErrorId;
+export type MessageId = WarningId;
 
 /** Render an id for logs/notifications (`fmt.conflict` -> `FMT_CONFLICT`). */
 export function formatMessageId(id: string): string {
@@ -56,9 +49,4 @@ export function formatMessage(
 /** The rendered warning message for an id. */
 export function warningMessage(id: WarningId, values?: Record<string, string | number>): string {
     return formatMessage(WARNING_MAP[id], values);
-}
-
-/** The rendered error message for an id. */
-export function errorMessage(id: ErrorId, values?: Record<string, string | number>): string {
-    return formatMessage(ERROR_MAP[id], values);
 }

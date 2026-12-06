@@ -199,15 +199,6 @@
             "@deltabox/toolchain/changelog": [
                 "./packages/changelog/src/index.ts"
             ],
-            "@deltabox/toolchain/biome/package.json": [
-                "./packages/biome/package.json"
-            ],
-            "@deltabox/toolchain/biome/*": [
-                "./packages/biome/src/*"
-            ],
-            "@deltabox/toolchain/biome": [
-                "./packages/biome/src/index.ts"
-            ],
             "@deltabox/toolchain/*": [
                 "./src/*"
             ],

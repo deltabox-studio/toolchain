@@ -1,8 +1,8 @@
 import type { JsonObject } from 'type-fest';
 import { z } from 'zod';
 
-import { biomeConfigOptionsSchema } from './biome.js';
 import { externalConfigSchema } from './external.js';
+import type { BiomeConfig } from './generated/biome-config.js';
 import type { OxfmtConfig } from './generated/oxfmt-config.js';
 import type { OxlintConfig } from './generated/oxlint-config.js';
 import { withEnabled } from './meta.js';
@@ -39,6 +39,12 @@ const eslintOptions = externalConfigSchema<EslintConfig>(
     'ESLint configuration options.',
     'EslintConfig',
     'https://eslint.org/docs/latest/use/configure/configuration-files'
+);
+
+const biomeOptions = externalConfigSchema<BiomeConfig>(
+    'Biome configuration options.',
+    'BiomeConfig',
+    'https://biomejs.dev/reference/configuration/'
 );
 
 const jsonObjectOptions = externalConfigSchema<JsonObject>(
@@ -86,7 +92,7 @@ export const fmtConfigSchema = withEnabled(
                     '`toolchain.vite.fmt` overrides these (deep merge).'
             )
             .optional(),
-        biome: toolOptions(biomeConfigOptionsSchema)
+        biome: toolOptions(biomeOptions)
             .describe(
                 'Biome formatter options (`true` = defaults, `false` = disabled); ' +
                     'merged into the generated `biome.json` (arrays union; ' +
@@ -116,7 +122,7 @@ export const lintConfigSchema = withEnabled(
                     '`toolchain.vite.lint` overrides these (deep merge).'
             )
             .optional(),
-        biome: toolOptions(biomeConfigOptionsSchema)
+        biome: toolOptions(biomeOptions)
             .describe(
                 'Biome linter options (`true` = defaults, `false` = disabled); ' +
                     'merged into the generated `biome.json` (arrays union; ' +

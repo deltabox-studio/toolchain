@@ -346,8 +346,7 @@ describe('runSync', () => {
     it('resolves vscodeSyncTask settings from the config', async () => {
         const cwd = tmp();
         const task = vscodeSyncTask({
-            settings: config =>
-                config.biome ? [{ 'biome.lsp.watcher.kind': 'none' }] : [{ 'x.y': true }],
+            settings: config => (config.fmt ? [{ 'x.y': true }] : [{ 'x.z': true }]),
         });
         await runSync({
             tasks: [task],
@@ -360,8 +359,8 @@ describe('runSync', () => {
         const settings = JSON.parse(
             fs.readFileSync(path.join(cwd, '.vscode/settings.json'), 'utf-8')
         ) as Record<string, unknown>;
-        expect(settings['x.y']).toBe(true);
-        expect(settings['biome.lsp.watcher.kind']).toBeUndefined();
+        expect(settings['x.z']).toBe(true);
+        expect(settings['x.y']).toBeUndefined();
     });
 
     it('rejects a task output path that escapes the project root', async () => {

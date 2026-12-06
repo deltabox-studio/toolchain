@@ -15,7 +15,6 @@
 
 import { z } from 'zod';
 
-import { biomeConfigSchema } from './biome.js';
 import { catalogsConfigSchema } from './catalogs.js';
 import { changelogConfigSchema } from './changelog.js';
 import { ciConfigSchema } from './ci.js';
@@ -35,7 +34,6 @@ import { viteConfigSchema } from './vite.js';
 import { watchConfigSchema } from './watch.js';
 
 export * from './alias-rewrite.js';
-export * from './biome.js';
 export * from './catalogs.js';
 export * from './changelog.js';
 export * from './ci.js';
@@ -118,9 +116,6 @@ export const toolchainConfigSchema = z
         lint: section(lintConfigSchema)
             .describe('Linter configuration: Oxc/Biome/ESLint options and editor defaults.')
             .optional(),
-        biome: section(biomeConfigSchema)
-            .describe('Biome config generation (for consumers that still want a `biome.json`).')
-            .optional(),
         tsconfig: section(tsconfigConfigSchema)
             .describe('Workspace tsconfig generation (path aliases + project references).')
             .optional(),
@@ -172,7 +167,6 @@ export const configSchema = {
     changelog: changelogConfigSchema,
     fmt: fmtConfigSchema,
     lint: lintConfigSchema,
-    biome: biomeConfigSchema,
     tsconfig: tsconfigConfigSchema,
     loader: loaderConfigSchema,
     templates: templatesConfigSchema,

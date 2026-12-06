@@ -149,7 +149,7 @@ export default defineConfig({
         project: { type: 'monorepo-root', name: 'myapp', scope: '@org' },
         changelog: { workflows: { ci: true, release: true } },
         tsconfig: { refs: true },
-        biome: true,
+        fmt: { biome: true },
         vite: { fmt: { semi: true, singleQuote: true } },
     },
 });

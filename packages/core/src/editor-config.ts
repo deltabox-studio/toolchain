@@ -12,11 +12,8 @@ import path from 'node:path';
 
 import {
     deepMerge,
-    errorMessage,
-    FORMATTER_PRECEDENCE,
     insertMissingJsonc,
     isPlainObject,
-    LINTER_PRECEDENCE,
     readJsoncFile,
     regenerateEnabled,
     resolveFmtTool,
@@ -194,27 +191,16 @@ function applyVscodeOptions(
 }
 
 /**
- * Emit centralized config warnings: tool precedence conflicts and deprecated
- * sections. Runs even when editor defaults are off so CLI/extension users still
- * see the notices.
+ * Emit centralized config warnings for tool precedence conflicts. Runs even
+ * when editor defaults are off so CLI/extension users still see the notices.
  */
 export function toolingConfigTask(): SyncTask {
     return {
         name: 'tooling',
-        enabled: config =>
-            sectionEnabled(config.fmt) ||
-            sectionEnabled(config.lint) ||
-            sectionEnabled(config.biome),
+        enabled: config => sectionEnabled(config.fmt) || sectionEnabled(config.lint),
         run: ctx => {
-            const legacyBiome = sectionEnabled(ctx.config.biome);
-            const activeFmt = resolveFmtTools(ctx.config);
-            const activeLint = resolveLintTools(ctx.config);
-            const fmt = legacyBiome
-                ? FORMATTER_PRECEDENCE.filter(tool => tool === 'biome' || activeFmt.includes(tool))
-                : activeFmt;
-            const lint = legacyBiome
-                ? LINTER_PRECEDENCE.filter(tool => tool === 'biome' || activeLint.includes(tool))
-                : activeLint;
+            const fmt = resolveFmtTools(ctx.config);
+            const lint = resolveLintTools(ctx.config);
             if (fmt.length > 1) {
                 ctx.warn(
                     warningMessage('fmt.conflict', {
@@ -232,9 +218,6 @@ export function toolingConfigTask(): SyncTask {
                     }),
                     'lint.conflict'
                 );
-            }
-            if (legacyBiome) {
-                ctx.warn(errorMessage('deprecated.section.biome'), 'deprecated.section.biome');
             }
             return [];
         },

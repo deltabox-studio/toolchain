@@ -175,37 +175,4 @@ describe('toolingConfigTask', () => {
         expect(warnings[0]?.message).toContain('oxc, biome, prettier');
         expect(warnings[1]?.message).toContain('oxc, eslint');
     });
-
-    it('warns when the deprecated biome section is used', async () => {
-        const warnings: { message: string; id?: string }[] = [];
-        const ctx = {
-            ...context(makeTmp(), { biome: true }),
-            warn: (message: string, id?: string) => warnings.push({ message, id }),
-        };
-        await toolingConfigTask().run(ctx);
-        expect(warnings).toEqual([
-            {
-                message: expect.stringContaining('toolchain.biome'),
-                id: 'deprecated.section.biome',
-            },
-        ]);
-    });
-
-    it('counts the deprecated biome section as a formatter/linter conflict', async () => {
-        const warnings: { message: string; id?: string }[] = [];
-        const ctx = {
-            ...context(makeTmp(), {
-                biome: true,
-                fmt: { oxc: {} },
-                lint: { oxc: {} },
-            }),
-            warn: (message: string, id?: string) => warnings.push({ message, id }),
-        };
-        await toolingConfigTask().run(ctx);
-        expect(warnings.map(warning => warning.id)).toEqual([
-            'fmt.conflict',
-            'lint.conflict',
-            'deprecated.section.biome',
-        ]);
-    });
 });

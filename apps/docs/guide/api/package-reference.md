@@ -58,6 +58,7 @@ Loads `dbx.config.*`, builds the project graph and runs the sync tasks.
 | `vscodeSyncTask(options?)`                                    | The VS Code settings/extensions sync task.                                          |
 | `resolveProjectType(cwd, config?)` / `detectProjectType(cwd)` | The project kind (`monorepo-root` / `monorepo-workspace` / `project`).              |
 | `readManifest(cwd)` / `writeManifest(cwd, files)`             | The `.dbx/toolchain/manifest.json` helpers.                                         |
+| `biomeSyncTask()` / `renderBiomeConfig(...)` / `biomeConfig`  | The optional `biome.json` task, renderer/merge helpers and config template.         |
 | `resolveFmtCustomGroups(input?)`                              | Build the `sortImports` workspace group from every dbx project (graph-based).       |
 
 ```ts
@@ -217,15 +218,6 @@ console.log(toolchainProviders().map(p => p.id));
 short hashes (eg. `#4033009`) stay commit links, genuine issue numbers stay
 issue links, and a bare `BREAKING CHANGE:` marker is bolded unless it is already
 bold.
-
-## `@deltabox/toolchain/biome`
-
-| Export                                                                  | Description                                                |
-| ----------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `biomeConfig` / `biomeVscodeSettings`                                   | The generic Biome config and recommended VS Code settings. |
-| `renderBiomeConfig(replacements?, overrides?)` / `renderBiomeJson(...)` | Resolve tokens + merge overrides, then serialize.          |
-| `mergeBiomeConfig(base, patch)` / `renderVscodeSettings(indent?)`       | Recursive merge and settings rendering.                    |
-| `biomeSyncTask()`                                                       | The biome sync task (writes `biome.json`).                 |
 
 ## `@deltabox/toolchain/project`
 

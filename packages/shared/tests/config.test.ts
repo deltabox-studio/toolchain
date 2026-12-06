@@ -83,7 +83,6 @@ describe('dbx.config model', () => {
                         },
                     },
                 },
-                biome: { vscode: true, overrides: { formatter: {} } },
                 tsconfig: {
                     refs: true,
                     aliases: true,

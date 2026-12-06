@@ -555,18 +555,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@deltabox/toolchain-biome@workspace:*, @deltabox/toolchain-biome@workspace:packages/biome":
-  version: 0.0.0-use.local
-  resolution: "@deltabox/toolchain-biome@workspace:packages/biome"
-  dependencies:
-    "@deltabox/toolchain-pack": "workspace:*"
-    "@deltabox/toolchain-shared": "workspace:*"
-    "@types/node": "catalog:"
-    typescript: "catalog:"
-    vite-plus: "catalog:"
-  languageName: unknown
-  linkType: soft
-
 "@deltabox/toolchain-changelog@workspace:*, @deltabox/toolchain-changelog@workspace:packages/changelog":
   version: 0.0.0-use.local
   resolution: "@deltabox/toolchain-changelog@workspace:packages/changelog"
@@ -796,7 +784,6 @@ __metadata:
     "@commitlint/cli": "npm:^21.2.4"
     "@commitlint/config-conventional": "npm:^21.2.4"
     "@deltabox/toolchain": "portal:."
-    "@deltabox/toolchain-biome": "workspace:*"
     "@deltabox/toolchain-changelog": "workspace:*"
     "@deltabox/toolchain-config": "workspace:*"
     "@deltabox/toolchain-core": "workspace:*"
@@ -8845,6 +8832,7 @@ __metadata:
     "@types/vscode": "npm:^1.85.0"
     "@vscode/test-cli": "npm:^0.0.15"
     "@vscode/test-electron": "npm:^3.1.0"
+    cross-env: "catalog:"
     tsx: "catalog:"
     type-fest: "catalog:"
     typescript: "catalog:"

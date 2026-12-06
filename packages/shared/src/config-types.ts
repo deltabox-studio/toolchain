@@ -14,6 +14,7 @@ import type {
     ChangelogGroupsContext,
     ChangelogGroupsSetting,
 } from './changelog-groups.js';
+import type { ChangelogSkipContext } from './changelog-skip.js';
 import type { ToolchainTsconfigAliasRewrite } from './config-schema/alias-rewrite.js';
 import type { AzurePipelines } from './config-schema/generated/azure-pipelines.js';
 import type { BiomeConfig } from './config-schema/generated/biome-config.js';
@@ -542,7 +543,7 @@ export interface CiChangelogConfig {
      * match }`, or a callback (TS/JS configs only).
      */
     breaking?:
-        | boolean
+        | false
         | 'conventional'
         | 'any'
         | { pattern?: string; match?: string }
@@ -629,6 +630,15 @@ export interface ChangelogVersioningConfig {
         | ChangelogTargetedAllowOverBump
         | Array<ChangelogTargetedAllowOverBump | boolean>
         | boolean;
+    /**
+     * Skip one or more candidate versions globally, or per-target via `{ target, options }`. A skipped
+     * bump advances the constrained semver index (odd majors move the major; a skipped minor or patch
+     * advances that index) until it produces a version that no skip matcher matches.
+     */
+    skip?:
+        | ChangelogTargetedSkip
+        | Array<ChangelogTargetedSkip | ChangelogSkipSetting>
+        | ChangelogSkipSetting;
     /** Commit formatting globally, or per-target via `{ target, options }`. */
     commit?:
         | ChangelogTargetedCommit
@@ -747,6 +757,41 @@ export interface ChangelogTargetedAllowOverBump {
      */
     options: boolean;
 }
+
+export interface ChangelogTargetedSkip {
+    /**
+     * A workspace path relative to the repository root (`.` for the root), or a glob such as `apps/*`.
+     * When omitted the entry applies to every target.
+     */
+    target?: string;
+    /**
+     * Only apply to workspaces whose repo-relative directory matches one of these globs
+     * (tsconfig-style include).
+     */
+    include?: string | Array<string>;
+    /** Skip workspaces whose repo-relative directory matches these globs. */
+    exclude?: string | Array<string>;
+    /**
+     * Skip one or more candidate versions: an exact version string such as `2.1.4`, `false`
+     * (disabled), `{ pattern }` / `{ match }` against the candidate version, or a callback (TS/JS
+     * configs only). A list skips any matching version.
+     *
+     * @required
+     */
+    options: ChangelogSkipSetting;
+}
+
+export type ChangelogSkipSetting =
+    | false
+    | string
+    | { pattern?: string; match?: string }
+    | ((ctx: ChangelogSkipContext) => boolean)
+    | Array<
+          | false
+          | string
+          | { pattern?: string; match?: string }
+          | ((ctx: ChangelogSkipContext) => boolean)
+      >;
 
 export interface ChangelogTargetedCommit {
     /**
@@ -1244,7 +1289,7 @@ export interface ChangelogConfig {
      * match }`, or a callback (TS/JS configs only).
      */
     breaking?:
-        | boolean
+        | false
         | 'conventional'
         | 'any'
         | { pattern?: string; match?: string }
@@ -1341,32 +1386,6 @@ export interface ToolchainLintConfig {
      * @see https://eslint.org/docs/latest/use/configure/configuration-files
      */
     eslint?: boolean | EslintConfig;
-    /** Enable/disable this section (default: enabled when defined). */
-    enabled?: boolean;
-    /**
-     * Regenerate this section's managed files during `dbx sync`. When false, existing files are left
-     * untouched and are neither written nor drift-checked.
-     *
-     * @default true
-     */
-    regenerate?: boolean;
-}
-
-/** @deprecated use `toolchain.fmt.biome` / `toolchain.lint.biome`. Still writes `biome.json`. */
-export interface ToolchainBiomeConfig {
-    /**
-     * Write the Biome VS Code settings.
-     *
-     * @default true
-     */
-    vscode?: boolean;
-    /**
-     * Deep-merged over the generated `biome.json` (arrays union; `$remove:`/`$reset` prune or replace
-     * them).
-     *
-     * @see https://biomejs.dev/reference/configuration/
-     */
-    overrides?: BiomeConfig;
     /** Enable/disable this section (default: enabled when defined). */
     enabled?: boolean;
     /**
@@ -1912,12 +1931,6 @@ export interface ToolchainConfigSections {
     fmt?: boolean | ToolchainFmtConfig;
     /** Linter configuration: Oxc/Biome/ESLint options and editor defaults. */
     lint?: boolean | ToolchainLintConfig;
-    /**
-     * Biome config generation (for consumers that still want a `biome.json`).
-     *
-     * @deprecated use `toolchain.fmt.biome` / `toolchain.lint.biome`. Still writes `biome.json`.
-     */
-    biome?: boolean | ToolchainBiomeConfig;
     /** Workspace tsconfig generation (path aliases + project references). */
     tsconfig?: boolean | ToolchainTsconfigConfig;
     /**

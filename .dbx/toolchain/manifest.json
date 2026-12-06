@@ -1,9 +1,6 @@
 {
     "tsconfigAuto": {
         "paths": [
-            "@deltabox/toolchain/biome",
-            "@deltabox/toolchain/biome/*",
-            "@deltabox/toolchain/biome/package.json",
             "@deltabox/toolchain/changelog",
             "@deltabox/toolchain/changelog/*",
             "@deltabox/toolchain/changelog/bin",
@@ -66,6 +63,10 @@
         ],
         "references": []
     },
+    "versions": {
+        "dbx": "3.0.0-beta.22",
+        "vscode": "3.0.0-beta.11"
+    },
     "files": [
         ".github/dependabot.yml",
         ".github/workflows/changelog.yml",
@@ -76,7 +77,6 @@
         ".github/workflows/sync.yml",
         ".vite-hooks/commit-msg",
         "commitlint.config.mjs",
-        "packages/biome/tsconfig.json",
         "packages/changelog/tsconfig.json",
         "packages/config/tsconfig.json",
         "packages/core/tsconfig.json",
@@ -103,7 +103,6 @@
         ".github/workflows/sync.yml": "created",
         ".vite-hooks/commit-msg": "adopted",
         "commitlint.config.mjs": "created",
-        "packages/biome/tsconfig.json": "created",
         "packages/changelog/tsconfig.json": "created",
         "packages/config/tsconfig.json": "created",
         "packages/core/tsconfig.json": "created",

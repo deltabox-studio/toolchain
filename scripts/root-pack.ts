@@ -37,7 +37,6 @@ export const rootPackConfig: PackUserConfig = {
         changelog: 'src/changelog.ts',
         tsconfig: 'src/tsconfig.ts',
         pack: 'src/pack.ts',
-        biome: 'src/biome.ts',
         mcp: 'src/mcp.ts',
         migrate: 'src/migrate.ts',
         project: 'src/project.ts',

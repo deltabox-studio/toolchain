@@ -7,7 +7,6 @@
  * package via a subpath.
  */
 
-export * as biome from '@deltabox/toolchain/biome';
 export * as changelog from '@deltabox/toolchain/changelog';
 export * as config from '@deltabox/toolchain/config';
 export * as core from '@deltabox/toolchain/core';

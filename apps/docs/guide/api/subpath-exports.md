@@ -12,6 +12,5 @@
 | `@deltabox/toolchain/pack`      | The tsdown base config, `createTsdownConfig`, post banner and cleanup.                          |
 | `@deltabox/toolchain/tsconfig`  | The tsconfig sync task, templates and the tsconfig generator.                                   |
 | `@deltabox/toolchain/changelog` | The changelog runner, workflows, commitlint and the changelog sync task.                        |
-| `@deltabox/toolchain/biome`     | The generic Biome config, rendering helpers and the biome sync task.                            |
 | `@deltabox/toolchain/project`   | Project/monorepo/workspace file generation and `dbx.config.ts` scaffolding.                     |
 | `@deltabox/toolchain/shared`    | The config model, logger, provider model, template engine, ignore defaults, `run`/`spawnCross`. |

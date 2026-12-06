@@ -47,7 +47,7 @@ export interface OxlintConfig {
    *
    * ```ts
    * import { defineConfig } from 'oxlint';
-   * import baseConfig from './base-config.js';
+   * import baseConfig from './base-config.ts';
    *
    * export default defineConfig({ extends: [baseConfig] });
    * ```

@@ -9,14 +9,10 @@ import {
     regenerateEnabled,
 } from '@deltabox/toolchain/shared';
 
-import biomeConfigJson from './config.json' with { type: 'json' };
-import vscodeSettingsJson from './vscode-settings.json' with { type: 'json' };
+import biomeConfigJson from './biome-config.json' with { type: 'json' };
 
 /** The generic Biome configuration (with `{{name}}` / `{{scope}}` tokens). */
 export const biomeConfig = biomeConfigJson;
-
-/** The recommended Biome VS Code settings. */
-export const biomeVscodeSettings = vscodeSettingsJson;
 
 /**
  * Array directive that removes an entry from the base array during the merge.
@@ -125,8 +121,9 @@ function withoutUnscopedGroups(value: unknown, replacements: Replacements): unkn
 /**
  * Render the Biome config for a project by resolving its replacement tokens
  * (`{{name}}` = unscoped project name, `{{scope}}` = npm scope, eg. `@org`)
- * and merging the consumer's `overrides` over the defaults. Pass several
- * patches to apply them in order (later patches see earlier results).
+ * and merging the consumer's `fmt.biome` / `lint.biome` options over the
+ * defaults. Pass several patches to apply them in order (later patches see
+ * earlier results).
  */
 export function renderBiomeConfig(
     replacements: Replacements = {},
@@ -156,21 +153,11 @@ export function renderBiomeJson(
     return `${JSON.stringify(renderBiomeConfig(replacements, overrides), null, indent)}\n`;
 }
 
-/** Serialize the recommended VS Code settings to JSON text. */
-export function renderVscodeSettings(indent = 4): string {
-    return `${JSON.stringify(biomeVscodeSettings, null, indent)}\n`;
-}
-
-/**
- * Collect the deprecated `biome.overrides` and `fmt.biome` / `lint.biome` as an
- * ordered patch list, so each one is resolved against the previous result.
- */
+/** Collect `fmt.biome` / `lint.biome` as an ordered patch list. */
 function biomeOverrides(config: ToolchainConfig): Record<string, unknown>[] {
     const patches: Record<string, unknown>[] = [];
-    const biome = sectionEnabled(config.biome) ? sectionConfig(config.biome) : undefined;
     const fmt = sectionEnabled(config.fmt) ? sectionConfig(config.fmt)?.biome : undefined;
     const lint = sectionEnabled(config.lint) ? sectionConfig(config.lint)?.biome : undefined;
-    if (isPlainObject(biome?.overrides)) patches.push(biome.overrides);
     if (isPlainObject(fmt)) patches.push(fmt);
     if (isPlainObject(lint)) patches.push(lint);
     return patches;
@@ -178,24 +165,25 @@ function biomeOverrides(config: ToolchainConfig): Record<string, unknown>[] {
 
 /**
  * The biome sync task: writes `biome.json` from the generic config, resolving
- * the `{{name}}` / `{{scope}}` tokens and merging `config.biome.overrides` /
- * `fmt.biome` / `lint.biome`.
+ * the `{{name}}` / `{{scope}}` tokens and merging `fmt.biome` / `lint.biome`.
+ *
+ * Biome is managed through the nested `fmt.biome` / `lint.biome` options only;
+ * v3 removed the standalone top-level `biome` section.
  */
 export function biomeSyncTask(): SyncTask {
+    const enabledOptions = (config: ToolchainConfig): boolean => {
+        const fmt = sectionEnabled(config.fmt) ? sectionConfig(config.fmt) : undefined;
+        const lint = sectionEnabled(config.lint) ? sectionConfig(config.lint) : undefined;
+        return (
+            (fmt?.biome !== undefined && fmt.biome !== false) ||
+            (lint?.biome !== undefined && lint.biome !== false)
+        );
+    };
     return {
         name: 'biome',
         projectTypes: ['monorepo-root', 'monorepo-workspace', 'project'],
-        enabled: config => {
-            const fmt = sectionEnabled(config.fmt) ? sectionConfig(config.fmt) : undefined;
-            const lint = sectionEnabled(config.lint) ? sectionConfig(config.lint) : undefined;
-            return (
-                sectionEnabled(config.biome) ||
-                (fmt?.biome !== undefined && fmt.biome !== false) ||
-                (lint?.biome !== undefined && lint.biome !== false)
-            );
-        },
+        enabled: enabledOptions,
         regenerate: config =>
-            regenerateEnabled(config.biome) ||
             (sectionEnabled(config.fmt) &&
                 regenerateEnabled(config.fmt) &&
                 sectionConfig(config.fmt)?.biome !== undefined &&
@@ -205,17 +193,7 @@ export function biomeSyncTask(): SyncTask {
                 sectionConfig(config.lint)?.biome !== undefined &&
                 sectionConfig(config.lint)?.biome !== false),
         run: ctx => {
-            const fmt = sectionEnabled(ctx.config.fmt) ? sectionConfig(ctx.config.fmt) : undefined;
-            const lint = sectionEnabled(ctx.config.lint)
-                ? sectionConfig(ctx.config.lint)
-                : undefined;
-            if (
-                !sectionEnabled(ctx.config.biome) &&
-                (fmt?.biome === undefined || fmt.biome === false) &&
-                (lint?.biome === undefined || lint.biome === false)
-            ) {
-                return [];
-            }
+            if (!enabledOptions(ctx.config)) return [];
             return [
                 {
                     path: 'biome.json',

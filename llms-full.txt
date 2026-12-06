@@ -116,6 +116,13 @@ the manifest (it holds no absolute paths):
 `dbx sync` adds this block to an existing `.gitignore` automatically, so you only
 need to add it by hand when the repo has no `.gitignore` yet.
 
+The manifest also records the versions that last synced it (`versions.dbx` and
+`versions.vscode`). The CLI and the VS Code extension are versioned
+independently, so the extension checks the pair it actually talks to instead of
+assuming the two versions are equal. A workspace can therefore pin a different
+dbx version while still advertising the matching extension version. Use
+`dbx version --json` to print the pair for the running CLI.
+
 ## What gets managed
 
 | Area                                                                | Section in the config         |
@@ -419,6 +426,7 @@ Generated from the same `CliCommand` descriptors the `dbx` binary registers.
 | [`dbx enabled`](#enabled)                               | Print whether the toolchain is enabled for this project (and the scope).                        |
 | [`dbx enable`](#enable)                                 | Enable the toolchain (workspace scope by default).                                              |
 | [`dbx disable`](#disable)                               | Disable the toolchain (workspace scope by default).                                             |
+| [`dbx version`](#version)                               | Print the dbx CLI version and the matching deltabox toolchain VS Code extension version.        |
 | [`dbx project init`](#project-init)                     | Scaffold a single-package TypeScript project.                                                   |
 | [`dbx project init monorepo`](#project-init-monorepo)   | Scaffold a monorepo root (add --example for one example workspace).                             |
 | [`dbx project init workspace`](#project-init-workspace) | Scaffold a monorepo workspace package into an existing monorepo root.                           |
@@ -564,6 +572,12 @@ Disable the toolchain (workspace scope by default).
 * `--vscode-scope ‹scope›` — VS Code setting scope (default: stable/DBX_VSCODE_SCOPE).
 * `--cwd ‹dir›` — Project root (default: cwd).
 * `--json` — Print the result as JSON.
+
+## `dbx version`
+
+Print the dbx CLI version and the matching deltabox toolchain VS Code extension version.
+
+* `--json` — Print the versions as JSON.
 
 ## `dbx project init`
 
@@ -1131,7 +1145,6 @@ environment variable with `.meta({ envName: "..." })` (see the
 | `DBX_CHANGELOG`                     | toolchain | `{}`    | Manual changelog pipeline options for `dbx changelog`, the VS Code actions and the API. `ci.changelog` inherits these options.                                                             |
 | `DBX_FMT`                           | toolchain | `{}`    | Formatter configuration: Oxc/Biome options, editor defaults and tools.                                                                                                                     |
 | `DBX_LINT`                          | toolchain | `{}`    | Linter configuration: Oxc/Biome/ESLint options and editor defaults.                                                                                                                        |
-| `DBX_BIOME`                         | toolchain | `{}`    | Biome config generation (for consumers that still want a `biome.json`).                                                                                                                    |
 | `DBX_TSCONFIG`                      | toolchain | `{}`    | Workspace tsconfig generation (path aliases + project references).                                                                                                                         |
 | `DBX_LOADER`                        | toolchain | `{}`    | How `dbx.config.*` files are imported (tsconfig discovery).                                                                                                                                |
 | `DBX_TEMPLATES`                     | toolchain | `{}`    | Template sources / scaffolding.                                                                                                                                                            |
@@ -1970,6 +1983,49 @@ Skip workspaces whose repo-relative directory matches these globs.
 
 Apply a bump once per matching change instead of once per run.
 
+##### `skip`
+
+* **Type**: `ChangelogTargetedSkip | Array<ChangelogTargetedSkip | ChangelogSkipSetting> | ChangelogSkipSetting`
+
+Skip one or more candidate versions globally, or per-target via `{ target, options }`. A skipped bump advances the constrained semver index (odd majors move the major; a skipped minor or patch advances that index) until it produces a version that no skip matcher matches.
+
+###### `target`
+
+* **Type**: `string`
+
+A workspace path relative to the repository root (`.` for the root), or a glob such as `apps/*`. When omitted the entry applies to every target.
+
+###### `include`
+
+* **Type**: `string | Array<string>`
+
+Only apply to workspaces whose repo-relative directory matches one of these globs (tsconfig-style include).
+
+###### `exclude`
+
+* **Type**: `string | Array<string>`
+
+Skip workspaces whose repo-relative directory matches these globs.
+
+###### `options`
+
+* **Required**
+* **Type**: `ChangelogSkipSetting`
+
+Skip one or more candidate versions: an exact version string such as `2.1.4`, `false` (disabled), `{ pattern }` / `{ match }` against the candidate version, or a callback (TS/JS configs only). A list skips any matching version.
+
+###### `pattern`
+
+* **Type**: `string`
+
+A regular expression matched against the version that would be written.
+
+###### `match`
+
+* **Type**: `string`
+
+A substring of the version that would be written.
+
 ##### `commit`
 
 * **Type**: `ChangelogTargetedCommit | Array<ChangelogTargetedCommit | ChangelogCommitFormatConfig> | ChangelogCommitFormatConfig`
@@ -2299,7 +2355,7 @@ Omit this group from the rendered changelog (or callback; TS/JS only).
 
 #### `breaking`
 
-* **Type**: `boolean | 'conventional' | 'any' | object | ((commit: ChangelogBreakingCommit) => boolean)`
+* **Type**: `false | 'conventional' | 'any' | object | ((commit: ChangelogBreakingCommit) => boolean)`
 
 How breaking changes are detected: `conventional` (default: a `!` in the CC subject or a `BREAKING CHANGE:` footer), `any` (legacy loose match), `false` (disable), `{ pattern }` / `{ match }`, or a callback (TS/JS configs only).
 
@@ -2863,6 +2919,49 @@ Skip workspaces whose repo-relative directory matches these globs.
 
 Apply a bump once per matching change instead of once per run.
 
+#### `skip`
+
+* **Type**: `ChangelogTargetedSkip | Array<ChangelogTargetedSkip | ChangelogSkipSetting> | ChangelogSkipSetting`
+
+Skip one or more candidate versions globally, or per-target via `{ target, options }`. A skipped bump advances the constrained semver index (odd majors move the major; a skipped minor or patch advances that index) until it produces a version that no skip matcher matches.
+
+##### `target`
+
+* **Type**: `string`
+
+A workspace path relative to the repository root (`.` for the root), or a glob such as `apps/*`. When omitted the entry applies to every target.
+
+##### `include`
+
+* **Type**: `string | Array<string>`
+
+Only apply to workspaces whose repo-relative directory matches one of these globs (tsconfig-style include).
+
+##### `exclude`
+
+* **Type**: `string | Array<string>`
+
+Skip workspaces whose repo-relative directory matches these globs.
+
+##### `options`
+
+* **Required**
+* **Type**: `ChangelogSkipSetting`
+
+Skip one or more candidate versions: an exact version string such as `2.1.4`, `false` (disabled), `{ pattern }` / `{ match }` against the candidate version, or a callback (TS/JS configs only). A list skips any matching version.
+
+##### `pattern`
+
+* **Type**: `string`
+
+A regular expression matched against the version that would be written.
+
+##### `match`
+
+* **Type**: `string`
+
+A substring of the version that would be written.
+
 #### `commit`
 
 * **Type**: `ChangelogTargetedCommit | Array<ChangelogTargetedCommit | ChangelogCommitFormatConfig> | ChangelogCommitFormatConfig`
@@ -3192,7 +3291,7 @@ Omit this group from the rendered changelog (or callback; TS/JS only).
 
 ### `breaking`
 
-* **Type**: `boolean | 'conventional' | 'any' | object | ((commit: ChangelogBreakingCommit) => boolean)`
+* **Type**: `false | 'conventional' | 'any' | object | ((commit: ChangelogBreakingCommit) => boolean)`
 
 How breaking changes are detected: `conventional` (default: a `!` in the CC subject or a `BREAKING CHANGE:` footer), `any` (legacy loose match), `false` (disable), `{ pattern }` / `{ match }`, or a callback (TS/JS configs only).
 
@@ -3354,39 +3453,6 @@ Biome linter options (`true` = defaults, `false` = disabled); merged into the ge
 * **See**: https://eslint.org/docs/latest/use/configure/configuration-files
 
 ESLint options (`true` = defaults, `false` = disabled).
-
-### `enabled`
-
-* **Type**: `boolean`
-
-Enable/disable this section (default: enabled when defined).
-
-### `regenerate`
-
-* **Type**: `boolean`
-* **Default**: `true`
-
-Regenerate this section's managed files during `dbx sync`. When false, existing files are left untouched and are neither written nor drift-checked.
-
-## `biome`
-
-Biome config generation (for consumers that still want a `biome.json`).
-
-* **Deprecated**: use `toolchain.fmt.biome` / `toolchain.lint.biome`. Still writes `biome.json`.
-
-### `vscode`
-
-* **Type**: `boolean`
-* **Default**: `true`
-
-Write the Biome VS Code settings.
-
-### `overrides`
-
-* **Type**: `BiomeConfig`
-* **See**: https://biomejs.dev/reference/configuration/
-
-Deep-merged over the generated `biome.json` (arrays union; `$remove:`/`$reset` prune or replace them).
 
 ### `enabled`
 
@@ -7958,8 +8024,8 @@ place to declare who a package is, and it does three jobs:
 1. **Defines `package.json` fields.** On `dbx sync`, the fields the section
    defines are written into the project's `package.json` (everything else is left
    untouched).
-2. **Feeds the {{ token }} replacements.** Every template (`biome.json`,
-   workflows, tsconfigs, READMEs, ...) reads these values.
+2. **Feeds the {{ token }} replacements.** Every template
+   (workflows, tsconfigs, `biome.json`, READMEs, ...) reads these values.
 3. **Drives scaffolding.** `dbx project init*` uses the section as its defaults
    (and `project.type` picks the kind of project to generate).
 
@@ -10644,6 +10710,14 @@ url: https://toolchain.dbx.studio/guide/vscode.md
 
 This VS Code extension provides a sidebar for managing projects.
 
+## Home
+
+The **Home** view shows the toolchain status, quick actions and project cards,
+with a footer for the documentation/settings links and the running extension and
+dbx versions. **Enable/Disable toolchain** uses the secondary button style while
+enabled and the primary style while disabled; when a project config sets
+`toolchain.enabled`, the button is disabled because the config takes precedence.
+
 ## Install
 
 Download from the [Visual Studio Code Marketplace](https://marketplace.visualstudio.com/items?itemName=deltabox.toolchain-vscode).
@@ -10720,8 +10794,11 @@ actions, scoped to that project:
 
 ## File Explorer decorations and project reveal
 
-Every file recorded in a project's `.dbx/toolchain/manifest.json` gets a `dbx`
-badge and the contributed blue label color in the File Explorer. The decoration
+Every file recorded in a project's `.dbx/toolchain/manifest.json` gets a `d`
+badge and the contributed blue label color in the File Explorer. VS Code caps
+decoration badges at two characters, so the full `dbx` name cannot be shown
+there, and `db` is widely read as "database", so the single-letter badge is
+used; the tooltip still says "Managed by deltabox toolchain". The decoration
 refreshes after a sync (and from **Refresh files**), and can be turned off with
 `deltabox.toolchain.decorateManagedFiles`. VS Code has no contribution point
 that overrides a single file's icon inside the active file icon theme, so the
@@ -10887,7 +10964,7 @@ Each item names the config key to opt out with, and opens the existing file.
 | `deltabox.toolchain.formatManagedFilesCommand`       | `""`                    | Override the managed-file formatter command (`{files}` expands to the files). Empty = auto-detect.         |
 | `deltabox.toolchain.formatManagedFilesExclude`       | `[]`                    | Managed files to leave unformatted (globs; passed to `dbx sync --format-exclude`).                         |
 | `deltabox.toolchain.enableFormatImportGroupDefaults` | `true`                  | Add the resolved workspace `sortImports` custom group when syncing; set `false` to manage groups yourself. |
-| `deltabox.toolchain.decorateManagedFiles`            | `true`                  | Show a `dbx` badge and blue label color on files recorded in the project manifests.                        |
+| `deltabox.toolchain.decorateManagedFiles`            | `true`                  | Show a `d` badge and blue label color on files recorded in the project manifests.                          |
 | `deltabox.toolchain.watch`                           | `[]` (resolved)         | Inputs that trigger a sync (empty = resolved from the config).                                             |
 | `deltabox.toolchain.style.horizontal`                | `auto`                  | `auto` follows the Home view's width/orientation; `true`/`false` force horizontal/vertical.                |
 | `deltabox.toolchain.style.breakpoints`               | `[300, 450, 854, 1000]` | Four Home width breakpoints in pixels for the one/two/three/four-column card and button grids.             |
@@ -11377,9 +11454,8 @@ toolchain: {
 
 * `fmt.oxc` / `lint.oxc` (+ `vite.fmt` / `vite.lint`) write managed
   `.oxfmtrc.json` / `.oxlintrc.json`.
-* `fmt.biome` / `lint.biome` merge into the managed `biome.json`.
-* The deprecated top-level `biome` section still works; prefer
-  `fmt.biome` / `lint.biome`.
+* `fmt.biome` / `lint.biome` merge into the managed `biome.json`. The old
+  top-level `biome` section was removed in v3; use the nested options.
 
 Oxc files are root-only unless a nested `dbx.config.*` defines `fmt.oxc` /
 `lint.oxc` / `vite.fmt` / `vite.lint` itself. Biome keeps its existing
@@ -11418,8 +11494,8 @@ toolchain: {
 ```
 
 These editor defaults are **not tracked** and existing keys are never
-overridden. (The separate Conventional Commits/Biome VS Code sync may track
-`.vscode/settings.json` when those sections are enabled.) Remove or change the
+overridden. (The separate Conventional Commits VS Code sync may track
+`.vscode/settings.json` when that section is enabled.) Remove or change the
 generated keys freely. Setting `vscode: false` (or omitting it) adds nothing.
 
 A nested project scaffolded below a root that already has `.oxfmtrc.json` /
@@ -11441,25 +11517,24 @@ defines `fmt`/`lint`; otherwise they go to the top-level
 
 ## Biome
 
-> **Deprecated:** prefer `toolchain.fmt.biome` / `toolchain.lint.biome` (see
-> above). The top-level `biome` section still works and still writes
-> `biome.json`.
-
-The `biome` section generates a `biome.json` for consumers that still want a
-Biome config. The toolchain itself is built on **Oxc** (Oxfmt + Oxlint) through
-Vite+, but a repo that runs Biome directly can let the toolchain manage its
-`biome.json` from the same `dbx.config.*`.
+Biome remains supported for detection, `dbx fmt` / `dbx lint`,
+`dbx migrate --from biome` and editor defaults, but v3 removed the standalone
+`toolchain.biome` section. Let the toolchain manage `biome.json` through the
+nested options:
 
 ```ts [dbx.config.ts]
 export default defineConfig({
     toolchain: {
-        biome: true, // or { overrides: { ... } }
+        fmt: { biome: true }, // or { formatter: { indentWidth: 2 } }
+        lint: { biome: true }, // or { linter: { rules: { ... } } }
     },
 });
 ```
 
-`dbx sync` writes `biome.json`, resolving the {{ name }} / {{ scope }}
-replacement tokens and merging your overrides over the defaults.
+`dbx sync` writes `biome.json`, resolving the {{ name }} /
+{{ scope }} replacement tokens and merging the nested options
+over the defaults. `fmt.biome` and `lint.biome` each accept `true` for the
+defaults, `false` to opt that side out, or a `BiomeConfig` object.
 
 If any other formatter/linter is also configured, sync still writes both the
 Biome and Oxc config files, but warns (`fmt.conflict` / `lint.conflict`) that the
@@ -11468,20 +11543,20 @@ two tools may conflict. Silencing it is possible with
 
 ### Options
 
-| Option      | Type                      | Default              | Description                                  |
-| ----------- | ------------------------- | -------------------- | -------------------------------------------- |
-| `enabled`   | `boolean`                 | enabled when defined | Master switch.                               |
-| `vscode`    | `boolean`                 | `true`               | Write the Biome VS Code settings/extensions. |
-| `overrides` | `Record<string, unknown>` | —                    | Deep-merged over the generated `biome.json`. |
+Both `fmt.biome` and `lint.biome` accept:
 
-#### `overrides`
+| Value     | Result                                                               |
+| --------- | -------------------------------------------------------------------- |
+| `true`    | Enable that side with the default Biome options.                     |
+| `false`   | Disable that side; no `biome.json` is generated for it alone.        |
+| `{ ... }` | Biome options, deep-merged over the generated `biome.json` defaults. |
 
-Overrides are merged into the generated config **recursively**, and **arrays are
-unioned** (not replaced) — so `files.includes` can be extended:
+Options are merged **recursively**, and **arrays are unioned** (not replaced),
+so `files.includes` can be extended:
 
 ```ts
-biome: {
-    overrides: {
+fmt: {
+    biome: {
         files: { includes: ['!**/generated/**'] },
         formatter: { indentWidth: 2 },
     },
@@ -11492,10 +11567,10 @@ Default array entries can be pruned with a `$remove:` entry (its value is JSON,
 or a raw string when it is not valid JSON) or replaced wholesale with `$reset`:
 
 ```ts
-import { BIOME_RESET, removeBiomeEntry } from '@deltabox/toolchain/biome';
+import { BIOME_RESET, removeBiomeEntry } from '@deltabox/toolchain/core';
 
-biome: {
-    overrides: {
+fmt: {
+    biome: {
         files: {
             includes: [
                 removeBiomeEntry('!**/.generated'), // drop a default
@@ -11516,14 +11591,8 @@ biome: {
 ```
 
 `removeBiomeEntry(entry)` builds the directive, and nested arrays (eg. import
-groups) are matched deeply. The same directives work in `fmt.biome` /
-`lint.biome`; sources are applied in order, so later ones see earlier results.
-
-#### `vscode`
-
-When on (the default), the sync also writes the recommended Biome VS Code
-settings and the Biome extension recommendation (see
-[VS Code Extension](/guide/vscode)). Set `biome: { vscode: false }` to skip them.
+groups) are matched deeply. `fmt.biome` is applied before `lint.biome`, so later
+options see earlier results.
 
 ### Programmatic API
 
@@ -11532,24 +11601,23 @@ import {
     BIOME_RESET,
     biomeConfig,
     biomeSyncTask,
-    biomeVscodeSettings,
     mergeBiomeConfig,
     removeBiomeEntry,
     renderBiomeConfig,
     renderBiomeJson,
     resolveBiomeArray,
-} from '@deltabox/toolchain/biome';
+} from '@deltabox/toolchain/core';
 ```
 
-| Export                                    | Description                                              |
-| ----------------------------------------- | -------------------------------------------------------- |
-| `biomeSyncTask()`                         | The sync task (writes `biome.json`).                     |
-| `biomeConfig` / `biomeVscodeSettings`     | The generic Biome config / recommended VS Code settings. |
-| `renderBiomeConfig(tokens, overrides?)`   | Resolve tokens + merge overrides into an object.         |
-| `renderBiomeJson(tokens, overrides?)`     | Serialize the rendered config.                           |
-| `mergeBiomeConfig(base, patch)`           | The recursive/array-union merge used above.              |
-| `resolveBiomeArray(base, patch)`          | Resolve `$remove:`/`$reset` directives for one array.    |
-| `removeBiomeEntry(entry)` / `BIOME_RESET` | Build the array-pruning / array-reset directives.        |
+| Export                                    | Description                                           |
+| ----------------------------------------- | ----------------------------------------------------- |
+| `biomeSyncTask()`                         | The sync task (writes `biome.json`).                  |
+| `biomeConfig`                             | The generic Biome config template.                    |
+| `renderBiomeConfig(tokens, overrides?)`   | Resolve tokens + merge overrides into an object.      |
+| `renderBiomeJson(tokens, overrides?)`     | Serialize the rendered config.                        |
+| `mergeBiomeConfig(base, patch)`           | The recursive/array-union merge used above.           |
+| `resolveBiomeArray(base, patch)`          | Resolve `$remove:`/`$reset` directives for one array. |
+| `removeBiomeEntry(entry)` / `BIOME_RESET` | Build the array-pruning / array-reset directives.     |
 
 > Migrating **from** Biome to Oxc is a different concern — see
 > [Migrations](/guide/migrations/).
@@ -13123,6 +13191,60 @@ targets, including each workspace's own version in `individual` mode.
 A stable release can group every prerelease since the last stable release into
 one GitHub Release body with `changelog.release.group: true`. See
 [Grouped release bodies](/guide/changelog/release#grouped-release-bodies).
+
+## `skip`
+
+`versioning.skip` skips one or more candidate versions. When the normal bump
+produces a skipped version, the bump advances the semver index the rule
+constrains until it produces a non-skipped version:
+
+```ts
+ci: {
+    changelog: {
+        versioning: {
+            skip: ['2.1.4', { pattern: '^2\\.1\\.5$' }],
+        },
+    },
+}
+```
+
+The rule is applied per semver index, so a skip on a major does not walk the
+patch or minor: skipping uneven majors turns `3.0.0` into `4.0.0`, a skipped
+minor turns `2.1.4` into `2.2.0`, and a skipped patch turns `2.1.4` into
+`2.1.5`. The configured bump is kept when it already clears the rule (an
+exact-version skip on a major release stays a major release), and a prerelease
+counter advances before any numeric index changes. Contiguous skipped values
+are walked until the first non-skipped version; a rule that matches every
+candidate is reported as an error instead of silently staying skipped.
+
+Each rule is one of:
+
+| Value              | Skips                                                        |
+| ------------------ | ------------------------------------------------------------ |
+| `'2.1.4'`          | That exact version (a leading `v` is ignored).               |
+| `false`            | Nothing; explicitly disables skipping.                       |
+| `{ pattern: ... }` | Candidate versions matching the regular expression.          |
+| `{ match: ... }`   | Candidate versions containing the substring.                 |
+| callback           | Returns `true` for a candidate version (TS/JS configs only). |
+| `[...]`            | Any rule in the list; the first match wins.                  |
+
+The callback receives `{ version, current, level }`, where `version` is the
+candidate being tested:
+
+```ts
+versioning: {
+    skip: ({ version }) => version.endsWith('.0'),
+}
+```
+
+`skip` is a scoped option too, so a workspace can skip a private version while
+the root keeps the normal sequence:
+
+```ts
+versioning: {
+    skip: { target: 'packages/legacy', options: '2.1.4' },
+}
+```
 
 ## Version hooks
 
@@ -14961,6 +15083,9 @@ Full changelog
 * Vite+ projects configuring `pack`, `test` and `run.tasks` in `vite.config.*`
   instead of `tsdown.config.*`, `vitest.config.*` and `turbo.json`.
 * `fmt`/`lint` moving into `vite.config.*` in Vite+ mode.
+* The standalone `toolchain.biome` section and `@deltabox/toolchain/biome`
+  workspace/subpath being removed; use `toolchain.fmt.biome` /
+  `toolchain.lint.biome`.
 * Nested CLI commands using space-separated paths (`dbx project init`); the
   colon forms remain available as hidden aliases.
 
@@ -15367,6 +15492,26 @@ files, fold them into the Vite config with `dbx migrate --from oxc --write`;
  });
 ```
 
+### The standalone `biome` config section and workspace were removed
+
+`toolchain.biome` is gone in v3; configure the managed `biome.json` through
+`toolchain.fmt.biome` / `toolchain.lint.biome` instead. The
+`@deltabox/toolchain-biome` workspace and the `@deltabox/toolchain/biome`
+subpath were removed. The config/merge helpers and `biomeSyncTask` now live in
+`@deltabox/toolchain/core` (also re-exported from `@deltabox/toolchain`).
+
+Biome itself remains supported: `dbx fmt` / `dbx lint` still detect and run
+Biome, and `dbx migrate --from biome` still maps a `biome.json` to Oxfmt/Oxlint.
+
+```diff [dbx.config.ts]
+ export default defineConfig({
+     toolchain: {
+-        biome: { overrides: { formatter: { indentWidth: 2 } } },
++        fmt: { biome: { formatter: { indentWidth: 2 } } },
+     },
+ });
+```
+
 ### Project templates are one module per template
 
 The monolithic template module is gone. The supported programmatic surface from
@@ -15440,17 +15585,12 @@ commands registered by third parties keep their own names.
 ## Deprecations
 
 These APIs still work in v3, but are deprecated or kept only as compatibility
-aliases. The explicit schema/type deprecations are `toolchain.biome`,
-`meta.env`, `meta.path` and `generateEnvTypes`; the rest are legacy aliases kept
-for existing projects. Prefer the replacement; they may be removed in a future
-major.
+aliases. The explicit schema/type deprecations are `meta.env`, `meta.path` and
+`generateEnvTypes`; the rest are legacy aliases kept for existing projects.
+Prefer the replacement; they may be removed in a future major.
 
 ### Configuration
 
-* **`toolchain.biome`** — deprecated in favour of `toolchain.fmt.biome` and
-  `toolchain.lint.biome`. `biome.overrides` still writes `biome.json`, and
-  `biome.vscode` still controls the Biome VS Code settings; `dbx sync` warns with
-  `deprecated.section.biome`. See [Formatting](/guide/formatting).
 * **`vite.shimImport: 'vite-plugin-dbx'`** — the legacy plugin specifier is
   still accepted, but generated shims use `@deltabox/toolchain/vite`. See
   [Vite plugin](/guide/vite-plugin).
@@ -15582,6 +15722,8 @@ The v3 line also adds a large set of capabilities on top of v2, grouped by area:
   `false` opts out, and custom release jobs can read the
   `{{releasePrerelease}}` token.
 * Scoped versioning options and configurable breaking-change detection.
+* `versioning.skip` skips exact versions, `{ pattern }` / `{ match }` candidates
+  or callback-selected versions, globally or per target.
 * Batched GitHub metadata lookups (commit authors, PR credit, issue titles).
 * Complete GitHub, GitLab and Azure workflow configs with autocomplete and
   dispatch through the vendor CLI.
@@ -15589,7 +15731,15 @@ The v3 line also adds a large set of capabilities on top of v2, grouped by area:
 ### VS Code extension
 
 * A scoped auto-sync mode, the action palette and the Actions view.
-* Managed-file decorations and a reveal-active-project action.
+* Managed-file decorations (a `d` Explorer badge plus the contributed label
+  color; VS Code caps decoration badges at two characters) and a
+  reveal-active-project action.
+* The Home footer now shows the extension and active dbx versions, and the
+  Appearance section was removed (the `style.horizontal` / `style.breakpoints`
+  settings still exist). Projects and Managed Files show VS Code's loading state
+  while their trees are discovered.
+* `dbx version` prints the CLI and matching VS Code extension versions, and
+  `dbx sync` records both in `.dbx/toolchain/manifest.json` (`versions`).
 * Plugin-mode projects, MCP install and improved sync UX; sync notifications,
   `sync all`, a migration target picker and `manageConfigless` support.
 * The official dbx skill installer (`dbx skills --official`) is available from
@@ -15719,6 +15869,14 @@ are only seeded when missing; an existing file is never overwritten by the missi
 
 ### Changelog versioning
 
+* `versioning.skip` accepts an exact version string, `false`, `{ pattern }` /
+  `{ match }` or a callback (TS/JS configs only). It advances past matching
+  candidate versions and supports the same scoped/targeted form as the other
+  versioning options.
+* `breaking: true` is no longer accepted. Only `false` disables breaking-change
+  detection; use `'conventional'` (the default), `'any'`, a `{ pattern }` /
+  `{ match }` matcher or a callback otherwise. The generated schema now emits
+  the literal `false` instead of a vague `boolean`.
 * `versioning.target: 'individual'` is idempotent. Commits already listed in a
   workspace's `CHANGELOG.md` are filtered out before deriving its bump, and a
   workspace with no new commits is skipped entirely. Re-running no longer bumps
@@ -15839,6 +15997,9 @@ If you version workspaces individually, opt excluded packages out of the glob:
     (or the lower-level `createConfigProgram()` for engine-agnostic command
     lists), wrap descriptors in `defineCliCommand()`, and move any `commander`
     wiring to the program runtime.
+14. Move `toolchain.biome` overrides to `toolchain.fmt.biome` /
+    `toolchain.lint.biome`, and change `@deltabox/toolchain/biome` imports to
+    `@deltabox/toolchain/core` (or the umbrella package).
 
 ---
 
@@ -16082,6 +16243,7 @@ Loads `dbx.config.*`, builds the project graph and runs the sync tasks.
 | `vscodeSyncTask(options?)`                                    | The VS Code settings/extensions sync task.                                          |
 | `resolveProjectType(cwd, config?)` / `detectProjectType(cwd)` | The project kind (`monorepo-root` / `monorepo-workspace` / `project`).              |
 | `readManifest(cwd)` / `writeManifest(cwd, files)`             | The `.dbx/toolchain/manifest.json` helpers.                                         |
+| `biomeSyncTask()` / `renderBiomeConfig(...)` / `biomeConfig`  | The optional `biome.json` task, renderer/merge helpers and config template.         |
 | `resolveFmtCustomGroups(input?)`                              | Build the `sortImports` workspace group from every dbx project (graph-based).       |
 
 ```ts
@@ -16242,15 +16404,6 @@ short hashes (eg. `#4033009`) stay commit links, genuine issue numbers stay
 issue links, and a bare `BREAKING CHANGE:` marker is bolded unless it is already
 bold.
 
-## `@deltabox/toolchain/biome`
-
-| Export                                                                  | Description                                                |
-| ----------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `biomeConfig` / `biomeVscodeSettings`                                   | The generic Biome config and recommended VS Code settings. |
-| `renderBiomeConfig(replacements?, overrides?)` / `renderBiomeJson(...)` | Resolve tokens + merge overrides, then serialize.          |
-| `mergeBiomeConfig(base, patch)` / `renderVscodeSettings(indent?)`       | Recursive merge and settings rendering.                    |
-| `biomeSyncTask()`                                                       | The biome sync task (writes `biome.json`).                 |
-
 ## `@deltabox/toolchain/project`
 
 | Export                                                                                       | Description                                        |
@@ -16364,7 +16517,6 @@ url: https://toolchain.dbx.studio/guide/api/subpath-exports.md
 | `@deltabox/toolchain/pack`      | The tsdown base config, `createTsdownConfig`, post banner and cleanup.                          |
 | `@deltabox/toolchain/tsconfig`  | The tsconfig sync task, templates and the tsconfig generator.                                   |
 | `@deltabox/toolchain/changelog` | The changelog runner, workflows, commitlint and the changelog sync task.                        |
-| `@deltabox/toolchain/biome`     | The generic Biome config, rendering helpers and the biome sync task.                            |
 | `@deltabox/toolchain/project`   | Project/monorepo/workspace file generation and `dbx.config.ts` scaffolding.                     |
 | `@deltabox/toolchain/shared`    | The config model, logger, provider model, template engine, ignore defaults, `run`/`spawnCross`. |
 
@@ -16388,6 +16540,8 @@ import {
     runSync,
     runWatch,
     defaultSyncTasks,
+    // the CLI + VS Code extension version pair
+    toolchainVersions,
     // opt-in-by-presence helpers
     sectionEnabled,
     sectionConfig,
@@ -16417,6 +16571,10 @@ import {
 const { config, tokens, projectType } = await loadToolchainConfig(process.cwd());
 await runSync({ tasks: defaultSyncTasks(), cwd: process.cwd(), config, tokens, projectType });
 ```
+
+`toolchainVersions()` returns `{ dbx, vscode }` for the running CLI and the VS
+Code extension version it expects; `dbx version --json` prints the same pair.
+`dbx sync` records it in `.dbx/toolchain/manifest.json` under `versions`.
 
 ---
 

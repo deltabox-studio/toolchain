@@ -130,7 +130,6 @@ export default defineConfig({
                                 'project',
                                 'tsconfig',
                                 'pack',
-                                'biome',
                                 'vite',
                                 'docker',
                                 'template',

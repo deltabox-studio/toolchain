@@ -94,7 +94,6 @@
         "@commitlint/cli": "^21.2.4",
         "@commitlint/config-conventional": "^21.2.4",
         "@deltabox/toolchain": "portal:.",
-        "@deltabox/toolchain-biome": "workspace:*",
         "@deltabox/toolchain-changelog": "workspace:*",
         "@deltabox/toolchain-config": "workspace:*",
         "@deltabox/toolchain-core": "workspace:*",
@@ -146,7 +145,6 @@
     ],
     "exports": {
         ".": "./dist/index.js",
-        "./biome": "./dist/biome.js",
         "./changelog": "./dist/changelog.js",
         "./cli": "./dist/cli/index.js",
         "./config": "./dist/config.js",
