@@ -3,7 +3,9 @@ import path from 'node:path';
 import * as vscode from 'vscode';
 
 import { workspaceRoots } from '../cli/index.js';
+import { homeStyleSettings } from '../config/index.js';
 import { DOCS_URL } from '../constants/index.js';
+import { deepestProjectDir } from '../core/managed-files.js';
 import { discoverProjectGroups, discoverProjects, readProjectGraph } from '../core/projects.js';
 import { extensionManifest } from '../manifest/index.js';
 import type {
@@ -15,7 +17,7 @@ import type {
 } from '../types/index.js';
 
 /** Build the Home view's model from the discovered project graph. */
-export function buildHomeModel({ providers, enabled }: HomeModelDeps): HomeModel {
+export function buildHomeModel({ providers, enabled, companion }: HomeModelDeps): HomeModel {
     const groups = discoverProjectGroups();
     const projects = groups.flatMap(group => group.projects);
     const root = workspaceRoots()[0];
@@ -26,8 +28,14 @@ export function buildHomeModel({ providers, enabled }: HomeModelDeps): HomeModel
         .sort();
     const listed = providers.list();
     const enabledState = enabled.current();
+    const editor = vscode.window.activeTextEditor;
+    const activeProjectDir =
+        editor && editor.document.uri.scheme === 'file'
+            ? deepestProjectDir(editor.document.uri.fsPath, projects)
+            : undefined;
     return {
         enabled: enabledState.enabled,
+        enabledSource: enabledState.source,
         globalEnabled: enabledState.globalEnabled,
         workspaceEnabled: enabledState.workspaceEnabled,
         canSync: projects.some(project => project.hasConfig || project.plugin),
@@ -51,6 +59,12 @@ export function buildHomeModel({ providers, enabled }: HomeModelDeps): HomeModel
         })),
         ...(graph?.packageManager ? { packageManager: graph.packageManager } : {}),
         ...(syncTimes.length ? { lastSync: syncTimes[syncTimes.length - 1] } : {}),
+        ...(activeProjectDir ? { activeProjectDir } : {}),
+        companion: {
+            label: companion.counterpartLabel,
+            available: companion.available(),
+        },
+        style: homeStyleSettings(),
     };
 }
 
@@ -111,10 +125,16 @@ export function createHomeActionHandler(
             case 'resetToolchain':
                 await deps.resetToolchain();
                 break;
+            case 'toggleToolchain':
+                await deps.toggleToolchain();
+                break;
             case 'toggle':
                 await vscode.commands.executeCommand(
                     extensionManifest.getCommand('toggle').command
                 );
+                break;
+            case 'setHorizontal':
+                await deps.setHorizontal(action.value);
                 break;
             case 'actions':
                 await deps.showActionPalette();

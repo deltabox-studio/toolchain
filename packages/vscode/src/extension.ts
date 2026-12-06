@@ -19,6 +19,7 @@ import { createSyncCommands } from './commands/sync.js';
 import { createTemplateCommands } from './commands/templates.js';
 import { createTsconfigCommand } from './commands/tsconfig.js';
 import { createWorkflowCommands } from './commands/workflows.js';
+import { createCompanionState } from './config/companion.js';
 import { createGlobalSettings } from './config/globals.js';
 import { config } from './config/index.js';
 import { createEnabledState, createEnabledToggle } from './config/state.js';
@@ -112,6 +113,15 @@ export function activate(context: vscode.ExtensionContext): void {
     // The Home view is created after the commands it dispatches; this holder lets
     // the refresh hooks and listeners reference it without a forward declaration.
     const homeRef: { current?: HomeViewProvider } = {};
+    const companion = createCompanionState({
+        context,
+        state: enabled,
+        onChanged: () => {
+            status.set('idle');
+            homeRef.current?.refresh();
+        },
+        log: line => output.appendLine(line),
+    });
 
     const runner = createCliRunner({
         output,
@@ -211,13 +221,36 @@ export function activate(context: vscode.ExtensionContext): void {
         log: line => output.appendLine(line),
     });
 
+    const toggleToolchain = async (): Promise<void> => {
+        const current = enabled.current();
+        if (current.source === 'config') {
+            void vscode.window.showErrorMessage(
+                'Only one of the stable and dev deltabox toolchain extensions can be enabled at once. This project config sets `toolchain.enabled`, which has the highest precedence; change it there.'
+            );
+            return;
+        }
+        const scope = vscode.workspace.workspaceFolders?.length ? 'workspace' : 'global';
+        await enabledToggle.setForScope(scope, !current.enabled);
+        await companion.reconcile();
+    };
+
+    const setHorizontal = async (value: boolean): Promise<void> => {
+        const target = vscode.workspace.workspaceFolders?.length
+            ? vscode.ConfigurationTarget.Workspace
+            : vscode.ConfigurationTarget.Global;
+        await config().update('style.horizontal', value, target);
+        homeRef.current?.refresh();
+    };
+
     const home = new HomeViewProvider(
         context.extensionUri,
-        () => buildHomeModel({ providers, enabled }),
+        () => buildHomeModel({ providers, enabled, companion }),
         createHomeActionHandler({
             extensionId: context.extension.id,
             enabled,
             enabledToggle,
+            toggleToolchain,
+            setHorizontal,
             files,
             decorations,
             providers,
@@ -270,6 +303,11 @@ export function activate(context: vscode.ExtensionContext): void {
         }),
         vscode.window.onDidChangeActiveTextEditor(editor => {
             void reveal.reveal(editor);
+            homeRef.current?.refresh();
+        }),
+        vscode.extensions.onDidChange(() => {
+            void companion.reconcile();
+            homeRef.current?.refresh();
         }),
         ...registerCommands({
             context,
@@ -317,6 +355,8 @@ export function activate(context: vscode.ExtensionContext): void {
         ...registerListeners({
             refreshViews: refresher.refreshViews,
             rebuildWatchers,
+            reconcileCompanion: companion.reconcile,
+            companionScope: companion.counterpartScope,
             syncTemplatePaths: globals.syncTemplatePaths,
             syncProviderPaths: globals.syncProviderPaths,
             templates,
@@ -335,9 +375,12 @@ export function activate(context: vscode.ExtensionContext): void {
     );
 
     // Resolve `toolchain.enabled` from the project config (it wins over settings).
-    void enabled.refresh().then(() => {
+    void enabled.refresh().then(async () => {
+        await companion.ensureDefaults();
+        await companion.reconcile();
         void rebuildWatchers();
         status.set('idle');
+        homeRef.current?.refresh();
     });
 
     void rebuildWatchers();

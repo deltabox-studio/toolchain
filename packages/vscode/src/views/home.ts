@@ -33,6 +33,7 @@ const SIMPLE_ACTIONS = new Set<HomeAction['type']>([
     'resetToolchain',
     'actions',
     'toggle',
+    'toggleToolchain',
     'toggleGlobal',
     'toggleWorkspace',
     'runVite',
@@ -66,6 +67,9 @@ export function parseHomeAction(value: unknown): HomeAction | undefined {
         if (typeof dir !== 'string' || !dir) return undefined;
         return { type, dir } as HomeAction;
     }
+    if (type === 'setHorizontal' && typeof record.value === 'boolean') {
+        return { type, value: record.value };
+    }
     return undefined;
 }
 
@@ -83,6 +87,9 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
         this.view = view;
         view.webview.options = { enableScripts: true, localResourceRoots: [this.extensionUri] };
         view.webview.html = this.html(view.webview);
+        view.onDidChangeVisibility(() => {
+            if (view.visible) this.refresh();
+        });
         view.webview.onDidReceiveMessage(async (message: unknown) => {
             const action = parseHomeAction(message);
             if (!action) return;
@@ -149,15 +156,32 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
     .autoSync { position:relative; margin:-4px 0 12px; }
     .autoSync > button { width:100%; }
     .muted { color:var(--vscode-descriptionForeground); font-size:11px; }
+    .homeShell { width:100%; max-width:1500px; margin:0 auto; overflow-x:auto; }
+    .homePanels { display:flex; flex-direction:column; min-width:0; }
+    .homePanels.horizontal { flex-direction:row; align-items:flex-start; flex-wrap:wrap; gap:16px; }
+    .homePanel { min-width:0; }
+    .homePanels.horizontal .homePanel { flex:1 1 340px; }
     .section { margin-top:15px; }
     .sectionHead { display:flex; align-items:center; justify-content:space-between; margin:0 1px 8px; }
     h2 { margin:0; text-transform:uppercase; letter-spacing:.07em; font-size:10px; font-weight:700; color:var(--vscode-descriptionForeground); }
-    .actions { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+    .actions { display:grid; grid-template-columns:repeat(var(--dbx-columns, 1), minmax(200px, 1fr)); gap:7px; }
     button {
       position:relative; overflow:hidden;
       min-height:30px; padding:6px 8px; border:1px solid var(--vscode-button-border, transparent);
       border-radius:5px; color:var(--vscode-button-foreground); background:var(--vscode-button-background);
       font:inherit; font-size:11px; font-weight:600; cursor:pointer;
+    }
+    .actions button, .moreActions button, .autoSync > button, #toggleToolchain, #moreActions { min-width:200px; }
+    #moreActions { width:100%; }
+    .appearanceRow {
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+      padding:8px 9px; border:1px solid var(--vscode-panel-border); border-radius:6px;
+      background:var(--vscode-editor-background);
+    }
+    .appearanceRow select {
+      min-width:120px; padding:3px 6px; color:var(--vscode-dropdown-foreground);
+      background:var(--vscode-dropdown-background); border:1px solid var(--vscode-dropdown-border, transparent);
+      border-radius:4px; font:inherit; font-size:11px;
     }
     button:hover { background:var(--vscode-button-hoverBackground); }
     button:disabled { opacity:.5; cursor:not-allowed; }
@@ -194,18 +218,40 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       content:'\u25B7'; flex:none; width:1em; display:inline-flex; align-items:center;
       justify-content:center; font-size:12px; line-height:1; opacity:.9;
     }
-    .projectList { display:flex; flex-direction:column; gap:6px; }
-    .project {
-      position:relative; display:flex; align-items:center; gap:9px; padding:8px 9px;
-      border:1px solid var(--vscode-panel-border); border-radius:6px;
-      background:var(--vscode-editor-background); min-width:0;
+    .projectListWrap { position:relative; min-width:0; }
+    .projectList {
+      display:grid; grid-template-columns:repeat(var(--dbx-columns, 1), minmax(200px, 1fr));
+      gap:6px; max-height:300px; overflow:hidden;
     }
+    .projectListWrap.expanded .projectList { max-height:none; overflow:visible; }
+    .project {
+      position:relative; display:flex; flex-direction:column; padding:0; overflow:hidden;
+      border:1px solid var(--vscode-panel-border); border-radius:6px;
+      background:var(--vscode-editor-background); min-width:200px;
+    }
+    .projectMain { position:relative; display:flex; align-items:center; gap:9px; padding:8px 9px; min-width:0; }
     .projectIcon { color:var(--vscode-textLink-foreground); font-size:14px; flex:none; }
     .projectInfo { min-width:0; flex:1; }
     .projectName { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
     .projectMeta { margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--vscode-descriptionForeground); font-size:10px; }
     .projectSync { margin-top:2px; color:var(--vscode-descriptionForeground); font-size:10px; }
-    .project button { flex:none; min-height:26px; padding:3px 8px; }
+    .projectMain button { flex:none; min-height:26px; padding:3px 8px; }
+    .projectFooter {
+      display:flex; align-items:center; gap:6px; padding:5px 9px;
+      border-top:1px solid var(--vscode-panel-border);
+      color:var(--vscode-textLink-foreground); background:var(--vscode-sideBarSectionHeader-background);
+      font-size:10px; font-weight:600;
+    }
+    .projectFooter::before { content:''; width:6px; height:6px; border-radius:50%; background:var(--vscode-textLink-foreground); }
+    .showMore {
+      position:absolute; left:0; right:0; bottom:0; width:100%; height:100px; min-height:100px; min-width:0;
+      display:flex; align-items:flex-end; justify-content:center; padding:0 0 10px;
+      border:0; border-radius:0 0 6px 6px; cursor:pointer;
+      color:var(--vscode-textLink-foreground);
+      background:linear-gradient(to bottom, transparent, var(--vscode-sideBar-background) 82%);
+      font-weight:600;
+    }
+    .showMore:hover { background:linear-gradient(to bottom, transparent, var(--vscode-sideBar-background) 82%); }
     .menuBtn { flex:none; min-width:24px; min-height:26px; padding:0 4px; font-size:14px; line-height:1; }
     .menu {
       position:absolute; top:calc(100% - 4px); right:6px; z-index:10; min-width:170px;
@@ -232,17 +278,21 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
   </style>
 </head>
 <body>
-  <div class="docsLink"><a class="link" data-action="openDocs">Need help? Go to documentation</a></div>
-  <div class="docsLink"><a class="link" data-action="openSettings">Configure extension settings</a></div>
-  <div id="lastSync" class="lastSync"></div>
-  <div class="status"><span id="statusDot" class="dot"></span><span id="statusText" class="statusText">Ready</span><span id="manager" class="muted"></span></div>
-  <div class="autoSync">
-    <button id="autoSync" class="secondary" data-menu="autoSync">Auto-sync enabled</button>
-    <div class="menu" hidden>
-      <button data-action="toggleGlobal" id="toggleGlobal">Disable (global)</button>
-      <button data-action="toggleWorkspace" id="toggleWorkspace">Disable (workspace)</button>
-    </div>
-  </div>
+  <div class="homeShell">
+    <div class="homePanels" id="homePanels">
+      <div class="homePanel">
+        <div class="docsLink"><a class="link" data-action="openDocs">Need help? Go to documentation</a></div>
+        <div class="docsLink"><a class="link" data-action="openSettings">Configure extension settings</a></div>
+        <div id="lastSync" class="lastSync"></div>
+        <div class="status"><span id="statusDot" class="dot"></span><span id="statusText" class="statusText">Ready</span><span id="manager" class="muted"></span></div>
+        <button id="toggleToolchain" class="secondary" data-action="toggleToolchain">Disable toolchain</button>
+        <div class="autoSync">
+          <button id="autoSync" class="secondary" data-menu="autoSync">Auto-sync enabled</button>
+          <div class="menu" hidden>
+            <button data-action="toggleGlobal" id="toggleGlobal">Disable (global)</button>
+            <button data-action="toggleWorkspace" id="toggleWorkspace">Disable (workspace)</button>
+          </div>
+        </div>
   <section class="section">
     <div class="sectionHead"><h2>Quick actions</h2></div>
     <div class="actions">
@@ -260,26 +310,85 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       <button class="secondary" data-action="installSkills">Install skill\u2026</button>
     </div>
   </section>
-  <section class="section">
-    <button class="secondary" data-action="actions">More actions\u2026</button>
-  </section>
-  <section class="section">
-    <div class="sectionHead"><h2>Projects</h2><span id="count" class="muted"></span></div>
-    <div id="projects" class="projectList"></div>
-    <div id="empty" class="empty" hidden>
-      No projects found in this workspace.<br>
-      Scaffold a project to get started.
-      <button data-action="scaffold">Scaffold project</button>
+        <section class="section">
+          <button id="moreActions" class="secondary" data-action="actions">More actions\u2026</button>
+        </section>
+      </div>
+      <div class="homePanel">
+        <section class="section">
+          <div class="sectionHead"><h2>Projects</h2><span id="count" class="muted"></span></div>
+          <div id="projectListWrap" class="projectListWrap">
+            <div id="projects" class="projectList"></div>
+            <button id="showMore" class="showMore" hidden>Show more</button>
+          </div>
+          <div id="empty" class="empty" hidden>
+            No projects found in this workspace.<br>
+            Scaffold a project to get started.
+            <button data-action="scaffold">Scaffold project</button>
+          </div>
+        </section>
+        <section class="section">
+          <div class="sectionHead"><h2>Appearance</h2></div>
+          <div class="appearanceRow">
+            <span>Horizontal layout</span>
+            <select id="horizontalLayout">
+              <option value="false">false</option>
+              <option value="true">true</option>
+            </select>
+          </div>
+        </section>
+        <div class="footer">
+          Auto-sync watches config and tsconfig inputs only (no loops).<br>
+          <a class="link" data-action="syncCheck">Check sync</a>
+        </div>
+      </div>
     </div>
-  </section>
-  <div class="footer">
-    Auto-sync watches config and tsconfig inputs only (no loops).<br>
-    <a class="link" data-action="syncCheck">Check sync</a>
   </div>
   <script nonce="${nonce}">
     const vscode = acquireVsCodeApi();
     const list = document.getElementById('projects');
     const empty = document.getElementById('empty');
+    const panels = document.getElementById('homePanels');
+    const projectListWrap = document.getElementById('projectListWrap');
+    const showMore = document.getElementById('showMore');
+    const horizontalLayout = document.getElementById('horizontalLayout');
+    const toggleToolchain = document.getElementById('toggleToolchain');
+    let columns = 1;
+    let breakpoints = [270, 450, 854];
+
+    function applyColumns() {
+      const width = projectListWrap ? projectListWrap.clientWidth : window.innerWidth;
+      const next = width <= breakpoints[0] ? 1 : width <= breakpoints[2] ? 2 : 3;
+      if (next === columns) return;
+      columns = next;
+      document.documentElement.style.setProperty('--dbx-columns', String(columns));
+    }
+
+    function refreshOverflow() {
+      if (!projectListWrap || !showMore) return;
+      const expanded = projectListWrap.classList.contains('expanded');
+      const overflows = list.scrollHeight > 301;
+      showMore.hidden = expanded || !overflows;
+    }
+
+    if (typeof ResizeObserver !== 'undefined' && projectListWrap) {
+      new ResizeObserver(() => {
+        applyColumns();
+        refreshOverflow();
+      }).observe(projectListWrap);
+    }
+    window.addEventListener('resize', () => {
+      applyColumns();
+      refreshOverflow();
+    });
+
+    showMore?.addEventListener('click', () => {
+      projectListWrap?.classList.add('expanded');
+      refreshOverflow();
+    });
+    horizontalLayout?.addEventListener('change', () => {
+      vscode.postMessage({ type: 'setHorizontal', value: horizontalLayout.value === 'true' });
+    });
 
     function closeMenus() {
       for (const menu of document.querySelectorAll('.menu')) menu.hidden = true;
@@ -388,6 +497,24 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       const model = message.model;
       const projects = model.projects || [];
 
+      const style = model.style || {};
+      breakpoints = Array.isArray(style.breakpoints) && style.breakpoints.length === 3
+        ? style.breakpoints
+        : [270, 450, 854];
+      panels.classList.toggle('horizontal', style.horizontal === true);
+      horizontalLayout.value = style.horizontal === true ? 'true' : 'false';
+      applyColumns();
+
+      const counterpart = model.companion || { label: 'counterpart', available: false };
+      const counterpartName = counterpart.label.charAt(0).toUpperCase() + counterpart.label.slice(1);
+      toggleToolchain.textContent = model.enabled ? 'Disable toolchain' : 'Enable toolchain';
+      toggleToolchain.disabled = model.enabledSource === 'config';
+      toggleToolchain.title = model.enabledSource === 'config'
+        ? 'This project config sets toolchain.enabled; only one of the stable and dev extensions can be enabled at once. Change it in the config file.'
+        : (model.enabled ? 'Disable' : 'Enable') + ' the toolchain. This also ' +
+          (model.enabled ? 're-enables' : 'disables') + ' the ' +
+          counterpartName.toLowerCase() + ' extension when it is installed.';
+
       document.getElementById('statusDot').classList.toggle('off', !model.enabled);
       const autoSync = document.getElementById('autoSync');
       autoSync.textContent = model.enabled ? 'Auto-sync enabled' : 'Auto-sync paused';
@@ -410,9 +537,12 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
 
       list.replaceChildren();
       empty.hidden = projects.length > 0;
+      projectListWrap.classList.remove('expanded');
       for (const project of projects) {
         const row = document.createElement('div');
         row.className = 'project';
+        const main = document.createElement('div');
+        main.className = 'projectMain';
         const icon = document.createElement('span');
         icon.className = 'projectIcon';
         icon.textContent = project.hasConfig || project.plugin ? '\\u25C6' : '\\u25C7';
@@ -434,7 +564,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
           if (project.syncedAt) syncInfo.title = new Date(project.syncedAt).toLocaleString();
           info.append(syncInfo);
         }
-        row.append(icon, info);
+        main.append(icon, info);
 
         if (project.hasConfig || project.plugin) {
           const sync = document.createElement('button');
@@ -442,12 +572,12 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
           sync.textContent = 'Sync';
           sync.dataset.action = 'syncProject';
           sync.dataset.dir = project.dir;
-          row.append(sync);
+          main.append(sync);
         } else {
           const badge = document.createElement('span');
           badge.className = 'muted';
           badge.textContent = 'no config';
-          row.append(badge);
+          main.append(badge);
         }
 
         const menuBtn = document.createElement('button');
@@ -455,9 +585,20 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
         menuBtn.textContent = '\\u22EE';
         menuBtn.dataset.menu = project.dir;
         menuBtn.title = 'More actions';
-        row.append(menuBtn, projectMenu(project.dir));
+        main.append(menuBtn, projectMenu(project.dir));
+        row.append(main);
+        if (model.activeProjectDir && project.dir === model.activeProjectDir) {
+          const footer = document.createElement('div');
+          footer.className = 'projectFooter';
+          footer.textContent = 'Current project';
+          row.append(footer);
+        }
         list.append(row);
       }
+      requestAnimationFrame(() => {
+        applyColumns();
+        refreshOverflow();
+      });
       applyEnablement(model);
     });
     vscode.postMessage({ type: 'ready' });

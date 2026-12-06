@@ -806,8 +806,8 @@
             "properties": {
                 "deltabox.dev.toolchain.enabled": {
                     "type": "boolean",
-                    "default": true,
-                    "description": "Auto sync/generate on watched file changes. A project's `toolchain.enabled` config takes precedence over this setting."
+                    "default": false,
+                    "description": "Auto sync/generate on watched file changes. A project's `toolchain.enabled` config takes precedence over this setting. Only one of the stable and dev extensions can be enabled at once."
                 },
                 "deltabox.dev.toolchain.debounce": {
                     "type": "number",
@@ -866,6 +866,23 @@
                     "type": "string",
                     "default": "",
                     "description": "Pin the @deltabox/toolchain version this workspace runs (empty = auto: the project's install or the extension's bundled CLI)."
+                },
+                "deltabox.dev.toolchain.style.horizontal": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Lay out the Home dashboard columns horizontally (side by side) instead of vertically."
+                },
+                "deltabox.dev.toolchain.style.breakpoints": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "default": [
+                        "270px",
+                        "450px",
+                        "854px"
+                    ],
+                    "description": "Home dashboard width breakpoints (CSS lengths). They control when the cards/buttons switch between one, two and three columns."
                 },
                 "deltabox.dev.toolchain.watch": {
                     "type": "array",

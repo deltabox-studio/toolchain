@@ -67,5 +67,8 @@ describe('home enabled actions', () => {
         expect(parseHomeAction({ type: 'toggleWorkspace' })).toEqual({
             type: 'toggleWorkspace',
         });
+        expect(parseHomeAction({ type: 'toggleToolchain' })).toEqual({
+            type: 'toggleToolchain',
+        });
     });
 });

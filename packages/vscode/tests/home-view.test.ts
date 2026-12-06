@@ -24,6 +24,22 @@ describe('parseHomeAction', () => {
         expect(parseHomeAction({ type: 'refreshTemplates' })).toEqual({
             type: 'refreshTemplates',
         });
+        expect(parseHomeAction({ type: 'toggleToolchain' })).toEqual({
+            type: 'toggleToolchain',
+        });
+    });
+
+    it('accepts boolean layout values', () => {
+        expect(parseHomeAction({ type: 'setHorizontal', value: true })).toEqual({
+            type: 'setHorizontal',
+            value: true,
+        });
+        expect(parseHomeAction({ type: 'setHorizontal', value: false })).toEqual({
+            type: 'setHorizontal',
+            value: false,
+        });
+        expect(parseHomeAction({ type: 'setHorizontal' })).toBeUndefined();
+        expect(parseHomeAction({ type: 'setHorizontal', value: 'true' })).toBeUndefined();
     });
 
     it('accepts dir actions only with a non-empty string dir', () => {

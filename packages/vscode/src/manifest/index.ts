@@ -838,9 +838,9 @@ function _createExtensionManifest<TOverrides extends CreateExtensionManifestOver
             properties: {
                 [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.enabled` as const]: {
                     type: 'boolean',
-                    default: true,
+                    default: ctx.constants.EXTENSION_SCOPE === ctx.constants.EXTENSION_PUBLISHER,
                     description:
-                        "Auto sync/generate on watched file changes. A project's `toolchain.enabled` config takes precedence over this setting.",
+                        "Auto sync/generate on watched file changes. A project's `toolchain.enabled` config takes precedence over this setting. Only one of the stable and dev extensions can be enabled at once.",
                 },
                 [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.debounce` as const]: {
                     type: 'number',
@@ -908,6 +908,21 @@ function _createExtensionManifest<TOverrides extends CreateExtensionManifestOver
                     default: '',
                     description:
                         "Pin the @deltabox/toolchain version this workspace runs (empty = auto: the project's install or the extension's bundled CLI).",
+                },
+                [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.style.horizontal` as const]: {
+                    type: 'boolean',
+                    default: false,
+                    description:
+                        'Lay out the Home dashboard columns horizontally (side by side) instead of vertically.',
+                },
+                [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.style.breakpoints` as const]: {
+                    type: 'array',
+                    items: {
+                        type: 'string',
+                    },
+                    default: ['270px', '450px', '854px'],
+                    description:
+                        'Home dashboard width breakpoints (CSS lengths). They control when the cards/buttons switch between one, two and three columns.',
                 },
                 [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.watch` as const]: {
                     type: 'array',

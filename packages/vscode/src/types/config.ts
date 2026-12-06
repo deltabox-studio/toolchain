@@ -54,6 +54,47 @@ export interface EnabledToggle {
     setForScope(scope: EnabledScope, value: boolean): Promise<void>;
 }
 
+/** The counterpart extension state cached across restarts. */
+export interface CompanionCache {
+    counterpartId: string;
+    counterpartScope: string;
+    /** The counterpart's CLI global `toolchain.enabled` value, when known. */
+    cliGlobal?: boolean;
+    settings: {
+        globalValue?: boolean;
+        workspaceValue?: boolean;
+        workspaceFolderValue?: boolean;
+    };
+}
+
+export interface CompanionState {
+    readonly counterpartId: string;
+    readonly counterpartScope: string;
+    readonly counterpartLabel: string;
+    /** Whether the counterpart extension is installed/enabled. */
+    available(): boolean;
+    /** Persist the dev extension's default disabled state at the initial scopes. */
+    ensureDefaults(): Promise<void>;
+    /** Keep at most one of the stable/dev extensions enabled. */
+    reconcile(): Promise<void>;
+}
+
+export interface CompanionDeps {
+    context: vscode.ExtensionContext;
+    state: EnabledState;
+    /** Repaint the Home view/status after the counterpart or own state changes. */
+    onChanged: () => void;
+    log: (line: string) => void;
+}
+
+/** Home dashboard layout settings (VS Code settings, not toolchain config). */
+export interface HomeStyleSettings {
+    /** Lay out the Home columns horizontally instead of vertically. */
+    horizontal: boolean;
+    /** Width breakpoints in pixels (one, two and three columns). */
+    breakpoints: number[];
+}
+
 export interface GlobalSettingsDeps {
     /** `context.globalStorageUri`: used to locate the VS Code user directory. */
     globalStorageUri: vscode.Uri;

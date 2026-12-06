@@ -32,6 +32,8 @@ export interface ContextKeysOptions {
 export interface ListenerDeps {
     refreshViews: () => void;
     rebuildWatchers: () => Promise<void>;
+    reconcileCompanion: () => Promise<void>;
+    companionScope: string;
     syncTemplatePaths: (initial?: boolean) => Promise<void>;
     syncProviderPaths: (initial?: boolean) => Promise<void>;
     templates: TemplateTreeProvider;

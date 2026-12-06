@@ -23,6 +23,8 @@ export interface HomeProject {
 
 export interface HomeModel {
     enabled: boolean;
+    /** Where the effective enabled value came from. */
+    enabledSource: 'config' | 'setting' | 'default';
     /** The global-scoped auto-sync value (VS Code global setting). */
     globalEnabled: boolean;
     /** The workspace-scoped auto-sync value (VS Code workspace setting). */
@@ -37,6 +39,12 @@ export interface HomeModel {
     packageManager?: string;
     /** ISO timestamp of the most recent sync across every project. */
     lastSync?: string;
+    /** Directory of the deepest project owning the active editor file. */
+    activeProjectDir?: string;
+    /** The stable/dev counterpart extension. */
+    companion: { label: string; available: boolean };
+    /** Home layout settings. */
+    style: { horizontal: boolean; breakpoints: number[] };
 }
 
 export type HomeAction =
@@ -61,6 +69,8 @@ export type HomeAction =
     | { type: 'toggle' }
     | { type: 'toggleGlobal' }
     | { type: 'toggleWorkspace' }
+    | { type: 'toggleToolchain' }
+    | { type: 'setHorizontal'; value: boolean }
     | { type: 'runVite' }
     | { type: 'runProviderCommand' }
     | { type: 'createVite' }
@@ -87,6 +97,7 @@ export type HomeAction =
 export interface HomeModelDeps {
     providers: { list(): Provider[] };
     enabled: EnabledState;
+    companion: { counterpartLabel: string; available(): boolean };
 }
 
 export interface HomeActionDeps {
@@ -94,6 +105,8 @@ export interface HomeActionDeps {
     extensionId: string;
     enabled: EnabledState;
     enabledToggle: EnabledToggle;
+    toggleToolchain: () => Promise<void>;
+    setHorizontal: (value: boolean) => Promise<void>;
     files: { refresh(): void };
     decorations: { refresh(): void };
     providers: { refresh(): void | Promise<void> };

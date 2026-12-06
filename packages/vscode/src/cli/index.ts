@@ -442,14 +442,15 @@ function killTree(child: ChildProcess): void {
 export function captureCli(
     cwd: string,
     args: string[],
-    timeoutMs: number = CLI_TIMEOUT_MS
+    timeoutMs: number = CLI_TIMEOUT_MS,
+    env?: NodeJS.ProcessEnv
 ): Promise<CapturedResult> {
     return new Promise<CapturedResult>(resolve => {
         let stdout = '';
         let stderr = '';
         let child: ChildProcess;
         try {
-            child = spawnCli(cwd, args);
+            child = spawnCli(cwd, args, env ? { env } : {});
         } catch (error) {
             resolve({ code: 1, stdout, stderr: String(error) });
             return;

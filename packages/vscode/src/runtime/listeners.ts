@@ -15,6 +15,14 @@ export function registerListeners(deps: ListenerDeps): vscode.Disposable[] {
         vscode.workspace.onDidChangeConfiguration(e => {
             if (
                 e.affectsConfiguration(
+                    extensionManifest.ctx.constants.EXTENSION_CONFIGURATION_SECTION
+                ) ||
+                e.affectsConfiguration(`${deps.companionScope}.toolchain`)
+            ) {
+                void deps.reconcileCompanion();
+            }
+            if (
+                e.affectsConfiguration(
                     `${extensionManifest.ctx.constants.EXTENSION_SCOPE}.registrySearchPaths`
                 )
             ) {
