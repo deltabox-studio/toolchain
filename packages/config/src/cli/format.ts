@@ -255,12 +255,12 @@ interface GroupSettings {
 function groupSettings(setting: ConfigProgramGroupsOptions | undefined): GroupSettings {
     if (setting === false) return { enabled: false, auto: false, delimiters: [] };
     if (setting === true || setting === undefined) {
-        return { enabled: true, auto: true, delimiters: [':'] };
+        return { enabled: true, auto: true, delimiters: [':', ' '] };
     }
     const delimiter = setting.delimiter;
     const delimiters =
         delimiter === undefined
-            ? [':']
+            ? [':', ' ']
             : typeof delimiter === 'string'
               ? [delimiter]
               : (delimiter as readonly string[]).filter(Boolean);
@@ -279,12 +279,13 @@ function commandGroup(command: AnyCommand, settings: GroupSettings): string | un
         const found = command.name.indexOf(delimiter);
         if (found > 0 && (index === -1 || found < index)) index = found;
     }
-    return index > 0 ? command.name.slice(0, index) : undefined;
+    if (index > 0) return command.name.slice(0, index).trim();
+    return undefined;
 }
 
 /**
  * Bucket commands by their explicit group or delimited name path
- * (`vite:list` -> `Vite:`), keeping the default `Commands:` section first.
+ * (`vite list` -> `Vite:`), keeping the default `Commands:` section first.
  */
 function commandSections(
     commands: readonly AnyCommand[],

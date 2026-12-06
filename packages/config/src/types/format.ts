@@ -83,7 +83,7 @@ export type ConfigProgramSortOrder = 'asc' | 'desc' | false;
  * Help grouping for options and commands.
  *
  * `true` enables grouping and derives command groups from delimited command
- * names (`vite:list` -> `vite`); `false` renders flat lists. An object can
+ * names (`vite list` -> `vite`); `false` renders flat lists. An object can
  * disable the automatic command derivation or change the delimiter(s).
  */
 export type ConfigProgramGroupsOptions =
@@ -96,7 +96,7 @@ export type ConfigProgramGroupsOptions =
           auto?: boolean;
           /**
            * One or more delimiters used for automatic grouping.
-           * @default `':'`
+           * @default `[':', ' ']`
            */
           delimiter?: string | readonly string[];
       };
