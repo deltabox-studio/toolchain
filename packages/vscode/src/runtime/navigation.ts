@@ -26,6 +26,11 @@ export function createProjectReveal({ tree, treeView }: ProjectRevealOptions): P
 
     const reveal = async (editor?: vscode.TextEditor): Promise<void> => {
         if (!editor || editor.document.uri.scheme !== 'file') return;
+        // `TreeView.reveal` opens/reveals the view container when the view is
+        // hidden, so an ordinary Explorer file click would switch the sidebar
+        // to the extension. Update the selected project only while the Projects
+        // view is already visible.
+        if (!treeView.visible) return;
         const dir = deepestProjectDir(editor.document.uri.fsPath, tree.projects());
         if (!dir || dir === revealedProject) return;
         const node = tree.findProject(dir);

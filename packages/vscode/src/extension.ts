@@ -263,6 +263,11 @@ export function activate(context: vscode.ExtensionContext): void {
         decorations,
         vscode.window.registerFileDecorationProvider(decorations),
         tree.onDidChangeTreeData(() => reveal.reset()),
+        treeView.onDidChangeVisibility(() => {
+            if (!treeView.visible) return;
+            reveal.reset();
+            void reveal.reveal(vscode.window.activeTextEditor);
+        }),
         vscode.window.onDidChangeActiveTextEditor(editor => {
             void reveal.reveal(editor);
         }),
