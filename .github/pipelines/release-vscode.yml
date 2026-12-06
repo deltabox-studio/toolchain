@@ -40,6 +40,14 @@ stages:
           $pkg = Get-Content '$(extensionWorkspaceDir)/package.json' -Raw | ConvertFrom-Json
           $id = "$($pkg.publisher).$($pkg.name)"
           $version = $pkg.version
+          if ($version -match '-') {
+            Push-Location '$(extensionWorkspaceDir)'
+            try {
+              $version = (npx --yes tsx scripts/vsix.ts --print-version --marketplace).Trim()
+            } finally {
+              Pop-Location
+            }
+          }
           Write-Host "Checking $id v$version on the VS Code Marketplace..."
 
           $published = $false
@@ -123,17 +131,13 @@ stages:
           Write-Host "##vso[task.setvariable variable=prerelease;isOutput=true]$($isPrerelease.ToString().ToLowerInvariant())"
 
     - script: |
-        node -e 'const fs=require("fs");const p="$(extensionWorkspaceDir)/package.json";const j=JSON.parse(fs.readFileSync(p,"utf8"));const v=j.version;if(v.includes("-")){j.version=v.split("-")[0];fs.writeFileSync(p,JSON.stringify(j,null,4)+"\n");console.log("Normalized pre-release "+v+" to "+j.version);}'
-      displayName: 'Normalize a pre-release extension version'
-
-    - script: |
         $(packageManager) build
       displayName: 'Build workspaces and the VSIX extension'
 
     # The regular build packages a stable VSIX. Marketplace pre-releases are
     # flagged at package time, so repackage with --pre-release before publishing.
     - script: |
-        $(packageManager) workspace toolchain-vscode package:vsix:prerelease
+        $(packageManager) workspace toolchain-vscode build:vsix:prerelease
       displayName: 'Repackage the VSIX as a pre-release'
       condition: eq(variables['PrereleaseStep.prerelease'], 'true')
 

@@ -25,7 +25,7 @@
   <details>
   <summary><strong>See more...</strong></summary>
 
-  - The Azure build normalizes 3.0.0-beta.N to 3.0.0 before building, so the regular build produced a stable VSIX while the release stage passed --pre-release to vsce. Detect the source pre-release version first and repackage with package:vsix:prerelease before copying the artifact, mirroring the GitHub release workflow in vite.config.ts.
+  - The Azure build normalizes 3.0.0-beta.N to 3.0.0 before building, so the regular build produced a stable VSIX while the release stage passed --pre-release to vsce. Detect the source pre-release version first and repackage with build:vsix:prerelease before copying the artifact, mirroring the GitHub release workflow in vite.config.ts.
 
   </details>
 
@@ -4243,7 +4243,7 @@
   <details>
   <summary><strong>See more...</strong></summary>
 
-  - `yarn build` now also runs the vscode `package:vsix`, so `deltabox-toolchain.vsix` is always produced.
+  - `yarn build` now also runs the vscode `build:vsix`, so `deltabox-toolchain.vsix` is always produced.
 
   </details>
 

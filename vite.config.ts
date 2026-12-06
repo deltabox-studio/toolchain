@@ -26,7 +26,7 @@ export default defineConfig({
                     type: 'monorepo-root',
                     name: 'toolchain',
                     scope: '@deltabox',
-                    author: 'Victor Sango <victor@deltabox.studio>',
+                    author: 'Victor Sango <victor@dbx.studio>',
                     license: 'MPL-2.0',
                     homepage: 'https://toolchain.dbx.studio',
                     repo: 'https://github.com/deltabox-studio/toolchain',
@@ -226,14 +226,31 @@ export default defineConfig({
                                         ].join('\n'),
                                     },
                                     {
-                                        name: 'Package the VS Code extension',
-                                        if: "steps.release.outputs.skip == 'false'",
+                                        name: 'Resolve VS Code extension version',
+                                        id: 'release_vsix',
                                         run: [
-                                            'if [[ "${{ steps.release.outputs.prerelease }}" == "true" ]]; then',
-                                            '  node -e \'const fs = require("fs"); const p = "packages/vscode/package.json"; const j = JSON.parse(fs.readFileSync(p, "utf8")); j.version = "${{ steps.release.outputs.versionClean }}"; fs.writeFileSync(p, JSON.stringify(j, null, 4) + "\\n");\'',
-                                            '  {{packageManager}} workspace toolchain-vscode package:vsix:prerelease',
+                                            'name="$({{packageManager}} workspace toolchain-vscode node -p "require(\'./package.json\').name")"',
+                                            'extensionId="deltabox.$name"',
+                                            'version="$({{packageManager}} workspace toolchain-vscode node -p "require(\'./package.json\').version")"',
+                                            'echo "name=$name" >> "$GITHUB_OUTPUT"',
+                                            'echo "extensionId=$extensionId" >> "$GITHUB_OUTPUT"',
+                                            'echo "version=$version" >> "$GITHUB_OUTPUT"',
+                                            'if [[ "$version" == *-* ]]; then',
+                                            '  echo "prerelease=true" >> "$GITHUB_OUTPUT"',
                                             'else',
-                                            '  {{packageManager}} workspace toolchain-vscode package:vsix',
+                                            '  echo "prerelease=false" >> "$GITHUB_OUTPUT"',
+                                            'fi',
+                                            'extensionFileName="$name-v$version.vsix"',
+                                            'echo "extensionFileName=$extensionFileName" >> "$GITHUB_OUTPUT"',
+                                        ].join('\n'),
+                                    },
+                                    {
+                                        name: 'Package the VS Code extension',
+                                        run: [
+                                            'if [[ "${{ steps.release_vsix.outputs.prerelease }}" == "true" ]]; then',
+                                            '  {{packageManager}} workspace toolchain-vscode build:vsix:prerelease --out "${{ steps.release_vsix.outputs.extensionFileName }}"',
+                                            'else',
+                                            '  {{packageManager}} workspace toolchain-vscode build:vsix --out "${{ steps.release_vsix.outputs.extensionFileName }}"',
                                             'fi',
                                         ].join('\n'),
                                     },
@@ -267,7 +284,7 @@ export default defineConfig({
                                             'if [ "$prerelease" = "true" ] || { [ "$prerelease" = "auto" ] && [[ "$version" == *-* ]]; }; then',
                                             '  args+=(--prerelease)',
                                             'fi',
-                                            'gh release create "v$version" "${args[@]}" "packages/vscode/deltabox-toolchain.vsix"',
+                                            'gh release create "v$version" "${args[@]}" "packages/vscode/${{ steps.release_vsix.outputs.extensionFileName }}"',
                                         ].join('\n'),
                                     },
                                     {
@@ -311,15 +328,15 @@ export default defineConfig({
                                             'fi',
                                         ].join('\n'),
                                     },
-                                    {
-                                        // Publish every public `packages/*` workspace
-                                        // whose version is not on the registry yet.
-                                        // Private packages (and already-published
-                                        // versions) are skipped by the script.
-                                        name: 'Publish stale workspace packages',
-                                        if: "steps.release.outputs.skip == 'false' || steps.release.outputs.npmPublished == 'false'",
-                                        run: 'node scripts/publish-workspaces.mjs',
-                                    },
+                                    // {
+                                    //     // Publish every public `packages/*` workspace
+                                    //     // whose version is not on the registry yet.
+                                    //     // Private packages (and already-published
+                                    //     // versions) are skipped by the script.
+                                    //     name: 'Publish stale workspace packages',
+                                    //     if: "steps.release.outputs.skip == 'false' || steps.release.outputs.npmPublished == 'false'",
+                                    //     run: 'node scripts/publish-workspaces.mjs',
+                                    // },
                                 ],
                             },
                         },
