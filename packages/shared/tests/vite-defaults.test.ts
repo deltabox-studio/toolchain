@@ -11,9 +11,7 @@ import {
 
 /** The vendored Oxlint schema's rule-name map. */
 function schemaRules(): Record<string, unknown> {
-    const file = fileURLToPath(
-        new URL('../src/config/schema/schemas/oxlint.json', import.meta.url)
-    );
+    const file = fileURLToPath(new URL('../src/config/schema/vendor/oxlint.json', import.meta.url));
     const schema = JSON.parse(fs.readFileSync(file, 'utf8')) as {
         definitions?: { DummyRuleMap?: { properties?: Record<string, unknown> } };
     };

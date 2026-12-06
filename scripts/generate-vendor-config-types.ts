@@ -18,11 +18,11 @@ import { logger } from '@deltabox/toolchain/shared/node';
 import { sanitizeJsonSchema } from './lib/sanitize-json-schema.js';
 
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
-const schemasDir = path.join(root, 'packages/shared/src/config/schema/schemas');
+const schemasDir = path.join(root, 'packages/shared/src/config/schema/vendor');
 const outDir = path.join(root, 'packages/shared/src/config/schema/generated');
 
 interface ToolTypeSpec {
-    /** Schema file in `packages/shared/src/config/schema/schemas`. */
+    /** Schema file in `packages/shared/src/config/schema/vendor`. */
     schema: string;
     /** Generated type name. */
     id: string;
