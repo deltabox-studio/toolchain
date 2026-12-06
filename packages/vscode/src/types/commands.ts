@@ -50,7 +50,7 @@ export interface TemplateCommandDeps {
 }
 
 export interface TemplateCommands {
-    /** Show a template's descriptor (`dbx template:info --json`) in the output. */
+    /** Show a template's descriptor (`dbx template info --json`) in the output. */
     showTemplateInfo(node?: Template): Promise<void>;
 }
 

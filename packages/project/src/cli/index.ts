@@ -228,7 +228,7 @@ function scaffoldTsconfigExtends(
 export function projectCommands() {
     return [
         defineCliCommand({
-            name: 'project:init',
+            name: 'project init',
             description: 'Scaffold a single-package TypeScript project.',
             options: [
                 { flags: '-n, --name <name>', description: 'Project name.' },
@@ -267,7 +267,7 @@ export function projectCommands() {
                     { start: 'Writing project files...', success: 'Wrote project files.' }
                 );
                 if (opts.containerize) {
-                    // `project:init` scaffolds a library/root (no server entry
+                    // `project init` scaffolds a library/root (no server entry
                     // point), so a Node server image would exit immediately.
                     const docker = writeDockerFiles({
                         cwd: out,
@@ -297,7 +297,7 @@ export function projectCommands() {
             },
         }),
         defineCliCommand({
-            name: 'project:init:monorepo',
+            name: 'project init monorepo',
             description: 'Scaffold a monorepo root (add --example for one example workspace).',
             options: [
                 { flags: '-n, --name <name>', description: 'Project name.' },
@@ -362,7 +362,7 @@ export function projectCommands() {
             },
         }),
         defineCliCommand({
-            name: 'project:init:workspace',
+            name: 'project init workspace',
             description: 'Scaffold a monorepo workspace package into an existing monorepo root.',
             options: [
                 { flags: '-n, --name <name>', description: 'Workspace package name (unscoped).' },
@@ -449,7 +449,7 @@ export function projectCommands() {
             },
         }),
         defineCliCommand({
-            name: 'project:config',
+            name: 'project config',
             description: 'Generate dbx.config.* for existing projects that are missing one.',
             options: [
                 { flags: '--cwd <dir>', description: 'Root to scan (default: cwd).' },

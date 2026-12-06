@@ -43,9 +43,9 @@ async function pickConfigGeneration(): Promise<ConfigGenerationOptions | undefin
     return { skipConfig: false, language: language.value };
 }
 
-/** The `project:config` flags for a generation choice. */
+/** The `project config` flags for a generation choice. */
 function configArgs(options: ConfigGenerationOptions, force = false): string[] {
-    const args = ['project:config'];
+    const args = ['project', 'config'];
     if (options.skipConfig) args.push('--skip-config');
     else if (options.language) args.push('--language', options.language);
     if (force) args.push('--force');

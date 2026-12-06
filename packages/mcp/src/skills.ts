@@ -188,7 +188,7 @@ export function renderOfficialSkill(): string {
         '',
         'If a command or flag is still unclear, run `dbx <command> --help`.',
         '',
-        'This skill is documentation-only. Use `dbx mcp:install` when the project',
+        'This skill is documentation-only. Use `dbx mcp install` when the project',
         'also wants the MCP tools.',
         '',
     ].join('\n');

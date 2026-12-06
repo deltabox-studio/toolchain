@@ -220,7 +220,7 @@ describe('MCP installers', () => {
         const config = JSON.parse(fs.readFileSync(result.configPath, 'utf-8')) as {
             mcpServers: Record<string, { command: string; args: string[] }>;
         };
-        expect(config.mcpServers.deltabox).toEqual({ command: 'dbx', args: ['mcp:serve'] });
+        expect(config.mcpServers.deltabox).toEqual({ command: 'dbx', args: ['mcp', 'serve'] });
         const skill = fs.readFileSync(result.skillPath as string, 'utf-8');
         expect(skill.startsWith('---\n')).toBe(true);
         expect(skill).toContain('description:');
@@ -237,7 +237,7 @@ describe('MCP installers', () => {
         expect(config.servers.deltabox).toMatchObject({
             type: 'stdio',
             command: 'dbx',
-            args: ['mcp:serve'],
+            args: ['mcp', 'serve'],
         });
     });
 
@@ -247,7 +247,7 @@ describe('MCP installers', () => {
         const result = installMcp({ provider: 'codex', cwd });
         const config = fs.readFileSync(result.configPath, 'utf-8');
         expect(config.match(/\[mcp_servers\.deltabox\]/g)).toHaveLength(1);
-        expect(config).toContain('args = ["mcp:serve"]');
+        expect(config).toContain('args = ["mcp", "serve"]');
     });
 
     it('writes the OpenCode `mcp` shape', () => {
@@ -258,7 +258,7 @@ describe('MCP installers', () => {
         };
         expect(config.mcp.deltabox).toEqual({
             type: 'local',
-            command: ['dbx', 'mcp:serve'],
+            command: ['dbx', 'mcp', 'serve'],
             enabled: true,
         });
     });

@@ -9,9 +9,9 @@ interface McpAgent {
     description: string;
 }
 
-/** The installable MCP/skill agents from `dbx mcp:list --json`. */
+/** The installable MCP/skill agents from `dbx mcp list --json`. */
 async function loadMcpAgents(root: string): Promise<McpAgent[]> {
-    const listed = await captureCli(root, ['mcp:list', '--json']);
+    const listed = await captureCli(root, ['mcp', 'list', '--json']);
     try {
         const parsed = JSON.parse(listed.stdout) as unknown;
         return Array.isArray(parsed) ? (parsed as McpAgent[]) : [];
@@ -68,7 +68,7 @@ export function createMcpCommands({ runCli }: McpCommandsDeps): McpCommands {
         if (!provider) return;
         const scope = await pickScope();
         if (!scope) return;
-        const args = ['mcp:install', '--provider', provider.id, '--scope', scope];
+        const args = ['mcp', 'install', '--provider', provider.id, '--scope', scope];
         if ((await runCli(root, args)) === 0) {
             vscode.window.showInformationMessage(
                 `deltabox: MCP + skill installed for ${provider.label} (${scope}).`

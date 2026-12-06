@@ -21,7 +21,7 @@ describe('builtin providers', () => {
         const vite = BUILTIN_PROVIDERS.find(provider => provider.id === 'vite-plus');
         expect(vite).toBeDefined();
         expect(vite?.commands.length).toBeGreaterThan(0);
-        expect(vite?.commands.map(command => command.name)).toContain('vite:dev');
+        expect(vite?.commands.map(command => command.name)).toContain('vite dev');
     });
 
     it('lets CLI descriptors win and fills missing builtins', () => {

@@ -62,7 +62,7 @@ export { isPassthroughCommand, withCliContext } from './register.js';
 function toolingAliases(commands: CliCommand[]) {
     const out = [];
     for (const name of ['fmt', 'lint'] as const) {
-        const command = commands.find(candidate => candidate.name === `vite:${name}`);
+        const command = commands.find(candidate => candidate.name === `vite ${name}`);
         if (!command) continue;
         out.push({
             ...command,
@@ -116,13 +116,28 @@ function builtinCommandNames(commands: CliCommand[] = builtinCommands()): Set<st
  * without the explicit namespace. Built-in commands always win (`dbx migrate`
  * stays the toolchain's migration; use `dbx vite migrate` for Vite+'s).
  */
+/** Whether `tokens` starts with one of the (possibly multi-word) command names. */
+export function startsWithCommandName(
+    tokens: readonly string[],
+    names: ReadonlySet<string>
+): boolean {
+    for (const name of names) {
+        const parts = name.trim().split(/\s+/).filter(Boolean);
+        if (parts.length === 0 || parts.length > tokens.length) continue;
+        if (parts.every((part, index) => tokens[index] === part)) return true;
+    }
+    return false;
+}
+
 export function withDefaultVite(
     argv: string[],
     commandNames: ReadonlySet<string> = builtinCommandNames()
 ): string[] {
     const first = argv[2];
     if (!first || first.startsWith('-')) return argv;
-    if (commandNames.has(first) || !resolveVpCommand(first)) return argv;
+    if (startsWithCommandName(argv.slice(2), commandNames) || !resolveVpCommand(first)) {
+        return argv;
+    }
     return [...argv.slice(0, 2), 'vite', ...argv.slice(2)];
 }
 
@@ -214,10 +229,10 @@ export function extractUpdateCheck(
 
 /**
  * Commands whose stdout must stay machine-readable. The update notice is human
- * output on stdout, so it is suppressed for these (`mcp:serve` is a JSON-RPC
- * stream; `template:info` prints JSON by default).
+ * output on stdout, so it is suppressed for these (`mcp serve` is a JSON-RPC
+ * stream; `template info` prints JSON by default).
  */
-export const MACHINE_OUTPUT_COMMANDS = new Set(['template:info', 'mcp:serve']);
+export const MACHINE_OUTPUT_COMMANDS = new Set(['template info', 'mcp serve']);
 
 /** Flags whose output must stay machine-readable (no update notice). */
 export const MACHINE_OUTPUT_FLAGS = new Set([
@@ -240,7 +255,7 @@ export function suppressesUpdateNotice(
     );
     const wantsJson =
         argv.some(arg => MACHINE_OUTPUT_FLAGS.has(arg)) ||
-        (argv[2] !== undefined && machineCommands.has(argv[2]));
+        startsWithCommandName(argv.slice(2), machineCommands);
     return wantsHelp || wantsJson;
 }
 
@@ -267,7 +282,7 @@ export interface RootCliOptions {
     helpOnError?: boolean;
     /**
      * Group options and commands in help by their delimited name path
-     * (`vite:list` -> `Vite commands:`). `true` (default) enables auto grouping;
+     * (`vite list` -> `Vite commands:`). `true` (default) enables auto grouping;
      * `false` renders flat lists; an object can disable `auto` or change the
      * delimiter(s).
      * @default `true`
@@ -415,6 +430,7 @@ export async function runCli(
     );
     const isPassthrough = (name: string): boolean =>
         basePassthroughNames.has(name) ||
+        [...basePassthroughNames].some(candidate => candidate.startsWith(`${name} `)) ||
         (!baseCommandNames.has(name) && resolveVpCommand(name) !== undefined);
     const { argv: rest, options } = extractLogOptions(argv, isPassthrough);
     const { argv: rest2, updateCheck } = extractUpdateCheck(rest, isPassthrough);
@@ -456,8 +472,9 @@ export async function runCli(
         Boolean(
             first &&
             !first.startsWith('-') &&
-            (passthroughNames.has(first) ||
-                (!commandNames.has(first) && resolveVpCommand(first) !== undefined))
+            (startsWithCommandName(userArgv, passthroughNames) ||
+                (!startsWithCommandName(userArgv, commandNames) &&
+                    resolveVpCommand(first) !== undefined))
         )
     );
     const program = createCli(commands, programOptions);

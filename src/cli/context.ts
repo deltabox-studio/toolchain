@@ -14,7 +14,7 @@ export function loadContext(cwd: string): Promise<LoadedConfig> {
     let cached = configCache.get(key);
     if (!cached) {
         // Tolerant by default: a broken config must not take down unrelated
-        // commands (eg. `template:list`/`providers`, and the VS Code views that
+        // commands (eg. `template list`/`providers`, and the VS Code views that
         // call them). The error is surfaced as a warning by the CLI registrar.
         // `--strict` disables tolerance so CI can fail loudly instead.
         cached = loadToolchainConfig(cwd, configLoaderOptions(selection));

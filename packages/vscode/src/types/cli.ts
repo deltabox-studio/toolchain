@@ -41,7 +41,7 @@ export interface CliRunnerOptions {
     failures: FailureReporter;
     /** Redraw the managed-file decorations after a manifest change. */
     onManifestsChanged: () => void;
-    /** Refresh the actions view after `project:init*` created a project. */
+    /** Refresh the actions view after `project init*` created a project. */
     onProjectInit: () => void;
 }
 
@@ -53,7 +53,7 @@ export interface CliRunner {
     runProjects(projects: Project[], args: string[]): Promise<number[]>;
     /** Run a CLI command in the first workspace root and report failures. */
     runRootCli(args: string[]): Promise<number>;
-    /** Prompt for a project name/output directory and run a `project:init*` command. */
+    /** Prompt for a project name/output directory and run a `project init*` command. */
     initProject(command: string): Promise<void>;
     /** Kill a still-running child process. */
     dispose(): void;

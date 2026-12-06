@@ -69,10 +69,10 @@ describe('dbx CLI', () => {
         expect(names).toContain('watch');
         expect(names).toContain('tsconfig');
         expect(names).toContain('cleanup');
-        expect(names).toContain('cleanup:turbo');
+        expect(names).toContain('cleanup turbo');
         expect(names).toContain('changelog');
         expect(names).toContain('skills');
-        expect(names).toContain('project:init');
+        expect(names).toContain('project init');
         expect(names).toContain('fmt');
         expect(names).toContain('lint');
     });
@@ -82,7 +82,7 @@ describe('dbx CLI', () => {
         // root CLI never exposes a `config:*` group. A project registers them
         // on its own program instead.
         const names = builtinCommands().map(c => c.name);
-        expect(names.some(name => name.startsWith('config:'))).toBe(false);
+        expect(names.some(name => name.startsWith('config '))).toBe(false);
     });
 
     it('builds a program with the expected subcommands', () => {
@@ -95,7 +95,7 @@ describe('dbx CLI', () => {
                 'watch',
                 'tsconfig',
                 'cleanup',
-                'cleanup:turbo',
+                'cleanup turbo',
                 'changelog',
             ])
         );
@@ -106,11 +106,11 @@ describe('dbx CLI', () => {
     it('groups built-in commands by default', () => {
         const grouped = createCli().formatHelp();
         expect(grouped).toContain('Vite+ commands:');
-        expect(grouped.slice(grouped.indexOf('Vite+ commands:'))).toContain('vite:build');
+        expect(grouped.slice(grouped.indexOf('Vite+ commands:'))).toContain('vite build');
 
         const flat = createCli({ groups: false }).formatHelp();
         expect(flat).not.toContain('Vite+ commands:');
-        expect(flat).toContain('vite:build');
+        expect(flat).toContain('vite build');
     });
 
     it('disables explicit groups through createCli options', () => {
@@ -147,13 +147,13 @@ describe('dbx CLI', () => {
         try {
             await runCli(['node', 'dbx', '--help'], { groups: false });
             expect(helpText()).not.toContain('Vite+ commands:');
-            expect(helpText()).toContain('vite:build');
+            expect(helpText()).toContain('vite build');
 
             // Explicit dogfood groups survive `auto: false`; only derived groups stop.
             write.mockClear();
             await runCli(['node', 'dbx', '--help'], { groups: { auto: false } });
             expect(helpText()).toContain('Vite+ commands:');
-            expect(helpText()).toContain('vite:build');
+            expect(helpText()).toContain('vite build');
 
             write.mockClear();
             await runCli(['node', 'dbx', '--help']);
@@ -201,14 +201,14 @@ describe('dbx CLI', () => {
             builtinCommands().map(command => [command.name, command.group])
         );
         expect(groups.sync).toBeUndefined();
-        expect(groups['project:init']).toBe('Project & templates');
-        expect(groups['template:list']).toBe('Project & templates');
+        expect(groups['project init']).toBe('Project & templates');
+        expect(groups['template list']).toBe('Project & templates');
         expect(groups.tsconfig).toBe('Tooling');
         expect(groups.changelog).toBe('Automation & API');
-        expect(groups['mcp:serve']).toBe('Agents');
+        expect(groups['mcp serve']).toBe('Agents');
         expect(groups.skills).toBe('Agents');
         expect(groups.vite).toBe('Vite+');
-        expect(groups['vite:build']).toBe('Vite+');
+        expect(groups['vite build']).toBe('Vite+');
 
         const help = createCli().formatHelp();
         const headings = [
@@ -225,14 +225,14 @@ describe('dbx CLI', () => {
             expect(index, heading).toBeGreaterThan(previous);
             previous = index;
         }
-        expect(help.slice(help.indexOf('Project & templates commands:'))).toContain('project:init');
+        expect(help.slice(help.indexOf('Project & templates commands:'))).toContain('project init');
         expect(help.slice(help.indexOf('Agents commands:'))).toContain('skills');
-        expect(help.slice(help.indexOf('Vite+ commands:'))).toContain('vite:build');
+        expect(help.slice(help.indexOf('Vite+ commands:'))).toContain('vite build');
 
         const flat = createCli({ groups: false }).formatHelp();
         for (const heading of headings) expect(flat).not.toContain(heading);
-        expect(flat).toContain('project:init');
-        expect(flat).toContain('vite:build');
+        expect(flat).toContain('project init');
+        expect(flat).toContain('vite build');
     });
 
     it('groups the built-in command options', () => {
@@ -592,10 +592,10 @@ describe('update check', () => {
     });
 
     it('never prints the notice for commands that own stdout', () => {
-        // The notice would corrupt the JSON-RPC stream (`mcp:serve`) or the
-        // default-JSON output (`template:info`).
-        expect(MACHINE_OUTPUT_COMMANDS.has('mcp:serve')).toBe(true);
-        expect(MACHINE_OUTPUT_COMMANDS.has('template:info')).toBe(true);
+        // The notice would corrupt the JSON-RPC stream (`mcp serve`) or the
+        // default-JSON output (`template info`).
+        expect(MACHINE_OUTPUT_COMMANDS.has('mcp serve')).toBe(true);
+        expect(MACHINE_OUTPUT_COMMANDS.has('template info')).toBe(true);
     });
 
     it('suppresses the notice for -V, --version and machine flags', () => {
@@ -603,7 +603,7 @@ describe('update check', () => {
         expect(suppressesUpdateNotice(argv('--version'))).toBe(true);
         expect(suppressesUpdateNotice(argv('--help'))).toBe(true);
         expect(suppressesUpdateNotice(argv('changelog', '--release-body', '1.0.0'))).toBe(true);
-        expect(suppressesUpdateNotice(argv('mcp:serve'))).toBe(true);
+        expect(suppressesUpdateNotice(argv('mcp', 'serve'))).toBe(true);
         expect(suppressesUpdateNotice(argv('sync'))).toBe(false);
     });
 });

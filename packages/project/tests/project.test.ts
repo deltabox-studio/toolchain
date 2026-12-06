@@ -814,10 +814,10 @@ describe('project scaffolding', () => {
     });
 });
 
-describe('project:init CLI', () => {
+describe('project init CLI', () => {
     it('rejects an unsupported package manager', async () => {
-        const command = projectCommands().find(candidate => candidate.name === 'project:init');
-        if (!command?.run) throw new Error('missing project:init command');
+        const command = projectCommands().find(candidate => candidate.name === 'project init');
+        if (!command?.run) throw new Error('missing project init command');
         const out = makeTmp();
 
         await expect(
@@ -832,8 +832,8 @@ describe('project:init CLI', () => {
     });
 
     it('does not inherit project identity for an --out elsewhere', () => {
-        const command = projectCommands().find(candidate => candidate.name === 'project:init');
-        if (!command?.run) throw new Error('missing project:init command');
+        const command = projectCommands().find(candidate => candidate.name === 'project init');
+        if (!command?.run) throw new Error('missing project init command');
         const cwd = makeTmp();
         const out = makeTmp();
 
@@ -862,8 +862,8 @@ describe('project:init CLI', () => {
     });
 
     it('does not inherit the config project name for an --out elsewhere', () => {
-        const command = projectCommands().find(candidate => candidate.name === 'project:init');
-        if (!command?.run) throw new Error('missing project:init command');
+        const command = projectCommands().find(candidate => candidate.name === 'project init');
+        if (!command?.run) throw new Error('missing project init command');
         const cwd = makeTmp();
         const out = path.join(makeTmp(), 'new-app');
         fs.mkdirSync(out, { recursive: true });
@@ -877,11 +877,11 @@ describe('project:init CLI', () => {
         expect(pkg.name).toBe('new-app');
     });
 
-    it('does not inherit the config name for project:init:monorepo --out elsewhere', () => {
+    it('does not inherit the config name for project init monorepo --out elsewhere', () => {
         const command = projectCommands().find(
-            candidate => candidate.name === 'project:init:monorepo'
+            candidate => candidate.name === 'project init monorepo'
         );
-        if (!command?.run) throw new Error('missing project:init:monorepo command');
+        if (!command?.run) throw new Error('missing project init monorepo command');
         const cwd = makeTmp();
         const out = path.join(makeTmp(), 'new-monorepo');
         fs.mkdirSync(out, { recursive: true });

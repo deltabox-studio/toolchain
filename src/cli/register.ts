@@ -17,7 +17,7 @@ import { loadContext } from './context.js';
 
 /**
  * Whether the engine is currently dispatching a provider passthrough command
- * (eg. `vite:*`). The CLI consults this so a passthrough keeps the spawned
+ * (eg. `vite *`). The CLI consults this so a passthrough keeps the spawned
  * provider's own output/colours instead of routing it through the logger.
  */
 let passthroughCommand = false;
@@ -52,7 +52,7 @@ export function withCliContext<TCommands extends readonly CliCommand[]>(
                 const values = provided as Record<string, unknown>;
                 const cwd = (values.cwd as string | undefined) ?? process.cwd();
                 const machine =
-                    command.name === 'template:info' ||
+                    command.name === 'template info' ||
                     values.json === true ||
                     values.alias === true ||
                     values.paths === true ||

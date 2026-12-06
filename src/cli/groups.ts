@@ -16,34 +16,34 @@ const COMMAND_GROUPS: Record<string, string> = {
     // Project & templates
     create: 'Project & templates',
     registry: 'Project & templates',
-    'project:init': 'Project & templates',
-    'project:init:monorepo': 'Project & templates',
-    'project:init:workspace': 'Project & templates',
-    'project:config': 'Project & templates',
-    'template:list': 'Project & templates',
-    'template:init': 'Project & templates',
-    'template:add': 'Project & templates',
-    'template:remove': 'Project & templates',
-    'template:registry': 'Project & templates',
-    'template:info': 'Project & templates',
+    'project init': 'Project & templates',
+    'project init monorepo': 'Project & templates',
+    'project init workspace': 'Project & templates',
+    'project config': 'Project & templates',
+    'template list': 'Project & templates',
+    'template init': 'Project & templates',
+    'template add': 'Project & templates',
+    'template remove': 'Project & templates',
+    'template registry': 'Project & templates',
+    'template info': 'Project & templates',
 
     // Tooling
     tsconfig: 'Tooling',
     fmt: 'Tooling',
     lint: 'Tooling',
     cleanup: 'Tooling',
-    'cleanup:turbo': 'Tooling',
+    'cleanup turbo': 'Tooling',
     migrate: 'Tooling',
-    'migrate:list': 'Tooling',
+    'migrate list': 'Tooling',
 
     // Automation
     changelog: 'Automation & API',
     workflow: 'Automation & API',
 
     // Agents
-    'mcp:serve': 'Agents',
-    'mcp:install': 'Agents',
-    'mcp:list': 'Agents',
+    'mcp serve': 'Agents',
+    'mcp install': 'Agents',
+    'mcp list': 'Agents',
     skills: 'Agents',
 };
 
@@ -73,7 +73,7 @@ const OPTION_GROUPS: Record<string, readonly OptionGroupRule[]> = {
         [/^--(?:dry-run|json)$/, 'Output'],
     ],
     cleanup: [[/^--(?:cwd|pattern)$/, 'Cleanup']],
-    'cleanup:turbo': [[/^--cwd$/, 'Cleanup']],
+    'cleanup turbo': [[/^--cwd$/, 'Cleanup']],
     providers: [[/^--json$/, 'Output']],
     enabled: [[/^--json$/, 'Output']],
     enable: [
@@ -103,13 +103,13 @@ const OPTION_GROUPS: Record<string, readonly OptionGroupRule[]> = {
         [/^--(?:online|ignore-|tool-version)/, 'Advanced'],
         [/^--json$/, 'Output'],
     ],
-    'mcp:serve': [[/^--cwd$/, 'Target']],
-    'mcp:install': [
+    'mcp serve': [[/^--cwd$/, 'Target']],
+    'mcp install': [
         [/^--(?:provider|scope|cwd|dir)$/, 'Target'],
         [/^--(?:command|no-skills)$/, 'Options'],
         [/^--json$/, 'Output'],
     ],
-    'mcp:list': [
+    'mcp list': [
         [/^--cwd$/, 'Target'],
         [/^--json$/, 'Output'],
     ],
@@ -118,48 +118,48 @@ const OPTION_GROUPS: Record<string, readonly OptionGroupRule[]> = {
         [/^--(?:provider|scope|cwd|dir)$/, 'Target'],
         [/^--json$/, 'Output'],
     ],
-    'project:init': [
+    'project init': [
         [/^--(?:name|scope|type)$/, 'Project'],
         [/^--(?:out|force|no-project-config|containerize)$/, 'Output'],
         [/^--(?:package-manager|tool-version)$/, 'Advanced'],
     ],
-    'project:init:monorepo': [
+    'project init monorepo': [
         [/^--(?:name|scope|type|example)$/, 'Project'],
         [/^--(?:out|force|no-project-config|containerize)$/, 'Output'],
         [/^--(?:package-manager|tool-version)$/, 'Advanced'],
     ],
-    'project:init:workspace': [
+    'project init workspace': [
         [/^--(?:name|scope|type)$/, 'Project'],
         [/^--(?:root|dir)$/, 'Location'],
         [/^--(?:force|no-project-config)$/, 'Output'],
         [/^--(?:package-manager|tool-version)$/, 'Advanced'],
     ],
-    'project:config': [
+    'project config': [
         [/^--(?:cwd|include|exclude|type)$/, 'Scan'],
         [/^--(?:language|config-extension|skip-config|force)$/, 'Generation'],
         [/^--(?:dry-run|json)$/, 'Output'],
     ],
-    'template:list': [
+    'template list': [
         [/^--(?:online|offline|global|kind|registry)$/, 'Source'],
         [/^--cwd$/, 'Target'],
         [/^--json$/, 'Output'],
     ],
-    'template:init': [
+    'template init': [
         [/^--(?:name|id|description)$/, 'Identity'],
         [/^--(?:var|tag)$/, 'Metadata'],
         [/^--(?:force|add|no-global)$/, 'Options'],
         [/^--json$/, 'Output'],
     ],
-    'template:add': [
+    'template add': [
         [/^--(?:type|name|id|ref|registry|subdir)$/, 'Source'],
         [/^--no-global$/, 'Options'],
         [/^--json$/, 'Output'],
     ],
-    'template:remove': [
+    'template remove': [
         [/^--global$/, 'Scope'],
         [/^--json$/, 'Output'],
     ],
-    'template:registry': [
+    'template registry': [
         [/^--(?:list|add|remove|set|clear|vscode-dir)$/, 'Paths'],
         [/^--json$/, 'Output'],
     ],
@@ -167,7 +167,7 @@ const OPTION_GROUPS: Record<string, readonly OptionGroupRule[]> = {
         [/^--(?:kind|add|remove|set|clear|scope)$/, 'Registry'],
         [/^--json$/, 'Output'],
     ],
-    'template:info': [
+    'template info': [
         [/^--online$/, 'Source'],
         [/^--json$/, 'Output'],
     ],
@@ -200,7 +200,7 @@ function longFlag(option: CliOption): string | undefined {
 /** The explicit or derived help group for a command. */
 function commandGroup(command: CliCommand): string | undefined {
     if (command.group) return command.group;
-    if (command.name === 'vite' || command.name.startsWith('vite:')) return 'Vite+';
+    if (command.name === 'vite' || command.name.startsWith('vite ')) return 'Vite+';
     return COMMAND_GROUPS[command.name];
 }
 

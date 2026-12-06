@@ -187,7 +187,7 @@ async function registerTemplate(
     writeJson(path.join(dir, 'template.json'), manifest);
     for (const [relative, content] of Object.entries(files))
         write(path.join(dir, relative), content);
-    const result = await dbx(cwd, ['template:add', dir, '--cwd', cwd]);
+    const result = await dbx(cwd, ['template', 'add', dir, '--cwd', cwd]);
     expect(result.code, result.stderr).toBe(0);
 }
 
@@ -206,7 +206,7 @@ describe('emulate: CLI + templates', () => {
             const ws = scratch('template-list');
             const templates = await dbxJson<
                 { id: string; variables?: { name: string }[]; actions?: { id: string }[] }[]
-            >(ws, ['template:list', '--json', '--cwd', ws]);
+            >(ws, ['template', 'list', '--json', '--cwd', ws]);
             const ids = templates.map(t => t.id);
             expect(ids).toEqual(
                 expect.arrayContaining(['project', 'monorepo', 'vite-plus-application'])
@@ -229,7 +229,7 @@ describe('emulate: CLI + templates', () => {
                 path.join(ws, 'dbx.config.ts'),
                 "import missing from 'this-module-does-not-exist-xyz';\nexport default { toolchain: { project: { name: 'broken' } } };\n"
             );
-            const list = await dbx(ws, ['template:list', '--json']);
+            const list = await dbx(ws, ['template', 'list', '--json']);
             expect(list.code, list.stderr).toBe(0);
             expect(JSON.parse(list.stdout).length).toBeGreaterThanOrEqual(11);
             const sync = await dbx(ws, ['sync']);
@@ -334,7 +334,8 @@ describe('emulate: CLI + templates', () => {
             // A single project: runnable src/test, Vite+ deps, no Biome.
             const single = path.join(ws, 'single');
             const singleResult = await dbx(ws, [
-                'project:init',
+                'project',
+                'init',
                 '--name',
                 'demo',
                 '--scope',
@@ -369,7 +370,9 @@ describe('emulate: CLI + templates', () => {
             // A monorepo example: root tsconfig/scripts, workspace named after itself.
             const mono = path.join(ws, 'mono');
             const monoResult = await dbx(ws, [
-                'project:init:monorepo',
+                'project',
+                'init',
+                'monorepo',
                 '--name',
                 'mono',
                 '--scope',
@@ -401,7 +404,9 @@ describe('emulate: CLI + templates', () => {
 
             // Adding a workspace updates the root references and uses its catalog.
             const addWorkspace = await dbx(mono, [
-                'project:init:workspace',
+                'project',
+                'init',
+                'workspace',
                 '--name',
                 'web',
                 '--dir',
@@ -460,7 +465,8 @@ describe('emulate: CLI + templates', () => {
             write(path.join(ws, '.oxlintrc.json'), '{}\n');
             const out = path.join(ws, 'packages/app');
             const result = await dbx(ws, [
-                'project:init',
+                'project',
+                'init',
                 '--name',
                 'app',
                 '--scope',
@@ -517,7 +523,9 @@ describe('emulate: CLI + templates', () => {
             const ws = scratch('workspace-root-config');
             const root = path.join(ws, 'root');
             const init = await dbx(ws, [
-                'project:init:monorepo',
+                'project',
+                'init',
+                'monorepo',
                 '--name',
                 'root',
                 '--scope',
@@ -530,7 +538,9 @@ describe('emulate: CLI + templates', () => {
             // The command runs from `ws`, so the old fallback picked the *cwd*
             // config (none here) instead of the target root's `@target` scope.
             const add = await dbx(ws, [
-                'project:init:workspace',
+                'project',
+                'init',
+                'workspace',
                 '--name',
                 'web',
                 '--root',
@@ -554,7 +564,9 @@ describe('emulate: CLI + templates', () => {
             const ws = scratch('workspace-root-no-config');
             const root = path.join(ws, 'root');
             const init = await dbx(ws, [
-                'project:init:monorepo',
+                'project',
+                'init',
+                'monorepo',
                 '--name',
                 'root',
                 '--scope',
@@ -565,7 +577,9 @@ describe('emulate: CLI + templates', () => {
             expect(init.code, init.stderr).toBe(0);
 
             const add = await dbx(ws, [
-                'project:init:workspace',
+                'project',
+                'init',
+                'workspace',
                 '--name',
                 'web',
                 '--root',
@@ -586,12 +600,13 @@ describe('emulate: CLI + templates', () => {
     );
 
     it(
-        'skips the config and Oxc files with project:init --no-project-config',
+        'skips the config and Oxc files with project init --no-project-config',
         async () => {
             const ws = scratch('scaffold-no-config');
             const out = path.join(ws, 'app');
             const result = await dbx(ws, [
-                'project:init',
+                'project',
+                'init',
                 '--name',
                 'demo',
                 '--out',
@@ -617,7 +632,7 @@ describe('emulate: CLI + templates', () => {
             });
 
             const init = path.join(ws, 'init');
-            const initResult = await dbx(ws, ['project:init', '--name', 'demo', '--out', init]);
+            const initResult = await dbx(ws, ['project', 'init', '--name', 'demo', '--out', init]);
             expect(initResult.code, initResult.stderr).toBe(0);
             const initPkg = readJson<{ name: string; packageManager: string }>(
                 path.join(init, 'package.json')
@@ -766,7 +781,7 @@ describe('emulate: CLI + templates', () => {
 
             // Via the direct scaffold command.
             const direct = path.join(ws, 'cool-lib');
-            const init = await dbx(ws, ['project:init', '--name', '.', '--out', direct]);
+            const init = await dbx(ws, ['project', 'init', '--name', '.', '--out', direct]);
             expect(init.code, init.stderr).toBe(0);
             expect(readJson<{ name: string }>(path.join(direct, 'package.json')).name).toBe(
                 'cool-lib'
@@ -1016,11 +1031,12 @@ describe('emulate: CLI + templates', () => {
     );
 
     it(
-        'accepts `template:info --json`',
+        'accepts `template info --json`',
         async () => {
             const ws = scratch('template-info');
             const info = await dbxJson<{ id: string; variables?: unknown[] }>(ws, [
-                'template:info',
+                'template',
+                'info',
                 'project',
                 '--json',
                 '--cwd',
@@ -1038,7 +1054,7 @@ describe('emulate: CLI + templates', () => {
             const ws = scratch('custom-template-provider');
 
             // --- A custom local template -----------------------------------
-            // `template:add` records the source in `.dbx/toolchain/templates.json`.
+            // `template add` records the source in `.dbx/toolchain/templates.json`.
             await registerTemplate(
                 ws,
                 'greeter',
@@ -1051,7 +1067,7 @@ describe('emulate: CLI + templates', () => {
                 { 'greeting.txt': '{{greeting}} from {{name}}\n' }
             );
 
-            // What the extension's Templates view reads (`template:list --json`).
+            // What the extension's Templates view reads (`template list --json`).
             const templates = await dbxJson<
                 {
                     id: string;
@@ -1061,7 +1077,7 @@ describe('emulate: CLI + templates', () => {
                     online?: boolean;
                     variables?: { name: string }[];
                 }[]
-            >(ws, ['template:list', '--json', '--cwd', ws]);
+            >(ws, ['template', 'list', '--json', '--cwd', ws]);
             const greeter = templates.find(template => template.id === 'greeter');
             expect(greeter).toMatchObject({
                 id: 'greeter',
@@ -1075,7 +1091,8 @@ describe('emulate: CLI + templates', () => {
             // The extension's per-template detail.
             expect(
                 await dbxJson<{ id: string; name: string }>(ws, [
-                    'template:info',
+                    'template',
+                    'info',
                     'greeter',
                     '--json',
                     '--cwd',
@@ -1149,7 +1166,9 @@ describe('emulate: CLI + templates', () => {
             // A real monorepo root, then enable the root-only sections so the
             // root generates them and a workspace must *not* inherit their outputs.
             const init = await dbx(ws, [
-                'project:init:monorepo',
+                'project',
+                'init',
+                'monorepo',
                 '--name',
                 'root',
                 '--scope',
@@ -1176,7 +1195,9 @@ describe('emulate: CLI + templates', () => {
 
             // Scaffold a workspace into it (the extension's workspace flow).
             const scaffold = await dbx(root, [
-                'project:init:workspace',
+                'project',
+                'init',
+                'workspace',
                 '--name',
                 'my-package',
                 '--root',
@@ -1637,7 +1658,8 @@ describe('emulate: quality-of-life templates', () => {
 
             const projectDir = path.join(ws, 'proj');
             const projectResult = await dbx(ws, [
-                'project:init',
+                'project',
+                'init',
                 '--name',
                 'proj',
                 '--out',
@@ -1680,7 +1702,8 @@ describe('emulate: template action output', () => {
             fs.writeFileSync(path.join(tpl, 'keep.txt'), 'keep\n');
 
             const added = await dbx(ws, [
-                'template:add',
+                'template',
+                'add',
                 tpl,
                 '--no-global',
                 '--id',

@@ -20,7 +20,7 @@ export function createGlobalSettings({ globalStorageUri }: GlobalSettingsDeps): 
             .getConfiguration(extensionManifest.ctx.constants.EXTENSION_SCOPE)
             .get<string[]>('registrySearchPaths', [])
             .filter(Boolean);
-        const args = ['template:registry', '--vscode-dir', vscodeDir];
+        const args = ['template', 'registry', '--vscode-dir', vscodeDir];
         if (paths.length > 0) args.push('--set', ...paths);
         else if (!initial) args.push('--clear');
         await captureCli(root(), args);

@@ -40,7 +40,7 @@ afterEach(() => {
 
 describe('vp command catalog', () => {
     it('namespaces command names', () => {
-        expect(viteCommandName('dev')).toBe('vite:dev');
+        expect(viteCommandName('dev')).toBe('vite dev');
     });
 
     it('maps the vp `format` alias to `fmt`', () => {

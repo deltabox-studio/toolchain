@@ -536,7 +536,7 @@ export function migrateCommands() {
             },
         }),
         defineCliCommand({
-            name: 'migrate:list',
+            name: 'migrate list',
             description: 'List the registered migrations and whether each is detected.',
             options: [
                 { flags: '--cwd <dir>', description: 'Project root (default: cwd).' },

@@ -58,7 +58,7 @@ export function configCommands(ctx: ConfigCommandContext) {
 
     const commands = [
         defineCliCommand({
-            name: 'config:env',
+            name: 'config env',
             description: 'Generate .env.example from the config schemas.',
             options: [{ flags: '-o, --out <dir>', description: 'Output directory.' }],
             run: ({ out }) => {
@@ -71,7 +71,7 @@ export function configCommands(ctx: ConfigCommandContext) {
             },
         }),
         defineCliCommand({
-            name: 'config:types',
+            name: 'config types',
             description: 'Generate the config and env types.',
             options: [
                 { flags: '-o, --out <dir>', description: 'Output directory.' },
@@ -89,7 +89,7 @@ export function configCommands(ctx: ConfigCommandContext) {
             },
         }),
         defineCliCommand({
-            name: 'config:json',
+            name: 'config json',
             description: 'Generate the config metadata JSON.',
             options: [{ flags: '-o, --out <file>', description: 'Output file.' }],
             run: ({ out }) => {
@@ -104,7 +104,7 @@ export function configCommands(ctx: ConfigCommandContext) {
             },
         }),
         defineCliCommand({
-            name: 'config:schema',
+            name: 'config schema',
             description: 'Generate the untyped JSON Schema.',
             options: [{ flags: '-o, --out <file>', description: 'Output file.' }],
             run: async ({ out }) => {
@@ -117,7 +117,7 @@ export function configCommands(ctx: ConfigCommandContext) {
             },
         }),
         defineCliCommand({
-            name: 'config:markdown',
+            name: 'config markdown',
             description: 'Generate the markdown configuration reference.',
             options: [{ flags: '-o, --out <dir>', description: 'Output directory.' }],
             run: ({ out }) => {
@@ -131,7 +131,7 @@ export function configCommands(ctx: ConfigCommandContext) {
             },
         }),
         defineCliCommand({
-            name: 'config:cli',
+            name: 'config cli',
             description: 'Generate the CLI options JSON.',
             options: [{ flags: '-o, --out <file>', description: 'Output file.' }],
             run: ({ out }) => {
@@ -144,7 +144,7 @@ export function configCommands(ctx: ConfigCommandContext) {
             },
         }),
         defineCliCommand({
-            name: 'config:all',
+            name: 'config all',
             description: 'Run every config generator.',
             options: [{ flags: '-o, --out <dir>', description: 'Base output directory.' }],
             run: async ({ out }) => {

@@ -1,7 +1,7 @@
 /**
  * The global (user-level) template registry.
  *
- * Templates registered with `dbx template:add`/`template:init --add` are also
+ * Templates registered with `dbx template add`/`template init --add` are also
  * stored under `~/.dbx/toolchain/.registry/templates` by default, so they are
  * available in every project (and show up in the VS Code extension). The search
  * paths are configurable from the CLI config

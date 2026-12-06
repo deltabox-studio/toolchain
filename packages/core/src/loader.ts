@@ -65,7 +65,7 @@ export interface LoadedConfig {
      * Set when a config file could not be imported (in tolerant mode): a
      * `dbx.config.*`, a parent config, or a `vite.config.*` that the graph
      * matched as a dbx plugin. The load falls back to an empty/parent config so
-     * unrelated commands (eg. `template:list`, `providers`) still work; the CLI
+     * unrelated commands (eg. `template list`, `providers`) still work; the CLI
      * warns, and commands that depend on the config (eg. `sync`) fail instead of
      * silently skipping the project.
      */

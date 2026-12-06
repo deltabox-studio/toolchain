@@ -37,12 +37,12 @@ export function createTemplateCommands({ output }: TemplateCommandDeps): Templat
             );
             if (!template) return;
         }
-        const args = ['template:info', template.id, '--json', '--cwd', root];
+        const args = ['template', 'info', template.id, '--json', '--cwd', root];
         // Online-only templates are not part of the offline registry, so the
         // lookup must opt in to remote sources or it reports them as unknown.
         if (template.online) args.push('--online');
         const result = await captureCli(root, args);
-        output.appendLine(`\n> dbx template:info ${template.id}`);
+        output.appendLine(`\n> dbx template info ${template.id}`);
         output.append(result.stdout || result.stderr);
         output.show();
     };

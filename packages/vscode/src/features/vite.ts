@@ -33,9 +33,9 @@ export function createViteRunner({ createViteProject }: ViteCommandsDeps): {
             { placeHolder: 'Which Vite+ command should run?', matchOnDetail: true }
         );
         if (!choice) return;
-        // `vite:create` is the interactive `vp create`; drive it through the
+        // `vite create` is the interactive `vp create`; drive it through the
         // extension instead of dropping into the CLI menu.
-        if (choice.command.name === 'vite:create') {
+        if (choice.command.name === 'vite create') {
             await createViteProject(root);
             return;
         }

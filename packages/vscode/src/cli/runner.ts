@@ -168,7 +168,7 @@ export function createCliRunner({
 
     const initProject = async (command: string): Promise<void> => {
         const name = await vscode.window.showInputBox({
-            prompt: `Name for the new ${command === 'project:init:monorepo' ? 'monorepo' : 'project'}`,
+            prompt: `Name for the new ${command === 'project init monorepo' ? 'monorepo' : 'project'}`,
             placeHolder: 'my-app',
         });
         if (!name) return;
@@ -178,7 +178,7 @@ export function createCliRunner({
             value: path.join(base, name),
         });
         if (!out) return;
-        await runRootCli([command, '--name', name, '--out', out]);
+        await runRootCli([...command.split(/\s+/), '--name', name, '--out', out]);
         onProjectInit();
     };
 

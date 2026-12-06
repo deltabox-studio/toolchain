@@ -54,7 +54,8 @@ export function createScaffoldCommands(deps: CommandDeps): ScaffoldCommands {
         );
         if (!scope) return;
         const args = [
-            'template:init',
+            'template',
+            'init',
             dir,
             '--kind',
             kind.value,
@@ -88,8 +89,8 @@ export function createScaffoldCommands(deps: CommandDeps): ScaffoldCommands {
             kind?: string;
         }
         const [listed, globals] = await Promise.all([
-            deps.captureCli(base, ['template:list', '--registry', '--json', '--cwd', base]),
-            deps.captureCli(base, ['template:list', '--global', '--json', '--cwd', base]),
+            deps.captureCli(base, ['template', 'list', '--registry', '--json', '--cwd', base]),
+            deps.captureCli(base, ['template', 'list', '--global', '--json', '--cwd', base]),
         ]);
         let sources: RegistryEntry[] = [];
         if (listed.code === 0) {
@@ -135,8 +136,8 @@ export function createScaffoldCommands(deps: CommandDeps): ScaffoldCommands {
         const code = await deps.runCli(
             base,
             picked.global
-                ? ['template:remove', picked.source.key, '--global', '--cwd', base]
-                : ['template:remove', picked.source.key, '--cwd', base]
+                ? ['template', 'remove', picked.source.key, '--global', '--cwd', base]
+                : ['template', 'remove', picked.source.key, '--cwd', base]
         );
         if (code === 0) {
             vscode.window.showInformationMessage(`deltabox: removed ${picked.label}.`);
@@ -334,26 +335,26 @@ export function createScaffoldCommands(deps: CommandDeps): ScaffoldCommands {
             [
                 {
                     label: 'Single project',
-                    command: 'project:init',
+                    command: 'project init',
                     detail: 'One TypeScript package',
                     flow: 'project' as const,
                 },
                 {
                     label: 'Monorepo root',
-                    command: 'project:init:monorepo',
+                    command: 'project init monorepo',
                     detail: 'A monorepo root (no example workspace)',
                     flow: 'root' as const,
                 },
                 {
                     label: 'Monorepo root + example',
-                    command: 'project:init:monorepo',
+                    command: 'project init monorepo',
                     detail: 'Root plus one example workspace package',
                     flow: 'root' as const,
                     example: true,
                 },
                 {
                     label: 'Monorepo workspace',
-                    command: 'project:init:workspace',
+                    command: 'project init workspace',
                     detail: 'A workspace package inside an existing monorepo',
                     flow: 'workspace' as const,
                 },

@@ -488,7 +488,7 @@ describe('workspace scaffold path validation', () => {
     });
 });
 
-describe('template:list --global', () => {
+describe('template list --global', () => {
     function withHome(home: string, fn: () => Promise<void>): Promise<void> {
         const previousProfile = process.env.USERPROFILE;
         const previousHome = process.env.HOME;
@@ -519,9 +519,9 @@ describe('template:list --global', () => {
             config: Record<string, unknown>
         ): Promise<Array<{ id: string }>> => {
             const command = templateCommands().find(
-                candidate => candidate.name === 'template:list'
+                candidate => candidate.name === 'template list'
             );
-            if (!command) throw new Error('missing template:list');
+            if (!command) throw new Error('missing template list');
             raw.mockClear();
             await withHome(home, async () => {
                 await command.run({ cwd: project, global: true, json: true, ...options }, {

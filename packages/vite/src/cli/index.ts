@@ -1,5 +1,5 @@
 /**
- * The `dbx vite:*` commands.
+ * The `dbx vite *` commands.
  *
  * `dbx vite <anything>` forwards every operand to the `vp` binary (so
  * the whole Vite+ CLI is reachable), and each catalogued subcommand gets a

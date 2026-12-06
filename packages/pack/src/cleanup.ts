@@ -16,7 +16,7 @@ export interface CleanupOptions {
 
 /**
  * Remove files/directories matching `patterns` from `cwd`. Used by the
- * `cleanup` (build) and `cleanup:turbo` commands.
+ * `cleanup` (build) and `cleanup turbo` commands.
  */
 export function cleanup(
     type: string,

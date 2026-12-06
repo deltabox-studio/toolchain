@@ -25,7 +25,7 @@ export function readTemplateManifest(dir: string): TemplateManifest | undefined 
     return readJson<TemplateManifest>(path.join(dir, TEMPLATE_MANIFEST));
 }
 
-/** Write a `template.json` into `dir` (used by `template:init`). */
+/** Write a `template.json` into `dir` (used by `template init`). */
 export function writeTemplateManifest(dir: string, manifest: TemplateManifest): string {
     fs.mkdirSync(dir, { recursive: true });
     const file = path.join(dir, TEMPLATE_MANIFEST);

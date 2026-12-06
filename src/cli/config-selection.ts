@@ -49,7 +49,7 @@ function commandStartIndex(argv: string[]): number {
  * `argv` so they work before or after a subcommand. Everything after `--` is
  * left untouched.
  *
- * A provider passthrough (`vite`, `vite:*`, or a custom provider command)
+ * A provider passthrough (`vite`, `vite *`, or a custom provider command)
  * receives its operands verbatim, so config flags after that command are left
  * alone (`dbx vite build --config vite.custom.ts` must reach `vp`).
  */

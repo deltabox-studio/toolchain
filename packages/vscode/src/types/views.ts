@@ -182,7 +182,7 @@ export interface PromptAction {
 /* -------------------------------------------------------------------------- */
 
 export interface ProviderCommand {
-    /** The namespaced `dbx` command name, eg. `vite:dev`. */
+    /** The namespaced `dbx` command name, eg. `vite dev`. */
     name: string;
     /** The wrapped subcommand, eg. `dev`. */
     subcommand: string;

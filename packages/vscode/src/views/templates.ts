@@ -6,7 +6,7 @@ import { extensionManifest } from '../manifest/index.js';
 import type { Template } from '../types/index.js';
 
 /**
- * Load the templates via `dbx template:list --json`, always including the
+ * Load the templates via `dbx template list --json`, always including the
  * builtins. The builtins are the fallback when the CLI cannot be resolved or
  * fails.
  */
@@ -16,7 +16,7 @@ export async function loadTemplates(
 ): Promise<Template[]> {
     // `--online` resolves npm/git sources too, so the picker offers *every*
     // template (builtin + local + online + Vite+), not just the offline builtins.
-    const args = ['template:list', '--json', '--cwd', cwd];
+    const args = ['template', 'list', '--json', '--cwd', cwd];
     if (options.online !== false) args.push('--online');
     const result = await captureCli(cwd, args);
     if (result.code !== 0) return withBuiltinTemplates([]);

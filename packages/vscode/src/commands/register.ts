@@ -150,16 +150,16 @@ export function registerCommands(deps: CommandServices): vscode.Disposable[] {
             }
         ),
         vscode.commands.registerCommand(extensionManifest.getCommand('mcpList').command, () =>
-            deps.runRootCli(['mcp:list'])
+            deps.runRootCli(['mcp', 'list'])
         ),
         vscode.commands.registerCommand(extensionManifest.getCommand('mcpServe').command, () =>
-            deps.runRootCli(['mcp:serve'])
+            deps.runRootCli(['mcp', 'serve'])
         ),
         vscode.commands.registerCommand(extensionManifest.getCommand('migrateList').command, () =>
-            deps.runRootCli(['migrate:list'])
+            deps.runRootCli(['migrate', 'list'])
         ),
         vscode.commands.registerCommand(extensionManifest.getCommand('projectConfig').command, () =>
-            deps.runRootCli(['project:config'])
+            deps.runRootCli(['project', 'config'])
         ),
         vscode.commands.registerCommand(extensionManifest.getCommand('projects').command, () =>
             deps.runRootCli(['projects'])
@@ -181,26 +181,26 @@ export function registerCommands(deps: CommandServices): vscode.Disposable[] {
         ),
         vscode.commands.registerCommand(
             extensionManifest.getCommand('templates.list').command,
-            () => deps.runRootCli(['template:list'])
+            () => deps.runRootCli(['template', 'list'])
         ),
         vscode.commands.registerCommand(
             extensionManifest.getCommand('templates.registry').command,
-            () => deps.runRootCli(['template:registry'])
+            () => deps.runRootCli(['template', 'registry'])
         ),
         vscode.commands.registerCommand(
             extensionManifest.getCommand('templates.source').command,
             () => deps.runRootCli(['source'])
         ),
         vscode.commands.registerCommand(extensionManifest.getCommand('projectInit').command, () =>
-            deps.initProject('project:init')
+            deps.initProject('project init')
         ),
         vscode.commands.registerCommand(
             extensionManifest.getCommand('projectInitWorkspace').command,
-            () => deps.initProject('project:init:workspace')
+            () => deps.initProject('project init workspace')
         ),
         vscode.commands.registerCommand(
             extensionManifest.getCommand('projectInitMonorepo').command,
-            () => deps.initProject('project:init:monorepo')
+            () => deps.initProject('project init monorepo')
         ),
         vscode.commands.registerCommand(extensionManifest.getCommand('templateAdd').command, () =>
             deps.addTemplate()

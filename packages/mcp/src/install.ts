@@ -166,7 +166,7 @@ export interface InstallMcpOptions {
     dir?: string;
     /** The command clients run. @default `dbx` */
     command?: string;
-    /** The server arguments. @default `['mcp:serve']` */
+    /** The server arguments. @default `['mcp', 'serve']` */
     args?: string[];
     /** Do not write the skill file. */
     skills?: boolean;
@@ -353,7 +353,7 @@ export function installMcp(options: InstallMcpOptions): InstallMcpResult {
         : provider.configPath(scope, targetDir);
     const skillPath = provider.skillPath(scope, targetDir);
     const command = options.command ?? 'dbx';
-    const args = options.args ?? ['mcp:serve'];
+    const args = options.args ?? ['mcp', 'serve'];
 
     if (provider.format === 'codex') {
         const current = fs.existsSync(configPath) ? fs.readFileSync(configPath, 'utf-8') : '';

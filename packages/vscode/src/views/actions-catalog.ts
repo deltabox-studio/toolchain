@@ -168,7 +168,7 @@ export function actionGroups(): PromptAction[] {
             'Project config',
             'Project',
             extensionManifest.getCommand('projectConfig').command,
-            'Run `dbx project:config`.'
+            'Run `dbx project config`.'
         ),
 
         // Providers
@@ -295,14 +295,14 @@ export function actionGroups(): PromptAction[] {
             'List templates',
             'Templates',
             extensionManifest.getCommand('templates.list').command,
-            'Run `dbx template:list`.'
+            'Run `dbx template list`.'
         ),
         action(
             'templates.registry',
             'Template registry',
             'Templates',
             extensionManifest.getCommand('templates.registry').command,
-            'Run `dbx template:registry`.'
+            'Run `dbx template registry`.'
         ),
         action(
             'templates.source',

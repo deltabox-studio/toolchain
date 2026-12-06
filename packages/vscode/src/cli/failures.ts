@@ -7,10 +7,14 @@ import type { FailureReporter, RemovedFile } from '../types/index.js';
 // Commands whose failure is expected to be silent (metadata refreshes) or is
 // already reported by the caller (`--check`, or the command handler itself).
 const SILENT_FAILURE_COMMANDS = new Set(['projects', 'watch', 'registry']);
-const HANDLED_FAILURE_COMMANDS = new Set(['project:config', 'migrate', 'workflow']);
+const HANDLED_FAILURE_COMMANDS = new Set(['project config', 'migrate', 'workflow']);
 
-/** The stable key for a command (eg. `sync`, `project:config`). */
-const commandKey = (args: string[]): string => args[0] ?? 'dbx';
+/** The stable key for a command (eg. `sync`, `project config`). */
+const commandKey = (args: string[]): string => {
+    const first = args[0] ?? 'dbx';
+    const second = args[1];
+    return second && !second.startsWith('-') ? `${first} ${second}` : first;
+};
 
 export function createFailureReporter(output: vscode.OutputChannel): FailureReporter {
     const notifiedFailures = new Set<string>();

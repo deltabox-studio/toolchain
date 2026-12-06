@@ -276,8 +276,8 @@ export function withToolingRouting(commands: CliCommand[]) {
                 },
             });
         }
-        if (command.name === 'vite:fmt' || command.name === 'vite:lint') {
-            const kind: Kind = command.name === 'vite:fmt' ? 'fmt' : 'lint';
+        if (command.name === 'vite fmt' || command.name === 'vite lint') {
+            const kind: Kind = command.name === 'vite fmt' ? 'fmt' : 'lint';
             const original = command.run;
             return defineCliCommand({
                 ...command,

@@ -24,22 +24,33 @@ export const ALLOWED_COMMANDS = new Set([
     'sync',
     'projects',
     'providers',
-    'template:list',
-    'template:info',
-    'template:add',
-    'template:remove',
+    'template list',
+    'template info',
+    'template add',
+    'template remove',
     'changelog',
     'migrate',
-    'migrate:list',
-    'project:init',
-    'project:init:monorepo',
-    'project:init:workspace',
-    'project:config',
+    'migrate list',
+    'project init',
+    'project init monorepo',
+    'project init workspace',
+    'project config',
     'tsconfig',
     'reset',
     'registry',
     'workflow',
 ]);
+
+/** Whether `argv` starts with one of the allowed (possibly multi-word) names. */
+function startsWithAllowedCommand(argv: readonly string[]): boolean {
+    for (const name of ALLOWED_COMMANDS) {
+        const parts = name.split(' ');
+        if (parts.length <= argv.length && parts.every((part, index) => argv[index] === part)) {
+            return true;
+        }
+    }
+    return false;
+}
 
 function localCandidates(dir: string): string[] {
     const base = path.join(dir, 'node_modules', '.bin', 'dbx');
@@ -270,7 +281,7 @@ export function defaultMcpTools(): McpTool[] {
             description: 'List the available project/template sources.',
             inputSchema: schema({}),
             async handler(_args, context) {
-                return resultOf(await runDbx(['template:list', '--json'], context.cwd));
+                return resultOf(await runDbx(['template', 'list', '--json'], context.cwd));
             },
         },
         {
@@ -281,7 +292,7 @@ export function defaultMcpTools(): McpTool[] {
                 const id = stringArg(args, 'id');
                 if (!id)
                     return { isError: true, content: [{ type: 'text', text: '`id` required' }] };
-                return resultOf(await runDbx(['template:info', id, '--json'], context.cwd));
+                return resultOf(await runDbx(['template', 'info', id, '--json'], context.cwd));
             },
         },
         {
@@ -323,7 +334,7 @@ export function defaultMcpTools(): McpTool[] {
                 force: { type: 'boolean', description: 'Overwrite an existing config.' },
             }),
             async handler(args, context) {
-                const argv = ['project:config'];
+                const argv = ['project', 'config'];
                 const language = stringArg(args, 'language');
                 if (language) argv.push('--language', language);
                 if (boolArg(args, 'force')) argv.push('--force');
@@ -367,7 +378,7 @@ export function defaultMcpTools(): McpTool[] {
                 {
                     args: {
                         type: 'array',
-                        description: 'Arguments, eg. ["template:list", "--json"].',
+                        description: 'Arguments, eg. ["template", "list", "--json"].',
                         items: { type: 'string' },
                     },
                 },
@@ -377,13 +388,13 @@ export function defaultMcpTools(): McpTool[] {
                 const argv = stringArrayArg(args, 'args');
                 if (!argv || argv.length === 0)
                     return { isError: true, content: [{ type: 'text', text: '`args` required' }] };
-                if (!ALLOWED_COMMANDS.has(argv[0] as string)) {
+                if (!startsWithAllowedCommand(argv)) {
                     return {
                         isError: true,
                         content: [
                             {
                                 type: 'text',
-                                text: `command "${argv[0]}" is not allowed; use one of: ${[...ALLOWED_COMMANDS].join(', ')}`,
+                                text: `command "${argv.join(' ')}" is not allowed; use one of: ${[...ALLOWED_COMMANDS].join(', ')}`,
                             },
                         ],
                     };

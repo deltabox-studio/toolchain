@@ -15,27 +15,27 @@ const ACTIONS: ToolchainProviderAction[] = [
     {
         id: 'vite-create',
         label: 'Create project (vp create)',
-        command: 'vite:create',
+        command: 'vite create',
         group: 'start',
     },
-    { id: 'vite-install', label: 'Install dependencies', command: 'vite:install', group: 'start' },
-    { id: 'vite-dev', label: 'Start dev server', command: 'vite:dev', group: 'develop' },
+    { id: 'vite-install', label: 'Install dependencies', command: 'vite install', group: 'start' },
+    { id: 'vite-dev', label: 'Start dev server', command: 'vite dev', group: 'develop' },
     {
         id: 'vite-check',
         label: 'Check (format + lint + types)',
-        command: 'vite:check',
+        command: 'vite check',
         group: 'develop',
     },
-    { id: 'vite-test', label: 'Run tests', command: 'vite:test', group: 'develop' },
-    { id: 'vite-build', label: 'Build', command: 'vite:build', group: 'build' },
-    { id: 'vite-pack', label: 'Pack library', command: 'vite:pack', group: 'build' },
+    { id: 'vite-test', label: 'Run tests', command: 'vite test', group: 'develop' },
+    { id: 'vite-build', label: 'Build', command: 'vite build', group: 'build' },
+    { id: 'vite-pack', label: 'Pack library', command: 'vite pack', group: 'build' },
     {
         id: 'vite-toolchain',
         label: 'Show toolchain versions',
-        command: 'vite:toolchain',
+        command: 'vite toolchain',
         group: 'maintain',
     },
-    { id: 'vite-migrate', label: 'Migrate to Vite+', command: 'vite:migrate', group: 'maintain' },
+    { id: 'vite-migrate', label: 'Migrate to Vite+', command: 'vite migrate', group: 'maintain' },
 ];
 
 /**

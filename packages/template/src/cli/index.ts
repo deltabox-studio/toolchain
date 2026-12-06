@@ -104,11 +104,11 @@ function abortPrompt(): void {
     process.exitCode = 1;
 }
 
-/** The `template:*` commands plus the template-driven `create`. */
+/** The `template *` commands plus the template-driven `create`. */
 export function templateCommands() {
     return [
         defineCliCommand({
-            name: 'template:list',
+            name: 'template list',
             description: 'List templates (builtin + local + opted-in online sources).',
             options: [
                 CWD_OPTION,
@@ -207,7 +207,7 @@ export function templateCommands() {
             },
         }),
         defineCliCommand({
-            name: 'template:init',
+            name: 'template init',
             description: 'Write a template.json to a directory, making it a local template.',
             args: [{ name: 'dir', description: 'Directory (default: cwd).', required: false }],
             options: [
@@ -293,7 +293,7 @@ export function templateCommands() {
             },
         }),
         defineCliCommand({
-            name: 'template:add',
+            name: 'template add',
             description: 'Record a template source in .dbx/toolchain/templates.json.',
             args: [
                 {
@@ -368,7 +368,7 @@ export function templateCommands() {
                 }
 
                 // A local folder without a template.json is initialised first, so
-                // `template:add ./dir` "just works".
+                // `template add ./dir` "just works".
                 if (
                     source.type === 'local' &&
                     !fs.existsSync(path.join(source.locate, TEMPLATE_MANIFEST))
@@ -401,7 +401,7 @@ export function templateCommands() {
             },
         }),
         defineCliCommand({
-            name: 'template:remove',
+            name: 'template remove',
             description: 'Remove a source from .dbx/toolchain/templates.json.',
             args: [{ name: 'id', description: 'Source id or type:locate.' }],
             options: [
@@ -438,7 +438,7 @@ export function templateCommands() {
             },
         }),
         defineCliCommand({
-            name: 'template:registry',
+            name: 'template registry',
             description:
                 'Manage the global template search paths (and sync them to the VS Code setting).',
             options: [
@@ -576,7 +576,7 @@ export function templateCommands() {
             },
         }),
         defineCliCommand({
-            name: 'template:info',
+            name: 'template info',
             description: 'Show one template by id.',
             args: [{ name: 'id', description: 'The template id.' }],
             options: [
@@ -604,7 +604,7 @@ export function templateCommands() {
             name: 'create',
             description: 'Scaffold a project from a template (builtin, local or Vite+).',
             options: [
-                { flags: '-t, --template <id>', description: 'Template id (see template:list).' },
+                { flags: '-t, --template <id>', description: 'Template id (see template list).' },
                 KIND_OPTION,
                 { flags: '-n, --name <name>', description: 'Project / package name.' },
                 { flags: '-s, --scope <scope>', description: 'npm scope, eg. @org.' },
@@ -653,7 +653,7 @@ export function templateCommands() {
                 if (interactive && !id && !kind) {
                     if (templates.length === 0) {
                         throw new Error(
-                            'No templates available. Pass --template <id> (see `dbx template:list`).'
+                            'No templates available. Pass --template <id> (see `dbx template list`).'
                         );
                     }
                     const picked = await select({
@@ -693,7 +693,7 @@ export function templateCommands() {
                 if (!template && id) {
                     if (!opts.online) {
                         throw new Error(
-                            `template "${id}" not found; see \`dbx template:list\` (pass --online to use a Vite+ template).`
+                            `template "${id}" not found; see \`dbx template list\` (pass --online to use a Vite+ template).`
                         );
                     }
                     // An unlisted id with `--online` is a Vite+ template
@@ -708,7 +708,7 @@ export function templateCommands() {
                 }
                 if (!template) {
                     throw new Error(
-                        'No template selected. Pass --template <id> or --kind <kind> (see `dbx template:list`).'
+                        'No template selected. Pass --template <id> or --kind <kind> (see `dbx template list`).'
                     );
                 }
                 // A name of `.` means "use the directory I am being created in".

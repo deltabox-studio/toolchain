@@ -4,7 +4,7 @@
  * A *provider* is an external toolchain that `@deltabox/toolchain` exposes through
  * its three surfaces: the `dbx` CLI, the programmatic API and the VS
  * Code extension. A provider wraps a binary (eg. Vite+'s `vp`) and contributes
- * namespaced CLI commands (`vite:dev`, `vite:build`, ...) plus the metadata the
+ * namespaced CLI commands (`vite dev`, `vite build`, ...) plus the metadata the
  * extension needs to build menus and run everything through the CLI.
  *
  * Providers stay framework-agnostic: they never import a CLI/editor framework,
@@ -12,9 +12,9 @@
  * this description (the extension over `dbx providers --json`).
  */
 
-/** A CLI command a provider contributes (namespaced, eg. `vite:dev`). */
+/** A CLI command a provider contributes (namespaced, eg. `vite dev`). */
 export interface ToolchainProviderCommand {
-    /** The namespaced `dbx` command name, eg. `vite:dev`. */
+    /** The namespaced `dbx` command name, eg. `vite dev`. */
     name: string;
     /** The wrapped subcommand on the provider binary, eg. `dev`. */
     subcommand: string;
