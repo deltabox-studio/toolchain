@@ -8,8 +8,8 @@
  * `{{ token }}` replacements every template understands.
  */
 
+import type { ToolchainProjectConfig } from '../types/config.js';
 import type { PackageJson } from '../types/index.js';
-import type { ToolchainProjectConfig } from './config-types.js';
 
 /** Split a package name into its unscoped name + scope (`@org/app` -> `app`/`@org`). */
 export function splitPackageName(pkgName: string | undefined): {

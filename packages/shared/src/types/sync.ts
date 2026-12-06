@@ -1,6 +1,6 @@
-import type { ProjectType } from '../config/config-types.js';
 import type { Replacements } from '../utils/template.js';
 import type { Awaitable } from './common.js';
+import type { ProjectType } from './config.js';
 import type { ToolchainConfig } from './toolchain.js';
 
 /** A summary of a sync run, handed to {@link ToolchainHooks.afterSync}. */

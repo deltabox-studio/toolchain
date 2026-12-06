@@ -3,7 +3,7 @@
  *
  * A `dbx.config.*` file exports `{ toolchain: { ...sections } }`; the toolchain
  * settings live under the `toolchain` key. The TypeScript types live in
- * `config-types.ts` (generated from these schemas by the config engine — run
+ * `types/config.ts` (generated from these schemas by the config engine — run
  * `yarn config:types`), and the docs reference
  * (`apps/docs/config/reference.md`) plus the editor JSON Schema
  * (`config.schema.json`) are generated from them, so they can never drift.

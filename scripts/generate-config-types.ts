@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Generate `packages/shared/src/config/config-types.ts` from `dbxConfigSchema`.
+ * Generate `packages/shared/src/types/config.ts` from `dbxConfigSchema`.
  *
  *   yarn config:types
  */
@@ -94,21 +94,23 @@ const overrides = {
 
 const imports = [
     "import type { JsonObject, TsConfigJson } from 'type-fest';",
-    "import type { ToolchainTsconfigAliasRewrite } from '../config-schema/alias-rewrite.js';",
+    "import type { ToolchainTsconfigAliasRewrite } from '../config/schema/alias-rewrite.js';",
     "import type { ViteUserConfig } from 'vite-plus';",
-    "import type { AzurePipelines } from '../config-schema/generated/azure-pipelines.js';",
-    "import type { BiomeConfig } from '../config-schema/generated/biome-config.js';",
-    "import type { GitHubWorkflow } from '../config-schema/generated/github-workflow.js';",
-    "import type { GitLabCi } from '../config-schema/generated/gitlab-ci.js';",
-    "import type { OxfmtConfig } from '../config-schema/generated/oxfmt-config.js';",
-    "import type { OxlintConfig } from '../config-schema/generated/oxlint-config.js';",
-    "import type { DprintConfig, EslintConfig, PrettierConfig } from '../config-schema/vendor-types.js';",
+    "import type { AzurePipelines } from '../config/schema/generated/azure-pipelines.js';",
+    "import type { BiomeConfig } from '../config/schema/generated/biome-config.js';",
+    "import type { GitHubWorkflow } from '../config/schema/generated/github-workflow.js';",
+    "import type { GitLabCi } from '../config/schema/generated/gitlab-ci.js';",
+    "import type { OxfmtConfig } from '../config/schema/generated/oxfmt-config.js';",
+    "import type { OxlintConfig } from '../config/schema/generated/oxlint-config.js';",
+    "import type { DprintConfig, EslintConfig, PrettierConfig } from '../config/schema/vendor-types.js';",
     "import type { ChangelogBreakingCommit } from '../changelog/breaking.js';",
     "import type { ChangelogSkipContext } from '../changelog/skip.js';",
     "import type { ChangelogGroupContext, ChangelogGroupsContext, ChangelogGroupsSetting } from '../changelog/groups.js';",
     "import type { ChangelogBumpRuleCallbackContext, ChangelogCommitFormatContext, ChangelogProviderContext } from '../changelog/callbacks.js';",
     "import type { ToolchainLogger } from '../cli/logger.js';",
-    "import type { Awaitable, ManagedFile, SyncContext, SyncSummary, SyncTask, ToolchainConfig } from '../types/index.js';",
+    "import type { Awaitable } from './common.js';",
+    "import type { ManagedFile, SyncContext, SyncSummary, SyncTask } from './sync.js';",
+    "import type { ToolchainConfig } from './toolchain.js';",
     "import type { Replacements } from '../utils/template.js';",
 ];
 const engine = createConfigEngine({ schema: dbxConfigSchema });
@@ -116,7 +118,7 @@ const types = engine.types.generate({ overrides, imports });
 const sections = Object.values(types).map(content => content.trimEnd());
 const content = `${[header, imports.join('\n'), ...sections].filter(Boolean).join('\n\n')}\n`;
 
-const outPath = path.join(root, 'packages/shared/src/config/config-types.ts');
+const outPath = path.join(root, 'packages/shared/src/types/config.ts');
 fs.writeFileSync(outPath, await formatGenerated(content, { fileName: outPath }), 'utf-8');
 
 logger.info(`Generated ${path.relative(root, outPath)}`);

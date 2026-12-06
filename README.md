@@ -239,7 +239,7 @@ guide](https://toolchain.dbx.studio/guide/config-generator) for loading,
 overriding and validating the config.
 
 The toolchain generates its own config types this way — see
-`packages/shared/src/config/config-types.ts` and the [config generator
+`packages/shared/src/types/config.ts` and the [config generator
 guide](https://toolchain.dbx.studio/guide/config-generator#generated-outputs).
 
 `configCommands({ engine })` also exposes the same generators as `config:*`

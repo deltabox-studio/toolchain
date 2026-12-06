@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Generate the `dbx.config` reference + editor JSON Schema from the Zod config
- * model (the single source of truth in `packages/shared/src/config-schema`).
+ * model (the single source of truth in `packages/shared/src/config/schema`).
  *
  *   yarn config:generate
  */

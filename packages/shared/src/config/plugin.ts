@@ -8,7 +8,7 @@
  * functions/hooks in the config survive because the real module is evaluated.
  */
 
-import type { ToolchainConfigSections } from './config-types.js';
+import type { ToolchainConfigSections } from '../types/config.js';
 
 /** The Vite plugin name `dbx()` registers. */
 export const DBX_PLUGIN_NAME = 'deltabox-toolchain';

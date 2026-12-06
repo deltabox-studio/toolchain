@@ -18,15 +18,15 @@ import { logger } from '@deltabox/toolchain/shared/node';
 import { sanitizeJsonSchema } from './lib/sanitize-json-schema.js';
 
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
-const schemasDir = path.join(root, 'packages/shared/src/config-schema/schemas');
-const outDir = path.join(root, 'packages/shared/src/config-schema/generated');
+const schemasDir = path.join(root, 'packages/shared/src/config/schema/schemas');
+const outDir = path.join(root, 'packages/shared/src/config/schema/generated');
 
 interface ToolTypeSpec {
-    /** Schema file in `packages/shared/src/config-schema/schemas`. */
+    /** Schema file in `packages/shared/src/config/schema/schemas`. */
     schema: string;
     /** Generated type name. */
     id: string;
-    /** Output file in `packages/shared/src/config-schema/generated`. */
+    /** Output file in `packages/shared/src/config/schema/generated`. */
     out: string;
     /** Wider widths keep the huge schemas from being reformatted into MBs. */
     printWidth: number;

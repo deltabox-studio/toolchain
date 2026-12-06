@@ -87,9 +87,9 @@ export default defineConfig({
                             // Generated at a wider width from a vendor schema; formatting
                             // them at 100 columns would more than double their size. Use
                             // `**/` so the patterns also match from each workspace root.
-                            '**/config-schema/generated/biome-config.ts',
-                            '**/config-schema/generated/azure-pipelines.ts',
-                            '**/config-schema/generated/oxlint-config.ts',
+                            '**/config/schema/generated/biome-config.ts',
+                            '**/config/schema/generated/azure-pipelines.ts',
+                            '**/config/schema/generated/oxlint-config.ts',
                         ],
                     },
                 },
@@ -412,7 +412,7 @@ export default defineConfig({
                                     name: 'Verify generated config artifacts are up to date',
                                     run: [
                                         'yarn fmt',
-                                        'git diff --exit-code -- apps/docs/config/reference.md apps/docs/config/index.md apps/docs/config/cli.md apps/docs/config/env.md config.schema.json packages/shared/src/config/config-types.ts packages/shared/src/config-schema/generated/biome-config.ts',
+                                        'git diff --exit-code -- apps/docs/config/reference.md apps/docs/config/index.md apps/docs/config/cli.md apps/docs/config/env.md config.schema.json packages/shared/src/types/config.ts packages/shared/src/config/schema/generated/biome-config.ts',
                                     ].join('\n'),
                                 },
                                 {

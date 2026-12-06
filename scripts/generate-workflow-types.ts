@@ -21,8 +21,8 @@ import { logger } from '@deltabox/toolchain/shared/node';
 import { sanitizeJsonSchema } from './lib/sanitize-json-schema.js';
 
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
-const schemasDir = path.join(root, 'packages/shared/src/config-schema/schemas');
-const outDir = path.join(root, 'packages/shared/src/config-schema/generated');
+const schemasDir = path.join(root, 'packages/shared/src/config/schema/schemas');
+const outDir = path.join(root, 'packages/shared/src/config/schema/generated');
 
 interface WorkflowTypeSpec {
     file: string;

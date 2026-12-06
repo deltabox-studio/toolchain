@@ -47,7 +47,7 @@ The exhaustive object reference is [dbx.config](/config/reference).
 ## Types
 
 Find all static types for the configurations
-[here](https://github.com/deltabox-studio/toolchain/blob/main/packages/shared/src/config/config-types.ts).
+[here](https://github.com/deltabox-studio/toolchain/blob/main/packages/shared/src/types/config.ts).
 
 ### Fields
 

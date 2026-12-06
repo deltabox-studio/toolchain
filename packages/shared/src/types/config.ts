@@ -16,23 +16,18 @@ import type {
 } from '../changelog/groups.js';
 import type { ChangelogSkipContext } from '../changelog/skip.js';
 import type { ToolchainLogger } from '../cli/logger.js';
-import type { ToolchainTsconfigAliasRewrite } from '../config-schema/alias-rewrite.js';
-import type { AzurePipelines } from '../config-schema/generated/azure-pipelines.js';
-import type { BiomeConfig } from '../config-schema/generated/biome-config.js';
-import type { GitHubWorkflow } from '../config-schema/generated/github-workflow.js';
-import type { GitLabCi } from '../config-schema/generated/gitlab-ci.js';
-import type { OxfmtConfig } from '../config-schema/generated/oxfmt-config.js';
-import type { OxlintConfig } from '../config-schema/generated/oxlint-config.js';
-import type { DprintConfig, EslintConfig, PrettierConfig } from '../config-schema/vendor-types.js';
-import type {
-    Awaitable,
-    ManagedFile,
-    SyncContext,
-    SyncSummary,
-    SyncTask,
-    ToolchainConfig,
-} from '../types/index.js';
+import type { ToolchainTsconfigAliasRewrite } from '../config/schema/alias-rewrite.js';
+import type { AzurePipelines } from '../config/schema/generated/azure-pipelines.js';
+import type { BiomeConfig } from '../config/schema/generated/biome-config.js';
+import type { GitHubWorkflow } from '../config/schema/generated/github-workflow.js';
+import type { GitLabCi } from '../config/schema/generated/gitlab-ci.js';
+import type { OxfmtConfig } from '../config/schema/generated/oxfmt-config.js';
+import type { OxlintConfig } from '../config/schema/generated/oxlint-config.js';
+import type { DprintConfig, EslintConfig, PrettierConfig } from '../config/schema/vendor-types.js';
 import type { Replacements } from '../utils/template.js';
+import type { Awaitable } from './common.js';
+import type { ManagedFile, SyncContext, SyncSummary, SyncTask } from './sync.js';
+import type { ToolchainConfig } from './toolchain.js';
 
 export interface DbxConfigSections {
     /** The `@deltabox/toolchain` settings (every section is opt-in by presence). */

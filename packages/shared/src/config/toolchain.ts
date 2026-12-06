@@ -7,12 +7,12 @@
  * (workflows, `biome.json`, tsconfigs, VS Code settings, ...). The core package
  * loads the config and runs the tasks (optionally watching for changes).
  *
- * The config *sections* are defined as Zod schemas in `config-schema.ts` (the
+ * The config *sections* are defined as Zod schemas in `config/schema/` (the
  * single source of truth); their TypeScript types are generated into
- * `config-types.ts`. Only `hooks` (functions) is hand-written.
+ * `types/config.ts`. Only `hooks` (functions) is hand-written.
  */
 
-import { isVendorWorkflowConfig } from '../config-schema/workflow.js';
+import type { ChangelogConfig, CiChangelogConfig, ToolchainCiConfig } from '../types/config.js';
 import type {
     DbxConfig,
     DbxConfigFunction,
@@ -26,7 +26,7 @@ import type {
 } from '../types/index.js';
 import { deepMerge, isPlainObject } from '../utils/object-utils.js';
 import type { Replacements } from '../utils/template.js';
-import type { ChangelogConfig, CiChangelogConfig, ToolchainCiConfig } from './config-types.js';
+import { isVendorWorkflowConfig } from './schema/workflow.js';
 
 /**
  * Identity helper that gives a config file full type-checking + autocomplete.

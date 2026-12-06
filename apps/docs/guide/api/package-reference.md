@@ -31,7 +31,7 @@ The config **types** and **schemas** also live here: `ToolchainConfig`, `DbxConf
 `SyncTask`, `SyncContext`, `ManagedFile`, `CliCommand`, `CliOption`,
 `CliOptionValues`, `CliCommandContext`, `ToolchainProvider`,
 `ToolchainViteConfig` (Vite+'s config type), `Replacements`,
-and the generated `config-types` / `config-schema` exports.
+and the generated `config` types / `config/schema` exports.
 
 ```ts
 import { defineConfig, sectionEnabled, applyReplacements } from '@deltabox/toolchain/shared';
