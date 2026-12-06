@@ -60,16 +60,23 @@ Colour is on by default and follows `--no-color` / the [`logger` config](/guide/
 
 ## Core
 
-| Command     | Description                                                                                                            |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `projects`  | Discover projects and write `.dbx/toolchain/projects.json`.                                                            |
-| `sync`      | Regenerate every managed file (`--check`, `--recursive`, `--watch`, `--force`, `--only`, `--json`).                    |
-| `watch`     | Sync once, then watch key inputs and re-sync.                                                                          |
-| `reset`     | Remove generated files, the manifest and/or the config (`--all`, `--recursive`); reverts `tsconfig.overrides` first.   |
-| `providers` | List registered providers + their commands (`--json`).                                                                 |
-| `enable`    | Enable the toolchain (`--workspace` by default, or `--global`; `--json`).                                              |
-| `disable`   | Disable the toolchain (`--workspace` by default, or `--global`; `--json`).                                             |
-| `enabled`   | Print the resolved enabled state and scope (`--json`). A config `toolchain.enabled` wins over `.vscode/settings.json`. |
+| Command     | Description                                                                                                                      |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `projects`  | Discover projects and write `.dbx/toolchain/projects.json`.                                                                      |
+| `sync`      | Regenerate every managed file (`--check`, `--recursive`, `--watch`, `--force`, `--only`, `--json`).                              |
+| `watch`     | Sync once, then watch key inputs and re-sync.                                                                                    |
+| `reset`     | Remove generated files, the manifest and/or the config (`--all`, `--recursive`, `--global`); reverts `tsconfig.overrides` first. |
+| `providers` | List registered providers + their commands (`--json`).                                                                           |
+| `enable`    | Enable the toolchain (`--workspace` by default, or `--global`; `--json`).                                                        |
+| `disable`   | Disable the toolchain (`--workspace` by default, or `--global`; `--json`).                                                       |
+| `enabled`   | Print the resolved enabled state and scope (`--json`). A config `toolchain.enabled` wins over `.vscode/settings.json`.           |
+
+`dbx reset --global` also removes the user-level toolchain state for the active
+VS Code scope. The stable extension/CLI keeps the historical
+`~/.dbx/toolchain` directory; other scopes (eg. the dev extension's
+`deltabox.dev`) use an isolated `~/.dbx/toolchain/scopes/<scope>` subtree.
+A stable reset never deletes those scoped directories, and
+`--vscode-scope <scope>` selects one explicitly.
 
 ### Task-only sync
 

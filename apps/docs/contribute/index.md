@@ -17,6 +17,6 @@ Feel free to contribute to the development or docs.
 ## Guides
 
 - [Development](/contribute/development) covers the fork/clone setup, the local
-  commands and the linter/formatter bootstrap fix.
+  commands, the dev VS Code extension and the linter/formatter bootstrap fix.
 - [Documentation](/contribute/documentation) covers writing, previewing and
   building the docs.

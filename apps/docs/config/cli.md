@@ -126,6 +126,8 @@ Remove generated files, the .dbx/toolchain manifest and/or the dbx config from a
 - `--manifest` — Remove only the .dbx/toolchain directory.
 - `--config` — Also remove dbx.config.*.
 - `--all` — Remove generated files, the manifest and the config.
+- `--global` — Also remove the global toolchain state for the active VS Code scope.
+- `--vscode-scope ‹scope›` — VS Code setting scope for --global (default: stable).
 - `--dry-run` — Report what would be removed without deleting.
 - `--json` — Print the result as JSON.
 
@@ -147,6 +149,7 @@ Enable the toolchain (workspace scope by default).
 
 - `--global` — Set the global scope (`~/.dbx/toolchain/cli/config.json`).
 - `--workspace` — Set the workspace scope (`.vscode/settings.json`).
+- `--vscode-scope ‹scope›` — VS Code setting scope (default: stable/DBX_VSCODE_SCOPE).
 - `--cwd ‹dir›` — Project root (default: cwd).
 - `--json` — Print the result as JSON.
 
@@ -156,6 +159,7 @@ Disable the toolchain (workspace scope by default).
 
 - `--global` — Set the global scope (`~/.dbx/toolchain/cli/config.json`).
 - `--workspace` — Set the workspace scope (`.vscode/settings.json`).
+- `--vscode-scope ‹scope›` — VS Code setting scope (default: stable/DBX_VSCODE_SCOPE).
 - `--cwd ‹dir›` — Project root (default: cwd).
 - `--json` — Print the result as JSON.
 
@@ -280,6 +284,7 @@ Manage the global template search paths (and sync them to the VS Code setting).
 - `--set ‹path...›` — Replace the global search paths.
 - `--clear` — Reset the global search paths to the default.
 - `--vscode-dir ‹dir›` — Record the VS Code user dir (its settings.json holds the paths).
+- `--vscode-scope ‹scope›` — VS Code setting scope (default: stable/DBX_VSCODE_SCOPE).
 - `--json` — Print the resolved config as JSON.
 
 ## `dbx registry`

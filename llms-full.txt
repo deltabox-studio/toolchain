@@ -528,6 +528,8 @@ Remove generated files, the .dbx/toolchain manifest and/or the dbx config from a
 * `--manifest` — Remove only the .dbx/toolchain directory.
 * `--config` — Also remove dbx.config.\*.
 * `--all` — Remove generated files, the manifest and the config.
+* `--global` — Also remove the global toolchain state for the active VS Code scope.
+* `--vscode-scope ‹scope›` — VS Code setting scope for --global (default: stable).
 * `--dry-run` — Report what would be removed without deleting.
 * `--json` — Print the result as JSON.
 
@@ -549,6 +551,7 @@ Enable the toolchain (workspace scope by default).
 
 * `--global` — Set the global scope (`~/.dbx/toolchain/cli/config.json`).
 * `--workspace` — Set the workspace scope (`.vscode/settings.json`).
+* `--vscode-scope ‹scope›` — VS Code setting scope (default: stable/DBX_VSCODE_SCOPE).
 * `--cwd ‹dir›` — Project root (default: cwd).
 * `--json` — Print the result as JSON.
 
@@ -558,6 +561,7 @@ Disable the toolchain (workspace scope by default).
 
 * `--global` — Set the global scope (`~/.dbx/toolchain/cli/config.json`).
 * `--workspace` — Set the workspace scope (`.vscode/settings.json`).
+* `--vscode-scope ‹scope›` — VS Code setting scope (default: stable/DBX_VSCODE_SCOPE).
 * `--cwd ‹dir›` — Project root (default: cwd).
 * `--json` — Print the result as JSON.
 
@@ -682,6 +686,7 @@ Manage the global template search paths (and sync them to the VS Code setting).
 * `--set ‹path...›` — Replace the global search paths.
 * `--clear` — Reset the global search paths to the default.
 * `--vscode-dir ‹dir›` — Record the VS Code user dir (its settings.json holds the paths).
+* `--vscode-scope ‹scope›` — VS Code setting scope (default: stable/DBX_VSCODE_SCOPE).
 * `--json` — Print the resolved config as JSON.
 
 ## `dbx registry`
@@ -10818,6 +10823,14 @@ global value and a workspace value can disagree:
 * **Enable/Disable (workspace)** writes `.vscode/settings.json` through the
   workspace configuration target (via `dbx enable/disable --workspace`).
 
+The CLI state behind those global settings is scoped too: the stable extension
+uses `~/.dbx/toolchain`, while the dev extension uses an isolated
+`~/.dbx/toolchain/scopes/<scope>` directory. Registry search paths, custom
+providers/templates and the global enabled flag therefore never leak between
+the stable and dev extensions. `dbx reset --global` clears the active scope's
+global state (a stable reset keeps the isolated scopes), and
+`--vscode-scope <scope>` targets a specific one.
+
 A project's `toolchain.enabled` config takes precedence over both settings. The
 extension resolves it through the project's CLI (`dbx enabled --json`), so a
 disabled config keeps auto-sync off even when the VS Code setting is on.
@@ -11796,16 +11809,23 @@ Colour is on by default and follows `--no-color` / the [`logger` config](/guide/
 
 ## Core
 
-| Command     | Description                                                                                                            |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `projects`  | Discover projects and write `.dbx/toolchain/projects.json`.                                                            |
-| `sync`      | Regenerate every managed file (`--check`, `--recursive`, `--watch`, `--force`, `--only`, `--json`).                    |
-| `watch`     | Sync once, then watch key inputs and re-sync.                                                                          |
-| `reset`     | Remove generated files, the manifest and/or the config (`--all`, `--recursive`); reverts `tsconfig.overrides` first.   |
-| `providers` | List registered providers + their commands (`--json`).                                                                 |
-| `enable`    | Enable the toolchain (`--workspace` by default, or `--global`; `--json`).                                              |
-| `disable`   | Disable the toolchain (`--workspace` by default, or `--global`; `--json`).                                             |
-| `enabled`   | Print the resolved enabled state and scope (`--json`). A config `toolchain.enabled` wins over `.vscode/settings.json`. |
+| Command     | Description                                                                                                                      |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `projects`  | Discover projects and write `.dbx/toolchain/projects.json`.                                                                      |
+| `sync`      | Regenerate every managed file (`--check`, `--recursive`, `--watch`, `--force`, `--only`, `--json`).                              |
+| `watch`     | Sync once, then watch key inputs and re-sync.                                                                                    |
+| `reset`     | Remove generated files, the manifest and/or the config (`--all`, `--recursive`, `--global`); reverts `tsconfig.overrides` first. |
+| `providers` | List registered providers + their commands (`--json`).                                                                           |
+| `enable`    | Enable the toolchain (`--workspace` by default, or `--global`; `--json`).                                                        |
+| `disable`   | Disable the toolchain (`--workspace` by default, or `--global`; `--json`).                                                       |
+| `enabled`   | Print the resolved enabled state and scope (`--json`). A config `toolchain.enabled` wins over `.vscode/settings.json`.           |
+
+`dbx reset --global` also removes the user-level toolchain state for the active
+VS Code scope. The stable extension/CLI keeps the historical
+`~/.dbx/toolchain` directory; other scopes (eg. the dev extension's
+`deltabox.dev`) use an isolated `~/.dbx/toolchain/scopes/<scope>` subtree.
+A stable reset never deletes those scoped directories, and
+`--vscode-scope <scope>` selects one explicitly.
 
 ### Task-only sync
 
@@ -16368,7 +16388,7 @@ Feel free to contribute to the development or docs.
 ## Guides
 
 * [Development](/contribute/development) covers the fork/clone setup, the local
-  commands and the linter/formatter bootstrap fix.
+  commands, the dev VS Code extension and the linter/formatter bootstrap fix.
 * [Documentation](/contribute/documentation) covers writing, previewing and
   building the docs.
 
@@ -16425,6 +16445,41 @@ yarn test:clean     # remove leftover emulation temp workspaces
 > emulate suite spawns the built `dist/cli/index.js` and therefore needs a
 > build. To run a command against one package, use `vp -C <dir> <command>`
 > (`vp -C packages/config test`) rather than `cd`-ing into it.
+
+## VS Code extension (dev)
+
+The Marketplace extension (`deltabox.toolchain-vscode`) is the published channel.
+To run the extension from this checkout, build and install the **dev** extension
+instead. It installs side by side with the published one under a separate
+identity (`deltabox.toolchain-vscode-dev`), with its own activity-bar container,
+commands and settings scoped to `deltabox.dev`:
+
+```sh
+yarn build:extension:dev   # generate the dev manifest + bundle
+yarn build:vsix:dev        # package packages/vscode/dev/deltabox-toolchain-dev.vsix
+code --install-extension packages/vscode/dev/deltabox-toolchain-dev.vsix --force
+```
+
+`--force` replaces the previous dev build in place. Reload the window afterwards
+(**Developer: Reload Window**).
+
+The dev shell is generated, not hand-maintained: `packages/vscode/dev/package.json`
+and its resources are written from the real extension manifest by
+`packages/vscode/scripts/manifest/dev/sync.ts`. Change
+`packages/vscode/src/manifest/index.ts` and regenerate instead of editing the dev
+`package.json`:
+
+```sh
+yarn apply:manifest:dev           # regenerate the dev manifest + resources
+yarn apply:manifest:dev:sync --check   # verify it is up to date (CI)
+```
+
+`yarn dbx sync` also regenerates it through the dev config's `beforeSync` hook.
+The dev bundle is self-contained: `packages/vscode/dev/dist` holds both the
+extension entry and the bundled `dbx` CLI, so it does not need the root `dist`.
+
+To build and install the stable VSIX instead, run `yarn build:vsix` and install
+`packages/vscode/deltabox-toolchain.vsix`.
 
 ## Git hooks
 

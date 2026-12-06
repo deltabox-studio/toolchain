@@ -191,6 +191,14 @@ global value and a workspace value can disagree:
 - **Enable/Disable (workspace)** writes `.vscode/settings.json` through the
   workspace configuration target (via `dbx enable/disable --workspace`).
 
+The CLI state behind those global settings is scoped too: the stable extension
+uses `~/.dbx/toolchain`, while the dev extension uses an isolated
+`~/.dbx/toolchain/scopes/<scope>` directory. Registry search paths, custom
+providers/templates and the global enabled flag therefore never leak between
+the stable and dev extensions. `dbx reset --global` clears the active scope's
+global state (a stable reset keeps the isolated scopes), and
+`--vscode-scope <scope>` targets a specific one.
+
 A project's `toolchain.enabled` config takes precedence over both settings. The
 extension resolves it through the project's CLI (`dbx enabled --json`), so a
 disabled config keeps auto-sync off even when the VS Code setting is on.
