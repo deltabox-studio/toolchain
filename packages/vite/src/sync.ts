@@ -13,7 +13,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { findViteConfigFile, resolveFmtCustomGroups } from '@deltabox/toolchain/core';
+import {
+    findViteConfigFile,
+    OXC_FMT_CONFIG_FILE,
+    OXC_LINT_CONFIG_FILE,
+    renderOxcConfig,
+    resolveFmtCustomGroups,
+} from '@deltabox/toolchain/core';
 import {
     applyReplacementsDeep,
     deepMerge,
@@ -429,17 +435,8 @@ export function renderStaticViteConfig(
     ].join('\n');
 }
 
-/** The managed Oxfmt config file (read by the Oxc VS Code extension). */
-export const OXC_FMT_CONFIG_FILE = '.oxfmtrc.json';
-
-/** The managed Oxlint config file (read by the Oxc VS Code extension). */
-export const OXC_LINT_CONFIG_FILE = '.oxlintrc.json';
-
-/** Render an Oxc config file with the package's JSON schema. */
-function renderOxcConfig(schemaPath: string, config: unknown): string {
-    const body = isPlainObject(config) ? config : {};
-    return `${JSON.stringify({ $schema: schemaPath, ...body }, null, 4)}\n`;
-}
+/** The managed Oxc config files, re-exported for the sync task's consumers. */
+export { OXC_FMT_CONFIG_FILE, OXC_LINT_CONFIG_FILE };
 
 /**
  * The vite sync task: writes the `vite.config.ts` shim when the project's **own**

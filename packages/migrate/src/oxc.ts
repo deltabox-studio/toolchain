@@ -11,7 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { readManifest } from '@deltabox/toolchain/core';
+import { findOxcConfigs, readJsonc } from '@deltabox/toolchain/core/fmt';
 import type {
     MigrationContext,
     MigrationFile,
@@ -19,7 +19,6 @@ import type {
     ToolchainMigration,
 } from '@deltabox/toolchain/core/types';
 
-import { readJsonc } from './biome.js';
 import { serializeTs } from './vite-target.js';
 import {
     foldToolchainSection,
@@ -29,27 +28,6 @@ import {
 } from './vite.js';
 
 type Json = Record<string, unknown>;
-
-export const OXC_FMT_FILE = '.oxfmtrc.json';
-export const OXC_LINT_FILE = '.oxlintrc.json';
-
-function managed(cwd: string, name: string): boolean {
-    try {
-        return readManifest(cwd).files.includes(name);
-    } catch {
-        return false;
-    }
-}
-
-/** A source Oxc config in `cwd`, when it is not managed by dbx itself. */
-export function findOxcConfigs(cwd: string): { fmt?: string; lint?: string } {
-    const fmt = path.join(cwd, OXC_FMT_FILE);
-    const lint = path.join(cwd, OXC_LINT_FILE);
-    return {
-        ...(fs.existsSync(fmt) && !managed(cwd, OXC_FMT_FILE) ? { fmt } : {}),
-        ...(fs.existsSync(lint) && !managed(cwd, OXC_LINT_FILE) ? { lint } : {}),
-    };
-}
 
 function withoutSchema(config: Json): Json {
     const { $schema: _schema, ...rest } = config;

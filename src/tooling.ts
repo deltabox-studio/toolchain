@@ -2,19 +2,20 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { resolveFmtCustomGroups } from '@deltabox/toolchain/core';
 import {
-    biomeToOx,
-    dprintToOx,
-    eslintToOx,
+    deriveBiomeOxfmt,
+    deriveBiomeOxlint,
+    deriveDprintOxfmt,
+    deriveEslintOxlint,
+    derivePrettierOxfmt,
     findBiomeConfig,
     findDprintConfig,
     findEslintConfig,
     findOxcConfigs,
     findPrettierConfig,
-    prettierToOx,
     readJsonc,
-} from '@deltabox/toolchain/migrate';
+    resolveFmtCustomGroups,
+} from '@deltabox/toolchain/core';
 import {
     deepMerge,
     FORMATTER_PRECEDENCE,
@@ -276,18 +277,12 @@ async function migratedFmtOptions(cwd: string): Promise<Json | undefined> {
 
     for (const dir of directoryChain(cwd)) {
         const layers: Json[] = [];
-        if (findDprintConfig(dir)) {
-            const result = await dprintToOx.run({ cwd: dir });
-            if (result.oxfmt) layers.push(result.oxfmt);
-        }
-        if (findPrettierConfig(dir)) {
-            const result = await prettierToOx.run({ cwd: dir });
-            if (result.oxfmt) layers.push(result.oxfmt);
-        }
-        if (findBiomeConfig(dir)) {
-            const result = await biomeToOx.run({ cwd: dir });
-            if (result.oxfmt) layers.push(result.oxfmt);
-        }
+        const dprint = deriveDprintOxfmt(dir);
+        if (dprint) layers.push(dprint.oxfmt);
+        const prettier = derivePrettierOxfmt(dir);
+        if (prettier) layers.push(prettier.oxfmt);
+        const biome = deriveBiomeOxfmt(dir);
+        if (biome) layers.push(biome.oxfmt);
         if (layers.length > 0)
             return layers.reduce<Json>((acc, layer) => deepMerge(acc, layer), {});
     }
@@ -302,14 +297,10 @@ async function migratedLintOptions(cwd: string): Promise<Json | undefined> {
 
     for (const dir of directoryChain(cwd)) {
         const layers: Json[] = [];
-        if (findEslintConfig(dir)) {
-            const result = await eslintToOx.run({ cwd: dir });
-            if (result.oxlint) layers.push(withoutSchema(result.oxlint));
-        }
-        if (findBiomeConfig(dir)) {
-            const result = await biomeToOx.run({ cwd: dir });
-            if (result.oxlint) layers.push(withoutSchema(result.oxlint));
-        }
+        const eslint = deriveEslintOxlint(dir);
+        if (eslint) layers.push(withoutSchema(eslint.oxlint));
+        const biome = deriveBiomeOxlint(dir);
+        if (biome) layers.push(withoutSchema(biome.oxlint));
         if (layers.length > 0)
             return layers.reduce<Json>((acc, layer) => deepMerge(acc, layer), {});
     }

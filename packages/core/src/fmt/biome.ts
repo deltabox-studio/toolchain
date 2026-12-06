@@ -15,13 +15,26 @@ import {
     biomeLintOverrides,
     biomeLintRegenerate,
 } from '../lint/biome.js';
+import type { UnmappedItem } from '../types/index.js';
 import biomeFmtConfigJson from './biome-config.json' with { type: 'json' };
+import { findBiomeConfig } from './biome-detect.js';
+import { readJsonc } from './jsonc.js';
+import { mapBiomeToOxfmt } from './oxfmt-map.js';
 
 /** The default Biome formatter configuration. */
 export const biomeFmtConfig = biomeFmtConfigJson;
 
 /** The full Biome configuration (formatter + linter). */
 export const biomeConfig = { ...biomeFmtConfigJson, ...biomeLintConfig };
+
+/** Read a Biome config and map it to Oxfmt options. */
+export function deriveBiomeOxfmt(
+    cwd: string
+): { oxfmt: Record<string, any>; unmapped: UnmappedItem[]; file: string } | undefined {
+    const file = findBiomeConfig(cwd);
+    if (!file) return undefined;
+    return { ...mapBiomeToOxfmt(readJsonc(file)), file };
+}
 
 /**
  * Array directive that removes an entry from the base array during the merge.

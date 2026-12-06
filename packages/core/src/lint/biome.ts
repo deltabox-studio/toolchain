@@ -6,7 +6,12 @@ import {
     type ToolchainConfig,
 } from '@deltabox/toolchain/shared';
 
+import { findBiomeConfig } from '../fmt/biome-detect.js';
+import { readJsonc } from '../fmt/jsonc.js';
+import { mapBiomeToOxfmt } from '../fmt/oxfmt-map.js';
+import type { UnmappedItem } from '../types/index.js';
 import biomeLintConfigJson from './biome-config.json' with { type: 'json' };
+import { mapBiomeToOxlint } from './oxlint-map.js';
 
 /** The default Biome linter configuration. */
 export const biomeLintConfig = biomeLintConfigJson;
@@ -31,4 +36,16 @@ export function biomeLintRegenerate(config: ToolchainConfig): boolean {
 export function biomeLintOverrides(config: ToolchainConfig): Record<string, unknown>[] {
     const lint = sectionEnabled(config.lint) ? sectionConfig(config.lint)?.biome : undefined;
     return isPlainObject(lint) ? [lint] : [];
+}
+
+/** Read a Biome config and map it to Oxlint rules. */
+export function deriveBiomeOxlint(
+    cwd: string
+): { oxlint: Record<string, any>; unmapped: UnmappedItem[]; file: string } | undefined {
+    const file = findBiomeConfig(cwd);
+    if (!file) return undefined;
+    const biome = readJsonc(file);
+    const fmt = mapBiomeToOxfmt(biome);
+    const lint = mapBiomeToOxlint(biome, (fmt.oxfmt.ignorePatterns as string[]) ?? []);
+    return { ...lint, file };
 }

@@ -6,8 +6,6 @@ export * from './check.js';
 export * from './dprint.js';
 export * from './eslint.js';
 export * from './oxc.js';
-export * from './oxfmt-map.js';
-export * from './oxlint-map.js';
 export * from './prettier.js';
 export * from './registry.js';
 export * from './vite.js';
