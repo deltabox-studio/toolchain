@@ -11,21 +11,22 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { readJsonc } from '../fmt/biome-migration.js';
-import { readManifest } from '../manifest.js';
-import { serializeTs } from '../migrate/vite-target.js';
-import {
-    foldToolchainSection,
-    foldViteIntoConfig,
-    renderFreshSectionsConfig,
-    renderFreshViteConfig,
-} from '../migrate/vite.js';
+import { readManifest } from '@deltabox/toolchain/core';
 import type {
     MigrationContext,
     MigrationFile,
     MigrationResult,
     ToolchainMigration,
-} from '../types/index.js';
+} from '@deltabox/toolchain/core/types';
+
+import { readJsonc } from './biome.js';
+import { serializeTs } from './vite-target.js';
+import {
+    foldToolchainSection,
+    foldViteIntoConfig,
+    renderFreshSectionsConfig,
+    renderFreshViteConfig,
+} from './vite.js';
 
 type Json = Record<string, unknown>;
 

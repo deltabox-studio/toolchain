@@ -30,7 +30,6 @@
         ".": "./dist/index.js",
         "./fmt": "./dist/fmt/index.js",
         "./lint": "./dist/lint/index.js",
-        "./migrate": "./dist/migrate/index.js",
         "./types": "./dist/types/index.js",
         "./package.json": "./package.json"
     },

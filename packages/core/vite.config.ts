@@ -9,7 +9,6 @@ export default defineConfig(
             index: 'src/index.ts',
             fmt: 'src/fmt/index.ts',
             lint: 'src/lint/index.ts',
-            migrate: 'src/migrate/index.ts',
             types: 'src/types/index.ts',
         },
     })

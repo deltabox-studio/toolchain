@@ -153,9 +153,6 @@
             "@deltabox/toolchain/core/package.json": [
                 "../core/package.json"
             ],
-            "@deltabox/toolchain/core/migrate": [
-                "../core/src/migrate/index.ts"
-            ],
             "@deltabox/toolchain/core/lint": [
                 "../core/src/lint/index.ts"
             ],

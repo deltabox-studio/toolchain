@@ -10,15 +10,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { mapBiomeToOxlint } from '../lint/oxlint-map.js';
-import { renderViteTarget } from '../migrate/vite-target.js';
 import type {
     MigrationContext,
     MigrationFile,
     MigrationResult,
     ToolchainMigration,
-} from '../types/index.js';
+} from '@deltabox/toolchain/core/types';
+
 import { mapBiomeToOxfmt } from './oxfmt-map.js';
+import { mapBiomeToOxlint } from './oxlint-map.js';
+import { renderViteTarget } from './vite-target.js';
 
 /** The Biome config file names, in priority order. */
 export const BIOME_CONFIG_FILES = ['biome.json', 'biome.jsonc'] as const;

@@ -71,11 +71,11 @@
             "@deltabox/toolchain/shared/node": [
                 "./packages/shared/src/node.ts"
             ],
+            "@deltabox/toolchain/shared/fs/utils": [
+                "./packages/shared/src/fs/utils.ts"
+            ],
             "@deltabox/toolchain/shared/fs/ignore": [
                 "./packages/shared/src/fs/ignore.ts"
-            ],
-            "@deltabox/toolchain/shared/fs/fs-utils": [
-                "./packages/shared/src/fs/fs-utils.ts"
             ],
             "@deltabox/toolchain/shared/cli/spinner": [
                 "./packages/shared/src/cli/spinner.ts"
@@ -175,9 +175,6 @@
             ],
             "@deltabox/toolchain/core/package.json": [
                 "./packages/core/package.json"
-            ],
-            "@deltabox/toolchain/core/migrate": [
-                "./packages/core/src/migrate/index.ts"
             ],
             "@deltabox/toolchain/core/lint": [
                 "./packages/core/src/lint/index.ts"

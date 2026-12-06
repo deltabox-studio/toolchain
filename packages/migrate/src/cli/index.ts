@@ -9,7 +9,6 @@ import {
     runSync,
     selectProjects,
 } from '@deltabox/toolchain/core';
-import { findDbxConfig, viteConfigHasFmtLint } from '@deltabox/toolchain/core/migrate';
 import type {
     MigrationResult,
     MigrateTarget,
@@ -25,6 +24,7 @@ import { logger, withSpinner } from '@deltabox/toolchain/shared/node';
 
 import { diffFiles, hasPending } from '../check.js';
 import { listMigrations, migrations } from '../registry.js';
+import { findDbxConfig, viteConfigHasFmtLint } from '../vite.js';
 
 /** Whether the project (or an ancestor) declares Vite+; then fmt/lint belong in vite.config. */
 function usesVitePlus(dir: string): boolean {

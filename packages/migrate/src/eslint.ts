@@ -11,15 +11,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { spawnCross } from '@deltabox/toolchain/shared/node';
-
-import { renderViteTarget } from '../migrate/vite-target.js';
 import type {
     MigrationContext,
     MigrationFile,
     MigrationResult,
     ToolchainMigration,
-} from '../types/index.js';
+} from '@deltabox/toolchain/core/types';
+import { spawnCross } from '@deltabox/toolchain/shared/node';
+
+import { renderViteTarget } from './vite-target.js';
 
 type Json = Record<string, any>;
 
