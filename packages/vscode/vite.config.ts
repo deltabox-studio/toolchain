@@ -4,7 +4,11 @@ import { defineConfig, type ViteUserConfig } from 'vite-plus';
 
 import { baseTsdownConfig } from '../pack/src/config/node.js';
 import { workspaceSourceAliases } from '../pack/src/config/workspace.js';
-import { resolveDbxPlugin, workspaceTasks } from '../../scripts/workspace-vite.js';
+import {
+    htmlAsTextPlugin,
+    resolveDbxPlugin,
+    workspaceTasks,
+} from '../../scripts/workspace-vite.js';
 
 /** Repo root (this config lives in `packages/vscode/`). */
 const root = fileURLToPath(new URL('../..', import.meta.url));
@@ -56,7 +60,7 @@ export default defineConfig(async (): Promise<ViteUserConfig> => {
     // root config may still be loading (see `resolveDbxPlugin`).
     const dbx = await resolveDbxPlugin();
     return {
-        plugins: dbx ? [dbx()] : [],
+        plugins: [htmlAsTextPlugin(), ...(dbx ? [dbx()] : [])],
         resolve: { tsconfigPaths: true },
         pack: [
             {
@@ -71,6 +75,11 @@ export default defineConfig(async (): Promise<ViteUserConfig> => {
                 publint: false,
                 exports: false,
                 define: manifestDefine,
+                // Webview templates are imported as strings at module scope. The
+                // CSS stays external so each webview can link it via
+                // `webview.asWebviewUri` (and the CSP only needs `cspSource`).
+                loader: { '.html': 'text' },
+                copy: [{ from: 'src/styles/**/*.css', to: 'dist/styles', flatten: true }],
                 deps: {
                     ...baseTsdownConfig.deps,
                     neverBundle: [/(^node:)|\/tests\/|node_modules/, /^vscode$/],

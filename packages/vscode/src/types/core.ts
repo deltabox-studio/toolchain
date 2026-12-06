@@ -53,6 +53,8 @@ export interface TrackedFileNode {
 export interface ProjectManifest {
     files: string[];
     syncedAt?: string;
+    /** The dbx and VS Code extension versions that last synced this project. */
+    versions?: { dbx?: string; vscode?: string };
     /** Workflow paths dbx left untouched, mapped to the config key that owns them. */
     workflowConflicts?: Record<string, string>;
 }

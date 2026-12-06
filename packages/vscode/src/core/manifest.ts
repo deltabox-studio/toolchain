@@ -36,6 +36,19 @@ export function readManifest(dir: string): ProjectManifest {
             ? (doc.workflowConflicts as Record<string, string>)
             : undefined;
 
+    const rawVersions =
+        doc?.versions && typeof doc.versions === 'object' && !Array.isArray(doc.versions)
+            ? (doc.versions as Record<string, unknown>)
+            : undefined;
+    const versions =
+        rawVersions &&
+        (typeof rawVersions.dbx === 'string' || typeof rawVersions.vscode === 'string')
+            ? {
+                  ...(typeof rawVersions.dbx === 'string' ? { dbx: rawVersions.dbx } : {}),
+                  ...(typeof rawVersions.vscode === 'string' ? { vscode: rawVersions.vscode } : {}),
+              }
+            : undefined;
+
     return {
         // A hand-edited or older manifest may hold a non-array; never leak it
         // into the index (which iterates every entry as a path).
@@ -43,6 +56,7 @@ export function readManifest(dir: string): ProjectManifest {
             ? doc.files.filter((file): file is string => typeof file === 'string')
             : [],
         ...(syncedAt ? { syncedAt } : {}),
+        ...(versions ? { versions } : {}),
         ...(workflowConflicts ? { workflowConflicts } : {}),
     };
 }

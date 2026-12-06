@@ -22,3 +22,4 @@ export * as tsconfig from '@deltabox/toolchain/tsconfig';
 
 export * from './sync.js';
 export * from './tooling.js';
+export * from './versions.js';

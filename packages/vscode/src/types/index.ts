@@ -9,5 +9,4 @@ export type * from './json-schema.js';
 export type * from './manifest/index.js';
 export type * from './runtime.js';
 export type * from './utility.js';
-export type * from './utils.js';
 export type * from './views.js';

@@ -6,7 +6,7 @@ import type { SchedulerState, StatusBar } from '../types/index.js';
 /** The status bar item that mirrors the sync scheduler (and the enabled state). */
 export function createStatusBar(isEnabled: () => boolean): StatusBar {
     const item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
-    item.command = `${extensionManifest.ctx.constants.EXTENSION_CONFIGURATION_SECTION}.sync`;
+    item.command = extensionManifest.getCommand('sync').command;
     item.show();
 
     const set = (state: SchedulerState): void => {

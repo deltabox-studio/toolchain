@@ -2,8 +2,12 @@ import * as vscode from 'vscode';
 
 import { createFailureReporter } from './cli/failures.js';
 import {
+    bundledToolchainVersion,
     captureCli,
+    extensionVersion,
+    getDbxSource,
     initDbxSource,
+    projectToolchainVersion,
     setExtensionInfo,
     selectVersion,
     workspaceRoots,
@@ -37,7 +41,7 @@ import type { Project, SyncService } from './types/index.js';
 import { ActionsTreeProvider, runActionById, showActionPalette } from './views/actions.js';
 import { ManagedFileDecorationProvider } from './views/decorations.js';
 import { buildHomeModel, createHomeActionHandler } from './views/home-actions.js';
-import { HomeViewProvider } from './views/home.js';
+import { HomeViewProvider } from './views/home/index.js';
 import { ProviderTreeProvider } from './views/providers.js';
 import { RegistryTreeProvider } from './views/registries.js';
 import { TemplateTreeProvider } from './views/templates.js';
@@ -51,9 +55,6 @@ export function activate(context: vscode.ExtensionContext): void {
     // Capture the extension's own path/version so the bundled `dbx.cjs` (and the
     // pinned `npx` fallback) resolve regardless of the extension id.
     setExtensionInfo(context.extension);
-
-    // Detect the workspace's own `dbx` and ask once which one to run (see cli.ts).
-    void initDbxSource(context);
 
     const viewContainerId = extensionManifest.ctx.constants.EXTENSION_VIEW_CONTAINER_ID;
 
@@ -242,9 +243,21 @@ export function activate(context: vscode.ExtensionContext): void {
         homeRef.current?.refresh();
     };
 
+    const homeVersions = (): { extension?: string; dbx?: string } => {
+        const root = workspaceRoots()[0] ?? process.cwd();
+        const dbx =
+            getDbxSource() === 'extension'
+                ? bundledToolchainVersion()
+                : (projectToolchainVersion(root) ?? bundledToolchainVersion());
+        return {
+            ...(extensionVersion() ? { extension: extensionVersion() } : {}),
+            ...(dbx ? { dbx } : {}),
+        };
+    };
+
     const home = new HomeViewProvider(
         context.extensionUri,
-        () => buildHomeModel({ providers, enabled, companion }),
+        () => buildHomeModel({ providers, enabled, companion, versions: homeVersions() }),
         createHomeActionHandler({
             extensionId: context.extension.id,
             enabled,
@@ -374,10 +387,13 @@ export function activate(context: vscode.ExtensionContext): void {
         })
     );
 
-    // Resolve `toolchain.enabled` from the project config (it wins over settings).
+    // Resolve `toolchain.enabled` from the project config (it wins over settings)
+    // before deciding the dbx source: a disabled extension must not prompt about
+    // a version mismatch.
     void enabled.refresh().then(async () => {
         await companion.ensureDefaults();
         await companion.reconcile();
+        await initDbxSource(context, { isEnabled: () => enabled.get() });
         void rebuildWatchers();
         status.set('idle');
         homeRef.current?.refresh();

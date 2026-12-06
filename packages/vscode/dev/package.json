@@ -73,11 +73,11 @@
         "colors": [
             {
                 "id": "deltabox.dev.managedFileForeground",
-                "description": "Foreground color (and `dbx` badge) for files managed by the deltabox toolchain (dev).",
+                "description": "Foreground color (and `d` badge) for files managed by the deltabox toolchain (dev).",
                 "defaults": {
-                    "dark": "#1763D6CC",
+                    "dark": "#1897D6CC",
                     "light": "#174D9FCC",
-                    "highContrast": "#3794FFFF",
+                    "highContrast": "#38BDFFFF",
                     "highContrastLight": "#174D9FCC"
                 }
             }
@@ -832,7 +832,7 @@
                 "deltabox.dev.toolchain.decorateManagedFiles": {
                     "type": "boolean",
                     "default": true,
-                    "description": "Show a `dbx` badge and the `deltabox.dev.managedFileForeground` color on files recorded in the project manifests."
+                    "description": "Show a `d` badge and the `deltabox.dev.managedFileForeground` color on files recorded in the project manifests."
                 },
                 "deltabox.dev.toolchain.formatManagedFiles": {
                     "type": "boolean",

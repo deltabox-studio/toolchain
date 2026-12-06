@@ -2,7 +2,7 @@ import type * as vscode from 'vscode';
 
 import type { ProjectTreeProvider } from '../core/projects.js';
 import type { ManagedFileDecorationProvider } from '../views/decorations.js';
-import type { HomeViewProvider } from '../views/home.js';
+import type { HomeViewProvider } from '../views/home/index.js';
 import type { ProviderTreeProvider } from '../views/providers.js';
 import type { RegistryTreeProvider } from '../views/registries.js';
 import type { TemplateTreeProvider } from '../views/templates.js';

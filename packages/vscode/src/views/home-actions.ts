@@ -15,9 +15,15 @@ import type {
     HomeModelDeps,
     Project,
 } from '../types/index.js';
+import { BUNDLED_DBX_VERSION, EXTENSION_VERSION } from '../versions.js';
 
 /** Build the Home view's model from the discovered project graph. */
-export function buildHomeModel({ providers, enabled, companion }: HomeModelDeps): HomeModel {
+export function buildHomeModel({
+    providers,
+    enabled,
+    companion,
+    versions = { extension: EXTENSION_VERSION, dbx: BUNDLED_DBX_VERSION },
+}: HomeModelDeps): HomeModel {
     const groups = discoverProjectGroups();
     const projects = groups.flatMap(group => group.projects);
     const root = workspaceRoots()[0];
@@ -75,6 +81,7 @@ export function buildHomeModel({ providers, enabled, companion }: HomeModelDeps)
             available: companion.available(),
         },
         style: homeStyleSettings(),
+        versions,
     };
 }
 

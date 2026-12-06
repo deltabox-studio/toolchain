@@ -19,8 +19,34 @@ import { tsconfigSyncTask } from '@deltabox/toolchain/tsconfig';
 import { viteSyncTask } from 'vite-plugin-dbx';
 
 import { toolingDefaultsTask } from './tooling.js';
+import { toolchainVersions } from './versions.js';
 
 export { selectSyncTasks } from '@deltabox/toolchain/core';
+
+/**
+ * Record the dbx + VS Code extension versions that synced this project. The
+ * versions are part of the manifest metadata (not a managed file), so every
+ * workspace can pin a different dbx and still tell the extension which
+ * extension version it expects.
+ */
+export function versionSyncTask(): SyncTask {
+    return {
+        name: 'versions',
+        run: ctx => {
+            const manifest = (ctx.manifest ??= {});
+            const previous = manifest.versions as { dbx?: string; vscode?: string } | undefined;
+            const next = toolchainVersions();
+            if (previous?.dbx && previous.dbx !== next.dbx) {
+                ctx.log(`  dbx ${previous.dbx} -> ${next.dbx}`);
+            }
+            if (previous?.vscode && previous.vscode !== next.vscode) {
+                ctx.log(`  vs code extension ${previous.vscode} -> ${next.vscode}`);
+            }
+            manifest.versions = next;
+            return [];
+        },
+    };
+}
 
 /**
  * The default sync tasks run by `dbx sync` / `dbx watch`:
@@ -29,6 +55,7 @@ export { selectSyncTasks } from '@deltabox/toolchain/core';
  */
 export function defaultSyncTasks(): SyncTask[] {
     return [
+        versionSyncTask(),
         toolingDefaultsTask(),
         projectSyncTask(),
         catalogsSyncTask(),

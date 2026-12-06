@@ -15,9 +15,17 @@ vi.mock('vscode', () => ({
         },
         asRelativePath: (value: string) => value,
     },
+    EventEmitter: class {
+        readonly event = () => undefined;
+        fire(): void {}
+    },
 }));
 
-import { discoverProjectGroups, discoverProjects } from '../src/core/projects.js';
+import {
+    discoverProjectGroups,
+    discoverProjects,
+    ProjectTreeProvider,
+} from '../src/core/projects.js';
 
 const dirs: string[] = [];
 
@@ -50,5 +58,20 @@ describe('project discovery', () => {
         expect(discoverProjects().map(project => project.label)).toEqual(
             expect.arrayContaining(['root', '@demo/docs'])
         );
+    });
+
+    it('loads the tree asynchronously so VS Code can paint its loading state', async () => {
+        const root = tmp();
+        writePackage(root, 'root');
+        workspace.folders = [{ uri: { fsPath: root } }];
+
+        const provider = new ProjectTreeProvider();
+        const pending = provider.getChildren();
+        expect(pending).toBeInstanceOf(Promise);
+
+        const groups = await pending;
+        expect(groups).toHaveLength(1);
+        expect(groups[0]?.label).toBe('root');
+        await expect(provider.getChildren(groups[0])).resolves.toHaveLength(1);
     });
 });

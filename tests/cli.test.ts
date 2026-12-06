@@ -36,7 +36,8 @@ import {
     pascalCase,
     sort,
 } from '../src/index.js';
-import { defaultSyncTasks, selectSyncTasks } from '../src/sync.js';
+import { defaultSyncTasks, selectSyncTasks, versionSyncTask } from '../src/sync.js';
+import { toolchainVersions } from '../src/versions.js';
 
 describe('root API re-exports', () => {
     it('exposes shared helpers from the root', () => {
@@ -72,6 +73,7 @@ describe('dbx CLI', () => {
         expect(names).toContain('cleanup turbo');
         expect(names).toContain('changelog');
         expect(names).toContain('skills');
+        expect(names).toContain('version');
         expect(names).toContain('project init');
         expect(names).toContain('fmt');
         expect(names).toContain('lint');
@@ -522,6 +524,21 @@ describe('logger flag pre-scan', () => {
 describe('default sync tasks', () => {
     it('includes the Vite+ sync task', () => {
         expect(defaultSyncTasks().map(task => task.name)).toContain('vite');
+    });
+
+    it('records the CLI and VS Code extension versions in the manifest', async () => {
+        const manifest: Record<string, unknown> = {};
+        const context = {
+            cwd: process.cwd(),
+            projectType: 'project' as const,
+            config: {},
+            tokens: {},
+            log: vi.fn(),
+            warn: vi.fn(),
+            manifest,
+        };
+        await versionSyncTask().run(context as never);
+        expect(manifest.versions).toEqual(toolchainVersions());
     });
 });
 

@@ -12,6 +12,14 @@ This VS Code extension provides a sidebar for managing projects.
   <img src="/vscode-screenshot.png" width="300" />
 </div>
 
+## Home
+
+The **Home** view shows the toolchain status, quick actions and project cards,
+with a footer for the documentation/settings links and the running extension and
+dbx versions. **Enable/Disable toolchain** uses the secondary button style while
+enabled and the primary style while disabled; when a project config sets
+`toolchain.enabled`, the button is disabled because the config takes precedence.
+
 ## Install
 
 Download from the [Visual Studio Code Marketplace](https://marketplace.visualstudio.com/items?itemName=deltabox.toolchain-vscode).
@@ -88,8 +96,11 @@ actions, scoped to that project:
 
 ## File Explorer decorations and project reveal
 
-Every file recorded in a project's `.dbx/toolchain/manifest.json` gets a `dbx`
-badge and the contributed blue label color in the File Explorer. The decoration
+Every file recorded in a project's `.dbx/toolchain/manifest.json` gets a `d`
+badge and the contributed blue label color in the File Explorer. VS Code caps
+decoration badges at two characters, so the full `dbx` name cannot be shown
+there, and `db` is widely read as "database", so the single-letter badge is
+used; the tooltip still says "Managed by deltabox toolchain". The decoration
 refreshes after a sync (and from **Refresh files**), and can be turned off with
 `deltabox.toolchain.decorateManagedFiles`. VS Code has no contribution point
 that overrides a single file's icon inside the active file icon theme, so the
@@ -255,7 +266,7 @@ Each item names the config key to opt out with, and opens the existing file.
 | `deltabox.toolchain.formatManagedFilesCommand`       | `""`                    | Override the managed-file formatter command (`{files}` expands to the files). Empty = auto-detect.         |
 | `deltabox.toolchain.formatManagedFilesExclude`       | `[]`                    | Managed files to leave unformatted (globs; passed to `dbx sync --format-exclude`).                         |
 | `deltabox.toolchain.enableFormatImportGroupDefaults` | `true`                  | Add the resolved workspace `sortImports` custom group when syncing; set `false` to manage groups yourself. |
-| `deltabox.toolchain.decorateManagedFiles`            | `true`                  | Show a `dbx` badge and blue label color on files recorded in the project manifests.                        |
+| `deltabox.toolchain.decorateManagedFiles`            | `true`                  | Show a `d` badge and blue label color on files recorded in the project manifests.                          |
 | `deltabox.toolchain.watch`                           | `[]` (resolved)         | Inputs that trigger a sync (empty = resolved from the config).                                             |
 | `deltabox.toolchain.style.horizontal`                | `auto`                  | `auto` follows the Home view's width/orientation; `true`/`false` force horizontal/vertical.                |
 | `deltabox.toolchain.style.breakpoints`               | `[300, 450, 854, 1000]` | Four Home width breakpoints in pixels for the one/two/three/four-column card and button grids.             |

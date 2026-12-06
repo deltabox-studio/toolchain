@@ -3,6 +3,7 @@ import { defineConfig } from 'vite-plus';
 import { dbx } from '@deltabox/toolchain/vite';
 
 import { rootPackConfig } from './scripts/root-pack.js';
+import { htmlAsTextPlugin } from './scripts/workspace-vite.js';
 
 /**
  * The toolchain dogfoods itself through the `dbx()` Vite/Vite+ plugin.
@@ -19,6 +20,7 @@ import { rootPackConfig } from './scripts/root-pack.js';
  */
 export default defineConfig({
     plugins: [
+        htmlAsTextPlugin(),
         dbx({
             // `vite` is intentionally absent: this file *is* the Vite config.
             toolchain: {

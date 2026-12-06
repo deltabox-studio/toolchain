@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import { resolveEnabledState, toggleLabel } from '../src/config/enabled.js';
-import { parseHomeAction } from '../src/views/home.js';
+import { parseHomeAction } from '../src/views/home/index.js';
 
 describe('resolveEnabledState', () => {
     it('falls back to the workspace VS Code setting', () => {

@@ -1,5 +1,5 @@
 import { extensionManifest } from '../manifest/index.js';
-import type { PromptAction } from '../types/index.js';
+import type { CommandId, PromptAction } from '../types/index.js';
 
 /** Every VS Code action, grouped by the CLI area it covers. */
 export function actionGroups(): PromptAction[] {
@@ -397,7 +397,7 @@ function action(
     id: string,
     label: string,
     group: string,
-    command: string,
+    command: CommandId,
     description?: string
 ): PromptAction {
     return { id, label, group, command, ...(description ? { description } : {}) };

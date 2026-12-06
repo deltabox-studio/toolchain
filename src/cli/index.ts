@@ -57,6 +57,7 @@ import { runUpdateCheck } from './update-check.js';
 
 export { extractConfigSelection } from './config-selection.js';
 export { isPassthroughCommand, withCliContext } from './register.js';
+export { toolchainVersions, type ToolchainVersions } from '../versions.js';
 
 /** The first-class `dbx fmt` / `dbx lint` commands (delegating to the tooling routes). */
 function toolingAliases(commands: CliCommand[]) {

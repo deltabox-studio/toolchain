@@ -2,6 +2,7 @@ import path from 'node:path';
 
 import * as vscode from 'vscode';
 
+import { extensionManifest } from '../manifest/index.js';
 import type { CommandDeps, Project, SyncCommands } from '../types/index.js';
 
 /** The sync/check command handlers (single project, selected, all, tsconfig). */
@@ -64,7 +65,9 @@ export function createSyncCommands(deps: CommandDeps): SyncCommands {
                 'Show output'
             );
             if (choice === 'Run sync') {
-                await vscode.commands.executeCommand(`${deps.section}.syncAll`);
+                await vscode.commands.executeCommand(
+                    extensionManifest.getCommand('syncAll').command
+                );
             } else if (choice === 'Show output') {
                 deps.output.show();
             }

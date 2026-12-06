@@ -1,7 +1,19 @@
 import type { ExtensionCommandId, ExtensionCommandTitle } from './commands.js';
 import type { ExtensionMenuCommandId } from './menus.js';
 
-export type CommandId = ExtensionCommandId | ExtensionMenuCommandId;
+/**
+ * VS Code built-in commands this extension invokes directly. Keeping them in a
+ * closed union makes `executeCommand` / `command` typo-checked while still
+ * allowing the workbench commands the UI genuinely needs.
+ */
+export type BuiltinCommandId =
+    | 'revealInExplorer'
+    | 'setContext'
+    | 'vscode.open'
+    | 'workbench.action.openSettings';
+
+/** Every command id the extension is allowed to execute or reference. */
+export type CommandId = ExtensionCommandId | ExtensionMenuCommandId | BuiltinCommandId;
 
 declare module 'vscode' {
     export namespace commands {
@@ -17,7 +29,7 @@ declare module 'vscode' {
          * @param thisArg The `this` context used when invoking the handler function.
          * @returns Disposable which unregisters this command on disposal.
          */
-        export function registerCommand<T extends CommandId | (string & {})>(
+        export function registerCommand<T extends ExtensionCommandId>(
             command: T,
             callback: (...args: any[]) => any,
             thisArg?: any
@@ -38,7 +50,7 @@ declare module 'vscode' {
          * @param thisArg The `this` context used when invoking the handler function.
          * @returns Disposable which unregisters this command on disposal.
          */
-        export function registerTextEditorCommand<T extends CommandId | (string & {})>(
+        export function registerTextEditorCommand<T extends ExtensionCommandId>(
             command: T,
             callback: (textEditor: TextEditor, edit: TextEditorEdit, ...args: any[]) => void,
             thisArg?: any
@@ -58,10 +70,10 @@ declare module 'vscode' {
          * @returns A thenable that resolves to the returned value of the given command. Returns `undefined` when
          * the command handler function doesn't return anything.
          */
-        export function executeCommand<
-            T = unknown,
-            C extends CommandId | (string & {}) = CommandId | (string & {}),
-        >(command: C, ...rest: any[]): Thenable<T>;
+        export function executeCommand<T = unknown, C extends CommandId = CommandId>(
+            command: C,
+            ...rest: any[]
+        ): Thenable<T>;
     }
 
     /**
@@ -70,7 +82,7 @@ declare module 'vscode' {
      * an array of arguments which will be passed to the command handler
      * function when invoked.
      */
-    export interface Command<T extends CommandId | (string & {}) = CommandId | (string & {})> {
+    export interface Command<T extends CommandId = CommandId> {
         /**
          * Title of the command, like `save`.
          */

@@ -7,14 +7,19 @@ import type { ManagedFileDecorationProviderOptions } from '../types/index.js';
 
 /** The theme color contributed in `package.json` for managed files. */
 export const MANAGED_FILE_COLOR_ID = extensionManifest.getColor('managedFileForeground').id;
-/** The explorer badge shown on managed files. */
-export const MANAGED_FILE_BADGE = 'dbx';
+/**
+ * The explorer badge shown on managed files. VS Code caps a file decoration
+ * badge at two grapheme clusters, so the three-letter `dbx` is rejected, and
+ * `db` is widely read as "database", so the single-letter `d` (deltabox) is the
+ * clearest short badge.
+ */
+export const MANAGED_FILE_BADGE = 'd';
 /** The hover text for a managed file. */
 export const MANAGED_FILE_TOOLTIP = 'Managed by deltabox toolchain';
 
 /**
  * Decorates every file recorded in a `.dbx/toolchain/manifest.json` with a
- * `dbx` badge and the contributed blue label color. VS Code does not allow a
+ * `d` badge and the contributed blue label color. VS Code does not allow a
  * contribution point to override a single file's icon, so the badge + color is
  * the supported way to mark managed files in the default File Explorer.
  */

@@ -208,14 +208,26 @@ export function discoverProjects(): Project[] {
     return discoverProjectGroups().flatMap(group => group.projects);
 }
 
+/**
+ * Yield once before doing the synchronous filesystem discovery, so VS Code can
+ * paint the tree's built-in loading spinner before the extension host blocks.
+ */
+function yieldToEventLoop(): Promise<void> {
+    return new Promise(resolve => setImmediate(resolve));
+}
+
 /** The tree data provider backing the Projects view. */
 export class ProjectTreeProvider implements vscode.TreeDataProvider<ProjectTreeNode> {
     private readonly emitter = new vscode.EventEmitter<ProjectTreeNode | undefined>();
     readonly onDidChangeTreeData = this.emitter.event;
     private groups: ProjectGroup[] = [];
+    private loading?: Promise<ProjectGroup[]>;
+    private revision = 0;
 
     refresh(): void {
         this.groups = [];
+        this.loading = undefined;
+        this.revision += 1;
         this.emitter.fire(undefined);
     }
 
@@ -223,6 +235,23 @@ export class ProjectTreeProvider implements vscode.TreeDataProvider<ProjectTreeN
     private ensureGroups(): ProjectGroup[] {
         if (this.groups.length === 0) this.groups = discoverProjectGroups();
         return this.groups;
+    }
+
+    /** The async variant used by the tree, so VS Code shows its loading state. */
+    private ensureGroupsAsync(): Promise<ProjectGroup[]> {
+        if (this.groups.length > 0) return Promise.resolve(this.groups);
+        if (!this.loading) {
+            const revision = this.revision;
+            this.loading = yieldToEventLoop().then(() => {
+                const groups = discoverProjectGroups();
+                if (this.revision === revision) {
+                    this.groups = groups;
+                    this.loading = undefined;
+                }
+                return groups;
+            });
+        }
+        return this.loading;
     }
 
     /** The stable project node for a directory (used by `treeView.reveal`). */
@@ -242,8 +271,8 @@ export class ProjectTreeProvider implements vscode.TreeDataProvider<ProjectTreeN
         return this.ensureGroups().flatMap(group => group.projects);
     }
 
-    getChildren(element?: ProjectTreeNode): ProjectTreeNode[] {
-        if (!element) return this.ensureGroups();
+    async getChildren(element?: ProjectTreeNode): Promise<ProjectTreeNode[]> {
+        if (!element) return this.ensureGroupsAsync();
         return element.kind === 'group' ? element.projects : [];
     }
 
@@ -389,9 +418,13 @@ export class TrackedFilesTreeProvider implements vscode.TreeDataProvider<Tracked
     private readonly emitter = new vscode.EventEmitter<TrackedFileNode | undefined>();
     readonly onDidChangeTreeData = this.emitter.event;
     private roots: TrackedFileNode[] = [];
+    private loading?: Promise<TrackedFileNode[]>;
+    private revision = 0;
 
     refresh(): void {
         this.roots = [];
+        this.loading = undefined;
+        this.revision += 1;
         this.emitter.fire(undefined);
     }
 
@@ -399,10 +432,25 @@ export class TrackedFilesTreeProvider implements vscode.TreeDataProvider<Tracked
         return trackedFileNodes(discoverProjectGroups());
     }
 
-    getChildren(element?: TrackedFileNode): TrackedFileNode[] {
+    private ensureRootsAsync(): Promise<TrackedFileNode[]> {
+        if (this.roots.length > 0) return Promise.resolve(this.roots);
+        if (!this.loading) {
+            const revision = this.revision;
+            this.loading = yieldToEventLoop().then(() => {
+                const roots = this.build();
+                if (this.revision === revision) {
+                    this.roots = roots;
+                    this.loading = undefined;
+                }
+                return roots;
+            });
+        }
+        return this.loading;
+    }
+
+    async getChildren(element?: TrackedFileNode): Promise<TrackedFileNode[]> {
         if (element) return element.children ?? [];
-        if (this.roots.length === 0) this.roots = this.build();
-        return this.roots;
+        return this.ensureRootsAsync();
     }
 
     getTreeItem(node: TrackedFileNode): vscode.TreeItem {

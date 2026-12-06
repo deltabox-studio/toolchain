@@ -4,9 +4,11 @@ import path from 'node:path';
 
 import * as vscode from 'vscode';
 
+import { readManifest } from '../core/manifest.js';
 import { extensionManifest } from '../manifest/index.js';
 import type { CapturedResult, CliCommand, DbxSource } from '../types/index.js';
 import { isCmdShim, windowsShimCommand } from '../utils/win-spawn.js';
+import { BUNDLED_DBX_VERSION, EXTENSION_VERSION } from '../versions.js';
 
 const IS_WINDOWS = process.platform === 'win32';
 
@@ -93,9 +95,8 @@ export function bundledCliEntry(): string | undefined {
  * files). Falls back to the unpinned name only when the version is unavailable.
  */
 export function pinnedToolchainSpec(): string {
-    return extensionInfo?.version
-        ? `@deltabox/toolchain@${extensionInfo.version}`
-        : '@deltabox/toolchain';
+    const version = bundledToolchainVersion();
+    return version ? `@deltabox/toolchain@${version}` : '@deltabox/toolchain';
 }
 
 /** The workspace setting that pins a specific `@deltabox/toolchain` version. */
@@ -153,9 +154,17 @@ export function projectToolchainVersion(cwd: string = process.cwd()): string | u
     return undefined;
 }
 
-/** The extension's own bundled version (when known). */
+/** The installed extension's own version (when known). */
 export function extensionVersion(): string | undefined {
-    return extensionInfo?.version;
+    return extensionInfo?.version ?? EXTENSION_VERSION;
+}
+
+/**
+ * The version of the `dbx` CLI bundled into the VSIX. It is built from the
+ * repository root, so it is distinct from the VS Code extension version.
+ */
+export function bundledToolchainVersion(): string | undefined {
+    return BUNDLED_DBX_VERSION;
 }
 
 /** The `workspaceState` key the chosen source is persisted under. */
@@ -192,17 +201,17 @@ export function projectDbx(cwd: string): CliCommand | undefined {
 /** Show the "project vs extension `dbx`" notification and return the choice. */
 export async function promptDbxSource(
     projectVersion?: string,
-    extension?: string
+    bundledVersion?: string
 ): Promise<DbxSource | undefined> {
     const useProject = projectVersion
         ? `Use the project's dbx (${projectVersion})`
         : "Use the project's dbx";
-    const useExtension = extension
-        ? `Use the extension's dbx (${extension})`
+    const useExtension = bundledVersion
+        ? `Use the extension's dbx (${bundledVersion})`
         : "Use the extension's bundled dbx";
     const message =
-        projectVersion && extension
-            ? `deltabox: this workspace has @deltabox/toolchain@${projectVersion}, but the extension ships ${extension}. Which should run?`
+        projectVersion && bundledVersion
+            ? `deltabox: this workspace uses @deltabox/toolchain@${projectVersion}, but the extension bundles dbx ${bundledVersion}. Which should run?`
             : 'deltabox: this workspace has its own @deltabox/toolchain. Which dbx should the extension run?';
     const choice = await vscode.window.showInformationMessage(message, useProject, useExtension);
     if (choice === useProject) return 'project';
@@ -218,21 +227,21 @@ export async function promptDbxSource(
 export async function selectVersion(): Promise<void> {
     const root = workspaceRoots()[0] ?? process.cwd();
     const project = projectToolchainVersion(root);
-    const extension = extensionVersion();
+    const bundled = bundledToolchainVersion();
     const current = configuredVersion();
 
     type Item = vscode.QuickPickItem & { value?: string };
     const items: Item[] = [
         { label: 'Auto', description: 'project or extension', value: '', picked: current === '' },
     ];
-    if (extension)
+    if (bundled)
         items.push({
-            label: `Extension (${extension})`,
-            description: 'bundled with the extension',
-            value: extension,
-            picked: current === extension,
+            label: `Extension (${bundled})`,
+            description: 'dbx bundled with the extension',
+            value: bundled,
+            picked: current === bundled,
         });
-    if (project && project !== extension)
+    if (project && project !== bundled)
         items.push({
             label: `Project (${project})`,
             description: 'installed in this workspace',
@@ -254,7 +263,7 @@ export async function selectVersion(): Promise<void> {
     if (value === '__custom__') {
         const input = await vscode.window.showInputBox({
             prompt: 'Version (eg. 1.11.4)',
-            value: current || extension || '',
+            value: current || bundled || '',
         });
         if (input === undefined) return;
         value = input.trim();
@@ -265,13 +274,63 @@ export async function selectVersion(): Promise<void> {
     vscode.window.showInformationMessage(`deltabox: using @deltabox/toolchain@${value || 'auto'}.`);
 }
 
+/** The versions a workspace's `dbx` records in its manifest (`dbx version --json`). */
+interface WorkspaceToolchainVersions {
+    dbx?: string;
+    vscode?: string;
+}
+
+/**
+ * The versions the workspace's own `dbx` reports. Prefer the committed manifest
+ * (no process spawn) and fall back to `dbx version --json` for a project that
+ * has not synced since the version field was added.
+ */
+async function workspaceToolchainVersions(
+    root: string
+): Promise<WorkspaceToolchainVersions | undefined> {
+    const recorded = readManifest(root).versions;
+    if (recorded?.dbx && recorded?.vscode) return recorded;
+    const result = await captureCli(root, ['version', '--json']);
+    if (result.code === 0) {
+        try {
+            const parsed = JSON.parse(result.stdout) as { dbx?: unknown; vscode?: unknown };
+            if (typeof parsed.dbx === 'string' || typeof parsed.vscode === 'string') {
+                return {
+                    ...(typeof parsed.dbx === 'string' ? { dbx: parsed.dbx } : {}),
+                    ...(typeof parsed.vscode === 'string' ? { vscode: parsed.vscode } : {}),
+                };
+            }
+        } catch {
+            // Fall through to whatever the manifest recorded.
+        }
+    }
+    return recorded && (recorded.dbx || recorded.vscode) ? recorded : undefined;
+}
+
+export interface InitDbxSourceOptions {
+    /**
+     * Whether this extension context is enabled. A disabled extension must not
+     * prompt about a version mismatch; it also avoids spawning the CLI.
+     */
+    isEnabled?: () => boolean;
+}
+
 /**
  * Detect the current workspace's own `dbx` and default to it. When the extension
- * also ships a bundled one and the versions differ, ask the user once which to
- * run; dismissing the notification keeps the project's CLI. The choice is
- * remembered per workspace.
+ * also ships a bundled one and the *CLI* versions differ, ask the user once
+ * which to run; dismissing the notification keeps the project's CLI. The choice
+ * is remembered per workspace.
+ *
+ * The installed VS Code extension version is checked first, against the
+ * extension version the workspace's dbx expects (recorded in the manifest or
+ * reported by `dbx version --json`). The extension and CLI are versioned
+ * separately, so comparing the CLI version to the extension package version
+ * would produce a false mismatch.
  */
-export async function initDbxSource(context: vscode.ExtensionContext): Promise<void> {
+export async function initDbxSource(
+    context: vscode.ExtensionContext,
+    options: InitDbxSourceOptions = {}
+): Promise<void> {
     const bundled = bundledCliEntry();
     const root = workspaceRoots()[0] ?? process.cwd();
     const project = projectDbx(root);
@@ -284,17 +343,35 @@ export async function initDbxSource(context: vscode.ExtensionContext): Promise<v
         return;
     }
     const stored = context.workspaceState.get<DbxSource>(DBX_SOURCE_KEY);
-    if (stored === 'project' || stored === 'extension') {
-        dbxSource = stored;
-        return;
-    }
+    const remembered = stored === 'project' || stored === 'extension';
     // The project's own CLI is the default. Only a version mismatch needs the
     // user's attention, and dismissing the prompt keeps the project's version.
-    const projectVersion = projectToolchainVersion(root);
-    const extension = extensionVersion();
-    dbxSource = 'project';
-    if (projectVersion && extension && projectVersion !== extension) {
-        dbxSource = (await promptDbxSource(projectVersion, extension)) ?? 'project';
+    dbxSource = stored === 'extension' ? 'extension' : 'project';
+    if (options.isEnabled && !options.isEnabled()) {
+        if (!remembered) await context.workspaceState.update(DBX_SOURCE_KEY, dbxSource);
+        return;
+    }
+    if (!vscode.workspace.workspaceFolders?.length) return;
+
+    const versions = await workspaceToolchainVersions(root);
+    const installed = extensionVersion();
+    // 1. The installed extension must match the extension the workspace's dbx
+    //    expects. Do not compare it to the CLI version (they are independent).
+    if (versions?.vscode && installed && versions.vscode !== installed) {
+        const source = versions.dbx ? `dbx ${versions.dbx}` : 'dbx';
+        void vscode.window.showWarningMessage(
+            `deltabox: this workspace's ${source} expects the VS Code extension ${versions.vscode}, but ${installed} is installed. Using the project's dbx.`
+        );
+        if (!remembered) await context.workspaceState.update(DBX_SOURCE_KEY, dbxSource);
+        return;
+    }
+    // A remembered source means the user already answered the CLI prompt.
+    if (remembered) return;
+    // 2. Then compare the two CLI versions (project vs bundled).
+    const projectVersion = projectToolchainVersion(root) ?? versions?.dbx;
+    const bundledVersion = bundledToolchainVersion();
+    if (projectVersion && bundledVersion && projectVersion !== bundledVersion) {
+        dbxSource = (await promptDbxSource(projectVersion, bundledVersion)) ?? 'project';
     }
     await context.workspaceState.update(DBX_SOURCE_KEY, dbxSource);
 }
@@ -304,7 +381,7 @@ export async function chooseDbxSource(
     context: vscode.ExtensionContext
 ): Promise<DbxSource | undefined> {
     const root = workspaceRoots()[0] ?? process.cwd();
-    const choice = await promptDbxSource(projectToolchainVersion(root), extensionVersion());
+    const choice = await promptDbxSource(projectToolchainVersion(root), bundledToolchainVersion());
     if (!choice) return undefined;
     dbxSource = choice;
     await context.workspaceState.update(DBX_SOURCE_KEY, choice);
@@ -325,7 +402,7 @@ export function resolveCliCommand(cwd: string): CliCommand {
     const pinned = configuredVersion();
     if (pinned) {
         if (project && projectToolchainVersion(cwd) === pinned) return project;
-        if (bundled && extensionVersion() === pinned)
+        if (bundled && bundledToolchainVersion() === pinned)
             return { exe: process.execPath, args: [bundled] };
         return {
             exe: IS_WINDOWS ? 'npx.cmd' : 'npx',
@@ -390,7 +467,7 @@ export function cliInvocation(cwd: string): string {
     if (pinned) {
         if (project && projectToolchainVersion(cwd) === pinned) return projectInvocation(project);
         const bundled = bundledCliEntry();
-        if (bundled && extensionVersion() === pinned) return `node "${bundled}"`;
+        if (bundled && bundledToolchainVersion() === pinned) return `node "${bundled}"`;
         return `${IS_WINDOWS ? 'npx.cmd' : 'npx'} --yes @deltabox/toolchain@${pinned}`;
     }
     if (dbxSource === 'project' && project) return projectInvocation(project);

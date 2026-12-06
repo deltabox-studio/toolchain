@@ -38,9 +38,9 @@ describe('extension manifest', () => {
             entry => entry.id === extensionManifest.getColor('managedFileForeground').id
         );
         expect(color?.defaults).toMatchObject({
-            dark: '#1763D6CC',
+            dark: '#1897D6CC',
             light: '#174D9FCC',
-            highContrast: '#3794FFFF',
+            highContrast: '#38BDFFFF',
             highContrastLight: '#174D9FCC',
         });
     });

@@ -1,6 +1,8 @@
 import type { GenerateCommands, SyncCommands } from './commands.js';
 import type { EnabledState, EnabledToggle, HomeBreakpoints } from './config.js';
 import type { Project } from './core.js';
+import type { ExtensionCommandIdShort } from './manifest/commands.js';
+import type { CommandId } from './manifest/commands.namespace.js';
 
 /* -------------------------------------------------------------------------- */
 /* Home                                                                       */
@@ -45,59 +47,99 @@ export interface HomeModel {
     companion: { label: string; available: boolean };
     /** Home layout settings. */
     style: { horizontal: boolean | 'auto'; breakpoints: HomeBreakpoints };
+    /** The running extension and active dbx versions, shown in the footer. */
+    versions: { extension?: string; dbx?: string };
 }
 
-export type HomeAction =
+/**
+ * Home actions that dispatch to a contributed command, keyed by the webview
+ * action type and mapped to the manifest command short id.
+ *
+ * `Command extends ExtensionCommandIdShort` makes a removed/renamed manifest
+ * command collapse the action to `never`, so the Home action list and handler
+ * stop compiling until the command is added back to the manifest.
+ */
+type HomeCommandActionIds = {
+    syncAll: 'syncAll';
+    syncActive: 'sync';
+    syncSelected: 'syncSelected';
+    syncCheck: 'syncCheck';
+    syncTsconfig: 'syncTsconfig';
+    fmt: 'fmt';
+    lint: 'lint';
+    scaffold: 'scaffold';
+    migrate: 'migrate';
+    installMcp: 'installMcp';
+    installSkills: 'installSkills';
+    refresh: 'refresh';
+    generateConfigs: 'generateConfigs';
+    runWorkflow: 'runWorkflow';
+    resetToolchain: 'resetToolchain';
+    actions: 'actions';
+    toggle: 'toggle';
+    runVite: 'runVite';
+    runProviderCommand: 'providers.runCommand';
+    createVite: 'createVite';
+    chooseDbxSource: 'chooseDbxSource';
+    refreshFiles: 'refreshFiles';
+    addProvider: 'providers.add';
+    refreshProviders: 'providers.refresh';
+    refreshTemplates: 'templates.refresh';
+    registryNew: 'registry.new';
+    registryRemove: 'registry.remove';
+    selectVersion: 'selectVersion';
+    templateAdd: 'templateAdd';
+    templateRemove: 'templateRemove';
+};
+
+/** Home actions that dispatch to a contributed command with a project dir. */
+type HomeDirCommandActionIds = {
+    syncProject: 'syncProject';
+    checkProject: 'checkProject';
+    generateProjectConfig: 'generateConfig';
+    resetProject: 'resetToolchain';
+    runProjectWorkflow: 'runWorkflow';
+    runProjectVite: 'runProjectVite';
+    goToProject: 'goToProject';
+};
+
+type HomeCommandActionEntry<
+    Action extends string,
+    Command,
+> = Command extends ExtensionCommandIdShort ? { type: Action } : never;
+
+type HomeCommandAction = {
+    [Action in keyof HomeCommandActionIds]: HomeCommandActionEntry<
+        Action,
+        HomeCommandActionIds[Action]
+    >;
+}[keyof HomeCommandActionIds];
+
+type HomeDirCommandAction = {
+    [
+        Action in keyof HomeDirCommandActionIds
+    ]: HomeDirCommandActionIds[Action] extends ExtensionCommandIdShort
+        ? { type: Action; dir: string }
+        : never;
+}[keyof HomeDirCommandActionIds];
+
+/** Home-only actions that do not dispatch to a contributed command. */
+export type HomeLocalAction =
     | { type: 'ready' }
-    | { type: 'syncAll' }
-    | { type: 'syncActive' }
-    | { type: 'syncSelected' }
-    | { type: 'syncCheck' }
-    | { type: 'syncTsconfig' }
-    | { type: 'fmt' }
-    | { type: 'lint' }
-    | { type: 'scaffold' }
-    | { type: 'migrate' }
-    | { type: 'installMcp' }
-    | { type: 'installSkills' }
-    | { type: 'refresh' }
-    | { type: 'generateConfigs' }
-    | { type: 'runWorkflow' }
-    | { type: 'migrate' }
-    | { type: 'resetToolchain' }
-    | { type: 'actions' }
-    | { type: 'toggle' }
     | { type: 'toggleGlobal' }
     | { type: 'toggleWorkspace' }
     | { type: 'toggleToolchain' }
     | { type: 'setHorizontal'; value: boolean | 'auto' }
-    | { type: 'runVite' }
-    | { type: 'runProviderCommand' }
-    | { type: 'createVite' }
-    | { type: 'chooseDbxSource' }
-    | { type: 'refreshFiles' }
-    | { type: 'addProvider' }
-    | { type: 'refreshProviders' }
-    | { type: 'refreshTemplates' }
-    | { type: 'registryNew' }
-    | { type: 'registryRemove' }
-    | { type: 'selectVersion' }
-    | { type: 'templateAdd' }
-    | { type: 'templateRemove' }
     | { type: 'openDocs' }
-    | { type: 'openSettings' }
-    | { type: 'syncProject'; dir: string }
-    | { type: 'checkProject'; dir: string }
-    | { type: 'generateProjectConfig'; dir: string }
-    | { type: 'resetProject'; dir: string }
-    | { type: 'runProjectWorkflow'; dir: string }
-    | { type: 'runProjectVite'; dir: string }
-    | { type: 'goToProject'; dir: string };
+    | { type: 'openSettings' };
+
+export type HomeAction = HomeCommandAction | HomeDirCommandAction | HomeLocalAction;
 
 export interface HomeModelDeps {
     providers: { list(): Provider[] };
     enabled: EnabledState;
     companion: { counterpartLabel: string; available(): boolean };
+    versions?: { extension?: string; dbx?: string };
 }
 
 export interface HomeActionDeps {
@@ -185,7 +227,7 @@ export interface PromptAction {
     description?: string;
     arguments?: PromptArgument[];
     /** The VS Code command to delegate execution to. */
-    command?: string;
+    command?: CommandId;
     /** Or a direct runner (used when the action needs its own prompts). */
     run?: (values: Record<string, unknown>, host: PromptHost) => Promise<void>;
 }

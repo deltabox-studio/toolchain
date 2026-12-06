@@ -106,11 +106,11 @@ function _createExtensionManifest<TOverrides extends CreateExtensionManifestOver
     })
         .setColor(ctx => ({
             id: `${ctx.constants.EXTENSION_SCOPE}.managedFileForeground`,
-            description: `Foreground color (and \`dbx\` badge) for files managed by the ${ctx.constants.EXTENSION_DISPLAY_NAME}.`,
+            description: `Foreground color (and \`d\` badge) for files managed by the ${ctx.constants.EXTENSION_DISPLAY_NAME}.`,
             defaults: {
-                dark: '#1763D6CC',
+                dark: '#1897D6CC',
                 light: '#174D9FCC',
-                highContrast: '#3794FFFF',
+                highContrast: '#38BDFFFF',
                 highContrastLight: '#174D9FCC',
             },
         }))
@@ -867,7 +867,7 @@ function _createExtensionManifest<TOverrides extends CreateExtensionManifestOver
                 [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.decorateManagedFiles` as const]: {
                     type: 'boolean',
                     default: true,
-                    description: `Show a \`dbx\` badge and the \`${ctx.constants.EXTENSION_SCOPE}.managedFileForeground\` color on files recorded in the project manifests.`,
+                    description: `Show a \`d\` badge and the \`${ctx.constants.EXTENSION_SCOPE}.managedFileForeground\` color on files recorded in the project manifests.`,
                 },
                 [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.formatManagedFiles` as const]: {
                     type: 'boolean',

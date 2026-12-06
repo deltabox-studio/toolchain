@@ -5,12 +5,13 @@ import { projectsCommand } from './projects.js';
 import { providerCommands } from './providers.js';
 import { resetCommand } from './reset.js';
 import { syncCommand } from './sync.js';
+import { versionCommands } from './version.js';
 import { watchCommand } from './watch.js';
 
 export { providerCommands } from './providers.js';
 export * from './shared.js';
 
-/** The root commands: `projects`, `sync`, `watch`, `reset`, `providers`. */
+/** The root commands: `projects`, `sync`, `watch`, `reset`, `providers`, `version`. */
 export function syncCommands(config?: ToolchainConfig) {
     return [
         projectsCommand(),
@@ -19,5 +20,6 @@ export function syncCommands(config?: ToolchainConfig) {
         resetCommand(),
         ...providerCommands(config),
         ...enabledCommands(),
+        ...versionCommands(),
     ];
 }

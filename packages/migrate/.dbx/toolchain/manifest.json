@@ -1,4 +1,8 @@
 {
+    "versions": {
+        "dbx": "3.0.0-beta.22",
+        "vscode": "3.0.0-beta.11"
+    },
     "files": [],
     "origins": {}
 }
