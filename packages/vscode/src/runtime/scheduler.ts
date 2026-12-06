@@ -10,18 +10,7 @@
  *     one follow-up run.
  */
 
-export type SchedulerState = 'idle' | 'queued' | 'running' | 'suppressed';
-
-export interface SchedulerOptions {
-    /** Debounce window (ms), or a getter re-read on each change. */
-    debounceMs: number | (() => number);
-    /** The work to run (should never throw; the scheduler swallows errors). */
-    run: () => Promise<void>;
-    /** Called on every state transition (for a status bar, logging, ...). */
-    onStateChange?: (state: SchedulerState) => void;
-    /** Multiplier applied to the debounce for the post-run suppression window. */
-    suppressFactor?: number;
-}
+import type { SchedulerOptions } from '../types/index.js';
 
 export class SyncScheduler {
     private timer?: ReturnType<typeof setTimeout>;

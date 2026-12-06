@@ -1,4 +1,5 @@
-import type { PromptAction } from './prompt.js';
+import { extensionManifest } from '../manifest/index.js';
+import type { PromptAction } from '../types/index.js';
 
 /** Every VS Code action, grouped by the CLI area it covers. */
 export function actionGroups(): PromptAction[] {
@@ -8,35 +9,35 @@ export function actionGroups(): PromptAction[] {
             'changelog.generate',
             'Generate changelog',
             'Changelog',
-            'deltabox.toolchain.changelog',
+            extensionManifest.getCommand('changelog').command,
             'Run the changelog pipeline.'
         ),
         action(
             'changelog.dryRun',
             'Preview changelog (dry run)',
             'Changelog',
-            'deltabox.toolchain.changelogDryRun',
+            extensionManifest.getCommand('changelogDryRun').command,
             'Write CHANGELOG.proposed.md without touching the tree.'
         ),
         action(
             'changelog.format',
             'Format changelogs',
             'Changelog',
-            'deltabox.toolchain.changelogFormat',
+            extensionManifest.getCommand('changelogFormat').command,
             'Regroup existing changelog entries.'
         ),
         action(
             'changelog.releaseNotes',
             'Extract release notes',
             'Changelog',
-            'deltabox.toolchain.changelogReleaseNotes',
+            extensionManifest.getCommand('changelogReleaseNotes').command,
             'Print the notes for a released version.'
         ),
         action(
             'changelog.workflow',
             'Run workflow',
             'Changelog',
-            'deltabox.toolchain.runWorkflow',
+            extensionManifest.getCommand('runWorkflow').command,
             'Trigger one or more generated workflows.'
         ),
 
@@ -45,14 +46,14 @@ export function actionGroups(): PromptAction[] {
             'ci.configs',
             'Generate configs',
             'CI',
-            'deltabox.toolchain.generateConfigs',
+            extensionManifest.getCommand('generateConfigs').command,
             'Regenerate env/types/schema/docs artifacts.'
         ),
         action(
             'ci.runWorkflow',
             'Run CI workflow',
             'CI',
-            'deltabox.toolchain.runWorkflow',
+            extensionManifest.getCommand('runWorkflow').command,
             'Trigger the generated CI workflow.'
         ),
 
@@ -61,21 +62,14 @@ export function actionGroups(): PromptAction[] {
             'cleanup.build',
             'Clean build artifacts',
             'Cleanup',
-            'deltabox.toolchain.cleanup',
+            extensionManifest.getCommand('cleanup').command,
             'Remove dist/ and *.tsbuildinfo.'
-        ),
-        action(
-            'cleanup.turbo',
-            'Clean turbo cache',
-            'Cleanup',
-            'deltabox.toolchain.cleanupTurbo',
-            'Remove .turbo/.'
         ),
         action(
             'cleanup.reset',
             'Reset tooling',
             'Cleanup',
-            'deltabox.toolchain.resetToolchain',
+            extensionManifest.getCommand('resetToolchain').command,
             'Remove generated files and the manifest.'
         ),
 
@@ -84,28 +78,28 @@ export function actionGroups(): PromptAction[] {
             'mcp.install',
             'Install MCP server',
             'MCP',
-            'deltabox.toolchain.installMcp',
+            extensionManifest.getCommand('installMcp').command,
             'Install the dbx MCP server.'
         ),
         action(
             'mcp.skills',
             'Install official skill',
             'MCP',
-            'deltabox.toolchain.installSkills',
+            extensionManifest.getCommand('installSkills').command,
             'Install the official dbx docs skill for an AI agent.'
         ),
         action(
             'mcp.list',
             'List MCP installations',
             'MCP',
-            'deltabox.toolchain.mcpList',
+            extensionManifest.getCommand('mcpList').command,
             'Show where the MCP server is installed.'
         ),
         action(
             'mcp.serve',
             'Serve MCP',
             'MCP',
-            'deltabox.toolchain.mcpServe',
+            extensionManifest.getCommand('mcpServe').command,
             'Start the MCP stdio server.'
         ),
 
@@ -114,14 +108,14 @@ export function actionGroups(): PromptAction[] {
             'migrate.run',
             'Migrate tooling',
             'Migrate',
-            'deltabox.toolchain.migrate',
+            extensionManifest.getCommand('migrate').command,
             'Migrate Biome/ESLint/Prettier/Dprint config.'
         ),
         action(
             'migrate.list',
             'List migrations',
             'Migrate',
-            'deltabox.toolchain.migrateList',
+            extensionManifest.getCommand('migrateList').command,
             'Show available migrations.'
         ),
 
@@ -130,58 +124,50 @@ export function actionGroups(): PromptAction[] {
             'pack.cleanup',
             'Clean build artifacts',
             'Pack',
-            'deltabox.toolchain.cleanup',
+            extensionManifest.getCommand('cleanup').command,
             'Run `dbx cleanup`.'
         ),
-        action(
-            'pack.cleanupTurbo',
-            'Clean turbo cache',
-            'Pack',
-            'deltabox.toolchain.cleanupTurbo',
-            'Run `dbx cleanup:turbo`.'
-        ),
-
         // Project
         action(
             'project.init',
             'Initialize project',
             'Project',
-            'deltabox.toolchain.projectInit',
+            extensionManifest.getCommand('projectInit').command,
             'Scaffold a single-package project.'
         ),
         action(
             'project.workspace',
             'Initialize workspace',
             'Project',
-            'deltabox.toolchain.projectInitWorkspace',
+            extensionManifest.getCommand('projectInitWorkspace').command,
             'Scaffold a monorepo workspace package.'
         ),
         action(
             'project.monorepo',
             'Initialize monorepo',
             'Project',
-            'deltabox.toolchain.projectInitMonorepo',
+            extensionManifest.getCommand('projectInitMonorepo').command,
             'Scaffold a monorepo root.'
         ),
         action(
             'project.scaffold',
             'Scaffold project',
             'Project',
-            'deltabox.toolchain.scaffold',
+            extensionManifest.getCommand('scaffold').command,
             'Scaffold from a builtin/custom template.'
         ),
         action(
             'project.vite',
             'Create Vite+ project',
             'Project',
-            'deltabox.toolchain.createVite',
+            extensionManifest.getCommand('createVite').command,
             'Scaffold a Vite+ application.'
         ),
         action(
             'project.config',
             'Project config',
             'Project',
-            'deltabox.toolchain.projectConfig',
+            extensionManifest.getCommand('projectConfig').command,
             'Run `dbx project:config`.'
         ),
 
@@ -190,14 +176,14 @@ export function actionGroups(): PromptAction[] {
             'providers.add',
             'Add provider',
             'Providers',
-            'deltabox.toolchain.providers.add',
+            extensionManifest.getCommand('providers.add').command,
             'Add a provider registry entry.'
         ),
         action(
             'providers.refresh',
             'Refresh providers',
             'Providers',
-            'deltabox.toolchain.providers.refresh',
+            extensionManifest.getCommand('providers.refresh').command,
             'Reload the provider list.'
         ),
 
@@ -206,14 +192,14 @@ export function actionGroups(): PromptAction[] {
             'registries.new',
             'New registry',
             'Registries',
-            'deltabox.toolchain.registry.new',
+            extensionManifest.getCommand('registry.new').command,
             'Create a registry entry.'
         ),
         action(
             'registries.remove',
             'Remove registry',
             'Registries',
-            'deltabox.toolchain.registry.remove',
+            extensionManifest.getCommand('registry.remove').command,
             'Remove a registry entry.'
         ),
 
@@ -222,49 +208,49 @@ export function actionGroups(): PromptAction[] {
             'sync.all',
             'Sync all',
             'Sync',
-            'deltabox.toolchain.syncAll',
+            extensionManifest.getCommand('syncAll').command,
             'Run `dbx sync --recursive`.'
         ),
         action(
             'sync.active',
             'Sync active project',
             'Sync',
-            'deltabox.toolchain.sync',
+            extensionManifest.getCommand('sync').command,
             'Sync the active project.'
         ),
         action(
             'sync.check',
             'Check sync',
             'Sync',
-            'deltabox.toolchain.syncCheck',
+            extensionManifest.getCommand('syncCheck').command,
             'Run `dbx sync --check`.'
         ),
         action(
             'sync.tsconfig',
             'Sync tsconfig',
             'Sync',
-            'deltabox.toolchain.tsconfig',
+            extensionManifest.getCommand('tsconfig').command,
             'Regenerate workspace tsconfigs.'
         ),
         action(
             'sync.fmt',
             'Format project',
             'Sync',
-            'deltabox.toolchain.fmt',
+            extensionManifest.getCommand('fmt').command,
             'Run the detected formatter.'
         ),
         action(
             'sync.lint',
             'Lint project',
             'Sync',
-            'deltabox.toolchain.lint',
+            extensionManifest.getCommand('lint').command,
             'Run the detected linter.'
         ),
         action(
             'sync.toggle',
             'Toggle auto-sync',
             'Sync',
-            'deltabox.toolchain.toggle',
+            extensionManifest.getCommand('toggle').command,
             'Enable or disable auto-sync.'
         ),
 
@@ -273,56 +259,56 @@ export function actionGroups(): PromptAction[] {
             'templates.add',
             'Add template',
             'Templates',
-            'deltabox.toolchain.templateAdd',
+            extensionManifest.getCommand('templateAdd').command,
             'Register a local template.'
         ),
         action(
             'templates.remove',
             'Remove template',
             'Templates',
-            'deltabox.toolchain.templateRemove',
+            extensionManifest.getCommand('templateRemove').command,
             'Remove a registered template.'
         ),
         action(
             'templates.create',
             'Create from template',
             'Templates',
-            'deltabox.toolchain.templates.create',
+            extensionManifest.getCommand('templates.create').command,
             'Scaffold from a template.'
         ),
         action(
             'templates.info',
             'Template info',
             'Templates',
-            'deltabox.toolchain.templates.info',
+            extensionManifest.getCommand('templates.info').command,
             'Show a template manifest.'
         ),
         action(
             'templates.refresh',
             'Refresh templates',
             'Templates',
-            'deltabox.toolchain.templates.refresh',
+            extensionManifest.getCommand('templates.refresh').command,
             'Reload the template list.'
         ),
         action(
             'templates.list',
             'List templates',
             'Templates',
-            'deltabox.toolchain.templates.list',
+            extensionManifest.getCommand('templates.list').command,
             'Run `dbx template:list`.'
         ),
         action(
             'templates.registry',
             'Template registry',
             'Templates',
-            'deltabox.toolchain.templates.registry',
+            extensionManifest.getCommand('templates.registry').command,
             'Run `dbx template:registry`.'
         ),
         action(
             'templates.source',
             'Template source',
             'Templates',
-            'deltabox.toolchain.templates.source',
+            extensionManifest.getCommand('templates.source').command,
             'Run `dbx source`.'
         ),
 
@@ -331,77 +317,77 @@ export function actionGroups(): PromptAction[] {
             'tools.dbxSource',
             'Choose dbx source',
             'Tools',
-            'deltabox.toolchain.chooseDbxSource',
+            extensionManifest.getCommand('chooseDbxSource').command,
             'Pick which dbx binary the extension uses.'
         ),
         action(
             'tools.version',
             'Select dbx version',
             'Tools',
-            'deltabox.toolchain.selectVersion',
+            extensionManifest.getCommand('selectVersion').command,
             'Pin the toolchain version.'
         ),
         action(
             'tools.refresh',
             'Refresh projects',
             'Tools',
-            'deltabox.toolchain.refresh',
+            extensionManifest.getCommand('refresh').command,
             'Rediscover projects.'
         ),
         action(
             'tools.refreshFiles',
             'Refresh tracked files',
             'Tools',
-            'deltabox.toolchain.refreshFiles',
+            extensionManifest.getCommand('refreshFiles').command,
             'Reload the managed-file view.'
         ),
         action(
             'tools.vite',
             'Run Vite+ command',
             'Tools',
-            'deltabox.toolchain.runVite',
+            extensionManifest.getCommand('runVite').command,
             'Run a Vite+ command.'
         ),
         action(
             'tools.projects',
             'Discover projects',
             'Tools',
-            'deltabox.toolchain.projects',
+            extensionManifest.getCommand('projects').command,
             'Run `dbx projects`.'
         ),
         action(
             'tools.providers',
             'List providers',
             'Tools',
-            'deltabox.toolchain.providersList',
+            extensionManifest.getCommand('providersList').command,
             'Run `dbx providers`.'
         ),
         action(
             'tools.watch',
             'Watch and sync',
             'Tools',
-            'deltabox.toolchain.watch',
+            extensionManifest.getCommand('watch').command,
             'Start `dbx watch` (long-running).'
         ),
         action(
             'tools.enable',
             'Enable toolchain',
             'Tools',
-            'deltabox.toolchain.enable',
+            extensionManifest.getCommand('enable').command,
             'Run `dbx enable`.'
         ),
         action(
             'tools.disable',
             'Disable toolchain',
             'Tools',
-            'deltabox.toolchain.disable',
+            extensionManifest.getCommand('disable').command,
             'Run `dbx disable`.'
         ),
         action(
             'tools.state',
             'Show enabled state',
             'Tools',
-            'deltabox.toolchain.state',
+            extensionManifest.getCommand('state').command,
             'Run `dbx enabled --json`.'
         ),
     ];

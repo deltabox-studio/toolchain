@@ -2,17 +2,9 @@ import path from 'node:path';
 
 import * as vscode from 'vscode';
 
+import type { CommandDeps, ScaffoldCommands, Template } from '../types/index.js';
 import { pickPaged, vscodePromptHost } from '../views/prompt.js';
-import { loadTemplates, type Template } from '../views/templates.js';
-import type { CommandDeps } from './deps.js';
-
-export interface ScaffoldCommands {
-    createViteProject: (cwd?: string) => Promise<void>;
-    createFromTemplate: (preselected?: Template, root?: string) => Promise<void>;
-    scaffold: () => Promise<void>;
-    addTemplate: () => Promise<void>;
-    removeTemplate: () => Promise<void>;
-}
+import { loadTemplates } from '../views/templates.js';
 
 /** Template scaffolding and registry commands. */
 export function createScaffoldCommands(deps: CommandDeps): ScaffoldCommands {
@@ -289,7 +281,7 @@ export function createScaffoldCommands(deps: CommandDeps): ScaffoldCommands {
 
         // Opt-in Docker artifacts. The setting supplies the default order.
         const containerizeDefault = vscode.workspace
-            .getConfiguration('deltabox.toolchain')
+            .getConfiguration(deps.section)
             .get<boolean>('containerizeTemplates', false);
         const containerize = await vscode.window.showQuickPick(
             containerizeDefault ? ['Yes', 'No'] : ['No', 'Yes'],
@@ -473,7 +465,7 @@ export function createScaffoldCommands(deps: CommandDeps): ScaffoldCommands {
         if (
             kind.flow === 'project' &&
             vscode.workspace
-                .getConfiguration('deltabox.toolchain')
+                .getConfiguration(deps.section)
                 .get<boolean>('containerizeTemplates', false)
         ) {
             args.push('--containerize');

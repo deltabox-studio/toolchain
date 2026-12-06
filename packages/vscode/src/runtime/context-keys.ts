@@ -1,17 +1,12 @@
 import * as vscode from 'vscode';
 
 import { discoverProjects } from '../core/projects.js';
-import type { Provider } from '../views/providers.js';
-
-export interface ContextKeys {
-    set(key: string, value: boolean): void;
-    update(): void;
-}
-
-export interface ContextKeysOptions {
-    /** The providers currently loaded in the Providers view. */
-    providers: () => Provider[];
-}
+import { extensionManifest } from '../manifest/index.js';
+import type {
+    ContextKeys,
+    ContextKeysOptions,
+    ExtensionCommandEnablementIdShort,
+} from '../types/index.js';
 
 /**
  * The `when`/`enablement` context keys: sync is only meaningful when some
@@ -19,20 +14,27 @@ export interface ContextKeysOptions {
  * actually available.
  */
 export function createContextKeys({ providers }: ContextKeysOptions): ContextKeys {
-    const set = (key: string, value: boolean): void => {
-        void vscode.commands.executeCommand('setContext', key, value);
+    const set = <K extends ExtensionCommandEnablementIdShort>(
+        key: K | (string & {}),
+        value: boolean
+    ): void => {
+        void vscode.commands.executeCommand(
+            'setContext',
+            extensionManifest.ctx.constants.EXTENSION_COMMAND_ENABLEMENT[key as K] ?? key,
+            value
+        );
     };
 
     const update = (): void => {
         const projects = discoverProjects();
         const listed = providers();
         set(
-            'deltabox.canSync',
+            'canSync',
             projects.some(project => project.hasConfig || project.plugin)
         );
-        set('deltabox.hasProviders', listed.length > 0);
+        set('hasProviders', listed.length > 0);
         set(
-            'deltabox.hasVite',
+            'hasVite',
             listed.some(
                 provider =>
                     provider.id === 'vite-plus' &&

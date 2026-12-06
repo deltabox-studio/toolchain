@@ -1,18 +1,9 @@
 import * as vscode from 'vscode';
 
-import {
-    parseWorkflowTargets,
-    type WorkflowTarget,
-    workflowQuickPickItems,
-} from '../core/workflows.js';
-import type { CommandDeps } from './deps.js';
+import { parseWorkflowTargets, workflowQuickPickItems } from '../core/workflows.js';
+import type { CommandDeps, WorkflowCommands, WorkflowTarget } from '../types/index.js';
 
 const WORKFLOW_IDS = ['ci', 'changelog', 'release', 'sync', 'issues'];
-
-export interface WorkflowCommands {
-    pickWorkflows: (cwd: string) => Promise<string[] | undefined>;
-    runWorkflow: (cwd: string) => Promise<void>;
-}
 
 /** Workflow picker + runner commands. */
 export function createWorkflowCommands(deps: CommandDeps): WorkflowCommands {

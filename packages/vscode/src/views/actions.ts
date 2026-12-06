@@ -1,9 +1,11 @@
 import * as vscode from 'vscode';
 
+import { extensionManifest } from '../manifest/index.js';
+import type { PromptAction } from '../types/index.js';
 import { actionGroups, groupedActions } from './actions-catalog.js';
-import { executePromptAction, vscodePromptHost, type PromptAction } from './prompt.js';
+import { executePromptAction, vscodePromptHost } from './prompt.js';
 
-const RUN_COMMAND = 'deltabox.toolchain.actions.run';
+const RUN_COMMAND = extensionManifest.getCommand('actions.run').command;
 
 /** The Actions tree: groups collapsed by default, actions sorted by label. */
 export class ActionsTreeProvider implements vscode.TreeDataProvider<vscode.TreeItem> {
@@ -44,7 +46,7 @@ export class GroupItem extends vscode.TreeItem {
         state: vscode.TreeItemCollapsibleState
     ) {
         super(`${group} (${count})`, state);
-        this.contextValue = 'deltabox.actionGroup';
+        this.contextValue = extensionManifest.ctx.constants.EXTENSION_CONTEXT_VALUE.actionGroup;
         this.iconPath = new vscode.ThemeIcon('folder');
     }
 }
@@ -52,7 +54,7 @@ export class GroupItem extends vscode.TreeItem {
 export class ActionItem extends vscode.TreeItem {
     constructor(readonly action: PromptAction) {
         super(action.label, vscode.TreeItemCollapsibleState.None);
-        this.contextValue = 'deltabox.action';
+        this.contextValue = extensionManifest.ctx.constants.EXTENSION_CONTEXT_VALUE.action;
         this.description = action.group;
         if (action.description) this.tooltip = action.description;
         this.iconPath = new vscode.ThemeIcon('play');

@@ -2,18 +2,7 @@ import path from 'node:path';
 
 import * as vscode from 'vscode';
 
-import type { Project } from '../core/projects.js';
-import type { CommandDeps } from './deps.js';
-
-export interface SyncCommands {
-    syncAll: () => Promise<void>;
-    syncActive: () => Promise<void>;
-    syncTsconfig: () => Promise<void>;
-    syncSelected: () => Promise<void>;
-    syncProject: (project: Project) => Promise<void>;
-    checkSync: () => Promise<void>;
-    checkProject: (dir: string, label: string) => Promise<void>;
-}
+import type { CommandDeps, Project, SyncCommands } from '../types/index.js';
 
 /** The sync/check command handlers (single project, selected, all, tsconfig). */
 export function createSyncCommands(deps: CommandDeps): SyncCommands {

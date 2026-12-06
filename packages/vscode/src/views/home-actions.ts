@@ -3,23 +3,16 @@ import path from 'node:path';
 import * as vscode from 'vscode';
 
 import { workspaceRoots } from '../cli/index.js';
-import type { GenerateCommands } from '../commands/generate.js';
-import type { SyncCommands } from '../commands/sync.js';
-import type { EnabledState, EnabledToggle } from '../config/state.js';
-import { SECTION, DOCS_URL } from '../constants.js';
-import {
-    discoverProjectGroups,
-    discoverProjects,
-    readProjectGraph,
-    type Project,
-} from '../core/projects.js';
-import type { HomeAction, HomeModel } from './home.js';
-import type { Provider } from './providers.js';
-
-export interface HomeModelDeps {
-    providers: { list(): Provider[] };
-    enabled: EnabledState;
-}
+import { DOCS_URL } from '../constants/index.js';
+import { discoverProjectGroups, discoverProjects, readProjectGraph } from '../core/projects.js';
+import { extensionManifest } from '../manifest/index.js';
+import type {
+    HomeAction,
+    HomeActionDeps,
+    HomeModel,
+    HomeModelDeps,
+    Project,
+} from '../types/index.js';
 
 /** Build the Home view's model from the discovered project graph. */
 export function buildHomeModel({ providers, enabled }: HomeModelDeps): HomeModel {
@@ -61,37 +54,6 @@ export function buildHomeModel({ providers, enabled }: HomeModelDeps): HomeModel
     };
 }
 
-export interface HomeActionDeps {
-    /** The running extension id (`publisher.name`), used by "Open settings". */
-    extensionId: string;
-    enabled: EnabledState;
-    enabledToggle: EnabledToggle;
-    files: { refresh(): void };
-    decorations: { refresh(): void };
-    providers: { refresh(): void | Promise<void> };
-    templates: { refresh(): void | Promise<void> };
-    syncCommands: SyncCommands;
-    generateCommands: GenerateCommands;
-    migrateTooling: () => Promise<void>;
-    resetToolchain: (targets?: Project[]) => Promise<void>;
-    runWorkflow: (cwd: string) => Promise<void>;
-    installMcp: (cwd?: string) => Promise<void>;
-    installSkills: (cwd?: string) => Promise<void>;
-    runVite: (cwd?: string) => Promise<void>;
-    showActionPalette: () => Promise<void>;
-    addProvider: () => Promise<void>;
-    newRegistry: () => Promise<void>;
-    removeRegistry: () => Promise<void>;
-    selectVersion: () => Promise<void>;
-    addTemplate: () => Promise<void>;
-    removeTemplate: () => Promise<void>;
-    createViteProject: (cwd?: string) => Promise<void>;
-    runProjects: (projects: Project[], args: string[]) => Promise<number[]>;
-    afterSync: () => Promise<void>;
-    refreshGraph: () => Promise<void>;
-    goToProject: (dir: string) => void;
-}
-
 /** Dispatch a Home webview action to the matching command. */
 export function createHomeActionHandler(
     deps: HomeActionDeps
@@ -102,25 +64,31 @@ export function createHomeActionHandler(
                 await deps.syncCommands.syncAll();
                 break;
             case 'syncActive':
-                await vscode.commands.executeCommand(`${SECTION}.sync`);
+                await vscode.commands.executeCommand(extensionManifest.getCommand('sync').command);
                 break;
             case 'syncSelected':
-                await vscode.commands.executeCommand(`${SECTION}.syncSelected`);
+                await vscode.commands.executeCommand(
+                    extensionManifest.getCommand('syncSelected').command
+                );
                 break;
             case 'syncCheck':
                 await deps.syncCommands.checkSync();
                 break;
             case 'syncTsconfig':
-                await vscode.commands.executeCommand(`${SECTION}.syncTsconfig`);
+                await vscode.commands.executeCommand(
+                    extensionManifest.getCommand('syncTsconfig').command
+                );
                 break;
             case 'fmt':
-                await vscode.commands.executeCommand(`${SECTION}.fmt`);
+                await vscode.commands.executeCommand(extensionManifest.getCommand('fmt').command);
                 break;
             case 'lint':
-                await vscode.commands.executeCommand(`${SECTION}.lint`);
+                await vscode.commands.executeCommand(extensionManifest.getCommand('lint').command);
                 break;
             case 'scaffold':
-                await vscode.commands.executeCommand(`${SECTION}.scaffold`);
+                await vscode.commands.executeCommand(
+                    extensionManifest.getCommand('scaffold').command
+                );
                 break;
             case 'refresh':
                 await deps.refreshGraph();
@@ -144,7 +112,9 @@ export function createHomeActionHandler(
                 await deps.resetToolchain();
                 break;
             case 'toggle':
-                await vscode.commands.executeCommand(`${SECTION}.toggle`);
+                await vscode.commands.executeCommand(
+                    extensionManifest.getCommand('toggle').command
+                );
                 break;
             case 'actions':
                 await deps.showActionPalette();
@@ -202,13 +172,17 @@ export function createHomeActionHandler(
                 await deps.runVite();
                 break;
             case 'runProviderCommand':
-                await vscode.commands.executeCommand(`${SECTION}.providers.runCommand`);
+                await vscode.commands.executeCommand(
+                    extensionManifest.getCommand('providers.runCommand').command
+                );
                 break;
             case 'createVite':
                 await deps.createViteProject();
                 break;
             case 'chooseDbxSource':
-                await vscode.commands.executeCommand(`${SECTION}.chooseDbxSource`);
+                await vscode.commands.executeCommand(
+                    extensionManifest.getCommand('chooseDbxSource').command
+                );
                 break;
             case 'refreshFiles':
                 deps.files.refresh();

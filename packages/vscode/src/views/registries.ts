@@ -1,30 +1,9 @@
 import * as vscode from 'vscode';
 
 import { captureCli } from '../cli/index.js';
+import { extensionManifest } from '../manifest/index.js';
+import type { RegistryEntry, RegistryRootNode, RegistryTreeNode } from '../types/index.js';
 import { sanitizePathForDisplay } from '../utils/paths.js';
-
-/** A detected registry (mirrors `dbx registry --json`). */
-export interface RegistryEntry {
-    path: string;
-    scope: 'project' | 'global';
-    remote: boolean;
-    kind: 'templates' | 'providers';
-}
-
-export interface RegistryRootNode {
-    kind: 'root';
-    category: 'providers' | 'templates';
-    label: string;
-    entries: RegistryEntry[];
-}
-
-export interface RegistryItemNode {
-    kind: 'registry';
-    category: 'providers' | 'templates';
-    entry: RegistryEntry;
-}
-
-export type RegistryTreeNode = RegistryRootNode | RegistryItemNode;
 
 /** The tree behind the Registries view (Providers + Templates roots). */
 export class RegistryTreeProvider implements vscode.TreeDataProvider<RegistryTreeNode> {
@@ -90,7 +69,8 @@ export class RegistryTreeProvider implements vscode.TreeDataProvider<RegistryTre
                     : vscode.TreeItemCollapsibleState.None
             );
             item.description = String(node.entries.length);
-            item.contextValue = 'deltabox.registryRoot';
+            item.contextValue =
+                extensionManifest.ctx.constants.EXTENSION_CONTEXT_VALUE.registryRoot;
             item.iconPath = new vscode.ThemeIcon(
                 node.category === 'providers' ? 'extensions' : 'library'
             );
@@ -105,9 +85,9 @@ export class RegistryTreeProvider implements vscode.TreeDataProvider<RegistryTre
         item.iconPath = new vscode.ThemeIcon(
             entry.remote ? 'globe' : entry.scope === 'project' ? 'folder' : 'folder-library'
         );
-        item.contextValue = 'deltabox.registry';
+        item.contextValue = extensionManifest.ctx.constants.EXTENSION_CONTEXT_VALUE.registry;
         item.command = {
-            command: 'deltabox.toolchain.registry.open',
+            command: extensionManifest.getCommand('registry.open').command,
             title: 'Open registry',
             arguments: [node],
         };

@@ -1,12 +1,16 @@
 import * as vscode from 'vscode';
 
 import { captureCli } from '../cli/index.js';
-import { SECTION, WATCH_INPUTS_TIMEOUT_MS } from '../constants.js';
-import { defaultWatchInputs, parseWatchInputs, type WatchInputs } from '../core/watch-inputs.js';
+import { WATCH_INPUTS_TIMEOUT_MS } from '../constants/index.js';
+import { defaultWatchInputs, parseWatchInputs } from '../core/watch-inputs.js';
+import { extensionManifest } from '../manifest/index.js';
+import type { WatchInputs } from '../types/index.js';
 
 /** The `deltabox.toolchain` workspace configuration. */
 export function config(): vscode.WorkspaceConfiguration {
-    return vscode.workspace.getConfiguration(SECTION);
+    return vscode.workspace.getConfiguration(
+        extensionManifest.ctx.constants.EXTENSION_CONFIGURATION_SECTION
+    );
 }
 
 /**

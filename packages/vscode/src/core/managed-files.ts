@@ -1,11 +1,7 @@
 import path from 'node:path';
 
+import type { ManagedFileSource } from '../types/index.js';
 import { readManifest } from './manifest.js';
-
-/** A directory that owns a `.dbx/toolchain/manifest.json`. */
-export interface ManagedFileSource {
-    dir: string;
-}
 
 /** Whether `file` is inside `dir` (or is the directory itself). */
 export function isInsideDir(file: string, dir: string): boolean {

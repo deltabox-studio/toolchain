@@ -1,36 +1,4 @@
-import type * as vscode from 'vscode';
-
-export interface RefreshableView {
-    refresh(): void | Promise<void>;
-}
-
-export interface RefreshOptions {
-    output: vscode.OutputChannel;
-    tree: RefreshableView;
-    files: RefreshableView;
-    decorations: RefreshableView;
-    home: RefreshableView;
-    providers: RefreshableView;
-    templates: RefreshableView;
-    registries: RefreshableView;
-    updateContextKeys: () => void;
-    rebuildWatchers: () => Promise<void>;
-    runRoots: (args: string[]) => Promise<number[]>;
-}
-
-export interface Refresher {
-    /** Repaint the views whose data a sync can change (files, projects, home). */
-    refreshSyncViews(): void;
-    refreshViews(): void;
-    /**
-     * Shared post-sync hook: a sync may have created/renamed generated tsconfig
-     * files (and rewritten manifests), so rebuild the concrete watcher set and
-     * repaint the affected views.
-     */
-    afterSync(): Promise<void>;
-    /** Reload the project graph from the CLI, then repaint the views. */
-    refreshGraph(): Promise<void>;
-}
+import type { Refresher, RefreshOptions } from '../types/index.js';
 
 export function createRefresher(options: RefreshOptions): Refresher {
     const {

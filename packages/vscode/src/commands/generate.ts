@@ -1,13 +1,8 @@
 import * as vscode from 'vscode';
 
-import { discoverProjects, type Project } from '../core/projects.js';
-import type { CommandDeps } from './deps.js';
+import { discoverProjects } from '../core/projects.js';
+import type { CommandDeps, GenerateCommands, Project } from '../types/index.js';
 import { pickProjects } from './helpers.js';
-
-export interface GenerateCommands {
-    generateConfigs: () => Promise<void>;
-    generateProjectConfig: (dir?: string, label?: string) => Promise<void>;
-}
 
 interface ConfigGenerationOptions {
     skipConfig: boolean;

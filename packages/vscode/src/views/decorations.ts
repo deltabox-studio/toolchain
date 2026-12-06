@@ -2,20 +2,15 @@ import * as vscode from 'vscode';
 
 import { ManagedFileIndex } from '../core/managed-files.js';
 import { discoverProjects } from '../core/projects.js';
+import { extensionManifest } from '../manifest/index.js';
+import type { ManagedFileDecorationProviderOptions } from '../types/index.js';
 
 /** The theme color contributed in `package.json` for managed files. */
-export const MANAGED_FILE_COLOR_ID = 'deltabox.managedFileForeground';
+export const MANAGED_FILE_COLOR_ID = extensionManifest.getColor('managedFileForeground').id;
 /** The explorer badge shown on managed files. */
 export const MANAGED_FILE_BADGE = 'dbx';
 /** The hover text for a managed file. */
 export const MANAGED_FILE_TOOLTIP = 'Managed by deltabox toolchain';
-
-export interface ManagedFileDecorationProviderOptions {
-    /** The files to decorate (default: every discovered project). */
-    sources?: () => Iterable<{ dir: string }>;
-    /** Whether decorations are enabled (default: always). */
-    enabled?: () => boolean;
-}
 
 /**
  * Decorates every file recorded in a `.dbx/toolchain/manifest.json` with a

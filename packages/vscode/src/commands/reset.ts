@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 
-import { discoverProjects, type Project } from '../core/projects.js';
-import type { CommandDeps } from './deps.js';
+import { discoverProjects } from '../core/projects.js';
+import type { CommandDeps, Project } from '../types/index.js';
 import { pickProjects } from './helpers.js';
 
 /** The reset-tooling command handler. */

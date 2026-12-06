@@ -2,19 +2,7 @@ import path from 'node:path';
 
 import * as vscode from 'vscode';
 
-export interface RemovedFile {
-    path: string;
-    content: string;
-}
-
-export interface FailureReporter {
-    /** Show an important CLI failure, deduplicated per project/command/error. */
-    notify(cwd: string, args: string[], detail: string): void;
-    /** Forget a command's previous failure once it succeeds. */
-    clear(cwd: string, args: string[]): void;
-    /** Show the removed managed files with a Restore action. */
-    notifyRemoved(cwd: string, files: RemovedFile[]): Promise<void>;
-}
+import type { FailureReporter, RemovedFile } from '../types/index.js';
 
 // Commands whose failure is expected to be silent (metadata refreshes) or is
 // already reported by the caller (`--check`, or the command handler itself).

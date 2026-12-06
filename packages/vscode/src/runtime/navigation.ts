@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 
 import { cliInvocation } from '../cli/index.js';
 import { deepestProjectDir } from '../core/managed-files.js';
-import type { ProjectTreeProvider, ProjectTreeNode } from '../core/projects.js';
+import type { ProjectReveal, ProjectRevealOptions } from '../types/index.js';
 
 /** Reveal a project directory in the Explorer. */
 export function goToProject(dir: string): void {
@@ -14,18 +14,6 @@ export function openTerminalCommand(root: string, command: string, name: string)
     const terminal = vscode.window.createTerminal({ name: `dbx: ${name}`, cwd: root });
     terminal.show();
     terminal.sendText(`${cliInvocation(root)} ${command}`);
-}
-
-export interface ProjectReveal {
-    /** Reveal the deepest project that owns the active editor's file. */
-    reveal(editor?: vscode.TextEditor): Promise<void>;
-    /** Allow the next editor switch to reveal the (rebuilt) project node again. */
-    reset(): void;
-}
-
-export interface ProjectRevealOptions {
-    tree: ProjectTreeProvider;
-    treeView: vscode.TreeView<ProjectTreeNode>;
 }
 
 /**

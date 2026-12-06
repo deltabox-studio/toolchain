@@ -2,30 +2,8 @@ import path from 'node:path';
 
 import * as vscode from 'vscode';
 
-import { planWatchTargets, type WatchInputs } from '../core/watch-inputs.js';
-
-export interface WatcherManagerOptions {
-    /** Whether auto-sync is enabled (re-read on every rebuild). */
-    enabled: () => boolean;
-    /** The user's explicit `deltabox.toolchain.watch` globs, if any. */
-    userGlobs: () => string[] | undefined;
-    /** The workspace roots to resolve inputs for. */
-    roots: () => string[];
-    /** Resolve one root's inputs via `dbx watch --list --json`. */
-    resolveInputs: (root: string) => Promise<WatchInputs>;
-    /** Called with each resolved root (tsconfig names/project detection). */
-    onResolved: (root: string, inputs: WatchInputs) => void;
-    /**
-     * Called when an input file changed (debounced by the caller's scheduler).
-     * Receives the owning root, or `undefined` for a user glob that can match
-     * files in any workspace folder.
-     */
-    onChange: (root: string | undefined) => void;
-    /** Called after a `dbx.config.*` change so the caller can re-resolve inputs. */
-    onConfigChange?: () => void;
-    /** Optional log sink. */
-    log?: (message: string) => void;
-}
+import { planWatchTargets } from '../core/watch-inputs.js';
+import type { WatcherManagerOptions, WatchInputs } from '../types/index.js';
 
 /**
  * Owns the auto-sync file watchers.

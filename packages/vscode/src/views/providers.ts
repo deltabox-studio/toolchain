@@ -6,34 +6,8 @@ import * as vscode from 'vscode';
 
 import { captureCli } from '../cli/index.js';
 import { withBuiltinProviders } from '../core/builtins.js';
-
-/**
- * The provider descriptors the extension renders. They mirror the JSON emitted
- * by `dbx providers --json` (see `@deltabox/toolchain`), so the extension
- * never imports the tooling packages directly — it drives everything through
- * the resolved CLI.
- */
-
-export interface ProviderCommand {
-    /** The namespaced `dbx` command name, eg. `vite:dev`. */
-    name: string;
-    /** The wrapped subcommand, eg. `dev`. */
-    subcommand: string;
-    description: string;
-    group?: string;
-    aliases?: string[];
-}
-
-export interface Provider {
-    id: string;
-    name: string;
-    description?: string;
-    homepage?: string;
-    binary?: string;
-    /** Whether the provider's binary/tooling is available for this project. */
-    available?: boolean;
-    commands: ProviderCommand[];
-}
+import { extensionManifest } from '../manifest/index.js';
+import type { Provider, ProviderCommand, ProviderNode, ProviderTreeNode } from '../types/index.js';
 
 /**
  * Load the providers via `dbx providers --json`, always including the builtins.
@@ -164,13 +138,33 @@ export function writeProviderRegistry(root: string, providers: Provider[]): void
     if (fs.existsSync(legacy)) writeProvidersFileAt(legacy, providers);
 }
 
-/** The global (`~/.dbx/toolchain/.registry/providers/providers.json`) file. */
+/**
+ * The global registry directory for the running extension scope.
+ *
+ * Mirrors `globalToolchainDir()` in `@deltabox/toolchain/shared` (kept local so
+ * the extension bundle does not pull the shared package in): the stable
+ * extension uses `~/.dbx/toolchain/.registry`, the dev extension its isolated
+ * `~/.dbx/toolchain/scopes/<scope>/.registry`.
+ */
+function globalRegistryDir(): string {
+    const root = path.join(os.homedir(), '.dbx', 'toolchain');
+    const { EXTENSION_PUBLISHER, EXTENSION_SCOPE } = extensionManifest.ctx.constants;
+    if (EXTENSION_SCOPE === EXTENSION_PUBLISHER) return path.join(root, '.registry');
+    const segment = String(EXTENSION_SCOPE)
+        .toLowerCase()
+        .replace(/[^a-z0-9._-]+/g, '-')
+        .replace(/^[.-]+/, '')
+        .replace(/[.-]+$/, '');
+    return path.join(root, 'scopes', segment || 'scope', '.registry');
+}
+
+/** The global (`<global dir>/.registry/providers/providers.json`) file. */
 export function globalProviderRegistryPath(): string {
-    return path.join(os.homedir(), '.dbx', 'toolchain', '.registry', 'providers', 'providers.json');
+    return path.join(globalRegistryDir(), 'providers', 'providers.json');
 }
 
 function legacyGlobalProviderRegistryPath(): string {
-    return path.join(os.homedir(), '.dbx', 'toolchain', '.registry', 'providers.json');
+    return path.join(globalRegistryDir(), 'providers.json');
 }
 
 /** Read the global providers (new default + legacy file). */
@@ -199,24 +193,6 @@ export function readAllProviders(root: string): Provider[] {
     }
     return providers;
 }
-
-/** A provider tree node (a provider, or one of its commands). */
-export interface ProviderNode {
-    kind: 'provider';
-    provider: Provider;
-    /** Whether the provider lives in the custom registry (removable). */
-    custom: boolean;
-    root: string;
-}
-
-export interface ProviderCommandNode {
-    kind: 'command';
-    provider: Provider;
-    command: ProviderCommand;
-    root: string;
-}
-
-export type ProviderTreeNode = ProviderNode | ProviderCommandNode;
 
 /** The tree data provider backing the Providers view. */
 export class ProviderTreeProvider implements vscode.TreeDataProvider<ProviderTreeNode> {
@@ -296,7 +272,9 @@ export class ProviderTreeProvider implements vscode.TreeDataProvider<ProviderTre
             item.iconPath = new vscode.ThemeIcon(
                 unavailable ? 'circle-slash' : node.custom ? 'plug' : 'extensions'
             );
-            item.contextValue = node.custom ? 'deltabox.provider.custom' : 'deltabox.provider';
+            item.contextValue = node.custom
+                ? extensionManifest.ctx.constants.EXTENSION_CONTEXT_VALUE.providerCustom
+                : extensionManifest.ctx.constants.EXTENSION_CONTEXT_VALUE.provider;
             return item;
         }
 
@@ -311,11 +289,11 @@ export class ProviderTreeProvider implements vscode.TreeDataProvider<ProviderTre
             : `${node.command.description}\n\nvp ${node.command.subcommand}\ndbx ${node.command.name}`;
         item.iconPath = new vscode.ThemeIcon(unavailable ? 'circle-slash' : 'play');
         item.contextValue = unavailable
-            ? 'deltabox.providerCommand.unavailable'
-            : 'deltabox.providerCommand';
+            ? extensionManifest.ctx.constants.EXTENSION_CONTEXT_VALUE.providerCommandUnavailable
+            : extensionManifest.ctx.constants.EXTENSION_CONTEXT_VALUE.providerCommand;
         if (!unavailable) {
             item.command = {
-                command: 'deltabox.toolchain.providers.runCommand',
+                command: extensionManifest.getCommand('providers.runCommand').command,
                 title: 'Run',
                 arguments: [node],
             };

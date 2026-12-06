@@ -4,6 +4,9 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vite-plus/test';
 
+import { createExtensionManifest, extensionManifest } from '../src/manifest/index.js';
+
+const constants = extensionManifest.ctx.constants;
 const manifest = JSON.parse(
     fs.readFileSync(
         path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'package.json'),
@@ -15,6 +18,9 @@ const manifest = JSON.parse(
         configuration?: {
             properties?: Record<string, { type?: string; default?: unknown }>;
         };
+        viewsContainers?: {
+            activitybar?: Array<{ id?: string; title?: string }>;
+        };
     };
 };
 
@@ -22,14 +28,14 @@ describe('extension manifest', () => {
     it('exposes the opt-in containerize setting', () => {
         expect(
             manifest.contributes?.configuration?.properties?.[
-                'deltabox.toolchain.containerizeTemplates'
+                `${constants.EXTENSION_COMMAND_PREFIX}.containerizeTemplates`
             ]
         ).toMatchObject({ type: 'boolean', default: false });
     });
 
     it('contributes the managed-file decoration color per theme', () => {
         const color = manifest.contributes?.colors?.find(
-            entry => entry.id === 'deltabox.managedFileForeground'
+            entry => entry.id === extensionManifest.getColor('managedFileForeground').id
         );
         expect(color?.defaults).toMatchObject({
             dark: '#1763D6CC',
@@ -39,11 +45,70 @@ describe('extension manifest', () => {
         });
     });
 
+    it('contributes the activity bar container under viewsContainers', () => {
+        expect(manifest.contributes?.viewsContainers?.activitybar?.[0]).toMatchObject({
+            id: constants.EXTENSION_VIEW_CONTAINER_ID,
+            title: constants.EXTENSION_DISPLAY_NAME,
+        });
+    });
+
     it('lets managed-file decorations be disabled (default on)', () => {
         expect(
             manifest.contributes?.configuration?.properties?.[
-                'deltabox.toolchain.decorateManagedFiles'
+                `${constants.EXTENSION_COMMAND_PREFIX}.decorateManagedFiles`
             ]
         ).toMatchObject({ type: 'boolean', default: true });
+    });
+});
+
+const devManifest = createExtensionManifest({
+    name: 'toolchain-vscode-dev',
+    displayName: 'deltabox toolchain (dev)',
+    scope: 'deltabox.dev',
+    viewContainerId: 'deltabox_dev',
+} as const);
+
+describe('dev manifest overrides', () => {
+    it('derives dev command, view, color and setting ids', () => {
+        expect(devManifest.getCommand('sync').command).toBe('deltabox.dev.toolchain.sync');
+        // `createExtensionManifest` overrides are runtime overrides; the
+        // returned type still reflects the base manifest's container id.
+        const getView = devManifest.getView as (
+            containerId: string,
+            viewId: string
+        ) => { id: string };
+        expect(getView('deltabox_dev', 'projects').id).toBe('deltabox_dev.projects');
+        expect(devManifest.getViewWelcome('providers').view).toBe('deltabox_dev.providers');
+        expect(devManifest.getColor('managedFileForeground').id).toBe(
+            'deltabox.dev.managedFileForeground'
+        );
+        expect(devManifest.getConfiguration('enabled')).toMatchObject({ type: 'boolean' });
+    });
+});
+
+describe('typed manifest getters', () => {
+    it('resolves publisher-scoped colors by shorthand', () => {
+        expect(extensionManifest.getColor('managedFileForeground').id).toBe(
+            `${constants.EXTENSION_SCOPE}.managedFileForeground`
+        );
+    });
+
+    it('resolves views and welcome views by shorthand', () => {
+        expect(
+            extensionManifest.getView(constants.EXTENSION_VIEW_CONTAINER_ID, 'projects').id
+        ).toBe(constants.EXTENSION_VIEW_ID.projects);
+        expect(extensionManifest.getViewWelcome('providers').view).toBe(
+            constants.EXTENSION_VIEW_ID.providers
+        );
+    });
+
+    it('resolves commands and configuration properties by shorthand', () => {
+        expect(extensionManifest.getCommand('sync').command).toBe(
+            `${constants.EXTENSION_COMMAND_PREFIX}.sync`
+        );
+        expect(extensionManifest.getConfiguration('containerizeTemplates')).toMatchObject({
+            type: 'boolean',
+            default: false,
+        });
     });
 });

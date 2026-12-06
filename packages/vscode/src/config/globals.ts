@@ -3,18 +3,8 @@ import path from 'node:path';
 import * as vscode from 'vscode';
 
 import { captureCli, workspaceRoots } from '../cli/index.js';
-
-export interface GlobalSettingsDeps {
-    /** `context.globalStorageUri`: used to locate the VS Code user directory. */
-    globalStorageUri: vscode.Uri;
-}
-
-export interface GlobalSettings {
-    /** Mirror `deltabox.registrySearchPaths` into the global CLI config. */
-    syncTemplatePaths(initial?: boolean): Promise<void>;
-    /** Mirror `deltabox.providerRegistrySearchPaths` into the global CLI config. */
-    syncProviderPaths(initial?: boolean): Promise<void>;
-}
+import { extensionManifest } from '../manifest/index.js';
+import type { GlobalSettings, GlobalSettingsDeps } from '../types/index.js';
 
 /**
  * Mirror the extension's global registry settings into
@@ -27,7 +17,7 @@ export function createGlobalSettings({ globalStorageUri }: GlobalSettingsDeps): 
     const syncTemplatePaths = async (initial = false): Promise<void> => {
         const vscodeDir = path.dirname(path.dirname(globalStorageUri.fsPath));
         const paths = vscode.workspace
-            .getConfiguration('deltabox')
+            .getConfiguration(extensionManifest.ctx.constants.EXTENSION_SCOPE)
             .get<string[]>('registrySearchPaths', [])
             .filter(Boolean);
         const args = ['template:registry', '--vscode-dir', vscodeDir];
@@ -38,7 +28,7 @@ export function createGlobalSettings({ globalStorageUri }: GlobalSettingsDeps): 
 
     const syncProviderPaths = async (initial = false): Promise<void> => {
         const paths = vscode.workspace
-            .getConfiguration('deltabox')
+            .getConfiguration(extensionManifest.ctx.constants.EXTENSION_SCOPE)
             .get<string[]>('providerRegistrySearchPaths', [])
             .filter(Boolean);
         const args = ['registry', '--kind', 'providers', '--scope', 'global'];

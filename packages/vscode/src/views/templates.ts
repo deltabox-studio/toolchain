@@ -2,41 +2,8 @@ import * as vscode from 'vscode';
 
 import { captureCli } from '../cli/index.js';
 import { withBuiltinTemplates } from '../core/builtins.js';
-
-/**
- * The templates the extension renders, mirroring `dbx template:list --json`
- * (builtin + local + opted-in online sources), so the extension stays decoupled
- * from the tooling packages and drives everything through the CLI.
- */
-
-export interface TemplateVariable {
-    name: string;
-    prompt?: string;
-    default?: string;
-    options?: string[];
-    required?: boolean;
-}
-
-export interface TemplateAction {
-    id: string;
-    prompt?: string;
-    default?: boolean;
-    builtin?: string;
-    module?: string;
-    command?: string;
-}
-
-export interface Template {
-    id: string;
-    name: string;
-    description?: string;
-    kind?: string;
-    type?: string;
-    online?: boolean;
-    tags?: string[];
-    variables?: TemplateVariable[];
-    actions?: TemplateAction[];
-}
+import { extensionManifest } from '../manifest/index.js';
+import type { Template } from '../types/index.js';
 
 /**
  * Load the templates via `dbx template:list --json`, always including the
@@ -100,9 +67,9 @@ export class TemplateTreeProvider implements vscode.TreeDataProvider<Template> {
         item.iconPath = new vscode.ThemeIcon(
             node.online ? 'cloud-download' : node.kind === 'application' ? 'rocket' : 'file-code'
         );
-        item.contextValue = 'deltabox.template';
+        item.contextValue = extensionManifest.ctx.constants.EXTENSION_CONTEXT_VALUE.template;
         item.command = {
-            command: 'deltabox.toolchain.templates.create',
+            command: extensionManifest.getCommand('templates.create').command,
             title: 'Create',
             arguments: [node],
         };

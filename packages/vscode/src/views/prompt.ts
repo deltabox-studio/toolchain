@@ -1,57 +1,12 @@
 import * as vscode from 'vscode';
 
-/** One selectable item in a paged QuickPick. */
-export interface PromptItem<T> {
-    label: string;
-    description?: string;
-    detail?: string;
-    value: T;
-}
-
-/** A navigation item rendered before the real choices. */
-export type PromptNavigation = { type: 'back' } | { type: 'next'; page: number; pages: number };
-
-/** The minimal UI surface the prompt factory needs. */
-export interface PromptHost {
-    pick: <T>(
-        items: readonly (PromptItem<T> | { label: string; navigation: PromptNavigation })[],
-        options: { title?: string; placeHolder?: string; canPickMany?: boolean }
-    ) => Promise<unknown>;
-    input: (options: {
-        title?: string;
-        prompt?: string;
-        value?: string;
-        placeHolder?: string;
-    }) => Promise<string | undefined>;
-    confirm: (options: {
-        title?: string;
-        prompt: string;
-        value?: boolean;
-    }) => Promise<boolean | undefined>;
-}
-
-/** A declarative prompt argument. */
-export interface PromptArgument {
-    name: string;
-    description: string;
-    type: 'string' | 'boolean' | 'choice' | 'multiselect';
-    required?: boolean;
-    default?: string | boolean | string[];
-    choices?: { label: string; value: string; description?: string }[];
-}
-
-/** A declarative action (CLI-like, rendered as VS Code prompts). */
-export interface PromptAction {
-    id: string;
-    label: string;
-    group: string;
-    description?: string;
-    arguments?: PromptArgument[];
-    /** The VS Code command to delegate execution to. */
-    command?: string;
-    /** Or a direct runner (used when the action needs its own prompts). */
-    run?: (values: Record<string, unknown>, host: PromptHost) => Promise<void>;
-}
+import type {
+    PromptAction,
+    PromptArgument,
+    PromptHost,
+    PromptItem,
+    PromptNavigation,
+} from '../types/index.js';
 
 export const DEFAULT_PAGE_SIZE = 8;
 
@@ -116,7 +71,7 @@ export async function pickPaged<T>(
     }
     const picked = (await host.pick([...navigation, ...slice], {
         title,
-        placeHolder: pages > 1 ? `Page ${current + 1}/${pages}` : 'Choose an action',
+        placeHolder: pages > 1 ? `Search... (page ${current + 1}/${pages})` : 'Choose an action',
     })) as PromptItem<T> | { navigation: PromptNavigation } | undefined;
     if (!picked) return undefined;
     if (isNavigation(picked)) {

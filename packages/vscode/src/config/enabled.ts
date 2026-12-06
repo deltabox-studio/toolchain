@@ -1,29 +1,9 @@
-/** The auto-sync/toolchain enabled state, split by scope. */
-export type EnabledScope = 'global' | 'workspace';
-
-/** The `toolchain.enabled` config value (resolved by the CLI). */
-export interface EnabledConfigValue {
-    enabled?: boolean | { disabled?: boolean; scope: EnabledScope };
-}
-
-/** The subset of VS Code's `inspect('enabled')` result the resolver needs. */
-export interface EnabledSettingInspect {
-    globalValue?: boolean;
-    workspaceValue?: boolean;
-    workspaceFolderValue?: boolean;
-    defaultValue?: boolean;
-}
-
-export interface ResolvedEnabledState {
-    /** The effective value (toolchain config wins over the VS Code setting). */
-    enabled: boolean;
-    /** The global-scoped VS Code setting. */
-    globalEnabled: boolean;
-    /** The workspace-scoped VS Code setting. */
-    workspaceEnabled: boolean;
-    /** Where the effective value came from. */
-    source: 'config' | 'setting' | 'default';
-}
+import type {
+    EnabledConfigValue,
+    EnabledScope,
+    EnabledSettingInspect,
+    ResolvedEnabledState,
+} from '../types/index.js';
 
 /** The workspace-scoped setting (folder > workspace > global > default). */
 function workspaceSetting(inspected: EnabledSettingInspect | undefined): {

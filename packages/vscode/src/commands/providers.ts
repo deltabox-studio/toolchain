@@ -1,43 +1,23 @@
 import * as vscode from 'vscode';
 
+import type {
+    Provider,
+    ProviderCommand,
+    ProviderCommandNode,
+    ProviderNode,
+    ProviderRegistryCommands,
+    ProviderRegistryDeps,
+    RegistryItemNode,
+} from '../types/index.js';
 import { sanitizePathForDisplay } from '../utils/paths.js';
 import {
     loadProviders,
-    type Provider,
-    type ProviderCommand,
-    type ProviderCommandNode,
-    type ProviderNode,
     readAllProviders,
     readGlobalProviders,
     readProviderRegistry,
     writeGlobalProviders,
     writeProviderRegistry,
 } from '../views/providers.js';
-import type { RegistryItemNode } from '../views/registries.js';
-import type { CommandDeps } from './deps.js';
-
-export interface ProviderRegistryDeps extends CommandDeps {
-    providers: { refresh: () => Promise<void> | void };
-    templates: { refresh: () => Promise<void> | void };
-    registries: { refresh: () => Promise<void> | void };
-    updateContextKeys: () => void;
-    createViteProject: (cwd?: string) => Promise<void>;
-    addTemplate: () => Promise<void>;
-    openTerminalCommand: (root: string, command: string, name: string) => void;
-}
-
-export interface ProviderRegistryCommands {
-    addProvider: () => Promise<void>;
-    removeProvider: (node?: ProviderNode) => Promise<void>;
-    newRegistry: () => Promise<void>;
-    removeRegistry: () => Promise<void>;
-    removeRegistryEntry: (node?: RegistryItemNode) => Promise<void>;
-    addRegistryEntry: (node?: RegistryItemNode) => Promise<void>;
-    runProviderCommand: (node?: ProviderNode | ProviderCommandNode) => Promise<void>;
-    openProviderHomepage: (node?: ProviderNode) => void;
-    copyProviderId: (node?: ProviderNode) => void;
-    openRegistryItem: (node?: RegistryItemNode) => void;
-}
 
 /** Provider and registry management commands. */
 export function createProviderRegistryCommands(

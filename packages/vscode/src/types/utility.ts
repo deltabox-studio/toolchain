@@ -1,0 +1,29 @@
+import type { Simplify } from 'type-fest';
+
+export type SplitPathSegments<
+    Source extends string,
+    Head extends string = string,
+    Leaf extends string = string,
+> = Source extends `${infer H extends Head}.${infer L extends Leaf}` ? [H, L] : never;
+
+export type PathHead<
+    Source extends string,
+    Leaf extends string = string,
+> = Source extends `${infer H}.${Leaf}` ? H : never;
+
+export type PathLeaf<
+    Source extends string,
+    Head extends string = string,
+> = Source extends `${Head}.${infer L}` ? L : never;
+
+export type MappedShorthandPath<
+    Source extends string,
+    Head extends string,
+    TSimplify extends boolean = true,
+> = TSimplify extends true
+    ? Simplify<{
+          [K in PathLeaf<Source, Head>]: `${Head}.${K}`;
+      }>
+    : {
+          [K in PathLeaf<Source, Head>]: `${Head}.${K}`;
+      };

@@ -1,0 +1,60 @@
+import type * as vscode from 'vscode';
+
+import type { Project } from './core.js';
+
+/** A resolved `dbx` invocation. */
+export interface CliCommand {
+    exe: string;
+    /** Leading args (eg. the resolved CLI entry) prepended to the user args. */
+    args: string[];
+}
+
+/** Which `dbx` the extension should prefer: the project's own install or the bundled CLI. */
+export type DbxSource = 'project' | 'extension';
+
+/** The captured output of a `dbx` invocation. */
+export interface CapturedResult {
+    code: number;
+    stdout: string;
+    stderr: string;
+}
+
+/** A managed file the CLI removed during a sync (restorable from its content). */
+export interface RemovedFile {
+    path: string;
+    content: string;
+}
+
+/** Reports important CLI failures (deduplicated) and restorable removals. */
+export interface FailureReporter {
+    /** Show an important CLI failure, deduplicated per project/command/error. */
+    notify(cwd: string, args: string[], detail: string): void;
+    /** Forget a command's previous failure once it succeeds. */
+    clear(cwd: string, args: string[]): void;
+    /** Show the removed managed files with a Restore action. */
+    notifyRemoved(cwd: string, files: RemovedFile[]): Promise<void>;
+}
+
+/** Dependencies for {@link createCliRunner}. */
+export interface CliRunnerOptions {
+    output: vscode.OutputChannel;
+    failures: FailureReporter;
+    /** Redraw the managed-file decorations after a manifest change. */
+    onManifestsChanged: () => void;
+    /** Refresh the actions view after `project:init*` created a project. */
+    onProjectInit: () => void;
+}
+
+/** The streaming CLI runner shared by every command handler. */
+export interface CliRunner {
+    /** Run `dbx <args>` in `cwd`, streaming output to the channel. */
+    runCli(cwd: string, args: string[]): Promise<number>;
+    runRoots(args: string[]): Promise<number[]>;
+    runProjects(projects: Project[], args: string[]): Promise<number[]>;
+    /** Run a CLI command in the first workspace root and report failures. */
+    runRootCli(args: string[]): Promise<number>;
+    /** Prompt for a project name/output directory and run a `project:init*` command. */
+    initProject(command: string): Promise<void>;
+    /** Kill a still-running child process. */
+    dispose(): void;
+}

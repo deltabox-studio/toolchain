@@ -1,0 +1,5 @@
+# Copied from the real extension package by `yarn apply:manifest:dev`.
+CHANGELOG.md
+LICENSE
+README.md
+resources/

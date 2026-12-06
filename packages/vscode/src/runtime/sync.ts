@@ -1,27 +1,9 @@
-import * as vscode from 'vscode';
-
 import { workspaceRoots } from '../cli/index.js';
 import { config, resolveWatchInputs, userWatchGlobs } from '../config/index.js';
 import { setTsconfigFileNames } from '../core/projects.js';
-import { SyncScheduler, type SchedulerState } from './scheduler.js';
+import type { SyncService, SyncServiceOptions } from '../types/index.js';
+import { SyncScheduler } from './scheduler.js';
 import { WatcherManager } from './watcher.js';
-
-export interface SyncServiceOptions {
-    output: vscode.OutputChannel;
-    isEnabled: () => boolean;
-    onStateChange: (state: SchedulerState) => void;
-    runCli: (cwd: string, args: string[]) => Promise<number>;
-    /** Shared post-sync hook (rebuild watchers + repaint every view). */
-    afterSync: () => Promise<void>;
-    /** Repaint the project tree when the resolved tsconfig names change. */
-    onResolvedInputs: () => void;
-}
-
-export interface SyncService {
-    /** Rebuild the concrete watcher set (after a sync or a workspace change). */
-    rebuild(): Promise<void>;
-    dispose(): void;
-}
 
 /**
  * The debounced auto-sync loop plus the file watchers that feed it. A user glob

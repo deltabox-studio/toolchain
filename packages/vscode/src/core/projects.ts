@@ -3,49 +3,23 @@ import path from 'node:path';
 
 import * as vscode from 'vscode';
 
+import { extensionManifest } from '../manifest/index.js';
+import type {
+    Project,
+    ProjectGroup,
+    ProjectTreeNode,
+    TrackedFileNode,
+    TsconfigFileNames,
+} from '../types/index.js';
+import { readJson } from '../utils/fs.js';
 import { deepestProjectDir } from './managed-files.js';
-import { readJson, readManifest } from './manifest.js';
-import { DEFAULT_TSCONFIG_FILES, type TsconfigFileNames } from './watch-inputs.js';
+import { readManifest } from './manifest.js';
+import { DEFAULT_TSCONFIG_FILES } from './watch-inputs.js';
 
-export { type ProjectManifest, readManifest } from './manifest.js';
+export { readManifest } from './manifest.js';
 
 const CONFIG_PREFIX = 'dbx.config.';
 const PROJECT_GROUPS = ['packages', 'apps', 'sdk'];
-
-export interface Project {
-    kind: 'project';
-    /** Absolute project directory. */
-    dir: string;
-    /** Package name (falling back to the directory name). */
-    label: string;
-    /** Workspace-relative path. */
-    relativePath: string;
-    /** Package name when available. */
-    packageName?: string;
-    /** Project kind inferred from graph location/files. */
-    type: 'monorepo-root' | 'monorepo-workspace' | 'project';
-    /** Whether the directory has a `dbx.config.*` (syncable). */
-    hasConfig: boolean;
-    /** Whether a `vite.config.*` carries the `dbx()` plugin (plugin mode). */
-    plugin: boolean;
-    /** Internal package dependencies (package names). */
-    dependencies: string[];
-    /** ISO timestamp of the last sync recorded in the project manifest. */
-    syncedAt?: string;
-    /** Number of files recorded in the project manifest. */
-    trackedFiles: number;
-}
-
-export interface ProjectGroup {
-    kind: 'group';
-    /** Absolute workspace-folder directory. */
-    dir: string;
-    label: string;
-    packageManager?: string;
-    projects: Project[];
-}
-
-export type ProjectTreeNode = ProjectGroup | Project;
 
 interface GraphNode {
     name?: string;
@@ -64,7 +38,13 @@ interface ProjectGraphFile {
 
 /** Read the generated project graph for a root, if present. */
 export function readProjectGraph(root: string): ProjectGraphFile | undefined {
-    return readJson<ProjectGraphFile>(path.join(root, '.dbx', 'toolchain', 'projects.json'));
+    try {
+        return readJson<ProjectGraphFile, true>(
+            path.join(root, '.dbx', 'toolchain', 'projects.json')
+        );
+    } catch {
+        return undefined;
+    }
 }
 
 function hasToolchainConfig(dir: string): boolean {
@@ -94,7 +74,14 @@ function hasVitePluginConfig(dir: string): boolean {
 }
 
 function packageName(dir: string): string | undefined {
-    return readJson<{ name?: string }>(path.join(dir, 'package.json'))?.name;
+    // Workspace scans probe ordinary folders (eg. `apps/`) that have no
+    // package.json; a missing/broken manifest must not abort discovery.
+    try {
+        return readJson<{ name?: string }, true>(path.join(dir, 'package.json'), { parse: true })
+            ?.name;
+    } catch {
+        return undefined;
+    }
 }
 
 function childDirs(dir: string): string[] {
@@ -279,7 +266,8 @@ export class ProjectTreeProvider implements vscode.TreeDataProvider<ProjectTreeN
             item.tooltip = node.dir;
             item.resourceUri = vscode.Uri.file(node.dir);
             item.iconPath = new vscode.ThemeIcon('repo');
-            item.contextValue = 'deltabox.projectGroup';
+            item.contextValue =
+                extensionManifest.ctx.constants.EXTENSION_CONTEXT_VALUE.projectGroup;
             return item;
         }
 
@@ -305,24 +293,11 @@ export class ProjectTreeProvider implements vscode.TreeDataProvider<ProjectTreeN
                   : 'circle-outline'
         );
         item.contextValue =
-            node.hasConfig || node.plugin ? 'deltabox.project.configured' : 'deltabox.project';
+            node.hasConfig || node.plugin
+                ? extensionManifest.ctx.constants.EXTENSION_CONTEXT_VALUE.projectConfigured
+                : extensionManifest.ctx.constants.EXTENSION_CONTEXT_VALUE.project;
         return item;
     }
-}
-
-/** A tracked/generated file node (grouped per workspace root). */
-export interface TrackedFileNode {
-    kind: 'fileGroup' | 'file';
-    label: string;
-    /** Workspace root the file belongs to. */
-    root: string;
-    /** Repo-relative path (files only). */
-    file?: string;
-    /** The config key owning a workflow conflict (conflict files only). */
-    conflict?: string;
-    /** Whether this group lists workflow conflicts instead of managed files. */
-    conflictGroup?: boolean;
-    children?: TrackedFileNode[];
 }
 
 /** Convert an absolute path to a workspace-relative, POSIX display path. */
@@ -444,8 +419,8 @@ export class TrackedFilesTreeProvider implements vscode.TreeDataProvider<Tracked
                 : node.root;
             item.iconPath = new vscode.ThemeIcon(node.conflictGroup ? 'warning' : 'file-directory');
             item.contextValue = node.conflictGroup
-                ? 'deltabox.fileConflictGroup'
-                : 'deltabox.fileGroup';
+                ? extensionManifest.ctx.constants.EXTENSION_CONTEXT_VALUE.fileConflictGroup
+                : extensionManifest.ctx.constants.EXTENSION_CONTEXT_VALUE.fileGroup;
             return item;
         }
 
@@ -461,7 +436,9 @@ export class TrackedFilesTreeProvider implements vscode.TreeDataProvider<Tracked
         item.tooltip = node.conflict
             ? `${node.file}\nConflicts with ${node.conflict}; dbx left it untouched.`
             : node.file;
-        item.contextValue = node.conflict ? 'deltabox.fileConflict' : 'deltabox.file';
+        item.contextValue = node.conflict
+            ? extensionManifest.ctx.constants.EXTENSION_CONTEXT_VALUE.fileConflict
+            : extensionManifest.ctx.constants.EXTENSION_CONTEXT_VALUE.file;
         if (node.conflict) item.iconPath = new vscode.ThemeIcon('warning');
         item.command = {
             command: 'vscode.open',

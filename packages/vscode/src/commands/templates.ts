@@ -1,17 +1,9 @@
 import * as vscode from 'vscode';
 
 import { captureCli, workspaceRoots } from '../cli/index.js';
+import type { Template, TemplateCommandDeps, TemplateCommands } from '../types/index.js';
 import { pickPaged, vscodePromptHost } from '../views/prompt.js';
-import { loadTemplates, type Template } from '../views/templates.js';
-
-export interface TemplateCommandDeps {
-    output: vscode.OutputChannel;
-}
-
-export interface TemplateCommands {
-    /** Show a template's descriptor (`dbx template:info --json`) in the output. */
-    showTemplateInfo(node?: Template): Promise<void>;
-}
+import { loadTemplates } from '../views/templates.js';
 
 export function createTemplateCommands({ output }: TemplateCommandDeps): TemplateCommands {
     const showTemplateInfo = async (node?: Template): Promise<void> => {

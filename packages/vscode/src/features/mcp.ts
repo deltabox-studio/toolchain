@@ -1,22 +1,12 @@
 import * as vscode from 'vscode';
 
 import { captureCli, workspaceRoots } from '../cli/index.js';
+import type { McpCommands, McpCommandsDeps } from '../types/index.js';
 
 interface McpAgent {
     id: string;
     name: string;
     description: string;
-}
-
-export interface McpCommandsDeps {
-    runCli: (cwd: string, args: string[]) => Promise<number>;
-}
-
-export interface McpCommands {
-    /** Install the dbx MCP server + skill into an AI harness/editor. */
-    installMcp(cwd?: string): Promise<void>;
-    /** Install the official dbx docs skill into an AI harness/editor. */
-    installSkills(cwd?: string): Promise<void>;
 }
 
 /** The installable MCP/skill agents from `dbx mcp:list --json`. */

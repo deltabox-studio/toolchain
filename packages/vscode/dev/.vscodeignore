@@ -1,0 +1,7 @@
+# The dev VSIX only needs the built extension, resources and manifest.
+src/**
+tsconfig*.json
+vite.config.ts
+.dbx/**
+*.vsix
+package.json.tmp

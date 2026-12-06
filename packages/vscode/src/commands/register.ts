@@ -1,281 +1,307 @@
 import * as vscode from 'vscode';
 
-import { workspaceRoots, type DbxSource, chooseDbxSource, selectVersion } from '../cli/index.js';
-import type { Project } from '../core/projects.js';
-import type { ProviderCommandNode, ProviderNode } from '../views/providers.js';
-import type { RegistryItemNode } from '../views/registries.js';
-import type { Template } from '../views/templates.js';
-import type { GenerateCommands } from './generate.js';
-import type { SyncCommands } from './sync.js';
-
-export interface CommandServices {
-    context: vscode.ExtensionContext;
-    output: vscode.OutputChannel;
-    syncCommands: SyncCommands;
-    generateCommands: GenerateCommands;
-    manageTsconfig: () => Promise<void>;
-    migrateTooling: (cwd?: string) => Promise<void>;
-    resetToolchain: (targets?: Project[]) => Promise<void>;
-    runWorkflow: (cwd: string) => Promise<void>;
-    scaffold: () => Promise<void>;
-    createFromTemplate: (node?: Template) => Promise<void>;
-    createViteProject: (cwd?: string) => Promise<void>;
-    addTemplate: () => Promise<void>;
-    removeTemplate: () => Promise<void>;
-    addProvider: () => Promise<void>;
-    removeProvider: (node?: ProviderNode) => Promise<void>;
-    runProviderCommand: (node?: ProviderNode | ProviderCommandNode) => Promise<void>;
-    openProviderHomepage: (node?: ProviderNode) => void;
-    copyProviderId: (node?: ProviderNode) => void;
-    newRegistry: () => Promise<void>;
-    removeRegistry: () => Promise<void>;
-    removeRegistryEntry: (node?: RegistryItemNode) => Promise<void>;
-    addRegistryEntry: (node?: RegistryItemNode) => Promise<void>;
-    openRegistryItem: (node?: RegistryItemNode) => void;
-    providers: { refresh(): void | Promise<void> };
-    templates: { refresh(): void | Promise<void> };
-    registries: { refresh(): void | Promise<void> };
-    files: { refresh(): void };
-    decorations: { refresh(): void };
-    showTemplateInfo: (node?: Template) => Promise<void>;
-    showActionPalette: () => Promise<void>;
-    runActionById: (id: string) => Promise<void>;
-    runVite: (cwd?: string) => Promise<void>;
-    installMcp: (cwd?: string) => Promise<void>;
-    installSkills: (cwd?: string) => Promise<void>;
-    initProject: (command: string) => Promise<void>;
-    runRoots: (args: string[]) => Promise<number[]>;
-    runRootCli: (args: string[]) => Promise<number>;
-    refreshGraph: () => Promise<void>;
-    goToProject: (dir: string) => void;
-    toggleWorkspace: () => Promise<void>;
-}
+import { chooseDbxSource, selectVersion, workspaceRoots } from '../cli/index.js';
+import { extensionManifest } from '../manifest/index.js';
+import type {
+    CommandServices,
+    DbxSource,
+    Project,
+    ProviderCommandNode,
+    ProviderNode,
+    RegistryItemNode,
+    Template,
+} from '../types/index.js';
 
 /** Register every contributed `deltabox.toolchain.*` command. */
 export function registerCommands(deps: CommandServices): vscode.Disposable[] {
     const chooseSource = (): Promise<DbxSource | undefined> => chooseDbxSource(deps.context);
 
     return [
-        vscode.commands.registerCommand('deltabox.toolchain.sync', deps.syncCommands.syncActive),
-        vscode.commands.registerCommand('deltabox.toolchain.syncAll', deps.syncCommands.syncAll),
         vscode.commands.registerCommand(
-            'deltabox.toolchain.syncTsconfig',
+            extensionManifest.getCommand('sync').command,
+            deps.syncCommands.syncActive
+        ),
+        vscode.commands.registerCommand(
+            extensionManifest.getCommand('syncAll').command,
+            deps.syncCommands.syncAll
+        ),
+        vscode.commands.registerCommand(
+            extensionManifest.getCommand('syncTsconfig').command,
             deps.syncCommands.syncTsconfig
         ),
-        vscode.commands.registerCommand('deltabox.toolchain.fmt', () => deps.runRoots(['fmt'])),
-        vscode.commands.registerCommand('deltabox.toolchain.lint', () => deps.runRoots(['lint'])),
+        vscode.commands.registerCommand(extensionManifest.getCommand('fmt').command, () =>
+            deps.runRoots(['fmt'])
+        ),
+        vscode.commands.registerCommand(extensionManifest.getCommand('lint').command, () =>
+            deps.runRoots(['lint'])
+        ),
         vscode.commands.registerCommand(
-            'deltabox.toolchain.syncSelected',
+            extensionManifest.getCommand('syncSelected').command,
             deps.syncCommands.syncSelected
         ),
         vscode.commands.registerCommand(
-            'deltabox.toolchain.syncProject',
+            extensionManifest.getCommand('syncProject').command,
             deps.syncCommands.syncProject
         ),
         vscode.commands.registerCommand(
-            'deltabox.toolchain.syncCheck',
+            extensionManifest.getCommand('syncCheck').command,
             deps.syncCommands.checkSync
         ),
-        vscode.commands.registerCommand('deltabox.toolchain.tsconfig', deps.manageTsconfig),
-        vscode.commands.registerCommand('deltabox.toolchain.chooseDbxSource', chooseSource),
-        vscode.commands.registerCommand('deltabox.toolchain.selectVersion', () => selectVersion()),
-        vscode.commands.registerCommand('deltabox.toolchain.scaffold', deps.scaffold),
-        vscode.commands.registerCommand('deltabox.toolchain.refresh', deps.refreshGraph),
-        vscode.commands.registerCommand('deltabox.toolchain.refreshFiles', () => {
-            deps.files.refresh();
-            deps.decorations.refresh();
-        }),
         vscode.commands.registerCommand(
-            'deltabox.toolchain.checkProject',
+            extensionManifest.getCommand('tsconfig').command,
+            deps.manageTsconfig
+        ),
+        vscode.commands.registerCommand(
+            extensionManifest.getCommand('chooseDbxSource').command,
+            chooseSource
+        ),
+        vscode.commands.registerCommand(extensionManifest.getCommand('selectVersion').command, () =>
+            selectVersion()
+        ),
+        vscode.commands.registerCommand(
+            extensionManifest.getCommand('scaffold').command,
+            deps.scaffold
+        ),
+        vscode.commands.registerCommand(
+            extensionManifest.getCommand('refresh').command,
+            deps.refreshGraph
+        ),
+        vscode.commands.registerCommand(
+            extensionManifest.getCommand('refreshFiles').command,
+            () => {
+                deps.files.refresh();
+                deps.decorations.refresh();
+            }
+        ),
+        vscode.commands.registerCommand(
+            extensionManifest.getCommand('checkProject').command,
             async (node?: Project) => {
                 if (node) await deps.syncCommands.checkProject(node.dir, node.label);
             }
         ),
         vscode.commands.registerCommand(
-            'deltabox.toolchain.generateConfigs',
+            extensionManifest.getCommand('generateConfigs').command,
             deps.generateCommands.generateConfigs
         ),
-        vscode.commands.registerCommand('deltabox.toolchain.migrate', () => deps.migrateTooling()),
-        vscode.commands.registerCommand('deltabox.toolchain.installMcp', (cwd?: string) =>
-            deps.installMcp(cwd)
-        ),
-        vscode.commands.registerCommand('deltabox.toolchain.installSkills', (cwd?: string) =>
-            deps.installSkills(cwd)
+        vscode.commands.registerCommand(extensionManifest.getCommand('migrate').command, () =>
+            deps.migrateTooling()
         ),
         vscode.commands.registerCommand(
-            'deltabox.toolchain.generateConfig',
+            extensionManifest.getCommand('installMcp').command,
+            (cwd?: string) => deps.installMcp(cwd)
+        ),
+        vscode.commands.registerCommand(
+            extensionManifest.getCommand('installSkills').command,
+            (cwd?: string) => deps.installSkills(cwd)
+        ),
+        vscode.commands.registerCommand(
+            extensionManifest.getCommand('generateConfig').command,
             async (node?: Project) => {
                 await deps.generateCommands.generateProjectConfig(node?.dir, node?.label);
             }
         ),
         vscode.commands.registerCommand(
-            'deltabox.toolchain.runWorkflow',
+            extensionManifest.getCommand('runWorkflow').command,
             async (node?: Project) => {
                 await deps.runWorkflow(node?.dir ?? workspaceRoots()[0] ?? process.cwd());
             }
         ),
-        vscode.commands.registerCommand('deltabox.toolchain.runVite', () => deps.runVite()),
-        vscode.commands.registerCommand('deltabox.toolchain.runProjectVite', (node?: Project) =>
-            deps.runVite(node?.dir)
+        vscode.commands.registerCommand(extensionManifest.getCommand('runVite').command, () =>
+            deps.runVite()
         ),
-        vscode.commands.registerCommand('deltabox.toolchain.createVite', () =>
+        vscode.commands.registerCommand(
+            extensionManifest.getCommand('runProjectVite').command,
+            (node?: Project) => deps.runVite(node?.dir)
+        ),
+        vscode.commands.registerCommand(extensionManifest.getCommand('createVite').command, () =>
             deps.createViteProject()
         ),
-        vscode.commands.registerCommand('deltabox.toolchain.actions', () =>
+        vscode.commands.registerCommand(extensionManifest.getCommand('actions').command, () =>
             deps.showActionPalette()
         ),
-        vscode.commands.registerCommand('deltabox.toolchain.actions.run', (id: string) =>
-            deps.runActionById(id)
+        vscode.commands.registerCommand(
+            extensionManifest.getCommand('actions.run').command,
+            (id: string) => deps.runActionById(id)
         ),
-        vscode.commands.registerCommand('deltabox.toolchain.cleanup', () =>
+        vscode.commands.registerCommand(extensionManifest.getCommand('cleanup').command, () =>
             deps.runRootCli(['cleanup'])
         ),
-        vscode.commands.registerCommand('deltabox.toolchain.cleanupTurbo', () =>
-            deps.runRootCli(['cleanup:turbo'])
-        ),
-        vscode.commands.registerCommand('deltabox.toolchain.changelog', () =>
+        vscode.commands.registerCommand(extensionManifest.getCommand('changelog').command, () =>
             deps.runRootCli(['changelog'])
         ),
-        vscode.commands.registerCommand('deltabox.toolchain.changelogDryRun', () =>
-            deps.runRootCli(['changelog', '--dry-run'])
+        vscode.commands.registerCommand(
+            extensionManifest.getCommand('changelogDryRun').command,
+            () => deps.runRootCli(['changelog', '--dry-run'])
         ),
-        vscode.commands.registerCommand('deltabox.toolchain.changelogFormat', () =>
-            deps.runRootCli(['changelog', '--format-only'])
+        vscode.commands.registerCommand(
+            extensionManifest.getCommand('changelogFormat').command,
+            () => deps.runRootCli(['changelog', '--format-only'])
         ),
-        vscode.commands.registerCommand('deltabox.toolchain.changelogReleaseNotes', async () => {
-            const version = await vscode.window.showInputBox({
-                prompt: 'Released version (for example 1.2.3)',
-                placeHolder: '1.2.3',
-            });
-            if (!version) return;
-            const code = await deps.runRootCli(['changelog', '--release-body', version]);
-            if (code === 0) deps.output.show();
-        }),
-        vscode.commands.registerCommand('deltabox.toolchain.mcpList', () =>
+        vscode.commands.registerCommand(
+            extensionManifest.getCommand('changelogReleaseNotes').command,
+            async () => {
+                const version = await vscode.window.showInputBox({
+                    prompt: 'Released version (for example 1.2.3)',
+                    placeHolder: '1.2.3',
+                });
+                if (!version) return;
+                const code = await deps.runRootCli(['changelog', '--release-body', version]);
+                if (code === 0) deps.output.show();
+            }
+        ),
+        vscode.commands.registerCommand(extensionManifest.getCommand('mcpList').command, () =>
             deps.runRootCli(['mcp:list'])
         ),
-        vscode.commands.registerCommand('deltabox.toolchain.mcpServe', () =>
+        vscode.commands.registerCommand(extensionManifest.getCommand('mcpServe').command, () =>
             deps.runRootCli(['mcp:serve'])
         ),
-        vscode.commands.registerCommand('deltabox.toolchain.migrateList', () =>
+        vscode.commands.registerCommand(extensionManifest.getCommand('migrateList').command, () =>
             deps.runRootCli(['migrate:list'])
         ),
-        vscode.commands.registerCommand('deltabox.toolchain.projectConfig', () =>
+        vscode.commands.registerCommand(extensionManifest.getCommand('projectConfig').command, () =>
             deps.runRootCli(['project:config'])
         ),
-        vscode.commands.registerCommand('deltabox.toolchain.projects', () =>
+        vscode.commands.registerCommand(extensionManifest.getCommand('projects').command, () =>
             deps.runRootCli(['projects'])
         ),
-        vscode.commands.registerCommand('deltabox.toolchain.providersList', () =>
+        vscode.commands.registerCommand(extensionManifest.getCommand('providersList').command, () =>
             deps.runRootCli(['providers'])
         ),
-        vscode.commands.registerCommand('deltabox.toolchain.watch', () =>
+        vscode.commands.registerCommand(extensionManifest.getCommand('watch').command, () =>
             deps.runRootCli(['watch'])
         ),
-        vscode.commands.registerCommand('deltabox.toolchain.enable', () =>
+        vscode.commands.registerCommand(extensionManifest.getCommand('enable').command, () =>
             deps.runRootCli(['enable'])
         ),
-        vscode.commands.registerCommand('deltabox.toolchain.disable', () =>
+        vscode.commands.registerCommand(extensionManifest.getCommand('disable').command, () =>
             deps.runRootCli(['disable'])
         ),
-        vscode.commands.registerCommand('deltabox.toolchain.state', () =>
+        vscode.commands.registerCommand(extensionManifest.getCommand('state').command, () =>
             deps.runRootCli(['enabled', '--json'])
         ),
-        vscode.commands.registerCommand('deltabox.toolchain.templates.list', () =>
-            deps.runRootCli(['template:list'])
+        vscode.commands.registerCommand(
+            extensionManifest.getCommand('templates.list').command,
+            () => deps.runRootCli(['template:list'])
         ),
-        vscode.commands.registerCommand('deltabox.toolchain.templates.registry', () =>
-            deps.runRootCli(['template:registry'])
+        vscode.commands.registerCommand(
+            extensionManifest.getCommand('templates.registry').command,
+            () => deps.runRootCli(['template:registry'])
         ),
-        vscode.commands.registerCommand('deltabox.toolchain.templates.source', () =>
-            deps.runRootCli(['source'])
+        vscode.commands.registerCommand(
+            extensionManifest.getCommand('templates.source').command,
+            () => deps.runRootCli(['source'])
         ),
-        vscode.commands.registerCommand('deltabox.toolchain.projectInit', () =>
+        vscode.commands.registerCommand(extensionManifest.getCommand('projectInit').command, () =>
             deps.initProject('project:init')
         ),
-        vscode.commands.registerCommand('deltabox.toolchain.projectInitWorkspace', () =>
-            deps.initProject('project:init:workspace')
-        ),
-        vscode.commands.registerCommand('deltabox.toolchain.projectInitMonorepo', () =>
-            deps.initProject('project:init:monorepo')
-        ),
-        vscode.commands.registerCommand('deltabox.toolchain.templateAdd', () => deps.addTemplate()),
-        vscode.commands.registerCommand('deltabox.toolchain.templateRemove', () =>
-            deps.removeTemplate()
-        ),
-        vscode.commands.registerCommand('deltabox.toolchain.providers.refresh', () =>
-            deps.providers.refresh()
-        ),
-        vscode.commands.registerCommand('deltabox.toolchain.providers.add', deps.addProvider),
         vscode.commands.registerCommand(
-            'deltabox.toolchain.providers.remove',
+            extensionManifest.getCommand('projectInitWorkspace').command,
+            () => deps.initProject('project:init:workspace')
+        ),
+        vscode.commands.registerCommand(
+            extensionManifest.getCommand('projectInitMonorepo').command,
+            () => deps.initProject('project:init:monorepo')
+        ),
+        vscode.commands.registerCommand(extensionManifest.getCommand('templateAdd').command, () =>
+            deps.addTemplate()
+        ),
+        vscode.commands.registerCommand(
+            extensionManifest.getCommand('templateRemove').command,
+            () => deps.removeTemplate()
+        ),
+        vscode.commands.registerCommand(
+            extensionManifest.getCommand('providers.refresh').command,
+            () => deps.providers.refresh()
+        ),
+        vscode.commands.registerCommand(
+            extensionManifest.getCommand('providers.add').command,
+            deps.addProvider
+        ),
+        vscode.commands.registerCommand(
+            extensionManifest.getCommand('providers.remove').command,
             (node?: ProviderNode) => deps.removeProvider(node)
         ),
         vscode.commands.registerCommand(
-            'deltabox.toolchain.providers.runCommand',
+            extensionManifest.getCommand('providers.runCommand').command,
             (node?: ProviderNode | ProviderCommandNode) => deps.runProviderCommand(node)
         ),
         vscode.commands.registerCommand(
-            'deltabox.toolchain.providers.openHomepage',
+            extensionManifest.getCommand('providers.openHomepage').command,
             (node?: ProviderNode) => deps.openProviderHomepage(node)
         ),
         vscode.commands.registerCommand(
-            'deltabox.toolchain.providers.copyId',
+            extensionManifest.getCommand('providers.copyId').command,
             (node?: ProviderNode) => deps.copyProviderId(node)
         ),
-        vscode.commands.registerCommand('deltabox.toolchain.templates.refresh', () =>
-            deps.templates.refresh()
-        ),
-        vscode.commands.registerCommand('deltabox.toolchain.templates.add', async () => {
-            await deps.addTemplate();
-            await deps.templates.refresh();
-        }),
-        vscode.commands.registerCommand('deltabox.toolchain.templates.removeSource', async () => {
-            await deps.removeTemplate();
-            await deps.templates.refresh();
-        }),
-        vscode.commands.registerCommand('deltabox.toolchain.templates.create', (node?: Template) =>
-            deps.createFromTemplate(node)
-        ),
-        vscode.commands.registerCommand('deltabox.toolchain.templates.info', (node?: Template) =>
-            deps.showTemplateInfo(node)
+        vscode.commands.registerCommand(
+            extensionManifest.getCommand('templates.refresh').command,
+            () => deps.templates.refresh()
         ),
         vscode.commands.registerCommand(
-            'deltabox.toolchain.templates.copyId',
+            extensionManifest.getCommand('templates.add').command,
+            async () => {
+                await deps.addTemplate();
+                await deps.templates.refresh();
+            }
+        ),
+        vscode.commands.registerCommand(
+            extensionManifest.getCommand('templates.removeSource').command,
+            async () => {
+                await deps.removeTemplate();
+                await deps.templates.refresh();
+            }
+        ),
+        vscode.commands.registerCommand(
+            extensionManifest.getCommand('templates.create').command,
+            (node?: Template) => deps.createFromTemplate(node)
+        ),
+        vscode.commands.registerCommand(
+            extensionManifest.getCommand('templates.info').command,
+            (node?: Template) => deps.showTemplateInfo(node)
+        ),
+        vscode.commands.registerCommand(
+            extensionManifest.getCommand('templates.copyId').command,
             (node?: Template) => {
                 if (node) void vscode.env.clipboard.writeText(node.id);
             }
         ),
-        vscode.commands.registerCommand('deltabox.toolchain.registry.refresh', () =>
-            deps.registries.refresh()
+        vscode.commands.registerCommand(
+            extensionManifest.getCommand('registry.refresh').command,
+            () => deps.registries.refresh()
         ),
         vscode.commands.registerCommand(
-            'deltabox.toolchain.registry.open',
+            extensionManifest.getCommand('registry.open').command,
             (node?: RegistryItemNode) => deps.openRegistryItem(node)
         ),
-        vscode.commands.registerCommand('deltabox.toolchain.registry.new', () =>
+        vscode.commands.registerCommand(extensionManifest.getCommand('registry.new').command, () =>
             deps.newRegistry()
         ),
-        vscode.commands.registerCommand('deltabox.toolchain.registry.remove', () =>
-            deps.removeRegistry()
+        vscode.commands.registerCommand(
+            extensionManifest.getCommand('registry.remove').command,
+            () => deps.removeRegistry()
         ),
         vscode.commands.registerCommand(
-            'deltabox.toolchain.registry.removeOne',
+            extensionManifest.getCommand('registry.removeOne').command,
             (node?: RegistryItemNode) => deps.removeRegistryEntry(node)
         ),
         vscode.commands.registerCommand(
-            'deltabox.toolchain.registry.addItem',
+            extensionManifest.getCommand('registry.addItem').command,
             (node?: RegistryItemNode) => deps.addRegistryEntry(node)
         ),
         vscode.commands.registerCommand(
-            'deltabox.toolchain.resetToolchain',
+            extensionManifest.getCommand('resetToolchain').command,
             async (node?: Project) => {
                 await deps.resetToolchain(node ? [node] : undefined);
             }
         ),
-        vscode.commands.registerCommand('deltabox.toolchain.goToProject', (node?: Project) => {
-            if (node) deps.goToProject(node.dir);
-        }),
-        vscode.commands.registerCommand('deltabox.toolchain.toggle', () => deps.toggleWorkspace()),
+        vscode.commands.registerCommand(
+            extensionManifest.getCommand('goToProject').command,
+            (node?: Project) => {
+                if (node) deps.goToProject(node.dir);
+            }
+        ),
+        vscode.commands.registerCommand(extensionManifest.getCommand('toggle').command, () =>
+            deps.toggleWorkspace()
+        ),
     ];
 }

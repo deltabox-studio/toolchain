@@ -11,21 +11,7 @@
 
 import path from 'node:path';
 
-/** The tsconfig file names a project's config resolves to. */
-export interface TsconfigFileNames {
-    baseFile: string;
-    rootFile: string;
-    defaultFile: string;
-    buildFile: string;
-}
-
-/** What `dbx watch --list --json` reports for a project root. */
-export interface WatchInputs {
-    /** Repo-relative input globs (the config file + every active task's inputs). */
-    globs: string[];
-    /** The resolved tsconfig file names. */
-    tsconfig: TsconfigFileNames;
-}
+import type { TsconfigFileNames, WatchInputs, WatchTarget } from '../types/index.js';
 
 /** The tsconfig file names used when a config does not set any. */
 export const DEFAULT_TSCONFIG_FILES: TsconfigFileNames = {
@@ -81,19 +67,6 @@ export function parseWatchInputs(stdout: string): WatchInputs | undefined {
         }
     }
     return { globs, tsconfig: names };
-}
-
-/** One file-system watcher to create. */
-export interface WatchTarget {
-    /** The glob pattern, relative to {@link base} (or the workspace folders). */
-    glob: string;
-    /**
-     * The folder the glob is relative to; absent for a user-configured glob,
-     * which VS Code matches across every workspace folder.
-     */
-    base?: string;
-    /** The workspace root that owns this input (for a per-root sync). */
-    root?: string;
 }
 
 /**

@@ -2,12 +2,8 @@ import * as vscode from 'vscode';
 
 import { workspaceRoots } from '../cli/index.js';
 import { openTerminalCommand } from '../runtime/navigation.js';
+import type { ViteCommandsDeps } from '../types/index.js';
 import { loadProviders } from '../views/providers.js';
-
-export interface ViteCommandsDeps {
-    /** Scaffold a new Vite+ project (the interactive `vp create`). */
-    createViteProject: (cwd?: string) => Promise<void>;
-}
 
 /** Pick a Vite+ command from the provider and run it in a terminal. */
 export function createViteRunner({ createViteProject }: ViteCommandsDeps): {

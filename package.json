@@ -3,7 +3,7 @@
     "version": "3.0.0-beta.22",
     "description": "A superset of Vite+ with rich extras: project synchronization, config generator, tsconfig management, MCP server, CI and changelog automation, providers, catalogs and a VS Code extension. Use it as a Vite plugin or standalone.",
     "homepage": "https://toolchain.dbx.studio",
-    "author": "Victor Sango <victor@deltabox.studio>",
+    "author": "Victor Sango <victor@dbx.studio>",
     "repository": {
         "type": "git",
         "url": "git+https://github.com/deltabox-studio/toolchain.git"
@@ -43,8 +43,10 @@
     "scripts": {
         "dev": "tsx src/cli/index.ts",
         "build": "vp run --filter \"./packages/*\" build && vp run -w build:root && yarn build:vscode && yarn dbx sync --only tsconfig",
-        "build:vscode": "yarn workspace toolchain-vscode package:vsix",
+        "build:vscode": "yarn workspace toolchain-vscode build:vsix",
         "docs": "vp run --filter \"./apps/docs\"",
+        "dbx": "tsx src/cli/index.ts",
+        "vp": "vp",
         "fmt": "vp run --filter \"./packages/*\" fmt && vp run -w fmt:root",
         "fmt:check": "vp run --filter \"./packages/*\" fmt:check && vp run -w fmt:check:root",
         "lint": "vp run --filter \"./packages/*\" lint && vp run -w lint:root",
@@ -55,8 +57,8 @@
         "test": "vp run --filter \"./packages/*\" build && vp run -w build:root && vp run --filter \"./packages/*\" test && vp run -w test:root",
         "test:repo": "tsx scripts/test-repo.ts",
         "test:clean": "node scripts/clean-emulate.mjs",
-        "releases:reformat": "tsx scripts/reformat-github-releases.ts",
         "vp:test": "vp test --run --config vite.config.ts",
+        "releases:reformat": "tsx scripts/reformat-github-releases.ts",
         "vp:toolchain": "vp toolchain",
         "config:generate": "yarn config:vendor && yarn config:workflow && yarn config:types && yarn config:reference && yarn config:docs",
         "config:docs": "tsx scripts/generate-config-docs.ts",
@@ -64,7 +66,6 @@
         "config:types": "tsx scripts/generate-config-types.ts",
         "config:vendor": "tsx scripts/generate-vendor-config-types.ts",
         "config:workflow": "tsx scripts/generate-workflow-types.ts",
-        "dbx": "tsx src/cli/index.ts",
         "commitlint": "commitlint",
         "bootstrap": "node scripts/bootstrap.mjs",
         "postinstall": "yarn bootstrap"
@@ -74,8 +75,9 @@
         "provenance": true
     },
     "workspaces": [
+        "apps/*",
         "packages/*",
-        "apps/*"
+        "packages/vscode/dev"
     ],
     "dependencies": {
         "@clack/prompts": "catalog:",
@@ -107,7 +109,6 @@
         "@types/node": "catalog:",
         "@typescript/native-preview": "catalog:",
         "ajv": "^8.20.0",
-        "cross-env": "catalog:",
         "dotenv": "catalog:",
         "publint": "^0.3.24",
         "typescript": "catalog:",

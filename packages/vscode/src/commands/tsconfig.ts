@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 
-import type { CommandDeps } from './deps.js';
+import type { CommandDeps } from '../types/index.js';
 
 /** Manage the auto-wired root tsconfig paths/references. */
 export function createTsconfigCommand(deps: CommandDeps): () => Promise<void> {

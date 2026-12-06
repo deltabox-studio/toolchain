@@ -5,30 +5,7 @@
  * unit tested.
  */
 
-/** The CI vendor a workflow targets. */
-export type WorkflowProvider = 'github' | 'gitlab' | 'azure';
-
-/** One enabled workflow as the CLI reports it. */
-export interface WorkflowTarget {
-    /** The built-in id (`ci`, `release`, ...) or the custom workflow key. */
-    id: string;
-    /** The repo-relative workflow file path. */
-    path: string;
-    /** The CI vendor the workflow targets. */
-    provider: WorkflowProvider;
-    /** Whether the workflow comes from `ci.custom`. */
-    custom?: boolean;
-    /** The workflow file's basename. */
-    file?: string;
-}
-
-/** A quick-pick item for a workflow target. */
-export interface WorkflowQuickPickItem {
-    label: string;
-    description: string;
-    detail: string;
-    target: WorkflowTarget;
-}
+import type { WorkflowProvider, WorkflowQuickPickItem, WorkflowTarget } from '../types/index.js';
 
 function isProvider(value: unknown): value is WorkflowProvider {
     return value === 'github' || value === 'gitlab' || value === 'azure';

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
-import type { Project } from '../src/core/projects.js';
+import { extensionManifest } from '../src/manifest/index.js';
+import type { Project } from '../src/types/index.js';
 
 const mocks = vi.hoisted(() => ({
     projects: [] as Project[],
@@ -58,7 +59,7 @@ describe('createMigrateCommand', () => {
             runRoots: vi.fn(),
             runProjects: vi.fn(),
             selectedProjects: () => [],
-            section: 'deltabox.toolchain',
+            section: extensionManifest.ctx.constants.EXTENSION_CONFIGURATION_SECTION,
         } as never);
 
         await command();
@@ -95,7 +96,7 @@ describe('createMigrateCommand', () => {
             runRoots: vi.fn(),
             runProjects: vi.fn(),
             selectedProjects: () => [],
-            section: 'deltabox.toolchain',
+            section: extensionManifest.ctx.constants.EXTENSION_CONFIGURATION_SECTION,
         } as never);
 
         await command('/repo/packages/a');

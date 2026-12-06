@@ -22,26 +22,17 @@ import { createWorkflowCommands } from './commands/workflows.js';
 import { createGlobalSettings } from './config/globals.js';
 import { config } from './config/index.js';
 import { createEnabledState, createEnabledToggle } from './config/state.js';
-import {
-    ACTIONS_VIEW_ID,
-    FILES_VIEW_ID,
-    HOME_VIEW_ID,
-    OUTPUT_NAME,
-    PROJECTS_VIEW_ID,
-    PROVIDERS_VIEW_ID,
-    REGISTRIES_VIEW_ID,
-    SECTION,
-    TEMPLATES_VIEW_ID,
-} from './constants.js';
-import { type Project, ProjectTreeProvider, TrackedFilesTreeProvider } from './core/projects.js';
+import { ProjectTreeProvider, TrackedFilesTreeProvider } from './core/projects.js';
 import { createMcpCommands } from './features/mcp.js';
 import { createViteRunner } from './features/vite.js';
+import { extensionManifest } from './manifest/index.js';
 import { createContextKeys } from './runtime/context-keys.js';
 import { registerListeners } from './runtime/listeners.js';
 import { createProjectReveal, goToProject, openTerminalCommand } from './runtime/navigation.js';
 import { createRefresher } from './runtime/refresh.js';
 import { createStatusBar } from './runtime/status.js';
-import { createSyncService, type SyncService } from './runtime/sync.js';
+import { createSyncService } from './runtime/sync.js';
+import type { Project, SyncService } from './types/index.js';
 import { ActionsTreeProvider, runActionById, showActionPalette } from './views/actions.js';
 import { ManagedFileDecorationProvider } from './views/decorations.js';
 import { buildHomeModel, createHomeActionHandler } from './views/home-actions.js';
@@ -51,7 +42,7 @@ import { RegistryTreeProvider } from './views/registries.js';
 import { TemplateTreeProvider } from './views/templates.js';
 
 export function activate(context: vscode.ExtensionContext): void {
-    const output = vscode.window.createOutputChannel(OUTPUT_NAME);
+    const output = vscode.window.createOutputChannel(extensionManifest.displayName);
     const failures = createFailureReporter(output);
     const enabled = createEnabledState();
     const status = createStatusBar(() => enabled.get());
@@ -63,15 +54,27 @@ export function activate(context: vscode.ExtensionContext): void {
     // Detect the workspace's own `dbx` and ask once which one to run (see cli.ts).
     void initDbxSource(context);
 
+    const viewContainerId = extensionManifest.ctx.constants.EXTENSION_VIEW_CONTAINER_ID;
+
+    const viewMap = {
+        project: extensionManifest.getView(viewContainerId, 'projects'),
+        files: extensionManifest.getView(viewContainerId, 'files'),
+        providers: extensionManifest.getView(viewContainerId, 'providers'),
+        templates: extensionManifest.getView(viewContainerId, 'templates'),
+        registries: extensionManifest.getView(viewContainerId, 'registries'),
+        actions: extensionManifest.getView(viewContainerId, 'actions'),
+        home: extensionManifest.getView(viewContainerId, 'home'),
+    };
+
     const tree = new ProjectTreeProvider();
-    const treeView = vscode.window.createTreeView(PROJECTS_VIEW_ID, {
+    const treeView = vscode.window.createTreeView(viewMap.project.id, {
         treeDataProvider: tree,
         canSelectMany: true,
         showCollapseAll: true,
     });
 
     const files = new TrackedFilesTreeProvider();
-    const filesView = vscode.window.createTreeView(FILES_VIEW_ID, {
+    const filesView = vscode.window.createTreeView(viewMap.files.id, {
         treeDataProvider: files,
         showCollapseAll: true,
     });
@@ -81,25 +84,25 @@ export function activate(context: vscode.ExtensionContext): void {
     });
 
     const providers = new ProviderTreeProvider(() => workspaceRoots()[0]);
-    const providersView = vscode.window.createTreeView(PROVIDERS_VIEW_ID, {
+    const providersView = vscode.window.createTreeView(viewMap.providers.id, {
         treeDataProvider: providers,
         showCollapseAll: true,
     });
 
     const actions = new ActionsTreeProvider();
-    const actionsView = vscode.window.createTreeView(ACTIONS_VIEW_ID, {
+    const actionsView = vscode.window.createTreeView(viewMap.actions.id, {
         treeDataProvider: actions,
         showCollapseAll: true,
     });
 
     const templates = new TemplateTreeProvider(() => workspaceRoots()[0]);
-    const templatesView = vscode.window.createTreeView(TEMPLATES_VIEW_ID, {
+    const templatesView = vscode.window.createTreeView(viewMap.templates.id, {
         treeDataProvider: templates,
         showCollapseAll: true,
     });
 
     const registries = new RegistryTreeProvider(() => workspaceRoots()[0]);
-    const registriesView = vscode.window.createTreeView(REGISTRIES_VIEW_ID, {
+    const registriesView = vscode.window.createTreeView(viewMap.registries.id, {
         treeDataProvider: registries,
         showCollapseAll: true,
     });
@@ -160,7 +163,7 @@ export function activate(context: vscode.ExtensionContext): void {
         runProjects: runner.runProjects,
         selectedProjects: (): Project[] =>
             treeView.selection.filter((node): node is Project => node.kind === 'project'),
-        section: SECTION,
+        section: extensionManifest.ctx.constants.EXTENSION_CONFIGURATION_SECTION,
     };
 
     const syncCommands = createSyncCommands(commandDeps);
@@ -243,7 +246,7 @@ export function activate(context: vscode.ExtensionContext): void {
     );
     homeRef.current = home;
 
-    const webview = vscode.window.registerWebviewViewProvider(HOME_VIEW_ID, home, {
+    const webview = vscode.window.registerWebviewViewProvider(viewMap.home.id, home, {
         webviewOptions: { retainContextWhenHidden: true },
     });
 

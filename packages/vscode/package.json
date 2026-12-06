@@ -3,26 +3,95 @@
     "displayName": "deltabox toolchain",
     "description": "VS Code extension for deltabox toolchain and Vite/Vite+ with rich extras: project synchronization, a config generator, tsconfig management, MCP server, CI/changelog automation, providers, catalogs and managed files.",
     "version": "3.0.0-beta.11",
+    "author": "Victor Sango <victor@dbx.studio>",
+    "publisher": "deltabox",
+    "license": "MPL-2.0",
+    "homepage": "https://toolchain.dbx.studio",
     "private": true,
     "type": "module",
-    "publisher": "deltabox",
     "repository": {
         "type": "git",
         "url": "git+https://github.com/deltabox-studio/toolchain.git",
         "directory": "packages/vscode"
     },
-    "icon": "resources/logo.png",
+    "scripts": {
+        "apply:manifest": "tsx ./scripts/manifest/apply/cli.ts",
+        "apply:manifest:dev": "yarn workspace toolchain-vscode-dev apply:manifest:dev:sync",
+        "build:extension": "yarn apply:manifest && vp pack",
+        "build:extension:dev": "yarn apply:manifest:dev && cross-env MANIFEST_EXT_NAME=toolchain-vscode-dev MANIFEST_EXT_DISPLAY_NAME=\"deltabox toolchain (dev)\" MANIFEST_EXT_SCOPE=deltabox.dev MANIFEST_EXT_VIEW_CONTAINER_ID=deltabox_dev yarn workspace toolchain-vscode-dev exec vp pack",
+        "build:vsix": "tsx scripts/vsix.ts --package",
+        "build:vsix:prerelease": "tsx scripts/vsix.ts --package --pre-release --marketplace",
+        "build:vsix:dev": "yarn build:extension:dev && yarn workspace toolchain-vscode-dev exec npx --yes @vscode/vsce package --no-dependencies --out deltabox-toolchain-dev.vsix",
+        "package:vsix": "yarn build:vsix",
+        "package:vsix:dev": "yarn build:vsix:dev",
+        "publish:vsix": "tsx scripts/vsix.ts --publish --oidc",
+        "test:integration": "yarn build:extension && tsc -p tsconfig.test.json && vscode-test"
+    },
+    "devDependencies": {
+        "@deltabox/toolchain-pack": "workspace:*",
+        "@types/mocha": "^10.0.10",
+        "@types/node": "catalog:",
+        "@types/vscode": "^1.85.0",
+        "@vscode/test-cli": "^0.0.15",
+        "@vscode/test-electron": "^3.1.0",
+        "cross-env": "catalog:",
+        "tsx": "catalog:",
+        "type-fest": "catalog:",
+        "typescript": "catalog:",
+        "vite-plus": "catalog:"
+    },
+    "packageManager": "yarn@4.17.1",
     "engines": {
         "vscode": "^1.85.0"
     },
-    "categories": [
-        "Other"
-    ],
     "main": "./dist/extension.cjs",
+    "icon": "resources/logo.png",
     "activationEvents": [
         "onStartupFinished"
     ],
+    "categories": [
+        "Other"
+    ],
+    "keywords": [
+        "tooling",
+        "cli",
+        "monorepo",
+        "tsconfig",
+        "codegen",
+        "tsdown",
+        "linter",
+        "formatter",
+        "oxc",
+        "vite-plugin",
+        "vscode-extension",
+        "changelog",
+        "scaffold",
+        "docker",
+        "container",
+        "extension",
+        "zod",
+        "types",
+        "markdown",
+        "environment",
+        "variables",
+        "configuration",
+        "settings",
+        "deltabox",
+        "dbx"
+    ],
     "contributes": {
+        "colors": [
+            {
+                "id": "deltabox.managedFileForeground",
+                "description": "Foreground color (and `dbx` badge) for files managed by the deltabox toolchain.",
+                "defaults": {
+                    "dark": "#1763D6CC",
+                    "light": "#174D9FCC",
+                    "highContrast": "#3794FFFF",
+                    "highContrastLight": "#174D9FCC"
+                }
+            }
+        ],
         "commands": [
             {
                 "command": "deltabox.toolchain.sync",
@@ -319,6 +388,131 @@
                 "title": "Remove registry",
                 "category": "deltabox",
                 "icon": "$(trash)"
+            },
+            {
+                "command": "deltabox.toolchain.fmt",
+                "title": "Format project",
+                "category": "deltabox",
+                "icon": "$(symbol-color)"
+            },
+            {
+                "command": "deltabox.toolchain.lint",
+                "title": "Lint project",
+                "category": "deltabox",
+                "icon": "$(checklist)"
+            },
+            {
+                "command": "deltabox.toolchain.projectInit",
+                "title": "Initialize project",
+                "category": "deltabox",
+                "icon": "$(new-folder)"
+            },
+            {
+                "command": "deltabox.toolchain.projectInitWorkspace",
+                "title": "Initialize workspace",
+                "category": "deltabox",
+                "icon": "$(new-folder)"
+            },
+            {
+                "command": "deltabox.toolchain.projectInitMonorepo",
+                "title": "Initialize monorepo",
+                "category": "deltabox",
+                "icon": "$(repo)"
+            },
+            {
+                "command": "deltabox.toolchain.actions.run",
+                "title": "Run action",
+                "category": "deltabox"
+            },
+            {
+                "command": "deltabox.toolchain.changelogDryRun",
+                "title": "Preview changelog (dry run)",
+                "category": "deltabox",
+                "icon": "$(eye)"
+            },
+            {
+                "command": "deltabox.toolchain.changelogFormat",
+                "title": "Format changelogs",
+                "category": "deltabox",
+                "icon": "$(list-ordered)"
+            },
+            {
+                "command": "deltabox.toolchain.changelogReleaseNotes",
+                "title": "Extract release notes",
+                "category": "deltabox",
+                "icon": "$(versions)"
+            },
+            {
+                "command": "deltabox.toolchain.mcpServe",
+                "title": "Serve MCP",
+                "category": "deltabox",
+                "icon": "$(server-process)"
+            },
+            {
+                "command": "deltabox.toolchain.migrateList",
+                "title": "List migrations",
+                "category": "deltabox",
+                "icon": "$(list-flat)"
+            },
+            {
+                "command": "deltabox.toolchain.projectConfig",
+                "title": "Project config",
+                "category": "deltabox",
+                "icon": "$(gear)"
+            },
+            {
+                "command": "deltabox.toolchain.projects",
+                "title": "Discover projects",
+                "category": "deltabox",
+                "icon": "$(list-tree)"
+            },
+            {
+                "command": "deltabox.toolchain.providersList",
+                "title": "List providers",
+                "category": "deltabox",
+                "icon": "$(list-flat)"
+            },
+            {
+                "command": "deltabox.toolchain.watch",
+                "title": "Watch and sync",
+                "category": "deltabox",
+                "icon": "$(eye-watch)"
+            },
+            {
+                "command": "deltabox.toolchain.enable",
+                "title": "Enable toolchain",
+                "category": "deltabox",
+                "icon": "$(check)"
+            },
+            {
+                "command": "deltabox.toolchain.disable",
+                "title": "Disable toolchain",
+                "category": "deltabox",
+                "icon": "$(circle-slash)"
+            },
+            {
+                "command": "deltabox.toolchain.state",
+                "title": "Show enabled state",
+                "category": "deltabox",
+                "icon": "$(info)"
+            },
+            {
+                "command": "deltabox.toolchain.templates.list",
+                "title": "List templates",
+                "category": "deltabox",
+                "icon": "$(list-flat)"
+            },
+            {
+                "command": "deltabox.toolchain.templates.registry",
+                "title": "Template registry",
+                "category": "deltabox",
+                "icon": "$(database)"
+            },
+            {
+                "command": "deltabox.toolchain.templates.source",
+                "title": "Template source",
+                "category": "deltabox",
+                "icon": "$(folder-library)"
             }
         ],
         "viewsContainers": {
@@ -341,37 +535,59 @@
                 {
                     "id": "deltabox.projects",
                     "name": "Projects",
-                    "contextualTitle": "deltabox projects"
+                    "contextualTitle": "deltabox toolchain projects"
                 },
                 {
                     "id": "deltabox.actions",
                     "name": "Actions",
-                    "contextualTitle": "deltabox actions"
+                    "contextualTitle": "deltabox toolchain actions"
                 },
                 {
                     "id": "deltabox.providers",
                     "name": "Providers",
-                    "contextualTitle": "deltabox providers"
+                    "contextualTitle": "deltabox toolchain providers"
                 },
                 {
                     "id": "deltabox.templates",
                     "name": "Templates",
-                    "contextualTitle": "deltabox templates"
+                    "contextualTitle": "deltabox toolchain templates"
                 },
                 {
                     "id": "deltabox.registries",
                     "name": "Registries",
-                    "contextualTitle": "deltabox registries",
+                    "contextualTitle": "deltabox toolchain registries",
                     "visibility": "collapsed"
                 },
                 {
                     "id": "deltabox.files",
                     "name": "Managed Files",
-                    "contextualTitle": "deltabox managed files",
+                    "contextualTitle": "deltabox toolchain managed files",
                     "visibility": "collapsed"
                 }
             ]
         },
+        "viewsWelcome": [
+            {
+                "view": "deltabox.providers",
+                "contents": "No providers available. [Add provider](command:deltabox.toolchain.providers.add)"
+            },
+            {
+                "view": "deltabox.projects",
+                "contents": "No projects found. [Refresh projects](command:deltabox.toolchain.refresh) or [Scaffold project](command:deltabox.toolchain.scaffold)."
+            },
+            {
+                "view": "deltabox.templates",
+                "contents": "No templates. [Add template](command:deltabox.toolchain.templates.add) or [Refresh](command:deltabox.toolchain.templates.refresh)."
+            },
+            {
+                "view": "deltabox.registries",
+                "contents": "No registries. [New registry](command:deltabox.toolchain.registry.new) or [Refresh](command:deltabox.toolchain.registry.refresh)."
+            },
+            {
+                "view": "deltabox.files",
+                "contents": "No managed files yet. Run [Sync active project](command:deltabox.toolchain.sync)."
+            }
+        ],
         "menus": {
             "view/title": [
                 {
@@ -588,43 +804,13 @@
                 {
                     "command": "deltabox.toolchain.registry.removeOne",
                     "when": "false"
+                },
+                {
+                    "command": "deltabox.toolchain.actions.run",
+                    "when": "false"
                 }
             ]
         },
-        "viewsWelcome": [
-            {
-                "view": "deltabox.providers",
-                "contents": "No providers available. [Add provider](command:deltabox.toolchain.providers.add)"
-            },
-            {
-                "view": "deltabox.projects",
-                "contents": "No projects found. [Refresh projects](command:deltabox.toolchain.refresh) or [Scaffold project](command:deltabox.toolchain.scaffold)."
-            },
-            {
-                "view": "deltabox.templates",
-                "contents": "No templates. [Add template](command:deltabox.toolchain.templates.add) or [Refresh](command:deltabox.toolchain.templates.refresh)."
-            },
-            {
-                "view": "deltabox.registries",
-                "contents": "No registries. [New registry](command:deltabox.toolchain.registry.new) or [Refresh](command:deltabox.toolchain.registry.refresh)."
-            },
-            {
-                "view": "deltabox.files",
-                "contents": "No managed files yet. Run [Sync active project](command:deltabox.toolchain.sync)."
-            }
-        ],
-        "colors": [
-            {
-                "id": "deltabox.managedFileForeground",
-                "description": "Foreground color (and `dbx` badge) for files managed by the deltabox toolchain.",
-                "defaults": {
-                    "dark": "#1763D6CC",
-                    "light": "#174D9FCC",
-                    "highContrast": "#3794FFFF",
-                    "highContrastLight": "#174D9FCC"
-                }
-            }
-        ],
         "configuration": {
             "title": "deltabox toolchain",
             "properties": {
@@ -717,52 +903,5 @@
                 }
             }
         }
-    },
-    "scripts": {
-        "build:extension": "vp pack",
-        "package:vsix": "yarn build:extension && npx --yes @vscode/vsce package --no-dependencies --out deltabox-toolchain.vsix",
-        "package:vsix:prerelease": "yarn package:vsix --pre-release",
-        "test:integration": "yarn build:extension && tsc -p tsconfig.test.json && vscode-test"
-    },
-    "devDependencies": {
-        "@deltabox/toolchain-pack": "workspace:*",
-        "@types/mocha": "^10.0.10",
-        "@types/node": "catalog:",
-        "@types/vscode": "^1.85.0",
-        "@vscode/test-cli": "^0.0.15",
-        "@vscode/test-electron": "^3.1.0",
-        "typescript": "catalog:",
-        "vite-plus": "catalog:"
-    },
-    "author": "Victor Sango <victor@deltabox.studio>",
-    "license": "MPL-2.0",
-    "homepage": "https://toolchain.dbx.studio",
-    "packageManager": "yarn@4.17.1",
-    "keywords": [
-        "tooling",
-        "cli",
-        "monorepo",
-        "tsconfig",
-        "codegen",
-        "tsdown",
-        "linter",
-        "formatter",
-        "oxc",
-        "vite-plugin",
-        "vscode-extension",
-        "changelog",
-        "scaffold",
-        "docker",
-        "container",
-        "extension",
-        "zod",
-        "types",
-        "markdown",
-        "environment",
-        "variables",
-        "configuration",
-        "settings",
-        "deltabox",
-        "dbx"
-    ]
+    }
 }

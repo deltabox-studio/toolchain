@@ -4,6 +4,8 @@ import path from 'node:path';
 
 import * as vscode from 'vscode';
 
+import { extensionManifest } from '../manifest/index.js';
+import type { CapturedResult, CliCommand, DbxSource } from '../types/index.js';
 import { isCmdShim, windowsShimCommand } from '../utils/win-spawn.js';
 
 const IS_WINDOWS = process.platform === 'win32';
@@ -26,13 +28,6 @@ export function setExtensionInfo(extension: vscode.Extension<unknown> | undefine
         path: extension.extensionPath,
         ...(typeof version === 'string' && version ? { version } : {}),
     };
-}
-
-/** A resolved `dbx` invocation. */
-export interface CliCommand {
-    exe: string;
-    /** Leading args (eg. the resolved CLI entry) prepended to the user args. */
-    args: string[];
 }
 
 /** The open workspace folders' filesystem paths. */
@@ -104,7 +99,7 @@ export function pinnedToolchainSpec(): string {
 }
 
 /** The workspace setting that pins a specific `@deltabox/toolchain` version. */
-const SETTINGS_SECTION = 'deltabox.toolchain';
+const SETTINGS_SECTION = extensionManifest.ctx.constants.EXTENSION_CONFIGURATION_SECTION;
 
 /** The version the user picked for this workspace (`''` = auto). */
 function configuredVersion(): string {
@@ -113,6 +108,13 @@ function configuredVersion(): string {
 
 /** The env var the CLI reads to toggle the resolved `sortImports` groups. */
 const FORMAT_IMPORT_GROUP_DEFAULTS_ENV = 'DBX_ENABLE_FORMAT_IMPORT_GROUP_DEFAULTS';
+
+/**
+ * The env var that tells CLI commands which VS Code setting scope is running.
+ * Mirrors `VSCODE_SCOPE_ENV` in `@deltabox/toolchain/shared`; kept local so the
+ * extension bundle does not pull the shared package in.
+ */
+const VSCODE_SCOPE_ENV = 'DBX_VSCODE_SCOPE';
 
 /**
  * Mirror `deltabox.toolchain.enableFormatImportGroupDefaults` into the CLI's
@@ -124,6 +126,11 @@ export function formatImportGroupDefaultsEnv(): NodeJS.ProcessEnv {
         .getConfiguration(SETTINGS_SECTION)
         .get<boolean>('enableFormatImportGroupDefaults', true);
     return { [FORMAT_IMPORT_GROUP_DEFAULTS_ENV]: enabled ? '1' : '0' };
+}
+
+/** Tell CLI commands which extension scope (`deltabox`/`deltabox.dev`) is running. */
+export function vscodeScopeEnv(): NodeJS.ProcessEnv {
+    return { [VSCODE_SCOPE_ENV]: extensionManifest.ctx.constants.EXTENSION_SCOPE };
 }
 
 /** The `@deltabox/toolchain` version installed in the project (if any). */
@@ -151,16 +158,8 @@ export function extensionVersion(): string | undefined {
     return extensionInfo?.version;
 }
 
-/**
- * Which `dbx` the extension should prefer: the project's own
- * `@deltabox/toolchain` (`'project'`) or the extension's bundled `dbx.cjs`
- * (`'extension'`). The project's version wins by default; the extension bundle is
- * only the fallback when the workspace has no local install.
- */
-export type DbxSource = 'project' | 'extension';
-
 /** The `workspaceState` key the chosen source is persisted under. */
-const DBX_SOURCE_KEY = 'deltabox.dbxSource';
+const DBX_SOURCE_KEY = `${extensionManifest.ctx.constants.EXTENSION_SCOPE}.dbxSource`;
 
 let dbxSource: DbxSource = 'project';
 
@@ -347,7 +346,12 @@ export function resolveCliCommand(cwd: string): CliCommand {
 export function spawnCli(cwd: string, args: string[], options: SpawnOptions = {}): ChildProcess {
     const resolved = resolveCliCommand(cwd);
     const fullArgs = [...resolved.args, ...args];
-    const env = { ...process.env, ...formatImportGroupDefaultsEnv(), ...options.env };
+    const env = {
+        ...process.env,
+        ...formatImportGroupDefaultsEnv(),
+        ...vscodeScopeEnv(),
+        ...options.env,
+    };
     if (IS_WINDOWS && isCmdShim(resolved.exe)) {
         const command = windowsShimCommand(resolved.exe, fullArgs);
         return spawn(process.env.ComSpec ?? 'cmd.exe', ['/d', '/s', '/c', `"${command}"`], {
@@ -399,12 +403,6 @@ export function cliInvocation(cwd: string): string {
 /** The terminal command for a resolved project CLI. */
 function projectInvocation(project: CliCommand): string {
     return project.args.length ? `node "${project.args[0]}"` : shellPath(project.exe);
-}
-
-export interface CapturedResult {
-    code: number;
-    stdout: string;
-    stderr: string;
 }
 
 /** Default deadline for a captured `dbx` command — a stall is killed, not left hanging. */
