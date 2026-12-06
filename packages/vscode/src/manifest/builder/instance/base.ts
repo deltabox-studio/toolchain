@@ -16,7 +16,7 @@ import {
     type ExtensionManifestContextGetPackageJsonOptions,
 } from '../../../types/manifest/builder.js';
 import { getJson, writeJson } from '../../../utils/fs.js';
-import { deepMerge } from '../../../utils/object.js';
+import { deepMerge } from '../../../utils/objects.js';
 
 export abstract class ExtensionManifestBuilderBase<
     Options extends ExtensionManifestBuilderOptions,
