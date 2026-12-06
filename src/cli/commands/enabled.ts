@@ -2,17 +2,24 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { readGlobalEnabled, writeGlobalEnabled } from '@deltabox/toolchain/core';
-import { logger, mergeJsonAt, resolveToolchainEnabled } from '@deltabox/toolchain/shared';
+import {
+    logger,
+    mergeJsonAt,
+    resolveToolchainEnabled,
+    vscodeToolchainSetting,
+} from '@deltabox/toolchain/shared';
 
 import { rootCliProgram } from '../engine.js';
 
-/** The VS Code setting that carries the workspace-scoped auto-sync switch. */
-const VSCODE_ENABLED_KEY = 'deltabox.toolchain.enabled';
-
-/** Read + write the workspace-scoped value in `.vscode/settings.json`. */
-function writeWorkspaceEnabled(cwd: string, enabled: boolean): void {
+/**
+ * Write the workspace-scoped value in `.vscode/settings.json`.
+ *
+ * The extension passes its setting scope (`deltabox` or `deltabox.dev`) through
+ * `DBX_VSCODE_SCOPE`; standalone CLI runs default to the stable scope.
+ */
+function writeWorkspaceEnabled(cwd: string, enabled: boolean, scope?: string): void {
     const content = mergeJsonAt(cwd, '.vscode/settings.json', {
-        [VSCODE_ENABLED_KEY]: enabled,
+        [vscodeToolchainSetting(scope, 'enabled')]: enabled,
     });
     const file = path.join(cwd, '.vscode', 'settings.json');
     fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -48,6 +55,10 @@ export function enabledCommands() {
             .description('Enable the toolchain (workspace scope by default).')
             .option('--global', 'Set the global scope (`~/.dbx/toolchain/cli/config.json`).')
             .option('--workspace', 'Set the workspace scope (`.vscode/settings.json`).')
+            .option(
+                '--vscode-scope <scope>',
+                'VS Code setting scope (default: stable/DBX_VSCODE_SCOPE).'
+            )
             .option('--cwd <dir>', 'Project root (default: cwd).')
             .option('--json', 'Print the result as JSON.')
             .run(({ values: opts, context }) => {
@@ -58,9 +69,9 @@ export function enabledCommands() {
                 }
                 const configSetting = context.config.enabled;
                 if (global) {
-                    writeGlobalEnabled(true);
+                    writeGlobalEnabled(true, opts.vscodeScope as string | undefined);
                 } else {
-                    writeWorkspaceEnabled(root, true);
+                    writeWorkspaceEnabled(root, true, opts.vscodeScope as string | undefined);
                     if (configSetting !== undefined) {
                         logger.warn(
                             'enable: the project config sets `toolchain.enabled`, which takes precedence over `.vscode/settings.json`.'
@@ -79,6 +90,10 @@ export function enabledCommands() {
             .description('Disable the toolchain (workspace scope by default).')
             .option('--global', 'Set the global scope (`~/.dbx/toolchain/cli/config.json`).')
             .option('--workspace', 'Set the workspace scope (`.vscode/settings.json`).')
+            .option(
+                '--vscode-scope <scope>',
+                'VS Code setting scope (default: stable/DBX_VSCODE_SCOPE).'
+            )
             .option('--cwd <dir>', 'Project root (default: cwd).')
             .option('--json', 'Print the result as JSON.')
             .run(({ values: opts, context }) => {
@@ -89,9 +104,9 @@ export function enabledCommands() {
                 }
                 const configSetting = context.config.enabled;
                 if (global) {
-                    writeGlobalEnabled(false);
+                    writeGlobalEnabled(false, opts.vscodeScope as string | undefined);
                 } else {
-                    writeWorkspaceEnabled(root, false);
+                    writeWorkspaceEnabled(root, false, opts.vscodeScope as string | undefined);
                     if (configSetting !== undefined) {
                         logger.warn(
                             'disable: the project config sets `toolchain.enabled`, which takes precedence over `.vscode/settings.json`.'

@@ -451,17 +451,22 @@ export function templateCommands() {
                     flags: '--vscode-dir <dir>',
                     description: 'Record the VS Code user dir (its settings.json holds the paths).',
                 },
+                {
+                    flags: '--vscode-scope <scope>',
+                    description: 'VS Code setting scope (default: stable/DBX_VSCODE_SCOPE).',
+                },
                 { flags: '--json', description: 'Print the resolved config as JSON.' },
             ],
             run: opts => {
-                let cli = readGlobalCliConfig();
+                const vscodeScope = opts.vscodeScope as string | undefined;
+                let cli = readGlobalCliConfig(vscodeScope);
                 if (opts.vscodeDir) {
-                    cli = writeGlobalCliConfig({ vscodeDir: String(opts.vscodeDir) });
+                    cli = writeGlobalCliConfig({ vscodeDir: String(opts.vscodeDir) }, vscodeScope);
                 }
 
-                const current = resolveTemplateSearchPaths();
+                const current = resolveTemplateSearchPaths(undefined, { vscodeScope });
                 let paths = current.paths;
-                if (opts.clear) paths = [defaultGlobalTemplatesDir()];
+                if (opts.clear) paths = [defaultGlobalTemplatesDir(vscodeScope)];
                 if (opts.set) paths = normalizeSearchPaths(opts.set as string[]);
                 if (opts.add) paths = normalizeSearchPaths([...paths, ...(opts.add as string[])]);
                 if (opts.remove) {
@@ -470,22 +475,22 @@ export function templateCommands() {
                 }
                 const changed = Boolean(opts.clear || opts.set || opts.add || opts.remove);
                 if (changed) {
-                    cli = writeGlobalCliConfig({ registrySearchPaths: paths });
+                    cli = writeGlobalCliConfig({ registrySearchPaths: paths }, vscodeScope);
                     if ((opts.set || opts.add || opts.remove) && cli.vscodeDir)
-                        writeVscodeSearchPaths(cli.vscodeDir, paths);
+                        writeVscodeSearchPaths(cli.vscodeDir, paths, vscodeScope);
                 }
 
                 const result = {
                     paths,
                     source: changed ? 'cli' : current.source,
-                    defaultDir: defaultGlobalTemplatesDir(),
+                    defaultDir: defaultGlobalTemplatesDir(vscodeScope),
                     ...(cli.vscodeDir ? { vscodeDir: cli.vscodeDir } : {}),
                 };
                 if (opts.json) {
                     logger.raw(JSON.stringify(result, null, 4));
                     return;
                 }
-                logger.info(`global templates dir: ${defaultGlobalTemplatesDir()}`);
+                logger.info(`global templates dir: ${defaultGlobalTemplatesDir(vscodeScope)}`);
                 for (const entry of paths) logger.info(`  ${entry}`);
                 if (cli.vscodeDir) logger.info(`VS Code user dir: ${cli.vscodeDir}`);
                 if (changed) logger.info('updated the CLI config and VS Code setting.');

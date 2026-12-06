@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { globalToolchainDir, globalToolchainRoot } from '@deltabox/toolchain/shared';
+
 import { findConfigFile } from './loader.js';
 import { MANIFEST_DIR, readManifest } from './manifest.js';
 import { resolveManagedPath } from './paths.js';
@@ -150,6 +152,10 @@ export interface ResetProjectsOptions extends ResetSelectors, Omit<SelectProject
     dryRun?: boolean;
     /** Run per project before its manifest is removed (see {@link ResetRestore}). */
     restore?: ResetRestore;
+    /** Also remove the global toolchain state for {@link vscodeScope}. */
+    global?: boolean;
+    /** The VS Code setting scope whose global state to remove. */
+    vscodeScope?: string;
 }
 
 export interface ResetProjectsResult {
@@ -161,6 +167,58 @@ export interface ResetProjectsResult {
         skipped: string[];
     }[];
     dryRun: boolean;
+    /** The global state removed alongside the projects (when requested). */
+    global?: ResetGlobalResult;
+}
+
+/** Options for {@link resetGlobalToolchain}. */
+export interface ResetGlobalOptions {
+    /** The VS Code setting scope whose global state to remove. */
+    scope?: string;
+    /** Report what would be removed without deleting anything. */
+    dryRun?: boolean;
+}
+
+export interface ResetGlobalResult {
+    /** The global directory targeted by the reset. */
+    dir: string;
+    /** Absolute paths removed (or that would be removed). */
+    removed: string[];
+    dryRun: boolean;
+}
+
+/**
+ * Remove the user-level toolchain state for a VS Code setting scope.
+ *
+ * The stable scope owns the historical `~/.dbx/toolchain` directory, so a
+ * stable reset removes its entries but keeps `scopes/` (the isolated dev
+ * extension state). A scoped reset removes only that scope's directory.
+ */
+export function resetGlobalToolchain(options: ResetGlobalOptions = {}): ResetGlobalResult {
+    const dir = globalToolchainDir(options.scope);
+    const dryRun = options.dryRun ?? false;
+    const removed: string[] = [];
+
+    const remove = (target: string): void => {
+        if (!fs.existsSync(target)) return;
+        if (!dryRun) fs.rmSync(target, { recursive: true, force: true });
+        removed.push(target);
+    };
+
+    if (dir !== globalToolchainRoot()) {
+        remove(dir);
+        return { dir, removed, dryRun };
+    }
+
+    if (fs.existsSync(dir)) {
+        for (const entry of fs.readdirSync(dir).sort()) {
+            // `scopes/` holds the isolated development extension state; a
+            // stable-scope reset must not delete it.
+            if (entry === 'scopes') continue;
+            remove(path.join(dir, entry));
+        }
+    }
+    return { dir, removed, dryRun };
 }
 
 /**
@@ -190,5 +248,12 @@ export function resetProjects(options: ResetProjectsOptions): ResetProjectsResul
         return { dir: target.dir, rel: target.rel, removed, restored, skipped };
     });
 
-    return { results, dryRun };
+    const global = options.global
+        ? resetGlobalToolchain({
+              ...(options.vscodeScope !== undefined ? { scope: options.vscodeScope } : {}),
+              dryRun,
+          })
+        : undefined;
+
+    return { results, dryRun, ...(global ? { global } : {}) };
 }
