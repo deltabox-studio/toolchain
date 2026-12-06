@@ -1,6 +1,10 @@
 {
     "$schema": "https://biomejs.dev/schemas/2.5.13/schema.json",
-    "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+    "vcs": {
+        "enabled": true,
+        "clientKind": "git",
+        "useIgnoreFile": true
+    },
     "files": {
         "includes": [
             "**/*.{ts,tsx,d.ts,js,json,css}",
@@ -40,56 +44,6 @@
             "!**/.generated"
         ]
     },
-    "linter": {
-        "enabled": true,
-        "rules": {
-            "a11y": {
-                "useAltText": "off",
-                "useAriaPropsForRole": "info",
-                "useButtonType": "off",
-                "useFocusableInteractive": "off",
-                "useKeyWithClickEvents": "off",
-                "useSemanticElements": "warn",
-                "noStaticElementInteractions": "off",
-                "noSvgWithoutTitle": "off",
-                "noLabelWithoutControl": "off"
-            },
-            "complexity": {
-                "noBannedTypes": "off",
-                "noImportantStyles": "off",
-                "noUselessEscapeInRegex": "info",
-                "noUselessEmptyExport": "off",
-                "noStaticOnlyClass": "off"
-            },
-            "correctness": {
-                "noConstantCondition": "off",
-                "noInnerDeclarations": "off",
-                "noUnusedFunctionParameters": "off",
-                "noUnusedImports": "off",
-                "noUnusedVariables": "warn",
-                "noSwitchDeclarations": "off",
-                "useExhaustiveDependencies": "info"
-            },
-            "performance": { "noAccumulatingSpread": "off" },
-            "style": {
-                "useExponentiationOperator": "off",
-                "noNonNullAssertion": "off",
-                "useNodejsImportProtocol": "off",
-                "useTemplate": "off"
-            },
-            "suspicious": {
-                "noAssignInExpressions": "off",
-                "noDoubleEquals": "warn",
-                "noExplicitAny": "off",
-                "noImplicitAnyLet": "off",
-                "noUnknownAtRules": {
-                    "level": "warn",
-                    "options": { "ignore": ["apply", "config", "screen", "tailwind"] }
-                },
-                "noUselessEscapeInString": "off"
-            }
-        }
-    },
     "javascript": {
         "formatter": {
             "jsxQuoteStyle": "double",
@@ -103,8 +57,17 @@
             "bracketSpacing": true
         }
     },
-    "css": { "parser": { "tailwindDirectives": true } },
-    "html": { "formatter": { "indentScriptAndStyle": false, "selfCloseVoidElements": "always" } },
+    "css": {
+        "parser": {
+            "tailwindDirectives": true
+        }
+    },
+    "html": {
+        "formatter": {
+            "indentScriptAndStyle": false,
+            "selfCloseVoidElements": "always"
+        }
+    },
     "assist": {
         "enabled": true,
         "actions": {
@@ -113,7 +76,10 @@
                     "level": "on",
                     "options": {
                         "groups": [
-                            [":BUN:", ":NODE:"],
+                            [
+                                ":BUN:",
+                                ":NODE:"
+                            ],
                             ":BLANK_LINE:",
                             [
                                 ":PACKAGE:",
@@ -124,15 +90,29 @@
                                 "!{{scope}}/**"
                             ],
                             ":BLANK_LINE:",
-                            ["{{name}}", "{{name}}/**", "{{scope}}/**"],
+                            [
+                                "{{name}}",
+                                "{{name}}/**",
+                                "{{scope}}/**"
+                            ],
                             ":BLANK_LINE:",
-                            ["@/lib/**", "@/utils/**"],
+                            [
+                                "@/lib/**",
+                                "@/utils/**"
+                            ],
                             ":BLANK_LINE:",
-                            ["@/pages/**"],
+                            [
+                                "@/pages/**"
+                            ],
                             ":BLANK_LINE:",
-                            ["@/components/**"],
+                            [
+                                "@/components/**"
+                            ],
                             ":BLANK_LINE:",
-                            ["lucide*", "iconify*"],
+                            [
+                                "lucide*",
+                                "iconify*"
+                            ],
                             ":BLANK_LINE:",
                             [
                                 ":ALIAS:",
@@ -142,7 +122,9 @@
                                 "!@/components/**"
                             ],
                             ":BLANK_LINE:",
-                            [":PATH:"]
+                            [
+                                ":PATH:"
+                            ]
                         ]
                     }
                 }

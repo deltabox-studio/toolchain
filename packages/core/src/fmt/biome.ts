@@ -9,10 +9,19 @@ import {
     regenerateEnabled,
 } from '@deltabox/toolchain/shared';
 
-import biomeConfigJson from './biome-config.json' with { type: 'json' };
+import {
+    biomeLintConfig,
+    biomeLintEnabled,
+    biomeLintOverrides,
+    biomeLintRegenerate,
+} from '../lint/biome.js';
+import biomeFmtConfigJson from './biome-config.json' with { type: 'json' };
 
-/** The generic Biome configuration (with `{{name}}` / `{{scope}}` tokens). */
-export const biomeConfig = biomeConfigJson;
+/** The default Biome formatter configuration. */
+export const biomeFmtConfig = biomeFmtConfigJson;
+
+/** The full Biome configuration (formatter + linter). */
+export const biomeConfig = { ...biomeFmtConfigJson, ...biomeLintConfig };
 
 /**
  * Array directive that removes an entry from the base array during the merge.
@@ -153,14 +162,31 @@ export function renderBiomeJson(
     return `${JSON.stringify(renderBiomeConfig(replacements, overrides), null, indent)}\n`;
 }
 
+/** Whether `fmt.biome` is opted in. */
+export function biomeFmtEnabled(config: ToolchainConfig): boolean {
+    const fmt = sectionEnabled(config.fmt) ? sectionConfig(config.fmt) : undefined;
+    return fmt?.biome !== undefined && fmt.biome !== false;
+}
+
+/** Whether `fmt.biome` should regenerate managed files. */
+export function biomeFmtRegenerate(config: ToolchainConfig): boolean {
+    return (
+        sectionEnabled(config.fmt) &&
+        regenerateEnabled(config.fmt) &&
+        sectionConfig(config.fmt)?.biome !== undefined &&
+        sectionConfig(config.fmt)?.biome !== false
+    );
+}
+
+/** The `fmt.biome` override patch, when configured. */
+export function biomeFmtOverrides(config: ToolchainConfig): Record<string, unknown>[] {
+    const fmt = sectionEnabled(config.fmt) ? sectionConfig(config.fmt)?.biome : undefined;
+    return isPlainObject(fmt) ? [fmt] : [];
+}
+
 /** Collect `fmt.biome` / `lint.biome` as an ordered patch list. */
 function biomeOverrides(config: ToolchainConfig): Record<string, unknown>[] {
-    const patches: Record<string, unknown>[] = [];
-    const fmt = sectionEnabled(config.fmt) ? sectionConfig(config.fmt)?.biome : undefined;
-    const lint = sectionEnabled(config.lint) ? sectionConfig(config.lint)?.biome : undefined;
-    if (isPlainObject(fmt)) patches.push(fmt);
-    if (isPlainObject(lint)) patches.push(lint);
-    return patches;
+    return [...biomeFmtOverrides(config), ...biomeLintOverrides(config)];
 }
 
 /**
@@ -171,27 +197,13 @@ function biomeOverrides(config: ToolchainConfig): Record<string, unknown>[] {
  * v3 removed the standalone top-level `biome` section.
  */
 export function biomeSyncTask(): SyncTask {
-    const enabledOptions = (config: ToolchainConfig): boolean => {
-        const fmt = sectionEnabled(config.fmt) ? sectionConfig(config.fmt) : undefined;
-        const lint = sectionEnabled(config.lint) ? sectionConfig(config.lint) : undefined;
-        return (
-            (fmt?.biome !== undefined && fmt.biome !== false) ||
-            (lint?.biome !== undefined && lint.biome !== false)
-        );
-    };
+    const enabledOptions = (config: ToolchainConfig): boolean =>
+        biomeFmtEnabled(config) || biomeLintEnabled(config);
     return {
         name: 'biome',
         projectTypes: ['monorepo-root', 'monorepo-workspace', 'project'],
         enabled: enabledOptions,
-        regenerate: config =>
-            (sectionEnabled(config.fmt) &&
-                regenerateEnabled(config.fmt) &&
-                sectionConfig(config.fmt)?.biome !== undefined &&
-                sectionConfig(config.fmt)?.biome !== false) ||
-            (sectionEnabled(config.lint) &&
-                regenerateEnabled(config.lint) &&
-                sectionConfig(config.lint)?.biome !== undefined &&
-                sectionConfig(config.lint)?.biome !== false),
+        regenerate: config => biomeFmtRegenerate(config) || biomeLintRegenerate(config),
         run: ctx => {
             if (!enabledOptions(ctx.config)) return [];
             return [
