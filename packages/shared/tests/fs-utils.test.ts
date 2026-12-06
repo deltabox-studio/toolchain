@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vite-plus/test';
 
-import { mergeJsonAt, readJsoncFile, readJsonFile } from '../src/fs/fs-utils.js';
+import { mergeJsonAt, readJsoncFile, readJsonFile } from '../src/fs/utils.js';
 
 describe('mergeJsonAt', () => {
     it('unions recommendations but replaces other arrays', () => {

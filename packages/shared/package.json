@@ -35,7 +35,7 @@
         "./cli/logger": "./dist/cli/logger.js",
         "./cli/run": "./dist/cli/run.js",
         "./cli/spinner": "./dist/cli/spinner.js",
-        "./fs/fs-utils": "./dist/fs/fs-utils.js",
+        "./fs/utils": "./dist/fs/utils.js",
         "./fs/ignore": "./dist/fs/ignore.js",
         "./node": "./dist/node.js",
         "./tooling/vite-defaults": "./dist/tooling/vite-defaults.js",

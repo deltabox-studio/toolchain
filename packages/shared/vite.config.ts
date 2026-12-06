@@ -13,7 +13,7 @@ export default defineConfig(
             'cli/logger': 'src/cli/logger.ts',
             'cli/run': 'src/cli/run.ts',
             'cli/spinner': 'src/cli/spinner.ts',
-            'fs/fs-utils': 'src/fs/fs-utils.ts',
+            'fs/utils': 'src/fs/utils.ts',
             'fs/ignore': 'src/fs/ignore.ts',
             'tooling/vite-defaults': 'src/tooling/vite-defaults.ts',
             'tooling/vite-project': 'src/tooling/vite-project.ts',

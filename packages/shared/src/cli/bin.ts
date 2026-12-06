@@ -11,7 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { readJsonAt, readJsonFile } from '../fs/fs-utils.js';
+import { readJsonAt, readJsonFile } from '../fs/utils.js';
 
 /** The published toolchain package name. */
 export const TOOLCHAIN_PACKAGE = '@deltabox/toolchain';

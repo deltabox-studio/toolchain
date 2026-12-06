@@ -1,4 +1,4 @@
-export * from './fs-utils.js';
+export * from './utils.js';
 export {
     collectGitignorePatterns,
     DEFAULT_FMT_IGNORE_PATTERNS,

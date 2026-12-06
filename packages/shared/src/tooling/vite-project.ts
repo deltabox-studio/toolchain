@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { sectionEnabled } from '../config/toolchain.js';
-import { readJsonAt } from '../fs/fs-utils.js';
+import { readJsonAt } from '../fs/utils.js';
 import type { PackageJson, ToolchainConfig } from '../types/index.js';
 
 /** The Vite config file names, in Vite's own resolution order. */
