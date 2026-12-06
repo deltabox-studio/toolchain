@@ -7,7 +7,7 @@ templates).
 
 ## Kinds
 
-Every template declares a `kind`, used by `template:list --kind` and
+Every template declares a `kind`, used by `template list --kind` and
 `create --kind`:
 
 | Kind          | Produces                               |
@@ -22,11 +22,11 @@ Every template declares a `kind`, used by `template:list --kind` and
 ## List + create
 
 ```sh
-dbx template:list
-dbx template:list --kind application   # filter by kind
-dbx template:list --online             # also resolve npm/git sources
-dbx template:list --registry           # only the .dbx/toolchain sources
-dbx template:list --json               # machine-readable (used by the editor)
+dbx template list
+dbx template list --kind application   # filter by kind
+dbx template list --online             # also resolve npm/git sources
+dbx template list --registry           # only the .dbx/toolchain sources
+dbx template list --json               # machine-readable (used by the editor)
 
 dbx create --template project --name my-app --out ./my-app
 dbx create --kind folder --name scratch --out ./scratch
@@ -197,10 +197,10 @@ default).
 ## Local templates
 
 A local template is a directory with a `template.json`. Turn any folder into one
-with `template:init` (and register it in one step with `--add`):
+with `template init` (and register it in one step with `--add`):
 
 ```sh
-dbx template:init ./templates/myapp-service \
+dbx template init ./templates/myapp-service \
   --kind application --name "Myapp service" --var name --tag service --add
 ```
 
@@ -218,13 +218,13 @@ dbx template:init ./templates/myapp-service \
 Register sources so they are picked up automatically:
 
 ```sh
-dbx template:add ./templates             # local dir (auto-inits if needed)
-dbx template:add @org/create            # npm @scope/create
-dbx template:add git:https://github.com/myapp/tpl.git
-dbx template:remove local:./templates    # drop a source
+dbx template add ./templates             # local dir (auto-inits if needed)
+dbx template add @org/create            # npm @scope/create
+dbx template add git:https://github.com/myapp/tpl.git
+dbx template remove local:./templates    # drop a source
 ```
 
-`template:add` records them in `.dbx/toolchain/templates.json`; `template:remove`
+`template add` records them in `.dbx/toolchain/templates.json`; `template remove`
 takes an id or a `type:locate` key. Sources can also be declared in the config:
 
 ```ts [dbx.config.ts]
@@ -242,14 +242,14 @@ export default defineConfig({
 
 ## Global templates
 
-A template registered with `template:init --add` or `template:add` is **also**
+A template registered with `template init --add` or `template add` is **also**
 stored in the global registry at `~/.dbx/toolchain/.registry/templates`, so it is
 available in every project (and in the VS Code extension). Pass `--no-global` to
 keep it project-only:
 
 ```sh
-dbx template:init ./templates/myapp --kind application --name "Myapp" --add  # local + global
-dbx template:add ./templates --no-global                                  # project only
+dbx template init ./templates/myapp --kind application --name "Myapp" --add  # local + global
+dbx template add ./templates --no-global                                  # project only
 ```
 
 Global templates are merged with the project's own; a project template wins on an
@@ -259,11 +259,11 @@ id clash. The global search paths default to
 sources):
 
 ```sh
-dbx template:registry                         # list the resolved paths
-dbx template:registry --add ~/shared/templates --add https://myapp.dev/templates.json
-dbx template:registry --set ~/shared/templates
-dbx template:registry --remove ~/shared/templates
-dbx template:registry --clear                 # reset to the default
+dbx template registry                         # list the resolved paths
+dbx template registry --add ~/shared/templates --add https://myapp.dev/templates.json
+dbx template registry --set ~/shared/templates
+dbx template registry --remove ~/shared/templates
+dbx template registry --clear                 # reset to the default
 ```
 
 The paths live in the CLI config `~/.dbx/toolchain/cli/config.json`
@@ -280,12 +280,12 @@ the detected template/provider registries, and `dbx registry --add <path>
 registry is a JSON `{ "sources": [...] }` / array of sources. The VS Code
 **Registries** view (below **Templates**) shows the Providers/Templates roots
 with **New registry...** / **Remove registry...** actions; remote registries open in
-the browser. `dbx template:remove --global <id>` removes a stored global
+the browser. `dbx template remove --global <id>` removes a stored global
 template.
 
 ## Online templates
 
-Online sources are resolved with `--online` (or `dbx template:add`):
+Online sources are resolved with `--online` (or `dbx template add`):
 
 - **npm** — a published create package whose `package.json` has a
   `createConfig.templates` (or `dbx.templates`) manifest. Scoped
@@ -296,16 +296,16 @@ Online sources are resolved with `--online` (or `dbx template:add`):
   per source with `--registry`:
 
     ```sh
-    dbx template:add @org/create
-    dbx template:add create-myapp
-    dbx template:add create-myapp --registry https://registry.example.com
+    dbx template add @org/create
+    dbx template add create-myapp
+    dbx template add create-myapp --registry https://registry.example.com
     ```
 
 - **git** — a repository (optionally with a `ref` and/or `subdir`) listed as a
   template and created through `vp create`:
 
     ```sh
-    dbx template:add git:https://github.com/myapp/templates --ref v1.2.0 --subdir apps/web
+    dbx template add git:https://github.com/myapp/templates --ref v1.2.0 --subdir apps/web
     ```
 
 - **remote** — an `http(s)` JSON source registry (`{ sources }`, `{ templates }`
@@ -313,7 +313,7 @@ Online sources are resolved with `--online` (or `dbx template:add`):
   then loaded by its own type:
 
     ```sh
-    dbx template:add remote:https://example.com/dbx-templates.json
+    dbx template add remote:https://example.com/dbx-templates.json
     ```
 
 - **Vite+** — set `create.defaultTemplate` in the `dbx.config.*`'s `vite` section (the full Vite+
@@ -335,9 +335,9 @@ toolchain: {
 
 ## VS Code
 
-The extension drives the same CLI: **From template...** runs `template:list --json`
-then `create`; **Add template...** runs `template:init --add` on a folder you pick
+The extension drives the same CLI: **From template...** runs `template list --json`
+then `create`; **Add template...** runs `template init --add` on a folder you pick
 and asks whether to add it to the **global** registry (yes by default);
-**Remove template...** runs `template:list --registry` then `template:remove`. The
+**Remove template...** runs `template list --registry` then `template remove`. The
 `deltabox.registrySearchPaths` setting controls the global search paths (see
 [Global templates](#global-templates)).

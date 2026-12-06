@@ -107,11 +107,11 @@ See all the [commands](#commands) below.
 | Run workflow                                              | Trigger generated workflows with their vendor CLI (`gh`/`glab`/`az`).                     |
 | Run Vite+ command...                                      | QuickPick over the Vite+ provider commands, run in a terminal.                            |
 | Create Vite+ project...                                   | `vp create` in a terminal.                                                                |
-| Install MCP server + skill... / List MCP installations    | `dbx mcp:install` / `dbx mcp:list`.                                                       |
+| Install MCP server + skill... / List MCP installations    | `dbx mcp install` / `dbx mcp list`.                                                       |
 | Generate changelog                                        | Run `dbx changelog` in the selected project.                                              |
 | Clean build artifacts                                     | Remove `dist/` and `*.tsbuildinfo` (`dbx cleanup`).                                       |
 | Add provider... / Refresh providers / Run command...      | Register a provider, reload the list, or run one of its commands.                         |
-| Add template... / Remove template...                      | `template:init --add` / `template:list --registry` + `template:remove`.                   |
+| Add template... / Remove template...                      | `template init --add` / `template list --registry` + `template remove`.                   |
 | Add template... / Remove template source...               | Add a registry template source or drop one; **Refresh templates** reloads the list.       |
 | Create from template...                                   | `dbx create --template <id>` (terminal for online templates).                             |
 | New registry... / Remove registry... / Refresh registries | Manage registry search paths and reload the **Registries** view.                          |
@@ -157,7 +157,7 @@ with the extension.
 
 ## Providers, templates and Vite+ in the editor
 
-The **Providers** and **Templates** views read `dbx providers --json` and `dbx template:list --json`, so adding one surfaces it in the UI automatically.
+The **Providers** and **Templates** views read `dbx providers --json` and `dbx template list --json`, so adding one surfaces it in the UI automatically.
 
 ### Plugin mode
 
@@ -184,7 +184,7 @@ Provider search paths can also be added with the **Registries** view; the
 
 ### Add template...
 
-Runs `template:init --add` and asks whether to add the template to the **global** registry (yes by default), so it is available in every
+Runs `template init --add` and asks whether to add the template to the **global** registry (yes by default), so it is available in every
 project.
 
 See [Global templates](/guide/templates#global-templates).
@@ -195,7 +195,7 @@ kept in sync with the CLI config.
 
 ### Remove template source...
 
-Runs `template:list --registry` + `template:remove`.
+Runs `template list --registry` + `template remove`.
 
 The **Registries** view (below **Templates**) shows the detected provider and
 template registries as **Providers** / **Templates** roots.

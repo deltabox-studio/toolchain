@@ -6,7 +6,7 @@
 matter of implementing one interface.
 
 ```sh
-dbx migrate:list                       # what's available + detected
+dbx migrate list                       # what's available + detected
 dbx migrate --from biome               # dry-run
 dbx migrate --from biome --write       # writes the oxc config
 dbx migrate --from biome --target vite --write

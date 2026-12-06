@@ -8,7 +8,7 @@ place to declare who a package is, and it does three jobs:
    untouched).
 2. **Feeds the <code v-pre>{{ token }}</code> replacements.** Every template (`biome.json`,
    workflows, tsconfigs, READMEs, ...) reads these values.
-3. **Drives scaffolding.** `dbx project:init*` uses the section as its defaults
+3. **Drives scaffolding.** `dbx project init*` uses the section as its defaults
    (and `project.type` picks the kind of project to generate).
 
 ```ts [dbx.config.ts]
@@ -117,8 +117,8 @@ section still generates correct tokens from its existing metadata.
 
 ## Scaffolding
 
-`dbx project:init`, `dbx project:init:monorepo` and
-`dbx project:init:workspace` read `project` as their defaults, and:
+`dbx project init`, `dbx project init monorepo` and
+`dbx project init workspace` read `project` as their defaults, and:
 
 - **`name`** comes from `--name`, or from `project.name` when the scaffold writes
   **into** the current project. A scaffold `--out` elsewhere never inherits the
@@ -132,10 +132,10 @@ section still generates correct tokens from its existing metadata.
   root's type).
 
 ```sh
-dbx project:init --name my-app --scope @org --type project --out ./my-app
-dbx project:init:monorepo --name myapp --scope @org --out .
-dbx project:init:monorepo --name myapp --scope @org --example --out .
-dbx project:init:workspace --name web --root . --dir packages/web
+dbx project init --name my-app --scope @org --type project --out ./my-app
+dbx project init monorepo --name myapp --scope @org --out .
+dbx project init monorepo --name myapp --scope @org --example --out .
+dbx project init workspace --name web --root . --dir packages/web
 ```
 
 The scaffolded `dbx.config.ts` spells the resolved `project` fields out, so a
@@ -143,7 +143,7 @@ generated project is self-describing from day one. Existing files in the output
 directory are never overwritten (pass `--force` to replace them), and a scaffold
 refuses to write outside its output directory.
 
-A nested `project:init` below a root that already has `.oxfmtrc.json` /
+A nested `project init` below a root that already has `.oxfmtrc.json` /
 `.oxlintrc.json` skips its own Oxc files and `fmt.oxc` / `lint.oxc` opt-ins, so it
 uses the root formatting/linting setup.
 

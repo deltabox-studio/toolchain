@@ -299,18 +299,18 @@ See the [providers guide](https://toolchain.dbx.studio/guide/providers).
 Every public dbx capability is also available over MCP. Run the server directly:
 
 ```sh
-dbx mcp:serve
+dbx mcp serve
 ```
 
 or install it (with a `deltabox` skill) into your AI harness/editor:
 
 ```sh
-dbx mcp:install --provider claude
-dbx mcp:install --provider vscode --scope global
+dbx mcp install --provider claude
+dbx mcp install --provider vscode --scope global
 ```
 
 Builtin providers: `claude`, `codex`, `vscode`, `opencode`, `pi`, and `custom`
-(a directory you choose). `dbx mcp:list` prints the exact files. The VS Code
+(a directory you choose). `dbx mcp list` prints the exact files. The VS Code
 extension exposes the same installer from its command palette.
 
 ## CLI

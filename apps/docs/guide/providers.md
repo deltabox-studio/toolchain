@@ -62,9 +62,9 @@ Every catalogued subcommand is also available as a first-class command for
 discovery + the editor:
 
 ```
-vite:create  vite:migrate  vite:dev  vite:check  vite:lint  vite:fmt  vite:test
-vite:build   vite:pack     vite:run  vite:add    vite:remove vite:update ...
-vite:toolchain vite:upgrade vite:implode
+vite create  vite migrate  vite dev  vite check  vite lint  vite fmt  vite test
+vite build   vite pack     vite run  vite add    vite remove vite update ...
+vite toolchain vite upgrade vite implode
 ```
 
 ### Programmatic
@@ -94,13 +94,13 @@ if (hasVp(process.cwd())) {
 | `vpVersion(cwd?)` / `describeVp(cwd?)` | The `vp --version` output / a one-line resolution description.              |
 | `which(bin)`                           | Find an executable on `PATH` (resolves `PATHEXT` on Windows).               |
 | `resolveVpCommand(name)`               | Resolve a subcommand **or alias** to its canonical name (`i` -> `install`). |
-| `viteCommandName(name)`                | The `dbx` command name for a `vp` subcommand (`dev` -> `vite:dev`).         |
+| `viteCommandName(name)`                | The `dbx` command name for a `vp` subcommand (`dev` -> `vite dev`).         |
 | `VP_COMMANDS`                          | The `vp` command catalog that drives the CLI + the provider descriptor.     |
 
 ```ts
 // A bare `dbx <command>` falls through to `vite` when it names a Vite+ command.
 resolveVpCommand('fmt'); // 'fmt'
-viteCommandName('fmt'); // 'vite:fmt'
+viteCommandName('fmt'); // 'vite fmt'
 ```
 
 ### Use dbx from Vite+

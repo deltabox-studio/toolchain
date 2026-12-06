@@ -33,19 +33,19 @@ code --install-extension deltabox.toolchain-vscode
 | Lint project                                              | Run `dbx lint` with the linter detected/configured for the project (Oxlint/Vite+, ESLint or Biome).                                                                                                      |
 | Manage tsconfig...                                        | Auto-wire the root workspaces tsconfig paths/references (`dbx tsconfig`).                                                                                                                                |
 | Scaffold project                                          | Single project, monorepo root (with/without example), workspace, or **From template...**.                                                                                                                |
-| Generate configs / Generate config                        | Run `project:config` for missing configs (or for one project), or refresh only the project graph; picks TS/JS.                                                                                           |
+| Generate configs / Generate config                        | Run `project config` for missing configs (or for one project), or refresh only the project graph; picks TS/JS.                                                                                           |
 | Migrate tooling...                                        | Migrate Biome/Prettier/Dprint/ESLint/Oxc/vite config to the toolchain (`dbx migrate`).                                                                                                                   |
 | Run workflow                                              | Trigger generated workflows with their vendor CLI (`gh`/`glab`/`az`).                                                                                                                                    |
 | Run Vite+ command...                                      | QuickPick over the Vite+ provider commands, run in a terminal.                                                                                                                                           |
 | Create Vite+ project...                                   | `vp create` in a terminal.                                                                                                                                                                               |
-| Install MCP server + skill...                             | `dbx mcp:install` with a provider picker (Claude, Codex, VS Code, OpenCode, Pi or a custom directory).                                                                                                   |
+| Install MCP server + skill...                             | `dbx mcp install` with a provider picker (Claude, Codex, VS Code, OpenCode, Pi or a custom directory).                                                                                                   |
 | Install official skill...                                 | `dbx skills --official` with a provider picker; adds the official dbx docs skill only when missing.                                                                                                      |
-| List MCP installations                                    | `dbx mcp:list` — show where the MCP server + skill are installed.                                                                                                                                        |
+| List MCP installations                                    | `dbx mcp list` — show where the MCP server + skill are installed.                                                                                                                                        |
 | Generate changelog                                        | Run `dbx changelog` in the selected project.                                                                                                                                                             |
 | Clean build artifacts                                     | Remove `dist/` and `*.tsbuildinfo` (`dbx cleanup`).                                                                                                                                                      |
 | Add provider... / Refresh providers                       | Register a custom provider (project or global registry) and reload the provider list.                                                                                                                    |
 | Run command...                                            | Run a provider command (`dbx <command>`) in a terminal (provider tree context menu).                                                                                                                     |
-| Add template... / Remove template...                      | `template:init --add` / `template:list --registry` + `template:remove`.                                                                                                                                  |
+| Add template... / Remove template...                      | `template init --add` / `template list --registry` + `template remove`.                                                                                                                                  |
 | Add template... / Remove template source...               | Registry actions: add a template source or drop one while keeping the files; **Refresh templates** reloads the list.                                                                                     |
 | Create from template...                                   | `dbx create --template <id>` (terminal for online templates; `--online` is added automatically for online sources).                                                                                      |
 | New registry... / Remove registry... / Refresh registries | Manage the provider/template registry search paths and reload the **Registries** view.                                                                                                                   |
@@ -103,7 +103,7 @@ with the extension.
 
 ## Providers, templates and Vite+ in the editor
 
-The **Providers** and **Templates** views read `dbx providers --json` and `dbx template:list --json`, so adding one surfaces it in the UI automatically.
+The **Providers** and **Templates** views read `dbx providers --json` and `dbx template list --json`, so adding one surfaces it in the UI automatically.
 
 ### Plugin mode
 
@@ -131,7 +131,7 @@ Provider search paths can also be added with the **Registries** view; the
 
 ### Add template...
 
-Runs `template:init --add` and asks whether to add the template to the **global** registry (yes by default), so it is available in every
+Runs `template init --add` and asks whether to add the template to the **global** registry (yes by default), so it is available in every
 project.
 
 See [Global templates](/guide/templates#global-templates).
@@ -142,7 +142,7 @@ kept in sync with the CLI config.
 
 ### Remove template source...
 
-Runs `template:list --registry` + `template:remove`.
+Runs `template list --registry` + `template remove`.
 
 The **Registries** view (below **Templates**) shows the detected provider and
 template registries as **Providers** / **Templates** roots.

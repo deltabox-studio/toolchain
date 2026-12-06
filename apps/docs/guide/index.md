@@ -60,7 +60,7 @@ dbx migrate --recursive        # pick which projects to migrate
 
 `dbx migrate` without `--from` still detects the sources automatically; the
 prompt is only for the project selection with `--recursive`. Pass `--json`, pipe
-the command, or supply the flags to run non-interactively. `dbx template:init`
+the command, or supply the flags to run non-interactively. `dbx template init`
 also accepts flags (`--name`, `--kind`, ...) for scripted use.
 
 ## Create a config
@@ -81,13 +81,13 @@ does.
 Or, for a project that does not use Vite, scaffold a standalone config:
 
 ```sh
-dbx project:config        # detect + write dbx.config.ts
+dbx project config        # detect + write dbx.config.ts
 ```
 
 Or start from a template:
 
 ```sh
-dbx template:list
+dbx template list
 dbx create --template project --name my-app --out ./my-app
 ```
 

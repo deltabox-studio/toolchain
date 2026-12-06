@@ -27,8 +27,8 @@ splits the config across several files.
 ## Scaffolding a monorepo
 
 ```sh
-dbx project:init:monorepo --name myapp --scope @org --out .
-dbx project:init:workspace --name utils --scope @org --root . --dir packages/utils
+dbx project init monorepo --name myapp --scope @org --out .
+dbx project init workspace --name utils --scope @org --root . --dir packages/utils
 ```
 
 ## Tasks

@@ -76,7 +76,7 @@ installed/detected.
 `dbx sync` runs before the dev server/build (or `dbx sync --check` in CI) and
 re-syncs when `vite.config.*`, `dbx.config.*` or a tsconfig input changes.
 
-Builtin scaffolds (`dbx create`, `dbx project:init`, `dbx project:init:workspace`)
+Builtin scaffolds (`dbx create`, `dbx project init`, `dbx project init workspace`)
 use plugin mode: they generate a `vite.config.*` with `dbx({ toolchain })`,
 Vitest (`test`) and Vite+ tasks (`run.tasks`) instead of a `dbx.config.*`. The
 scaffolded packages depend on `vite-plus` and use `vp` for build/test, so no
@@ -214,7 +214,7 @@ registered as a provider (see [Providers](/guide/providers)):
 dbx fmt                 # the active formatter (vp fmt when Oxc)
 dbx run -r build        # forwards to `vp run -r build`
 dbx vite dev            # explicit namespace (always works)
-dbx vite:build          # named alias for `vp build`
+dbx vite build          # named alias for `vp build`
 ```
 
 A bare `dbx <command>` is forwarded to Vite+ when the name (or a Vite+ alias)
