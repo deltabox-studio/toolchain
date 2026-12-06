@@ -910,19 +910,20 @@ function _createExtensionManifest<TOverrides extends CreateExtensionManifestOver
                         "Pin the @deltabox/toolchain version this workspace runs (empty = auto: the project's install or the extension's bundled CLI).",
                 },
                 [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.style.horizontal` as const]: {
-                    type: 'boolean',
-                    default: false,
+                    type: ['boolean', 'string'],
+                    enum: [true, false, 'auto'],
+                    default: 'auto',
                     description:
-                        'Lay out the Home dashboard columns horizontally (side by side) instead of vertically.',
+                        "Lay out the Home dashboard columns horizontally (side by side). 'auto' follows the Home view's width/orientation and the breakpoints; true/false force the mode.",
                 },
                 [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.style.breakpoints` as const]: {
                     type: 'array',
                     items: {
-                        type: 'string',
+                        type: 'number',
                     },
-                    default: ['270px', '450px', '854px'],
+                    default: [270, 450, 854],
                     description:
-                        'Home dashboard width breakpoints (CSS lengths). They control when the cards/buttons switch between one, two and three columns.',
+                        'Home dashboard width breakpoints in pixels. They control when the cards/buttons switch between one, two and three columns.',
                 },
                 [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.watch` as const]: {
                     type: 'array',

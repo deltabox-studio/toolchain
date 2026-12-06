@@ -90,7 +90,7 @@ export interface CompanionDeps {
 /** Home dashboard layout settings (VS Code settings, not toolchain config). */
 export interface HomeStyleSettings {
     /** Lay out the Home columns horizontally instead of vertically. */
-    horizontal: boolean;
+    horizontal: boolean | 'auto';
     /** Width breakpoints in pixels (one, two and three columns). */
     breakpoints: number[];
 }

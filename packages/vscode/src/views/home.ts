@@ -67,7 +67,10 @@ export function parseHomeAction(value: unknown): HomeAction | undefined {
         if (typeof dir !== 'string' || !dir) return undefined;
         return { type, dir } as HomeAction;
     }
-    if (type === 'setHorizontal' && typeof record.value === 'boolean') {
+    if (
+        type === 'setHorizontal' &&
+        (typeof record.value === 'boolean' || record.value === 'auto')
+    ) {
         return { type, value: record.value };
     }
     return undefined;
@@ -332,6 +335,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
           <div class="appearanceRow">
             <span>Horizontal layout</span>
             <select id="horizontalLayout">
+              <option value="auto">auto</option>
               <option value="false">false</option>
               <option value="true">true</option>
             </select>
@@ -355,6 +359,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
     const toggleToolchain = document.getElementById('toggleToolchain');
     let columns = 1;
     let breakpoints = [270, 450, 854];
+    let horizontalMode = 'auto';
 
     function applyColumns() {
       const width = projectListWrap ? projectListWrap.clientWidth : window.innerWidth;
@@ -364,6 +369,16 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       document.documentElement.style.setProperty('--dbx-columns', String(columns));
     }
 
+    function effectiveHorizontal() {
+      if (horizontalMode !== 'auto') return horizontalMode === true;
+      return window.innerWidth >= breakpoints[2] && window.innerWidth > window.innerHeight;
+    }
+
+    function applyLayout() {
+      applyColumns();
+      if (panels) panels.classList.toggle('horizontal', effectiveHorizontal());
+    }
+
     function refreshOverflow() {
       if (!projectListWrap || !showMore) return;
       const expanded = projectListWrap.classList.contains('expanded');
@@ -371,14 +386,14 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       showMore.hidden = expanded || !overflows;
     }
 
-    if (typeof ResizeObserver !== 'undefined' && projectListWrap) {
+    if (typeof ResizeObserver !== 'undefined' && (panels || projectListWrap)) {
       new ResizeObserver(() => {
-        applyColumns();
+        applyLayout();
         refreshOverflow();
-      }).observe(projectListWrap);
+      }).observe(panels || projectListWrap);
     }
     window.addEventListener('resize', () => {
-      applyColumns();
+      applyLayout();
       refreshOverflow();
     });
 
@@ -387,7 +402,13 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       refreshOverflow();
     });
     horizontalLayout?.addEventListener('change', () => {
-      vscode.postMessage({ type: 'setHorizontal', value: horizontalLayout.value === 'true' });
+      horizontalMode = horizontalLayout.value === 'true'
+        ? true
+        : horizontalLayout.value === 'false'
+          ? false
+          : 'auto';
+      applyLayout();
+      vscode.postMessage({ type: 'setHorizontal', value: horizontalMode });
     });
 
     function closeMenus() {
@@ -501,9 +522,15 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       breakpoints = Array.isArray(style.breakpoints) && style.breakpoints.length === 3
         ? style.breakpoints
         : [270, 450, 854];
-      panels.classList.toggle('horizontal', style.horizontal === true);
-      horizontalLayout.value = style.horizontal === true ? 'true' : 'false';
-      applyColumns();
+      horizontalMode = style.horizontal === true || style.horizontal === false
+        ? style.horizontal
+        : 'auto';
+      horizontalLayout.value = horizontalMode === true
+        ? 'true'
+        : horizontalMode === false
+          ? 'false'
+          : 'auto';
+      applyLayout();
 
       const counterpart = model.companion || { label: 'counterpart', available: false };
       const counterpartName = counterpart.label.charAt(0).toUpperCase() + counterpart.label.slice(1);
@@ -596,7 +623,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
         list.append(row);
       }
       requestAnimationFrame(() => {
-        applyColumns();
+        applyLayout();
         refreshOverflow();
       });
       applyEnablement(model);

@@ -38,6 +38,10 @@ describe('parseHomeAction', () => {
             type: 'setHorizontal',
             value: false,
         });
+        expect(parseHomeAction({ type: 'setHorizontal', value: 'auto' })).toEqual({
+            type: 'setHorizontal',
+            value: 'auto',
+        });
         expect(parseHomeAction({ type: 'setHorizontal' })).toBeUndefined();
         expect(parseHomeAction({ type: 'setHorizontal', value: 'true' })).toBeUndefined();
     });

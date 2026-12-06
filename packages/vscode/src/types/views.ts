@@ -44,7 +44,7 @@ export interface HomeModel {
     /** The stable/dev counterpart extension. */
     companion: { label: string; available: boolean };
     /** Home layout settings. */
-    style: { horizontal: boolean; breakpoints: number[] };
+    style: { horizontal: boolean | 'auto'; breakpoints: number[] };
 }
 
 export type HomeAction =
@@ -70,7 +70,7 @@ export type HomeAction =
     | { type: 'toggleGlobal' }
     | { type: 'toggleWorkspace' }
     | { type: 'toggleToolchain' }
-    | { type: 'setHorizontal'; value: boolean }
+    | { type: 'setHorizontal'; value: boolean | 'auto' }
     | { type: 'runVite' }
     | { type: 'runProviderCommand' }
     | { type: 'createVite' }
@@ -106,7 +106,7 @@ export interface HomeActionDeps {
     enabled: EnabledState;
     enabledToggle: EnabledToggle;
     toggleToolchain: () => Promise<void>;
-    setHorizontal: (value: boolean) => Promise<void>;
+    setHorizontal: (value: boolean | 'auto') => Promise<void>;
     files: { refresh(): void };
     decorations: { refresh(): void };
     providers: { refresh(): void | Promise<void> };

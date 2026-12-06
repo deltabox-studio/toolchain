@@ -18,20 +18,18 @@ export function config(): vscode.WorkspaceConfiguration {
 
 /** Read the Home layout settings, tolerating malformed breakpoint values. */
 export function homeStyleSettings(): HomeStyleSettings {
-    const horizontal = config().get<boolean>('style.horizontal', false);
-    const raw = config().get<string[]>(
-        'style.breakpoints',
-        DEFAULT_STYLE_BREAKPOINTS.map(value => `${value}px`)
-    );
+    const value = config().get<boolean | string>('style.horizontal', 'auto');
+    const horizontal = value === true || value === false ? value : 'auto';
+    const raw = config().get<number[]>('style.breakpoints', Array.from(DEFAULT_STYLE_BREAKPOINTS));
     const breakpoints = [
         ...new Set(
             (Array.isArray(raw) ? raw : [])
-                .map(value => Number.parseFloat(String(value)))
+                .map(value => Number(value))
                 .filter(value => Number.isFinite(value) && value > 0)
         ),
     ].sort((a, b) => a - b);
     return {
-        horizontal: horizontal === true,
+        horizontal,
         breakpoints: breakpoints.length === 3 ? breakpoints : Array.from(DEFAULT_STYLE_BREAKPOINTS),
     };
 }

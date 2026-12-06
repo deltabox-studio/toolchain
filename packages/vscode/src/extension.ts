@@ -234,7 +234,7 @@ export function activate(context: vscode.ExtensionContext): void {
         await companion.reconcile();
     };
 
-    const setHorizontal = async (value: boolean): Promise<void> => {
+    const setHorizontal = async (value: boolean | 'auto'): Promise<void> => {
         const target = vscode.workspace.workspaceFolders?.length
             ? vscode.ConfigurationTarget.Workspace
             : vscode.ConfigurationTarget.Global;
