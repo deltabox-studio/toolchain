@@ -29,16 +29,3 @@ describe('eslint config generation', () => {
         expect(JSON.parse(files?.[0]?.content ?? '{}').rules.eqeqeq).toBe('error');
     });
 });
-
-it('yields to a higher-precedence linter', async () => {
-    const task = eslintSyncTask();
-    const files = await task.run({
-        cwd: '/repo',
-        projectType: 'project',
-        config: { lint: { eslint: {}, biome: true } },
-        tokens: {},
-        log: () => {},
-        warn: () => {},
-    });
-    expect(files).toEqual([]);
-});

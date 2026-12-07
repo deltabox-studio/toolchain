@@ -5,13 +5,15 @@ import {
     type Replacements,
     type SyncTask,
     type ToolchainConfig,
-    resolveFmtTool,
-    resolveLintTool,
     sectionConfig,
     sectionEnabled,
     regenerateEnabled,
 } from '@deltabox/toolchain/shared';
-import { DEFAULT_FMT_RULES, readJsonc } from '@deltabox/toolchain/shared/node';
+import {
+    DEFAULT_FMT_RULES,
+    mergeManagedJsonConfig,
+    readJsonc,
+} from '@deltabox/toolchain/shared/node';
 
 import {
     biomeLintConfig,
@@ -304,13 +306,14 @@ export function biomeSyncTask(): SyncTask {
         regenerate: config => biomeFmtRegenerate(config) || biomeLintRegenerate(config),
         run: ctx => {
             if (!enabledOptions(ctx.config)) return [];
-            if (resolveFmtTool(ctx.config) !== 'biome' && resolveLintTool(ctx.config) !== 'biome') {
-                return [];
-            }
             return [
                 {
                     path: 'biome.json',
-                    content: renderBiomeJson(ctx.tokens, biomeOverrides(ctx.config)),
+                    content: mergeManagedJsonConfig(
+                        ctx,
+                        'biome.json',
+                        renderBiomeConfig(ctx.tokens, biomeOverrides(ctx.config))
+                    ),
                 },
             ];
         },

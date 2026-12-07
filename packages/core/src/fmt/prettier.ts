@@ -7,7 +7,6 @@ import {
     deepMerge,
     isPlainObject,
     regenerateEnabled,
-    resolveFmtTool,
     sectionConfig,
     sectionEnabled,
     type SyncTask,
@@ -17,6 +16,8 @@ import {
 import {
     DEFAULT_FMT_IGNORE_PATTERNS,
     DEFAULT_FMT_RULES,
+    keepExistingTextFile,
+    mergeManagedJsonConfig,
     readJsonFile,
 } from '@deltabox/toolchain/shared/node';
 
@@ -190,15 +191,21 @@ export function prettierSyncTask(): SyncTask {
         enabled: prettierFmtEnabled,
         regenerate: prettierFmtRegenerate,
         run: ctx => {
-            if (resolveFmtTool(ctx.config) !== 'prettier') return [];
             const fmt = sectionConfig(ctx.config.fmt) as ToolchainFmtConfig | undefined;
             const overrides = isPlainObject(fmt?.prettier) ? fmt.prettier : {};
+            const generated = JSON.parse(renderPrettierConfig(overrides as Json)) as Json;
             return [
                 {
                     path: PRETTIER_CONFIG_FILE,
-                    content: renderPrettierConfig(overrides as Json),
+                    content: mergeManagedJsonConfig(ctx, PRETTIER_CONFIG_FILE, generated),
                 },
-                { path: PRETTIER_IGNORE_FILE, content: renderPrettierIgnore() },
+                {
+                    path: PRETTIER_IGNORE_FILE,
+                    content: keepExistingTextFile(
+                        path.join(ctx.cwd, PRETTIER_IGNORE_FILE),
+                        renderPrettierIgnore()
+                    ),
+                },
             ];
         },
     };

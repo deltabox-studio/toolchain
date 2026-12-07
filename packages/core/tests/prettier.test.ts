@@ -1,3 +1,7 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
 import { describe, expect, it } from 'vite-plus/test';
 
 import { DEFAULT_FMT_RULES } from '@deltabox/toolchain/shared/node';
@@ -29,15 +33,29 @@ describe('prettier config generation', () => {
     });
 });
 
-it('yields to a higher-precedence formatter', async () => {
-    const task = prettierSyncTask();
-    const files = await task.run({
-        cwd: '/repo',
-        projectType: 'project',
-        config: { fmt: { prettier: {}, biome: true } },
-        tokens: {},
-        log: () => {},
-        warn: () => {},
+describe('prettier manual edits', () => {
+    it('keeps user values and adds missing generated keys', async () => {
+        const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'dbx-prettier-'));
+        try {
+            const file = path.join(cwd, '.prettierrc.json');
+            fs.writeFileSync(file, JSON.stringify({ semi: false, printWidth: 120 }));
+            const manifest: Record<string, unknown> = {};
+            const files = await prettierSyncTask().run({
+                cwd,
+                projectType: 'project',
+                config: { fmt: { prettier: { singleQuote: false } } },
+                tokens: {},
+                log: () => {},
+                warn: () => {},
+                manifest,
+            });
+            const generated = JSON.parse(files?.[0]?.content ?? '{}');
+            expect(generated.semi).toBe(false);
+            expect(generated.printWidth).toBe(120);
+            expect(generated.singleQuote).toBe(false);
+            expect(manifest.managedConfigSnapshots).toBeDefined();
+        } finally {
+            fs.rmSync(cwd, { recursive: true, force: true });
+        }
     });
-    expect(files).toEqual([]);
 });

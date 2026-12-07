@@ -7,7 +7,6 @@ import {
     deepMerge,
     isPlainObject,
     regenerateEnabled,
-    resolveLintTool,
     sectionConfig,
     sectionEnabled,
     type SyncTask,
@@ -17,6 +16,7 @@ import {
 import {
     DEFAULT_LINT_IGNORE_PATTERNS,
     DEFAULT_LINT_RULES,
+    mergeManagedJsonConfig,
     readJsonFile,
 } from '@deltabox/toolchain/shared/node';
 
@@ -152,10 +152,15 @@ export function eslintSyncTask(): SyncTask {
         enabled: eslintLintEnabled,
         regenerate: eslintLintRegenerate,
         run: ctx => {
-            if (resolveLintTool(ctx.config) !== 'eslint') return [];
             const lint = sectionConfig(ctx.config.lint) as ToolchainLintConfig | undefined;
             const overrides = isPlainObject(lint?.eslint) ? lint.eslint : {};
-            return [{ path: ESLINT_CONFIG_FILE, content: renderEslintConfig(overrides as Json) }];
+            const generated = JSON.parse(renderEslintConfig(overrides as Json)) as Json;
+            return [
+                {
+                    path: ESLINT_CONFIG_FILE,
+                    content: mergeManagedJsonConfig(ctx, ESLINT_CONFIG_FILE, generated),
+                },
+            ];
         },
     };
 }

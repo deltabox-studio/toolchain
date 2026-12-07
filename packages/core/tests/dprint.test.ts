@@ -29,16 +29,3 @@ describe('dprint config generation', () => {
         expect(JSON.parse(files?.[0]?.content ?? '{}').lineWidth).toBe(80);
     });
 });
-
-it('yields to a higher-precedence formatter', async () => {
-    const task = dprintSyncTask();
-    const files = await task.run({
-        cwd: '/repo',
-        projectType: 'project',
-        config: { fmt: { dprint: {}, prettier: true } },
-        tokens: {},
-        log: () => {},
-        warn: () => {},
-    });
-    expect(files).toEqual([]);
-});

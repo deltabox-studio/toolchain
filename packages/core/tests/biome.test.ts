@@ -191,16 +191,3 @@ describe('biome templates', () => {
         expect(resolveBiomeArray(['a', 'b'], ['$remove:a'])).toEqual(['b']);
     });
 });
-
-it('yields to a higher-precedence formatter', async () => {
-    const task = biomeSyncTask();
-    const files = await task.run({
-        cwd: '/repo',
-        projectType: 'project',
-        config: { fmt: { biome: true, oxc: true } },
-        tokens: { name: 'myapp' },
-        log: () => {},
-        warn: () => {},
-    });
-    expect(files).toEqual([]);
-});

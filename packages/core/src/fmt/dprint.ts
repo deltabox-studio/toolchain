@@ -7,14 +7,17 @@ import {
     deepMerge,
     isPlainObject,
     regenerateEnabled,
-    resolveFmtTool,
     sectionConfig,
     sectionEnabled,
     type SyncTask,
     type ToolchainConfig,
     type ToolchainFmtConfig,
 } from '@deltabox/toolchain/shared';
-import { DEFAULT_FMT_IGNORE_PATTERNS, DEFAULT_FMT_RULES } from '@deltabox/toolchain/shared/node';
+import {
+    DEFAULT_FMT_IGNORE_PATTERNS,
+    DEFAULT_FMT_RULES,
+    mergeManagedJsonConfig,
+} from '@deltabox/toolchain/shared/node';
 
 import { isManagedFile } from '../manifest.js';
 
@@ -136,10 +139,15 @@ export function dprintSyncTask(): SyncTask {
         enabled: dprintFmtEnabled,
         regenerate: dprintFmtRegenerate,
         run: ctx => {
-            if (resolveFmtTool(ctx.config) !== 'dprint') return [];
             const fmt = sectionConfig(ctx.config.fmt) as ToolchainFmtConfig | undefined;
             const overrides = isPlainObject(fmt?.dprint) ? fmt.dprint : {};
-            return [{ path: DPRINT_CONFIG_FILE, content: renderDprintConfig(overrides as Json) }];
+            const generated = JSON.parse(renderDprintConfig(overrides as Json)) as Json;
+            return [
+                {
+                    path: DPRINT_CONFIG_FILE,
+                    content: mergeManagedJsonConfig(ctx, DPRINT_CONFIG_FILE, generated),
+                },
+            ];
         },
     };
 }
