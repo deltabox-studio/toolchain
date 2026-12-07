@@ -1,3 +1,13 @@
+import * as vscode from 'vscode';
+
+/** A tree row shown while a view's first async load is pending. */
+export function loadingTreeItem(): vscode.TreeItem {
+    const item = new vscode.TreeItem('Loading...', vscode.TreeItemCollapsibleState.None);
+    item.iconPath = new vscode.ThemeIcon('sync~spin');
+    item.contextValue = 'dbx.loading';
+    return item;
+}
+
 /**
  * Yield to the event loop so VS Code can paint a tree view's built-in loading
  * state. A small minimum delay keeps fast local discovery from resolving before

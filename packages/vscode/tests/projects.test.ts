@@ -19,6 +19,21 @@ vi.mock('vscode', () => ({
         readonly event = () => undefined;
         fire(): void {}
     },
+    TreeItem: class {
+        description?: string;
+        tooltip?: string;
+        iconPath?: unknown;
+        contextValue?: string;
+        command?: unknown;
+        constructor(
+            public label: unknown,
+            public collapsibleState?: unknown
+        ) {}
+    },
+    ThemeIcon: class {
+        constructor(public id: string) {}
+    },
+    TreeItemCollapsibleState: { None: 0, Collapsed: 1, Expanded: 2 },
 }));
 
 import {
@@ -68,8 +83,12 @@ describe('project discovery', () => {
         const provider = new ProjectTreeProvider();
         const pending = provider.getChildren();
         expect(pending).toBeInstanceOf(Promise);
+        const loading = await pending;
+        expect(loading).toHaveLength(1);
+        expect(loading[0]?.label).toBe('Loading...');
 
-        const groups = await pending;
+        await new Promise(resolve => setTimeout(resolve, 150));
+        const groups = await provider.getChildren();
         expect(groups).toHaveLength(1);
         expect(groups[0]?.label).toBe('root');
         await expect(provider.getChildren(groups[0])).resolves.toHaveLength(1);

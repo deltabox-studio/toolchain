@@ -49,6 +49,9 @@ describe('RegistryTreeProvider', () => {
     it('sanitizes system paths in the Registries view', async () => {
         const provider = new RegistryTreeProvider(() => process.cwd());
         await provider.refresh();
+        const loading = await provider.getChildren();
+        expect(provider.getTreeItem(loading[0]!).label).toBe('Loading...');
+        await new Promise(resolve => setTimeout(resolve, 150));
         const roots = await provider.getChildren();
         const templatesRoot = roots[1]!;
         const entry = (await provider.getChildren(templatesRoot))[0]!;

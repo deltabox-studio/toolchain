@@ -11,7 +11,7 @@ import type {
     TrackedFileNode,
     TsconfigFileNames,
 } from '../types/index.js';
-import { firstLoadDelay, yieldToEventLoop } from '../utils/async.js';
+import { firstLoadDelay, loadingTreeItem, yieldToEventLoop } from '../utils/async.js';
 import { readJson } from '../utils/fs.js';
 import { deepestProjectDir } from './managed-files.js';
 import { readManifest } from './manifest.js';
@@ -219,6 +219,7 @@ export class ProjectTreeProvider implements vscode.TreeDataProvider<ProjectTreeN
     private loading?: Promise<ProjectGroup[]>;
     private revision = 0;
     private readonly firstView = firstLoadDelay();
+    private firstViewDone = false;
 
     refresh(): void {
         this.groups = [];
@@ -269,7 +270,15 @@ export class ProjectTreeProvider implements vscode.TreeDataProvider<ProjectTreeN
 
     async getChildren(element?: ProjectTreeNode): Promise<ProjectTreeNode[]> {
         if (!element) {
-            await this.firstView();
+            if (!this.firstViewDone) {
+                void this.firstView()
+                    .then(() => this.ensureGroupsAsync())
+                    .finally(() => {
+                        this.firstViewDone = true;
+                        this.emitter.fire(undefined);
+                    });
+                return [loadingTreeItem() as unknown as ProjectTreeNode];
+            }
             return this.ensureGroupsAsync();
         }
         return element.kind === 'group' ? element.projects : [];
@@ -288,6 +297,7 @@ export class ProjectTreeProvider implements vscode.TreeDataProvider<ProjectTreeN
     }
 
     getTreeItem(node: ProjectTreeNode): vscode.TreeItem {
+        if (!('kind' in node)) return node as unknown as vscode.TreeItem;
         if (node.kind === 'group') {
             const item = new vscode.TreeItem(node.label, vscode.TreeItemCollapsibleState.Expanded);
             item.description = node.packageManager;
@@ -420,6 +430,7 @@ export class TrackedFilesTreeProvider implements vscode.TreeDataProvider<Tracked
     private loading?: Promise<TrackedFileNode[]>;
     private revision = 0;
     private readonly firstView = firstLoadDelay();
+    private firstViewDone = false;
 
     refresh(): void {
         this.roots = [];
@@ -450,11 +461,20 @@ export class TrackedFilesTreeProvider implements vscode.TreeDataProvider<Tracked
 
     async getChildren(element?: TrackedFileNode): Promise<TrackedFileNode[]> {
         if (element) return element.children ?? [];
-        await this.firstView();
+        if (!this.firstViewDone) {
+            void this.firstView()
+                .then(() => this.ensureRootsAsync())
+                .finally(() => {
+                    this.firstViewDone = true;
+                    this.emitter.fire(undefined);
+                });
+            return [loadingTreeItem() as unknown as TrackedFileNode];
+        }
         return this.ensureRootsAsync();
     }
 
     getTreeItem(node: TrackedFileNode): vscode.TreeItem {
+        if (!('kind' in node)) return node as unknown as vscode.TreeItem;
         if (node.kind === 'fileGroup') {
             const item = new vscode.TreeItem(
                 node.label,

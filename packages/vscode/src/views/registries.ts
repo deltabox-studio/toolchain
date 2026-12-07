@@ -3,7 +3,7 @@ import * as vscode from 'vscode';
 import { captureCli } from '../cli/index.js';
 import { extensionManifest } from '../manifest/index.js';
 import type { RegistryEntry, RegistryRootNode, RegistryTreeNode } from '../types/index.js';
-import { firstLoadDelay, yieldToEventLoop } from '../utils/async.js';
+import { firstLoadDelay, loadingTreeItem, yieldToEventLoop } from '../utils/async.js';
 import { sanitizePathForDisplay } from '../utils/paths.js';
 
 /** The tree behind the Registries view (Providers + Templates roots). */
@@ -14,6 +14,7 @@ export class RegistryTreeProvider implements vscode.TreeDataProvider<RegistryTre
     private loaded = false;
     private initial?: Promise<void>;
     private readonly firstView = firstLoadDelay();
+    private firstViewDone = false;
 
     constructor(private readonly root: () => string | undefined) {}
 
@@ -63,7 +64,15 @@ export class RegistryTreeProvider implements vscode.TreeDataProvider<RegistryTre
 
     async getChildren(element?: RegistryTreeNode): Promise<RegistryTreeNode[]> {
         if (!element) {
-            await this.firstView();
+            if (!this.firstViewDone) {
+                void this.firstView()
+                    .then(() => this.ensureInitial())
+                    .finally(() => {
+                        this.firstViewDone = true;
+                        this.emitter.fire(undefined);
+                    });
+                return [loadingTreeItem() as unknown as RegistryTreeNode];
+            }
             await this.ensureInitial();
             return this.roots;
         }
@@ -78,6 +87,7 @@ export class RegistryTreeProvider implements vscode.TreeDataProvider<RegistryTre
     }
 
     getTreeItem(node: RegistryTreeNode): vscode.TreeItem {
+        if (!('kind' in node)) return node as unknown as vscode.TreeItem;
         if (node.kind === 'root') {
             const item = new vscode.TreeItem(
                 node.label,
