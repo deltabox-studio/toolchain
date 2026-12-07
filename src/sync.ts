@@ -5,7 +5,10 @@ import {
 } from '@deltabox/toolchain/changelog';
 import {
     biomeSyncTask,
+    dprintSyncTask,
     editorConfigSyncTask,
+    eslintSyncTask,
+    prettierSyncTask,
     toolingConfigTask,
     vscodeSyncTask,
 } from '@deltabox/toolchain/core';
@@ -64,6 +67,9 @@ export function defaultSyncTasks(): SyncTask[] {
         catalogsSyncTask(),
         changelogSyncTask(),
         biomeSyncTask(),
+        prettierSyncTask(),
+        dprintSyncTask(),
+        eslintSyncTask(),
         tsconfigSyncTask(),
         viteSyncTask(),
         toolingConfigTask(),

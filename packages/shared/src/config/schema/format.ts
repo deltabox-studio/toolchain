@@ -100,10 +100,16 @@ export const fmtConfigSchema = withEnabled(
             )
             .optional(),
         prettier: toolOptions(prettierOptions)
-            .describe('Prettier options (`true` = defaults, `false` = disabled).')
+            .describe(
+                'Prettier options (`true` = defaults, `false` = disabled); ' +
+                    'merged into the generated `.prettierrc.json` / `.prettierignore`.'
+            )
             .optional(),
         dprint: toolOptions(dprintOptions)
-            .describe('Dprint options (`true` = defaults, `false` = disabled).')
+            .describe(
+                'Dprint options (`true` = defaults, `false` = disabled); ' +
+                    'merged into the generated `dprint.json`.'
+            )
             .optional(),
     })
 )
@@ -130,7 +136,10 @@ export const lintConfigSchema = withEnabled(
             )
             .optional(),
         eslint: toolOptions(eslintOptions)
-            .describe('ESLint options (`true` = defaults, `false` = disabled).')
+            .describe(
+                'ESLint options (`true` = defaults, `false` = disabled); ' +
+                    'merged into the generated `.eslintrc.json`.'
+            )
             .optional(),
     })
 )

@@ -2228,14 +2228,14 @@ Biome formatter options (`true` = defaults, `false` = disabled); merged into the
 - **Type**: `boolean | PrettierConfig`
 - **See**: https://prettier.io/docs/options
 
-Prettier options (`true` = defaults, `false` = disabled).
+Prettier options (`true` = defaults, `false` = disabled); merged into the generated `.prettierrc.json` / `.prettierignore`.
 
 ### `dprint`
 
 - **Type**: `boolean | DprintConfig`
 - **See**: https://dprint.dev/config/
 
-Dprint options (`true` = defaults, `false` = disabled).
+Dprint options (`true` = defaults, `false` = disabled); merged into the generated `dprint.json`.
 
 ### `enabled`
 
@@ -2292,7 +2292,7 @@ Biome linter options (`true` = defaults, `false` = disabled); merged into the ge
 - **Type**: `boolean | EslintConfig`
 - **See**: https://eslint.org/docs/latest/use/configure/configuration-files
 
-ESLint options (`true` = defaults, `false` = disabled).
+ESLint options (`true` = defaults, `false` = disabled); merged into the generated `.eslintrc.json`.
 
 ### `enabled`
 

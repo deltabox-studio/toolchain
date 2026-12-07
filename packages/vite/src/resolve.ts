@@ -16,6 +16,8 @@ import {
     type DbxConfig,
     deepMerge,
     isPlainObject,
+    resolveFmtTools,
+    resolveLintTools,
     resolveOxcFmtConfig,
     resolveOxcLintConfig,
     resolveTokens,
@@ -79,9 +81,15 @@ export async function resolveVite<T extends object = ViteUserConfig>(
     // Vite config too, with `vite.fmt` / `vite.lint` as overrides.
     const effective: Record<string, unknown> = { ...baseVite };
     const fmt =
-        resolveOxcFmtConfig(toolchain) ?? (sectionEnabled(toolchain.fmt) ? true : undefined);
+        resolveOxcFmtConfig(toolchain) ??
+        (sectionEnabled(toolchain.fmt) && resolveFmtTools(toolchain).length === 0
+            ? true
+            : undefined);
     const lint =
-        resolveOxcLintConfig(toolchain) ?? (sectionEnabled(toolchain.lint) ? true : undefined);
+        resolveOxcLintConfig(toolchain) ??
+        (sectionEnabled(toolchain.lint) && resolveLintTools(toolchain).length === 0
+            ? true
+            : undefined);
     if (fmt !== undefined) effective.fmt = fmt;
     if (lint !== undefined) effective.lint = lint;
     const vite =

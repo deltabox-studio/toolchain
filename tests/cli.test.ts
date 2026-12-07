@@ -522,6 +522,12 @@ describe('default sync tasks', () => {
         expect(defaultSyncTasks().map(task => task.name)).toContain('vite');
     });
 
+    it('includes the per-tool formatter/linter config tasks', () => {
+        expect(defaultSyncTasks().map(task => task.name)).toEqual(
+            expect.arrayContaining(['biome', 'prettier', 'dprint', 'eslint'])
+        );
+    });
+
     it('records the CLI and VS Code extension versions in the manifest', async () => {
         const manifest: Record<string, unknown> = {};
         const context = {

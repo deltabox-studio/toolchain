@@ -39,6 +39,8 @@ import {
     type DbxPluginToolchain,
     deepMerge,
     isPlainObject,
+    resolveFmtTools,
+    resolveLintTools,
     resolveOxcFmtConfig,
     resolveOxcLintConfig,
     resolveTokens,
@@ -337,9 +339,15 @@ async function pluginViteConfig(
         // A bare `fmt: true` / `lint: true` means "use the defaults"; the Oxc
         // resolver only returns an object for an explicit `oxc` options object.
         const fmt =
-            resolveOxcFmtConfig(toolchain) ?? (sectionEnabled(toolchain.fmt) ? true : undefined);
+            resolveOxcFmtConfig(toolchain) ??
+            (sectionEnabled(toolchain.fmt) && resolveFmtTools(toolchain).length === 0
+                ? true
+                : undefined);
         const lint =
-            resolveOxcLintConfig(toolchain) ?? (sectionEnabled(toolchain.lint) ? true : undefined);
+            resolveOxcLintConfig(toolchain) ??
+            (sectionEnabled(toolchain.lint) && resolveLintTools(toolchain).length === 0
+                ? true
+                : undefined);
         const derived = viteConfigObject({
             fmt,
             lint,

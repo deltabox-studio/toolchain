@@ -22,11 +22,12 @@ import {
 } from '@deltabox/toolchain/core';
 import {
     applyReplacementsDeep,
-    deepMerge,
     isPlainObject,
     type ManagedFile,
     type PackageJson,
     regenerateEnabled,
+    resolveFmtTools,
+    resolveLintTools,
     resolveOxcFmtConfig,
     resolveOxcLintConfig,
     type SyncTask,
@@ -37,8 +38,8 @@ import {
 } from '@deltabox/toolchain/shared';
 import {
     applyFmtCustomGroups,
-    DEFAULT_FMT_RULES,
-    DEFAULT_LINT_RULES,
+    mergeFmtDefaults,
+    mergeLintDefaults,
     readJsonAt,
 } from '@deltabox/toolchain/shared/node';
 
@@ -60,11 +61,11 @@ export function viteConfigObject(config: ToolchainViteConfig = {}): Record<strin
         ...vite
     } = config as Record<string, unknown>;
     const out: Record<string, unknown> = { ...vite };
-    if (fmt === true) out.fmt = DEFAULT_FMT_RULES;
-    else if (isPlainObject(fmt)) out.fmt = deepMerge(DEFAULT_FMT_RULES, fmt);
+    if (fmt === true) out.fmt = mergeFmtDefaults();
+    else if (isPlainObject(fmt)) out.fmt = mergeFmtDefaults(fmt);
     else if (fmt !== undefined) out.fmt = fmt;
-    if (lint === true) out.lint = DEFAULT_LINT_RULES;
-    else if (isPlainObject(lint)) out.lint = deepMerge(DEFAULT_LINT_RULES, lint);
+    if (lint === true) out.lint = mergeLintDefaults();
+    else if (isPlainObject(lint)) out.lint = mergeLintDefaults(lint);
     else if (lint !== undefined) out.lint = lint;
     return out;
 }
@@ -466,10 +467,14 @@ export function viteSyncTask(): SyncTask {
             const effective: Record<string, unknown> = { ...section };
             const fmt =
                 resolveOxcFmtConfig(ctx.config) ??
-                (sectionEnabled(ctx.config.fmt) ? true : undefined);
+                (sectionEnabled(ctx.config.fmt) && resolveFmtTools(ctx.config).length === 0
+                    ? true
+                    : undefined);
             const lint =
                 resolveOxcLintConfig(ctx.config) ??
-                (sectionEnabled(ctx.config.lint) ? true : undefined);
+                (sectionEnabled(ctx.config.lint) && resolveLintTools(ctx.config).length === 0
+                    ? true
+                    : undefined);
             if (fmt !== undefined) effective.fmt = fmt;
             if (lint !== undefined) effective.lint = lint;
             const resolved = viteConfigObject(effective as ToolchainViteConfig) as {

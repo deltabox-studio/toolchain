@@ -268,7 +268,9 @@ describe('vite.config.ts shim', () => {
         };
         expect(resolved.fmt.semi).toBe(false);
         expect(resolved.fmt.printWidth).toBe(DEFAULT_FMT_RULES.printWidth);
-        expect(resolved.fmt.ignorePatterns).toEqual(['custom/**']);
+        expect(resolved.fmt.ignorePatterns).toEqual(
+            expect.arrayContaining(['custom/**', ...DEFAULT_FMT_RULES.ignorePatterns])
+        );
         expect(resolved.fmt.sortImports).toEqual(DEFAULT_FMT_RULES.sortImports);
         expect(resolved.lint.rules.eqeqeq).toBe('error');
         expect(resolved.lint.rules['no-var']).toBe('warn');

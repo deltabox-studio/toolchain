@@ -30,11 +30,13 @@ addition to its options object. The Oxfmt/Oxlint option types are generated from
 the tools' official JSON schemas (vendored in the package), so editor completion
 and the generated config reference match the tool.
 
-The shared ignore lists are exported from `@deltabox/toolchain` and
-`@deltabox/toolchain/shared`: `DEFAULT_IGNORE_PATTERNS` (build/cache dirs), and
-`DEFAULT_FMT_IGNORE_PATTERNS` / `DEFAULT_LINT_IGNORE_PATTERNS` (the Oxc defaults,
-layered over `DEFAULT_IGNORE_PATTERNS`). Import them to extend the defaults
-rather than re-listing them.
+The shared ignore lists live in `packages/shared/src/tooling/defaults` and are
+exported from `@deltabox/toolchain/shared/tooling/defaults` (also re-exported by
+`@deltabox/toolchain/shared` / `@deltabox/toolchain/shared/node`):
+`DEFAULT_IGNORE_PATTERNS` (build/cache dirs), and
+`DEFAULT_FMT_IGNORE_PATTERNS` / `DEFAULT_LINT_IGNORE_PATTERNS` (the formatter /
+linter defaults, layered over `DEFAULT_IGNORE_PATTERNS`). Import them to extend
+the defaults rather than re-listing them.
 
 Oxfmt import sorting is enabled in the defaults as well. `sortImports` includes
 a `workspace` group built from every `dbx.config.*` project's scope/name;
@@ -162,14 +164,24 @@ toolchain: {
   `.oxfmtrc.json` / `.oxlintrc.json`.
 - `fmt.biome` / `lint.biome` merge into the managed `biome.json`. The old
   top-level `biome` section was removed in v3; use the nested options.
+- `fmt.prettier` writes `.prettierrc.json` + `.prettierignore`.
+- `fmt.dprint` writes `dprint.json`.
+- `lint.eslint` writes `.eslintrc.json`.
+
+Every non-Oxc file starts from the shared formatter/linter defaults in
+`packages/shared/src/tooling/defaults`, then merges the matching
+`toolchain.fmt.*` / `toolchain.lint.*` options. This keeps `dbx fmt` / `dbx lint`
+and the generated files aligned even when the active tool is not Oxc.
 
 Oxc files are root-only unless a nested `dbx.config.*` defines `fmt.oxc` /
-`lint.oxc` / `vite.fmt` / `vite.lint` itself. Biome keeps its existing
-per-project behaviour.
+`lint.oxc` / `vite.fmt` / `vite.lint` itself. The other tools keep their
+existing per-project behaviour.
 
 When more than one formatter or linter is configured, sync warns (`fmt.conflict`
 / `lint.conflict`) because the generated config files and editor defaults may
-conflict.
+conflict. The precedence (`oxc > biome > prettier > dprint` for formatters,
+`oxc > biome > eslint` for linters) still decides the active tool for
+`dbx fmt` / `dbx lint` and editor defaults.
 
 ## VS Code editor defaults
 
@@ -315,15 +327,15 @@ import {
 } from '@deltabox/toolchain/core';
 ```
 
-| Export                                    | Description                                           |
-| ----------------------------------------- | ----------------------------------------------------- |
-| `biomeSyncTask()`                         | The sync task (writes `biome.json`).                  |
-| `biomeConfig`                             | The generic Biome config template.                    |
-| `renderBiomeConfig(tokens, overrides?)`   | Resolve tokens + merge overrides into an object.      |
-| `renderBiomeJson(tokens, overrides?)`     | Serialize the rendered config.                        |
-| `mergeBiomeConfig(base, patch)`           | The recursive/array-union merge used above.           |
-| `resolveBiomeArray(base, patch)`          | Resolve `$remove:`/`$reset` directives for one array. |
-| `removeBiomeEntry(entry)` / `BIOME_RESET` | Build the array-pruning / array-reset directives.     |
+| Export                                    | Description                                                         |
+| ----------------------------------------- | ------------------------------------------------------------------- |
+| `biomeSyncTask()`                         | The sync task (writes `biome.json`).                                |
+| `biomeConfig`                             | The default Biome config derived from the shared fmt/lint defaults. |
+| `renderBiomeConfig(tokens, overrides?)`   | Resolve tokens + merge overrides into an object.                    |
+| `renderBiomeJson(tokens, overrides?)`     | Serialize the rendered config.                                      |
+| `mergeBiomeConfig(base, patch)`           | The recursive/array-union merge used above.                         |
+| `resolveBiomeArray(base, patch)`          | Resolve `$remove:`/`$reset` directives for one array.               |
+| `removeBiomeEntry(entry)` / `BIOME_RESET` | Build the array-pruning / array-reset directives.                   |
 
 > Migrating **from** Biome to Oxc is a different concern — see
 > [Migrations](/guide/migrations/).

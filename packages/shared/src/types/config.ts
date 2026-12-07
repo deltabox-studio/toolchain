@@ -1326,13 +1326,13 @@ export interface ToolchainFmtConfig {
      */
     biome?: boolean | BiomeConfig;
     /**
-     * Prettier options (`true` = defaults, `false` = disabled).
+     * Prettier options (`true` = defaults, `false` = disabled); merged into the generated\n     * `.prettierrc.json` / `.prettierignore`.
      *
      * @see https://prettier.io/docs/options
      */
     prettier?: boolean | PrettierConfig;
     /**
-     * Dprint options (`true` = defaults, `false` = disabled).
+     * Dprint options (`true` = defaults, `false` = disabled); merged into the generated\n     * `dprint.json`.
      *
      * @see https://dprint.dev/config/
      */
@@ -1376,7 +1376,7 @@ export interface ToolchainLintConfig {
      */
     biome?: boolean | BiomeConfig;
     /**
-     * ESLint options (`true` = defaults, `false` = disabled).
+     * ESLint options (`true` = defaults, `false` = disabled); merged into the generated\n     * `.eslintrc.json`.
      *
      * @see https://eslint.org/docs/latest/use/configure/configuration-files
      */

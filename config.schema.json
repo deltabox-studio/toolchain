@@ -3206,7 +3206,7 @@
                             "see": "https://prettier.io/docs/options"
                         }
                     ],
-                    "description": "Prettier options (`true` = defaults, `false` = disabled)."
+                    "description": "Prettier options (`true` = defaults, `false` = disabled); merged into the generated `.prettierrc.json` / `.prettierignore`."
                 },
                 "dprint": {
                     "anyOf": [
@@ -3221,7 +3221,7 @@
                             "see": "https://dprint.dev/config/"
                         }
                     ],
-                    "description": "Dprint options (`true` = defaults, `false` = disabled)."
+                    "description": "Dprint options (`true` = defaults, `false` = disabled); merged into the generated `dprint.json`."
                 },
                 "enabled": {
                     "description": "Enable/disable this section (default: enabled when defined).",
@@ -3313,7 +3313,7 @@
                             "see": "https://eslint.org/docs/latest/use/configure/configuration-files"
                         }
                     ],
-                    "description": "ESLint options (`true` = defaults, `false` = disabled)."
+                    "description": "ESLint options (`true` = defaults, `false` = disabled); merged into the generated `.eslintrc.json`."
                 },
                 "enabled": {
                     "description": "Enable/disable this section (default: enabled when defined).",

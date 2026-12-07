@@ -1,9 +1,27 @@
-/** Dprint -> Oxfmt config discovery and mapping used by sync + migration. */
+/** Dprint -> Oxfmt config discovery/mapping + managed dprint config generation. */
 
 import fs from 'node:fs';
 import path from 'node:path';
 
+import {
+    deepMerge,
+    isPlainObject,
+    regenerateEnabled,
+    resolveFmtTool,
+    sectionConfig,
+    sectionEnabled,
+    type SyncTask,
+    type ToolchainConfig,
+    type ToolchainFmtConfig,
+} from '@deltabox/toolchain/shared';
+import { DEFAULT_FMT_IGNORE_PATTERNS, DEFAULT_FMT_RULES } from '@deltabox/toolchain/shared/node';
+
+import { isManagedFile } from '../manifest.js';
+
 type Json = Record<string, any>;
+
+/** The managed dprint config file name. */
+export const DPRINT_CONFIG_FILE = 'dprint.json';
 
 const DPRINT_FILES = ['dprint.json', 'dprint.jsonc', '.dprint.json'] as const;
 
@@ -11,7 +29,7 @@ const DPRINT_FILES = ['dprint.json', 'dprint.jsonc', '.dprint.json'] as const;
 export function findDprintConfig(cwd: string): { file: string; config: Json } | undefined {
     for (const name of DPRINT_FILES) {
         const file = path.join(cwd, name);
-        if (!fs.existsSync(file)) continue;
+        if (!fs.existsSync(file) || isManagedFile(cwd, name)) continue;
         const raw = fs
             .readFileSync(file, 'utf-8')
             .replace(/^\uFEFF/, '')
@@ -64,4 +82,64 @@ export function deriveDprintOxfmt(
     const found = findDprintConfig(cwd);
     if (!found) return undefined;
     return { ...mapDprintToOxfmt(found.config), file: found.file };
+}
+
+/** Project the shared Oxfmt defaults onto dprint options. */
+export function mapOxfmtToDprint(fmt: Json): Json {
+    const dprint: Json = {
+        lineWidth: fmt.printWidth,
+        indentWidth: fmt.tabWidth,
+        useTabs: fmt.useTabs,
+        newLineKind: fmt.endOfLine,
+        excludes: [...DEFAULT_FMT_IGNORE_PATTERNS],
+        typescript: {
+            quoteStyle: fmt.singleQuote ? 'preferSingle' : 'preferDouble',
+            semiColons: fmt.semi ? 'always' : 'asi',
+            trailingCommas:
+                fmt.trailingComma === 'all'
+                    ? 'always'
+                    : fmt.trailingComma === 'none'
+                      ? 'never'
+                      : 'onlyMultiLine',
+        },
+    };
+    return dprint;
+}
+
+/** Render the managed dprint config (shared defaults + `fmt.dprint`). */
+export function renderDprintConfig(overrides: Json = {}): string {
+    const config = deepMerge<Json>(mapOxfmtToDprint(DEFAULT_FMT_RULES as Json), overrides);
+    return `${JSON.stringify(config, null, 4)}\n`;
+}
+
+/** Whether `fmt.dprint` is opted in. */
+export function dprintFmtEnabled(config: ToolchainConfig): boolean {
+    const fmt = sectionEnabled(config.fmt) ? sectionConfig(config.fmt) : undefined;
+    return fmt?.dprint !== undefined && fmt.dprint !== false;
+}
+
+/** Whether `fmt.dprint` should regenerate managed files. */
+export function dprintFmtRegenerate(config: ToolchainConfig): boolean {
+    return (
+        sectionEnabled(config.fmt) &&
+        regenerateEnabled(config.fmt) &&
+        sectionConfig(config.fmt)?.dprint !== undefined &&
+        sectionConfig(config.fmt)?.dprint !== false
+    );
+}
+
+/** The dprint sync task: writes `dprint.json`. */
+export function dprintSyncTask(): SyncTask {
+    return {
+        name: 'dprint',
+        projectTypes: ['monorepo-root', 'monorepo-workspace', 'project'],
+        enabled: dprintFmtEnabled,
+        regenerate: dprintFmtRegenerate,
+        run: ctx => {
+            if (resolveFmtTool(ctx.config) !== 'dprint') return [];
+            const fmt = sectionConfig(ctx.config.fmt) as ToolchainFmtConfig | undefined;
+            const overrides = isPlainObject(fmt?.dprint) ? fmt.dprint : {};
+            return [{ path: DPRINT_CONFIG_FILE, content: renderDprintConfig(overrides as Json) }];
+        },
+    };
 }

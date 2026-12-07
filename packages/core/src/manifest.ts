@@ -110,6 +110,15 @@ export function readManifest(cwd: string): Manifest {
     };
 }
 
+/** Whether `name` is one of the files dbx manages for `cwd`. */
+export function isManagedFile(cwd: string, name: string): boolean {
+    try {
+        return readManifest(cwd).files.includes(norm(name));
+    } catch {
+        return false;
+    }
+}
+
 /**
  * Write the manifest (the file list only) plus the separate timestamp file,
  * creating the directory as needed. Rewriting `manifest.json` without
