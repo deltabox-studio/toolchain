@@ -4,7 +4,30 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vite-plus/test';
 
-import { mergeJsonAt, readJsoncFile, readJsonFile } from '../src/fs/utils.js';
+import { mergeJsonAt, readJsoncFile, readJsonFile, stripJsonc } from '../src/fs/utils.js';
+
+describe('stripJsonc', () => {
+    it('strips comments and trailing commas without touching strings', () => {
+        const input = `{
+            // line comment
+            "glob": "**/*/dist",
+            "url": "https://example.com/a//b",
+            "items": [1, 2, /* block */],
+        }`;
+        const output = stripJsonc(input);
+        expect(output).not.toContain('line comment');
+        expect(output).not.toContain('block');
+        expect(output).toContain('"**/*/dist"');
+        expect(output).toContain('"https://example.com/a//b"');
+        expect(() => JSON.parse(output)).not.toThrow();
+    });
+
+    it('handles single-quoted values and a leading BOM', () => {
+        const output = stripJsonc("\uFEFF{ 'url': 'https://x/y', }");
+        expect(output).not.toContain('\uFEFF');
+        expect(output).toContain("'https://x/y'");
+    });
+});
 
 describe('mergeJsonAt', () => {
     it('unions recommendations but replaces other arrays', () => {

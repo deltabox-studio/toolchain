@@ -23,10 +23,15 @@ function readText(file: string): string {
     return buffer.toString('utf-8').replace(/^\uFEFF/, '');
 }
 
+/** Read + parse a JSON file (BOM/UTF-16 tolerant). Throws on missing/invalid JSON. */
+export function readJson<T = Record<string, unknown>>(file: string): T {
+    return JSON.parse(readText(file)) as T;
+}
+
 /** Read + parse a JSON file, returning `undefined` when it is missing/invalid. */
 export function readJsonFile<T = Record<string, unknown>>(file: string): T | undefined {
     try {
-        return JSON.parse(readText(file)) as T;
+        return readJson<T>(file);
     } catch {
         return undefined;
     }
@@ -40,70 +45,67 @@ export function readJsonAt<T = Record<string, unknown>>(
     return readJsonFile<T>(path.resolve(cwd, relative));
 }
 
-/** Strip JSONC comments and trailing commas so `JSON.parse` can read the file. */
-function stripJsonc(text: string): string {
+/**
+ * Strip JSONC comments and trailing commas so `JSON.parse` can read the text.
+ *
+ * String-aware, so glob patterns such as `**\/*\/dist` and URLs are never
+ * mistaken for comments. BOM-tolerant, and both quote styles are tracked for
+ * parity with the former core helper.
+ */
+export function stripJsonc(text: string): string {
+    const input = text.startsWith('\uFEFF') ? text.slice(1) : text;
     let out = '';
     let inString = false;
+    let quote = '"';
     let escaped = false;
-    for (let index = 0; index < text.length; index += 1) {
-        const char = text[index];
+    for (let index = 0; index < input.length; index += 1) {
+        const char = input[index]!;
         if (inString) {
             out += char;
             if (escaped) escaped = false;
             else if (char === '\\') escaped = true;
-            else if (char === '"') inString = false;
+            else if (char === quote) inString = false;
             continue;
         }
-        if (char === '"') {
+        if (char === '"' || char === "'") {
             inString = true;
+            quote = char;
             out += char;
             continue;
         }
-        if (char === '/' && text[index + 1] === '/') {
-            while (index < text.length && text[index] !== '\n') index += 1;
+        if (char === '/' && input[index + 1] === '/') {
+            while (index < input.length && input[index] !== '\n') index += 1;
             out += '\n';
             continue;
         }
-        if (char === '/' && text[index + 1] === '*') {
+        if (char === '/' && input[index + 1] === '*') {
             index += 2;
-            while (index < text.length && !(text[index] === '*' && text[index + 1] === '/')) {
+            while (index < input.length && !(input[index] === '*' && input[index + 1] === '/')) {
                 index += 1;
             }
             index += 1;
             continue;
         }
         if (char === ',') {
-            let next = index + 1;
             // Look past whitespace *and* comments: `1, // note\n}` is a
             // trailing comma once the comment is stripped.
-            for (;;) {
-                while (next < text.length && /\s/.test(text[next]!)) next += 1;
-                if (text[next] === '/' && text[next + 1] === '/') {
-                    next += 2;
-                    while (next < text.length && text[next] !== '\n') next += 1;
-                    continue;
-                }
-                if (text[next] === '/' && text[next + 1] === '*') {
-                    next += 2;
-                    while (next < text.length && !(text[next] === '*' && text[next + 1] === '/')) {
-                        next += 1;
-                    }
-                    next += 2;
-                    continue;
-                }
-                break;
-            }
-            if (text[next] === '}' || text[next] === ']') continue;
+            const next = skipJsoncTrivia(input, index + 1);
+            if (input[next] === '}' || input[next] === ']') continue;
         }
         out += char;
     }
     return out;
 }
 
-/** Read + parse a JSONC file (comments and trailing commas allowed). */
+/** Read + parse a JSONC file (comments/trailing commas allowed). Throws on invalid JSON. */
+export function readJsonc<T = Record<string, unknown>>(file: string): T {
+    return JSON.parse(stripJsonc(readText(file))) as T;
+}
+
+/** Read + parse a JSONC file, returning `undefined` when it is missing/invalid. */
 export function readJsoncFile<T = Record<string, unknown>>(file: string): T | undefined {
     try {
-        return JSON.parse(stripJsonc(readText(file))) as T;
+        return readJsonc<T>(file);
     } catch {
         return undefined;
     }

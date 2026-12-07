@@ -13,7 +13,6 @@ import {
     findEslintConfig,
     findOxcConfigs,
     findPrettierConfig,
-    readJsonc,
     resolveFmtCustomGroups,
 } from '@deltabox/toolchain/core';
 import {
@@ -42,6 +41,7 @@ import {
     DEFAULT_FMT_RULES,
     DEFAULT_LINT_RULES,
     readJsonAt,
+    readJsonc,
     readJsoncAt,
 } from '@deltabox/toolchain/shared/node';
 

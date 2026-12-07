@@ -9,6 +9,7 @@ import {
     sectionEnabled,
     regenerateEnabled,
 } from '@deltabox/toolchain/shared';
+import { readJsonc } from '@deltabox/toolchain/shared/node';
 
 import {
     biomeLintConfig,
@@ -19,7 +20,6 @@ import {
 import type { UnmappedItem } from '../types/index.js';
 import biomeFmtDefaultsJson from './biome-defaults.json' with { type: 'json' };
 import { findBiomeConfig } from './biome-detect.js';
-import { readJsonc } from './jsonc.js';
 import { mapBiomeToOxfmt } from './oxfmt-map.js';
 
 /** The default Biome formatter fragment (merged into the generated `biome.json`). */

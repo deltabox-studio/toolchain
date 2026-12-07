@@ -6,9 +6,9 @@ import {
     sectionEnabled,
     type ToolchainConfig,
 } from '@deltabox/toolchain/shared';
+import { readJsonc } from '@deltabox/toolchain/shared/node';
 
 import { findBiomeConfig } from '../fmt/biome-detect.js';
-import { readJsonc } from '../fmt/jsonc.js';
 import { mapBiomeToOxfmt } from '../fmt/oxfmt-map.js';
 import type { UnmappedItem } from '../types/index.js';
 import biomeLintDefaultsJson from './biome-defaults.json' with { type: 'json' };

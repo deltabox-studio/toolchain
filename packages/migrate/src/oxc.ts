@@ -11,13 +11,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { findOxcConfigs, readJsonc } from '@deltabox/toolchain/core/fmt';
+import { findOxcConfigs } from '@deltabox/toolchain/core/fmt';
 import type {
     MigrationContext,
     MigrationFile,
     MigrationResult,
     ToolchainMigration,
 } from '@deltabox/toolchain/core/types';
+import { readJsonc } from '@deltabox/toolchain/shared/node';
 
 import { serializeTs } from './vite-target.js';
 import {
