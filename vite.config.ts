@@ -87,9 +87,9 @@ export default defineConfig({
                             // Generated at a wider width from a vendor schema; formatting
                             // them at 100 columns would more than double their size. Use
                             // `**/` so the patterns also match from each workspace root.
-                            '**/config/schema/generated/biome-config.ts',
-                            '**/config/schema/generated/azure-pipelines.ts',
-                            '**/config/schema/generated/oxlint-config.ts',
+                            '**/types/vendor/biome-config.ts',
+                            '**/types/vendor/azure-pipelines.ts',
+                            '**/types/vendor/oxlint-config.ts',
                         ],
                     },
                 },
@@ -412,7 +412,7 @@ export default defineConfig({
                                     name: 'Verify generated config artifacts are up to date',
                                     run: [
                                         'yarn fmt',
-                                        'git diff --exit-code -- apps/docs/config/reference.md apps/docs/config/index.md apps/docs/config/cli.md apps/docs/config/env.md config.schema.json packages/shared/src/types/config.ts packages/shared/src/config/schema/generated/biome-config.ts',
+                                        'git diff --exit-code -- apps/docs/config/reference.md apps/docs/config/index.md apps/docs/config/cli.md apps/docs/config/env.md config.schema.json packages/shared/src/types/config.ts packages/shared/src/types/vendor/biome-config.ts',
                                     ].join('\n'),
                                 },
                                 {
@@ -492,7 +492,11 @@ export default defineConfig({
     test: {
         include: ['packages/**/tests/**/*.test.ts', 'tests/**/*.test.ts'],
         environment: 'node',
-        testTimeout: 20000,
+        // The changelog/CLI end-to-end tests spawn git and child processes.
+        // Under the full parallel run a setup hook can exceed Vitest's 10s
+        // default, so keep generous headroom for hooks and tests alike.
+        testTimeout: 60_000,
+        hookTimeout: 60_000,
         exclude: ['**/node_modules/**', '**/dist/**'],
     },
     // Vite+ staged checks: `.vite-hooks/pre-commit` runs `vp staged`, which
