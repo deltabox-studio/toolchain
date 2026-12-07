@@ -92,6 +92,60 @@ describe('WatcherManager', () => {
         ]);
     });
 
+    it('reuses the watcher set when the planned inputs are unchanged', async () => {
+        const watcher = createManager({
+            roots: ['/repo/a'],
+            resolve: () => inputs(['tsconfig.base.json']),
+        });
+        await watcher.rebuild();
+        const first = mocks.watchers[0]!;
+
+        await watcher.rebuild();
+        expect(mocks.watchers).toHaveLength(1);
+        expect(first.disposed).toBe(false);
+    });
+
+    it('recreates the watchers when the planned inputs change', async () => {
+        let globs = ['tsconfig.base.json'];
+        const watcher = createManager({
+            roots: ['/repo/a'],
+            resolve: () => inputs(globs),
+        });
+        await watcher.rebuild();
+        const first = mocks.watchers[0]!;
+
+        globs = ['tsconfig.default.json'];
+        await watcher.rebuild();
+        expect(first.disposed).toBe(true);
+        expect(mocks.watchers).toHaveLength(2);
+        expect(mocks.watchers[1]!.pattern).toEqual(
+            expect.objectContaining({ pattern: 'tsconfig.default.json' })
+        );
+    });
+
+    it('recreates the watchers after auto-sync was disabled and re-enabled', async () => {
+        let enabled = true;
+        const watcher = new WatcherManager({
+            enabled: () => enabled,
+            userGlobs: () => undefined,
+            roots: () => ['/repo/a'],
+            resolveInputs: async () => inputs(['tsconfig.base.json']),
+            onResolved: () => {},
+            onChange: () => {},
+        });
+        await watcher.rebuild();
+        const first = mocks.watchers[0]!;
+
+        enabled = false;
+        await watcher.rebuild();
+        expect(first.disposed).toBe(true);
+
+        enabled = true;
+        await watcher.rebuild();
+        expect(mocks.watchers).toHaveLength(2);
+        expect(mocks.watchers[1]!.disposed).toBe(false);
+    });
+
     it('passes the owning root to onChange', async () => {
         const changed: (string | undefined)[] = [];
         const watcher = createManager({

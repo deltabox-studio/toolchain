@@ -21,6 +21,7 @@ export class WatcherManager {
     private generation = 0;
     private timer?: NodeJS.Timeout;
     private disposed = false;
+    private signature?: string;
 
     constructor(private readonly options: WatcherManagerOptions) {}
 
@@ -42,6 +43,7 @@ export class WatcherManager {
         const generation = ++this.generation;
         if (!this.options.enabled()) {
             this.disposeWatchers();
+            this.signature = undefined;
             return;
         }
 
@@ -63,10 +65,18 @@ export class WatcherManager {
             return;
         }
         if (this.disposed || generation !== this.generation) return;
-        this.disposeWatchers();
         for (const { root, inputs } of resolved) this.options.onResolved(root, inputs);
 
-        for (const target of planWatchTargets(userGlobs, resolved)) {
+        const targets = planWatchTargets(userGlobs, resolved);
+        const signature = JSON.stringify(targets);
+        // A sync calls this after every run. Re-creating identical watchers is
+        // not just wasteful: VS Code's watcher can replay events for the watched
+        // files when it (re)starts, which would make the sync re-trigger itself.
+        if (this.signature === signature) return;
+        this.signature = signature;
+        this.disposeWatchers();
+
+        for (const target of targets) {
             const pattern = target.base
                 ? new vscode.RelativePattern(target.base, target.glob)
                 : target.glob;
