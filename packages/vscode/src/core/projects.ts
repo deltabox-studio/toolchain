@@ -11,7 +11,7 @@ import type {
     TrackedFileNode,
     TsconfigFileNames,
 } from '../types/index.js';
-import { yieldToEventLoop } from '../utils/async.js';
+import { firstLoadDelay, yieldToEventLoop } from '../utils/async.js';
 import { readJson } from '../utils/fs.js';
 import { deepestProjectDir } from './managed-files.js';
 import { readManifest } from './manifest.js';
@@ -218,6 +218,7 @@ export class ProjectTreeProvider implements vscode.TreeDataProvider<ProjectTreeN
     private groups: ProjectGroup[] = [];
     private loading?: Promise<ProjectGroup[]>;
     private revision = 0;
+    private readonly firstView = firstLoadDelay();
 
     refresh(): void {
         this.groups = [];
@@ -267,7 +268,10 @@ export class ProjectTreeProvider implements vscode.TreeDataProvider<ProjectTreeN
     }
 
     async getChildren(element?: ProjectTreeNode): Promise<ProjectTreeNode[]> {
-        if (!element) return this.ensureGroupsAsync();
+        if (!element) {
+            await this.firstView();
+            return this.ensureGroupsAsync();
+        }
         return element.kind === 'group' ? element.projects : [];
     }
 
@@ -415,6 +419,7 @@ export class TrackedFilesTreeProvider implements vscode.TreeDataProvider<Tracked
     private roots: TrackedFileNode[] = [];
     private loading?: Promise<TrackedFileNode[]>;
     private revision = 0;
+    private readonly firstView = firstLoadDelay();
 
     refresh(): void {
         this.roots = [];
@@ -445,6 +450,7 @@ export class TrackedFilesTreeProvider implements vscode.TreeDataProvider<Tracked
 
     async getChildren(element?: TrackedFileNode): Promise<TrackedFileNode[]> {
         if (element) return element.children ?? [];
+        await this.firstView();
         return this.ensureRootsAsync();
     }
 

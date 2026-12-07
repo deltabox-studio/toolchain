@@ -403,6 +403,9 @@ export function activate(context: vscode.ExtensionContext): void {
     status.set('idle');
     contextKeys.update();
     void reveal.reveal(vscode.window.activeTextEditor);
+    // Providers/templates are loaded eagerly because Home and the action catalog
+    // need them, but each tree still waits for its first-view delay before
+    // rendering so VS Code shows the loading state instead of a pop-in.
     void providers.refresh();
     void globals.syncTemplatePaths(true).then(() => templates.refresh());
     void globals.syncProviderPaths(true).then(() => providers.refresh());
