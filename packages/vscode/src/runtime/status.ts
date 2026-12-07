@@ -9,14 +9,19 @@ export function createStatusBar(isEnabled: () => boolean): StatusBar {
     item.command = extensionManifest.getCommand('sync').command;
     item.show();
 
+    // Both extensions are installed side by side; the dev build needs a
+    // distinct label so the two status items are not indistinguishable.
+    const { EXTENSION_PUBLISHER, EXTENSION_SCOPE } = extensionManifest.ctx.constants;
+    const label = EXTENSION_SCOPE === EXTENSION_PUBLISHER ? 'dbx' : 'dbx-dev';
+
     const set = (state: SchedulerState): void => {
         if (!isEnabled()) {
-            item.text = '$(circle-slash) dbx';
-            item.tooltip = 'dbx: auto-sync disabled';
+            item.text = `$(circle-slash) ${label}`;
+            item.tooltip = `${label}: auto-sync disabled`;
             return;
         }
-        item.text = state === 'running' ? '$(sync~spin) dbx' : '$(check) dbx';
-        item.tooltip = `dbx: ${state}`;
+        item.text = state === 'running' ? `$(sync~spin) ${label}` : `$(check) ${label}`;
+        item.tooltip = `${label}: ${state}`;
     };
 
     return { item, set };

@@ -10937,7 +10937,9 @@ either extension disables the counterpart when it is installed, and restores
 the counterpart's previous setting when toggled back. The Home view's
 **Enable/Disable toolchain** button does the same. A project's
 `toolchain.enabled` config has the highest precedence: the Home button is
-disabled and the extension reports that only one of the two can be enabled.
+disabled and the extension reports that only one of the two can be enabled. The
+dev extension's status bar item is labelled **dbx-dev** so it stays
+distinguishable from the stable extension's **dbx** item.
 
 A project's `toolchain.enabled` config takes precedence over both settings. The
 extension resolves it through the project's CLI (`dbx enabled --json`), so a
