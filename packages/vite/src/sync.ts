@@ -22,6 +22,8 @@ import {
 } from '@deltabox/toolchain/core';
 import {
     applyReplacementsDeep,
+    isOxcFmtActive,
+    isOxcLintActive,
     isPlainObject,
     type ManagedFile,
     type PackageJson,
@@ -33,17 +35,18 @@ import {
     type SyncTask,
     sectionConfig,
     sectionEnabled,
+    type ToolchainConfig,
     type ToolchainOxfmtConfig,
     type ToolchainViteConfig,
 } from '@deltabox/toolchain/shared';
 import {
     applyFmtCustomGroups,
+    declaresVitePlus,
     mergeFmtDefaults,
     mergeLintDefaults,
+    mergeManagedJsonConfig,
     readJsonAt,
 } from '@deltabox/toolchain/shared/node';
-
-import { declaresVitePlus } from './vp.js';
 
 /**
  * The `vite` section with the toolchain opt-out (`config`) removed. `fmt` and
@@ -68,6 +71,32 @@ export function viteConfigObject(config: ToolchainViteConfig = {}): Record<strin
     else if (isPlainObject(lint)) out.lint = mergeLintDefaults(lint);
     else if (lint !== undefined) out.lint = lint;
     return out;
+}
+
+/**
+ * The `fmt` / `lint` values Vite+ should receive. Oxc is passed only when it is
+ * the active formatter/linter (the precedence winner, or the implicit default
+ * for a bare `fmt: true` / `lint: true`). When another tool wins, Vite+ gets
+ * `false` so `vp fmt` / `vp lint` do not silently run Oxc; it never gets a
+ * non-Oxc tool's settings because Vite+ only supports Oxc.
+ */
+export function viteToolingConfig(config: ToolchainConfig = {}): {
+    fmt?: unknown;
+    lint?: unknown;
+} {
+    const fmt = isOxcFmtActive(config)
+        ? (resolveOxcFmtConfig(config) ??
+          (sectionEnabled(config.fmt) && resolveFmtTools(config).length === 0 ? true : undefined))
+        : sectionEnabled(config.fmt) || sectionConfig(config.vite)?.fmt !== undefined
+          ? false
+          : undefined;
+    const lint = isOxcLintActive(config)
+        ? (resolveOxcLintConfig(config) ??
+          (sectionEnabled(config.lint) && resolveLintTools(config).length === 0 ? true : undefined))
+        : sectionEnabled(config.lint) || sectionConfig(config.vite)?.lint !== undefined
+          ? false
+          : undefined;
+    return { fmt, lint };
 }
 
 /** The package a generated shim imports `defineConfig` from. */
@@ -465,16 +494,7 @@ export function viteSyncTask(): SyncTask {
             const ownViteEnabled = sectionEnabled(ownConfig.vite);
             const ownVite = ownViteEnabled ? (sectionConfig(ownConfig.vite) ?? {}) : {};
             const effective: Record<string, unknown> = { ...section };
-            const fmt =
-                resolveOxcFmtConfig(ctx.config) ??
-                (sectionEnabled(ctx.config.fmt) && resolveFmtTools(ctx.config).length === 0
-                    ? true
-                    : undefined);
-            const lint =
-                resolveOxcLintConfig(ctx.config) ??
-                (sectionEnabled(ctx.config.lint) && resolveLintTools(ctx.config).length === 0
-                    ? true
-                    : undefined);
+            const { fmt, lint } = viteToolingConfig(ctx.config);
             if (fmt !== undefined) effective.fmt = fmt;
             if (lint !== undefined) effective.lint = lint;
             const resolved = viteConfigObject(effective as ToolchainViteConfig) as {
@@ -545,33 +565,39 @@ export function viteSyncTask(): SyncTask {
             }
             // Vite+ reads `fmt`/`lint` from `vite.config.*` and disables nested
             // Oxfmt/Oxlint configs, so do not emit the standalone files there.
-            const usesVitePlus = declaresVitePlus(ctx.cwd);
+            const vitePlus =
+                declaresVitePlus(ctx.cwd) ||
+                section.fmt !== undefined ||
+                section.lint !== undefined;
             const hasFmt =
-                !usesVitePlus &&
+                !vitePlus &&
                 (sectionEnabled(ownConfig.fmt) || ownVite.fmt !== undefined) &&
                 resolved.fmt !== undefined &&
                 resolved.fmt !== false;
             const hasLint =
-                !usesVitePlus &&
+                !vitePlus &&
                 (sectionEnabled(ownConfig.lint) || ownVite.lint !== undefined) &&
                 resolved.lint !== undefined &&
                 resolved.lint !== false;
             if (hasFmt) {
+                const generated = JSON.parse(
+                    renderOxcConfig('./node_modules/oxfmt/configuration_schema.json', resolved.fmt)
+                ) as Record<string, unknown>;
                 files.push({
                     path: OXC_FMT_CONFIG_FILE,
-                    content: renderOxcConfig(
-                        './node_modules/oxfmt/configuration_schema.json',
-                        resolved.fmt
-                    ),
+                    content: mergeManagedJsonConfig(ctx, OXC_FMT_CONFIG_FILE, generated),
                 });
             }
             if (hasLint) {
-                files.push({
-                    path: OXC_LINT_CONFIG_FILE,
-                    content: renderOxcConfig(
+                const generated = JSON.parse(
+                    renderOxcConfig(
                         './node_modules/oxlint/configuration_schema.json',
                         resolved.lint
-                    ),
+                    )
+                ) as Record<string, unknown>;
+                files.push({
+                    path: OXC_LINT_CONFIG_FILE,
+                    content: mergeManagedJsonConfig(ctx, OXC_LINT_CONFIG_FILE, generated),
                 });
             }
             return files;

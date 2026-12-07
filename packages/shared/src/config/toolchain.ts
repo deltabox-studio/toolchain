@@ -225,6 +225,35 @@ export function resolveLintTool(config: ToolchainConfig = {}): LinterTool | unde
     return resolveLintTools(config)[0];
 }
 
+/**
+ * Whether Oxc is the active formatter.
+ *
+ * The precedence winner decides. With no enabled tool, a bare `fmt: true` (or
+ * an options-only section such as `{ vscode: true }`) falls back to Oxc unless
+ * `fmt.oxc` is explicitly `false`. This is the guard used by Oxc-only
+ * integrations (the Vite/Vite+ config) so they never use Oxc when another
+ * formatter wins.
+ */
+export function isOxcFmtActive(config: ToolchainConfig = {}): boolean {
+    const winner = resolveFmtTool(config);
+    if (winner !== undefined) return winner === 'oxc';
+    const fmt = sectionConfig(config.fmt as never) as Record<string, unknown> | undefined;
+    return sectionEnabled(config.fmt) && fmt?.oxc !== false;
+}
+
+/**
+ * Whether Oxc is the active linter.
+ *
+ * See {@link isOxcFmtActive}: the precedence winner decides, with a bare
+ * `lint: true` falling back to Oxc unless `lint.oxc` is explicitly `false`.
+ */
+export function isOxcLintActive(config: ToolchainConfig = {}): boolean {
+    const winner = resolveLintTool(config);
+    if (winner !== undefined) return winner === 'oxc';
+    const lint = sectionConfig(config.lint as never) as Record<string, unknown> | undefined;
+    return sectionEnabled(config.lint) && lint?.oxc !== false;
+}
+
 /** Merge `vite.fmt` over `fmt.oxc` (leaves/arrays in `vite.fmt` win). */
 export function resolveOxcFmtConfig(config: ToolchainConfig = {}): unknown {
     const fmt = sectionOptions(config.fmt)?.oxc;

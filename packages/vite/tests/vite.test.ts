@@ -22,6 +22,7 @@ import {
     viteConfigObject,
     viteProvider,
     viteSyncTask,
+    viteToolingConfig,
 } from '../src/index.js';
 
 const tmpDirs: string[] = [];
@@ -344,7 +345,7 @@ describe('vite.config.ts shim', () => {
         ]);
     });
 
-    it('writes the Oxc config files when fmt/lint are defined', async () => {
+    it('does not write Oxc config files when fmt/lint live in the vite section', async () => {
         const vite = { fmt: { semi: false }, lint: { rules: { eqeqeq: 'error' as const } } };
         const ctx = {
             cwd: makeTmp(),
@@ -356,16 +357,8 @@ describe('vite.config.ts shim', () => {
             warn: () => {},
         };
         const files = await viteSyncTask().run(ctx);
-        const fmt = files?.find(file => file.path === OXC_FMT_CONFIG_FILE);
-        const lint = files?.find(file => file.path === OXC_LINT_CONFIG_FILE);
-        expect(JSON.parse(fmt?.content ?? '{}')).toMatchObject({
-            $schema: './node_modules/oxfmt/configuration_schema.json',
-            semi: false,
-        });
-        expect(JSON.parse(lint?.content ?? '{}')).toMatchObject({
-            $schema: './node_modules/oxlint/configuration_schema.json',
-            rules: { eqeqeq: 'error' },
-        });
+        expect(files?.some(file => file.path === OXC_FMT_CONFIG_FILE)).toBe(false);
+        expect(files?.some(file => file.path === OXC_LINT_CONFIG_FILE)).toBe(false);
     });
 
     it('generates Oxc files from toolchain.fmt/lint.oxc without a vite section', async () => {
@@ -403,7 +396,7 @@ describe('vite.config.ts shim', () => {
         expect(JSON.parse(lint?.content ?? '{}').rules).toEqual(DEFAULT_LINT_RULES.rules);
     });
 
-    it('lets vite.fmt override fmt.oxc when generating the Oxc config', async () => {
+    it('does not write Oxc files when vite.fmt overrides fmt.oxc', async () => {
         const config = {
             fmt: { oxc: { semi: false, singleQuote: true } },
             vite: { fmt: { singleQuote: false } },
@@ -417,12 +410,8 @@ describe('vite.config.ts shim', () => {
             log: () => {},
             warn: () => {},
         };
-        const fmt = (await viteSyncTask().run(ctx))?.find(
-            file => file.path === OXC_FMT_CONFIG_FILE
-        );
-        const parsed = JSON.parse(fmt?.content ?? '{}');
-        expect(parsed.semi).toBe(false);
-        expect(parsed.singleQuote).toBe(false);
+        const files = await viteSyncTask().run(ctx);
+        expect(files?.some(file => file.path === OXC_FMT_CONFIG_FILE)).toBe(false);
     });
 
     it('skips Oxc files for a workspace that only inherits fmt/lint', async () => {
@@ -444,8 +433,8 @@ describe('vite.config.ts shim', () => {
         const ctx = {
             cwd: makeTmp(),
             projectType: 'monorepo-workspace' as const,
-            config: { vite: { fmt: { semi: false } } },
-            ownConfig: { vite: { fmt: { semi: false } } },
+            config: { fmt: { oxc: { semi: false } } },
+            ownConfig: { fmt: { oxc: { semi: false } } },
             tokens: {},
             log: () => {},
             warn: () => {},
@@ -579,6 +568,37 @@ describe('vite dependency detection', () => {
     });
 });
 
+describe('viteToolingConfig', () => {
+    it('passes Oxc settings only when Oxc wins the precedence', () => {
+        expect(viteToolingConfig({ fmt: { oxc: { semi: false }, biome: true } }).fmt).toMatchObject(
+            {
+                semi: false,
+            }
+        );
+        expect(viteToolingConfig({ lint: { oxc: {}, eslint: true } }).lint).toBeDefined();
+        expect(viteToolingConfig({ fmt: true, lint: true })).toMatchObject({
+            fmt: true,
+            lint: true,
+        });
+    });
+
+    it('disables Vite+ fmt/lint when another tool wins', () => {
+        expect(viteToolingConfig({ fmt: { biome: true } }).fmt).toBe(false);
+        expect(viteToolingConfig({ lint: { eslint: true } }).lint).toBe(false);
+        expect(
+            viteToolingConfig({ fmt: { biome: true, oxc: false }, lint: { eslint: true } })
+        ).toMatchObject({ fmt: false, lint: false });
+    });
+
+    it('leaves Vite+ fmt/lint untouched when nothing is configured', () => {
+        expect(viteToolingConfig({})).toEqual({ fmt: undefined, lint: undefined });
+        expect(viteToolingConfig({ fmt: false, lint: false })).toEqual({
+            fmt: undefined,
+            lint: undefined,
+        });
+    });
+});
+
 describe('resolveVite', () => {
     it('resolves toolchain.vite from the nearest dbx.config.*', async () => {
         const dir = makeTmp();
@@ -683,6 +703,25 @@ describe('resolveVite', () => {
         expect(config.fmt.semi).toBe(DEFAULT_FMT_RULES.semi);
         expect(config.fmt.printWidth).toBe(DEFAULT_FMT_RULES.printWidth);
         expect(config.lint.rules).toEqual(DEFAULT_LINT_RULES.rules);
+    });
+
+    it('disables Vite+ fmt/lint when a non-Oxc tool wins', async () => {
+        const config = (await resolveVite({
+            toolchain: { fmt: { biome: true }, lint: { eslint: true } },
+        })) as { fmt: unknown; lint: unknown };
+        expect(config.fmt).toBe(false);
+        expect(config.lint).toBe(false);
+    });
+
+    it('keeps Oxc fmt/lint when Oxc outranks another configured tool', async () => {
+        const config = (await resolveVite({
+            toolchain: {
+                fmt: { oxc: { tabWidth: 2 }, biome: true },
+                lint: { oxc: {}, eslint: true },
+            },
+        })) as { fmt: { tabWidth: number }; lint: unknown };
+        expect(config.fmt.tabWidth).toBe(2);
+        expect(config.lint).toBeDefined();
     });
 
     it('lets `vite.fmt` override the top-level fmt.oxc options', async () => {
