@@ -15,7 +15,12 @@ import type {
     GroupedRule,
     ParsedCommit,
 } from '../types/index.js';
-import { detailsEnabled, renderDetails, type ResolvedDetails } from './details.js';
+import {
+    detailsEnabled,
+    renderCommitDetails,
+    renderDetails,
+    type ResolvedDetails,
+} from './details.js';
 import { hasCompleteGitHistory, readCommit } from './git.js';
 
 const RULE_TITLES: Record<string, string> = {
@@ -229,15 +234,13 @@ export function renderGroups(groups: GroupedRule[], details?: ResolvedDetails): 
         const lines: string[] = [];
         lines.push(`### ${rule.title}`);
         for (const item of rule.ungrouped) {
-            lines.push(item.text);
-            lines.push(...renderItemBody(item, details));
+            lines.push(...renderItemEntry(item, details));
         }
         for (const [scope, scopeItems] of rule.scopes) {
             lines.push('');
             lines.push(`#### ${scopeTitle(scope)}`);
             for (const item of scopeItems) {
-                lines.push(item.text);
-                lines.push(...renderItemBody(item, details));
+                lines.push(...renderItemEntry(item, details));
             }
         }
         let section = lines.join('\n');
@@ -272,21 +275,22 @@ export function renderGroups(groups: GroupedRule[], details?: ResolvedDetails): 
     return sections.join('\n\n');
 }
 
-/** Render a commit's description paragraphs, optionally inside a details block. */
-function renderItemBody(item: GroupedItem, details?: ResolvedDetails): string[] {
-    if (item.bodyParagraphs.length === 0) return [];
-    const body = renderParagraphs(item.bodyParagraphs).join('\n');
+/** Render one commit item, folding its description into the commit collapsible. */
+function renderItemEntry(item: GroupedItem, details?: ResolvedDetails): string[] {
+    if (item.bodyParagraphs.length === 0) return [item.text];
+    const body = renderParagraphs(item.bodyParagraphs);
     if (
         details?.enabled &&
         details.descriptions.enabled &&
         detailsEnabled(details.descriptions, item.bodyParagraphs.length)
     ) {
-        const title = details.descriptions.title ?? '**See more...**';
-        return renderDetails(title, body, details.descriptions.expanded === true)
-            .split('\n')
-            .map(line => (line ? `  ${line}` : line));
+        return renderCommitDetails(
+            item.text,
+            body.join('\n'),
+            details.descriptions.expanded === true
+        );
     }
-    return body.split('\n');
+    return [item.text, ...body];
 }
 
 /** Render description paragraphs as nested bullets (continuations indented under the bullet). */

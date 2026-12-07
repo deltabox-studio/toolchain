@@ -34,10 +34,29 @@ describe('reformatChangelogContent hand corrections', () => {
         expect(out).toContain('The hand-corrected description with `backticks` and any, false.');
         expect(out).not.toContain('The original body.');
         // The CC prefix is still stripped. The credit appears once on the bullet;
-        // the description details summary is the generic "See more...".
+        // the description is folded into the commit's own collapsible.
         expect(out).not.toContain('**feat(server):**');
         expect(out.match(/#abc1234/g)).toHaveLength(1);
-        expect(out).toContain('<summary><strong>See more...</strong></summary>');
+        expect(out).toContain('<summary>Add a hand-corrected thing');
+        expect(out).toContain('The hand-corrected description with `backticks` and any, false.');
+    });
+
+    it('keeps nested description bullets as separate paragraphs', () => {
+        const content = [
+            '# Changelog',
+            '',
+            '## 1.0.0 (January 2026)',
+            '',
+            '- Add a thing ([#abc1234](https://github.com/x/y/commit/abc1234) by [T](https://github.com/T))',
+            '  - First paragraph.',
+            '    - **BREAKING CHANGE:** the API changed',
+        ].join('\n');
+
+        const out = reformatChangelogContent(content, 'x/y');
+
+        expect(out).toContain('- First paragraph.');
+        expect(out).toContain('- **BREAKING CHANGE:** the API changed');
+        expect(out).not.toContain('First paragraph. - **BREAKING CHANGE:**');
     });
 
     it('keeps the CC group and credit for an unlinked hash', () => {

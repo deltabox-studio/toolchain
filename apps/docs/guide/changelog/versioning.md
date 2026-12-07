@@ -607,8 +607,11 @@ option and for the intro/outro settings.
 `<details>`/`<summary>` blocks. It is enabled by default; `details: false` opts
 out.
 
-- `descriptions` (default on) nests a commit's description body under its bullet
-  as a collapsible whose summary is `**See more...**`.
+- `descriptions` (default on) wraps a commit that has a description in a
+  collapsible whose `<summary>` is the commit line. The wrapper is an HTML
+  `<ul><li>` item, so the summary, links and inline code render correctly and
+  the description expands from the commit itself instead of a nested
+  `See more...` row.
 - `breaking` (default on) wraps the breaking section; the summary names the
   section, so the duplicate heading is not repeated inside.
 - The version stays a normal `##` heading. `--release-body-wrap` wraps the body
@@ -620,8 +623,8 @@ out.
 
 Summaries accept inline Markdown, which is converted to HTML (`<strong>`,
 `<em>`, `<code>`, links, images and `<del>`) because Markdown is not parsed
-inside `<summary>`. Heading elements are not used there; summaries are bold or
-plain inline content.
+inside `<summary>`. This applies to section titles and to the commit line.
+Heading elements are not used there; summaries are bold or plain inline content.
 
 ```ts
 ci: {
@@ -629,7 +632,7 @@ ci: {
         versioning: {
             commit: {
                 details: {
-                    descriptions: { title: 'More', expanded: true },
+                    descriptions: { expanded: true },
                     releaseNotes: { title: 'Release notes' },
                     intro: true,
                     outro: true,
@@ -644,7 +647,9 @@ ci: {
 }
 ```
 
-- `descriptions` uses `See more...` by default and only applies when the commit has a body; the collapsible is nested under the commit bullet.
+- `descriptions` applies only when the commit has a body. The commit line is the
+  summary; the `title` option is ignored. `expanded` opens the commit
+  collapsible by default.
 - `releaseNotes`/`body` use `Release notes` by default; `breaking`/`types` use the section title (bold for breaking).
 - `intro`, `outro` and `footer` keep inline summaries.
 - `types` (default on) wraps CC type sections (all types when `true`), using the section title by default.

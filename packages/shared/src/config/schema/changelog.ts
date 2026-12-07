@@ -268,7 +268,9 @@ export const changelogDetailsConfigSchema = z
                 )
                 .optional(),
             descriptions: changelogDetailsToggleSchema
-                .describe('Wrap commit description paragraphs in a nested collapsible.')
+                .describe(
+                    'Wrap a commit with a description in a collapsible whose summary is the commit line (the `title` option is ignored).'
+                )
                 .default(true)
                 .optional(),
             body: changelogDetailsToggleSchema

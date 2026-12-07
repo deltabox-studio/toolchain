@@ -962,7 +962,7 @@ Default minimum entries for every details section (a nested minCommits wins; the
 - **Type**: `boolean | ChangelogDetailsOptions`
 - **Default**: `true`
 
-Wrap commit description paragraphs in a nested collapsible.
+Wrap a commit with a description in a collapsible whose summary is the commit line (the `title` option is ignored).
 
 ###### `title`
 
@@ -1898,7 +1898,7 @@ Default minimum entries for every details section (a nested minCommits wins; the
 - **Type**: `boolean | ChangelogDetailsOptions`
 - **Default**: `true`
 
-Wrap commit description paragraphs in a nested collapsible.
+Wrap a commit with a description in a collapsible whose summary is the commit line (the `title` option is ignored).
 
 ###### `title`
 

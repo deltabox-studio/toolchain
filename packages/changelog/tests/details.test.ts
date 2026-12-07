@@ -27,6 +27,43 @@ const manyRecords = [
 ];
 
 describe('changelog details', () => {
+    it('folds the description into the commit item instead of adding a See more collapsible', () => {
+        const entry = applyDetailsToEntry(
+            renderChangelogEntry(
+                '1.0.0',
+                [
+                    '### New features',
+                    '',
+                    '- Add **bold** `code` ([#abc1234](https://github.com/x/y/commit/abc1234) by [T](https://github.com/T))',
+                    '  - The description body.',
+                ].join('\n')
+            ),
+            resolveDetails({
+                releaseNotes: false,
+                breaking: false,
+                types: false,
+                descriptions: true,
+            })
+        );
+
+        expect(entry).toContain(
+            [
+                '<ul>',
+                '<li>',
+                '<details>',
+                '<summary>Add <strong>bold</strong> <code>code</code> (<a href="https://github.com/x/y/commit/abc1234">#abc1234</a> by <a href="https://github.com/T">T</a>)</summary>',
+                '',
+                '- The description body.',
+                '',
+                '</details>',
+                '</li>',
+                '</ul>',
+            ].join('\n')
+        );
+        expect(entry).not.toContain('See more');
+        expect(entry).not.toContain('See description');
+    });
+
     it('keeps the body opt-in and gates it at 10 commits', () => {
         const one = applyDetailsToEntry(
             renderChangelogEntry('1.0.0', buildSummary(records)),
@@ -35,7 +72,10 @@ describe('changelog details', () => {
         expect(one).toContain('## 1.0.0');
         expect(one).not.toContain('<summary><strong>Release notes</strong></summary>');
         expect(one).toContain('<summary><strong>BREAKING CHANGES</strong></summary>');
-        expect(one).toContain('<summary><strong>See more...</strong></summary>');
+        expect(one).toContain('<ul>');
+        expect(one).toContain('<li>');
+        expect(one).toContain('<summary>Add a thing');
+        expect(one).not.toContain('See description');
         expect(one).toContain('A longer explanation of the thing.');
 
         const ten = applyDetailsToEntry(
@@ -139,7 +179,8 @@ describe('changelog details', () => {
         );
         expect(summary).toContain('<details open>');
         expect(summary).toContain('<summary>Notes</summary>');
-        expect(summary).toContain('<summary>More</summary>');
+        expect(summary).toContain('<summary>Add a thing');
+        expect(summary).not.toContain('<summary>More</summary>');
         expect(summary).not.toContain('BREAKING CHANGES');
     });
 
@@ -237,6 +278,7 @@ describe('changelog details', () => {
         expect(summary).toContain('<details>');
         expect(summary).toContain('<summary><strong>Release notes</strong></summary>');
         expect(summary).toContain('<summary><strong>BREAKING CHANGES</strong></summary>');
+        expect(summary).toContain('<summary>Add a thing');
         expect(summary).not.toContain('### Breaking Changes');
     });
 
@@ -318,7 +360,9 @@ describe('details after formatting', () => {
         );
         expect(formatted).toContain('## 1.0.0');
         expect(formatted).toContain('<summary><strong>Release notes</strong></summary>');
-        expect(formatted).toContain('<summary><strong>See more...</strong></summary>');
+        expect(formatted).toContain('<summary>Add a thing');
+        expect(formatted).toContain('- a description');
+        expect(formatted).not.toContain('See description');
     });
 
     it('matches custom regex against the formatted text', () => {
@@ -471,7 +515,8 @@ describe('details minCommits', () => {
         );
         expect(wrapped).toContain('### Breaking Changes');
         expect(wrapped).not.toContain('<summary><strong>BREAKING CHANGES</strong></summary>');
-        expect(wrapped).not.toContain('<summary><strong>See more...</strong></summary>');
+        expect(wrapped).toContain('- Add a thing');
+        expect(wrapped).not.toContain('<summary>Add a thing');
         expect(wrapped).toContain('  - one');
     });
 
