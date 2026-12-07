@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 
 import { extensionManifest } from '../manifest/index.js';
-import type { PromptAction } from '../types/index.js';
+import type { PromptAction, PromptActionRunner } from '../types/index.js';
 import { actionGroups, groupedActions } from './actions-catalog.js';
 import { executePromptAction, vscodePromptHost } from './prompt.js';
 
@@ -67,17 +67,17 @@ export class ActionItem extends vscode.TreeItem {
 }
 
 /** Find and execute an action by id. */
-export async function runActionById(id: string): Promise<void> {
+export async function runActionById(id: string, runner?: PromptActionRunner): Promise<void> {
     const action = actionGroups().find(entry => entry.id === id);
     if (!action) {
         await vscode.window.showWarningMessage(`deltabox: unknown action "${id}".`);
         return;
     }
-    await executePromptAction(vscodePromptHost(), action);
+    await executePromptAction(vscodePromptHost(), action, runner);
 }
 
 /** Open the searchable, paged action palette. */
-export async function showActionPalette(): Promise<void> {
+export async function showActionPalette(runner?: PromptActionRunner): Promise<void> {
     const { pickPaged, vscodePromptHost: host } = await import('./prompt.js');
     const items = actionGroups().map(action => ({
         label: action.label,
@@ -87,5 +87,5 @@ export async function showActionPalette(): Promise<void> {
     }));
     const picked = await pickPaged(host(), 'deltabox actions', items, 0, 8);
     if (!picked) return;
-    await executePromptAction(host(), picked);
+    await executePromptAction(host(), picked, runner);
 }

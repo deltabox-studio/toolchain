@@ -202,6 +202,13 @@ before the real choices, and every prompt-based dbx flow (scaffolding, template
 pickers, ...) uses the same paging factory. Actions only delegate to their own VS
 Code command; the palette itself never shells out.
 
+While an action runs, the extension shows a notification titled
+**Running action: \<name\>** with the action description and the resolved prompt
+values. Its **Cancel** button aborts the action's running CLI process. Disable
+the notification with `deltabox.toolchain.showActionNotifications` (default
+`true`). Only one action runs at a time; starting another while one is active is
+rejected until the first finishes or is cancelled.
+
 ## Auto-sync
 
 The Home view shows a clickable **Toggle auto-sync** button. Opening it lists the
@@ -274,6 +281,7 @@ Each item names the config key to opt out with, and opens the existing file.
 | `deltabox.toolchain.debounce`                        | `300`                   | Debounce (ms) before a sync.                                                                               |
 | `deltabox.toolchain.command`                         | `sync`                  | The command to run on change.                                                                              |
 | `deltabox.toolchain.manageConfigless`                | `false`                 | Manage projects without their own `dbx.config.*` (passes `--configless` to sync/watch).                    |
+| `deltabox.toolchain.showActionNotifications`         | `true`                  | Show a notification with the action name, resolved options and a Cancel button while an action runs.       |
 | `deltabox.toolchain.containerizeTemplates`           | `false`                 | Generate Docker artifacts when scaffolding a new project (also prompted per create).                       |
 | `deltabox.toolchain.formatManagedFiles`              | `true`                  | Format the managed files written by `dbx sync` (adds `--no-format` when disabled).                         |
 | `deltabox.toolchain.formatManagedFilesFix`           | `true`                  | Rewrite managed files when formatting instead of check mode (adds `--no-format-fix` when disabled).        |

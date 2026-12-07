@@ -35,6 +35,14 @@ export interface FailureReporter {
     notifyRemoved(cwd: string, files: RemovedFile[]): Promise<void>;
 }
 
+/** A cancellable action handle returned by the CLI runner. */
+export interface ActionCancellation {
+    /** Whether the action has been cancelled. */
+    readonly cancelled: boolean;
+    /** Cancel the action and terminate its running CLI child. */
+    cancel(): void;
+}
+
 /** Dependencies for {@link createCliRunner}. */
 export interface CliRunnerOptions {
     output: vscode.OutputChannel;
@@ -55,6 +63,12 @@ export interface CliRunner {
     runRootCli(args: string[]): Promise<number>;
     /** Prompt for a project name/output directory and run a `project init*` command. */
     initProject(command: string): Promise<void>;
+    /** Begin a cancellable action (undefined when another action is running). */
+    beginAction(): ActionCancellation | undefined;
+    /** Detach a finished action from the runner. */
+    endAction(action: ActionCancellation): void;
+    /** Whether the current action has been cancelled. */
+    isActionCancelled(): boolean;
     /** Kill a still-running child process. */
     dispose(): void;
 }

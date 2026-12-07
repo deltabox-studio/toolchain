@@ -881,6 +881,12 @@ function _createExtensionManifest<TOverrides extends CreateExtensionManifestOver
                     description:
                         'Manage projects without their own dbx.config.* by inheriting the nearest ancestor config. Disabled by default so configless projects are left untouched.',
                 },
+                [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.showActionNotifications` as const]: {
+                    type: 'boolean',
+                    default: true,
+                    description:
+                        'Show notification when running actions: the action name, resolved options and a Cancel button while the CLI runs.',
+                },
                 [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.containerizeTemplates` as const]: {
                     type: 'boolean',
                     default: false,

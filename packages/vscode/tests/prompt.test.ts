@@ -140,6 +140,38 @@ describe('executing actions', () => {
             }
         );
     });
+
+    it('wraps execution with the action runner and resolved values', async () => {
+        mocks.executeCommand.mockClear();
+        const runner = vi.fn(
+            async (
+                _action: unknown,
+                values: Record<string, unknown> | undefined,
+                execute: () => Promise<void>
+            ) => {
+                expect(values).toEqual({ name: 'my-app' });
+                await execute();
+            }
+        );
+
+        await executePromptAction(
+            host(['my-app']),
+            {
+                id: 'project.init',
+                label: 'Initialize project',
+                group: 'Project',
+                command: extensionManifest.getCommand('projectInit').command,
+                arguments: [{ name: 'name', description: 'Name', type: 'string', required: true }],
+            },
+            runner
+        );
+
+        expect(runner).toHaveBeenCalledTimes(1);
+        expect(mocks.executeCommand).toHaveBeenCalledWith(
+            extensionManifest.getCommand('projectInit').command,
+            { name: 'my-app' }
+        );
+    });
 });
 
 describe('action groups', () => {
