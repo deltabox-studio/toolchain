@@ -59,12 +59,6 @@
     gap: 7px;
     max-height: var(--dbx-clip-height);
     overflow: hidden;
-    transition: opacity 0.25s ease;
-}
-
-.dbx-projects--fading {
-    opacity: 0;
-    pointer-events: none;
 }
 
 .dbx-project-list-wrap--expanded .dbx-projects {
@@ -74,6 +68,19 @@
 }
 
 /* The same gradient mask/button is used for "Show more" and "Show less". */
+
+@keyframes dbx-project-switch {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+.dbx-project--switching {
+    animation: dbx-project-switch 0.25s ease;
+}
 
 .dbx-project {
     position: relative;

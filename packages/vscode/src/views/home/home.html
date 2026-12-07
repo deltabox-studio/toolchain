@@ -162,8 +162,8 @@
             const OVERFLOW_INDICATOR = 100;
             let horizontalMode = 'auto';
             let lastActiveProjectDir;
-            let projectFadeTimer;
-            let pendingProjects;
+            let projectSwitchTimer;
+            let lastQuickActionsKey;
 
             function applyColumns() {
                 const width = projectListWrap ? projectListWrap.clientWidth : window.innerWidth;
@@ -217,21 +217,31 @@
 
             function refreshProjectsOverflow() {
                 if (!projectListWrap || !list || !showMore || !showMoreOverlay) return;
-                const expanded = projectListWrap.classList.contains(
+                const overflows = list.scrollHeight > clipHeight + OVERFLOW_INDICATOR;
+                let expanded = projectListWrap.classList.contains(
                     'dbx-project-list-wrap--expanded'
                 );
+                if (expanded && !overflows) {
+                    projectListWrap.classList.remove('dbx-project-list-wrap--expanded');
+                    expanded = false;
+                }
                 syncMask(projectListWrap, showMoreOverlay, showMore, expanded);
                 if (expanded) return;
-                showMoreOverlay.hidden = list.scrollHeight <= clipHeight + OVERFLOW_INDICATOR;
+                showMoreOverlay.hidden = !overflows;
                 showMore.textContent = 'Show more';
             }
 
             function refreshQuickActionsOverflow() {
                 if (!quickActionsWrap || !quickActions || !quickMore || !quickMoreOverlay) return;
-                const expanded = quickActionsWrap.classList.contains('dbx-quick-actions--expanded');
+                const overflows = quickActions.scrollHeight > clipHeight + 1;
+                let expanded = quickActionsWrap.classList.contains('dbx-quick-actions--expanded');
+                if (expanded && !overflows) {
+                    quickActionsWrap.classList.remove('dbx-quick-actions--expanded');
+                    expanded = false;
+                }
                 syncMask(quickActionsWrap, quickMoreOverlay, quickMore, expanded);
                 if (expanded) return;
-                quickMoreOverlay.hidden = quickActions.scrollHeight <= clipHeight + 1;
+                quickMoreOverlay.hidden = !overflows;
                 quickMore.textContent = 'Show more';
             }
 
@@ -366,6 +376,7 @@
                 for (const project of projects) {
                     const row = document.createElement('div');
                     row.className = 'dbx-project';
+                    row.dataset.dir = project.dir;
                     const main = document.createElement('div');
                     main.className = 'dbx-project__main';
                     const icon = document.createElement('span');
@@ -425,6 +436,27 @@
                     }
                     list.append(row);
                 }
+            }
+
+            function markProjectSwitch(previousDir, nextDir) {
+                if (projectSwitchTimer) {
+                    clearTimeout(projectSwitchTimer);
+                    projectSwitchTimer = undefined;
+                }
+                for (const row of list.querySelectorAll('.dbx-project--switching')) {
+                    row.classList.remove('dbx-project--switching');
+                }
+                const dirs = new Set([previousDir, nextDir].filter(Boolean));
+                if (dirs.size === 0) return;
+                for (const row of list.querySelectorAll('.dbx-project')) {
+                    if (dirs.has(row.dataset.dir)) row.classList.add('dbx-project--switching');
+                }
+                projectSwitchTimer = setTimeout(() => {
+                    projectSwitchTimer = undefined;
+                    for (const row of list.querySelectorAll('.dbx-project--switching')) {
+                        row.classList.remove('dbx-project--switching');
+                    }
+                }, 250);
             }
 
             function afterProjectRender() {
@@ -516,48 +548,41 @@
                     versionBadges.append(badge);
                 }
 
-                quickActions.replaceChildren();
-                for (const action of model.quickActions || []) {
-                    const button = document.createElement('button');
-                    button.className =
-                        'dbx-button dbx-button--' +
-                        (action.variant === 'primary' ? 'primary' : 'secondary');
-                    button.textContent = action.title;
-                    button.dataset.command = action.command;
-                    if (action.action) button.dataset.action = action.action;
-                    quickActions.append(button);
+                const nextQuickActions = model.quickActions || [];
+                const quickActionsKey = JSON.stringify(
+                    nextQuickActions.map(action => [
+                        action.title,
+                        action.command,
+                        action.variant,
+                        action.action,
+                    ])
+                );
+                if (quickActionsKey !== lastQuickActionsKey) {
+                    lastQuickActionsKey = quickActionsKey;
+                    quickActions.replaceChildren();
+                    for (const action of nextQuickActions) {
+                        const button = document.createElement('button');
+                        button.className =
+                            'dbx-button dbx-button--' +
+                            (action.variant === 'primary' ? 'primary' : 'secondary');
+                        button.textContent = action.title;
+                        button.dataset.command = action.command;
+                        if (action.action) button.dataset.action = action.action;
+                        quickActions.append(button);
+                    }
                 }
                 empty.hidden = projects.length > 0;
-                projectListWrap.classList.remove('dbx-project-list-wrap--expanded');
-                quickActionsWrap.classList.remove('dbx-quick-actions--expanded');
-                if (showMoreOverlay) showMoreOverlay.hidden = true;
-                if (quickMoreOverlay) quickMoreOverlay.hidden = true;
 
                 const nextActiveDir = projects.find(project => project.active)?.dir;
-                const activeChanged = nextActiveDir !== lastActiveProjectDir;
+                const previousActiveDir = lastActiveProjectDir;
+                const activeChanged = nextActiveDir !== previousActiveDir;
+                const hadProjects = list.childElementCount > 0;
                 lastActiveProjectDir = nextActiveDir;
-                const animate = activeChanged && list.childElementCount > 0;
-                if (projectFadeTimer) {
-                    clearTimeout(projectFadeTimer);
-                    projectFadeTimer = undefined;
+                renderProjects(projects);
+                if (activeChanged && hadProjects) {
+                    markProjectSwitch(previousActiveDir, nextActiveDir);
                 }
-                if (animate) {
-                    pendingProjects = projects;
-                    list.classList.add('dbx-projects--fading');
-                    projectFadeTimer = setTimeout(() => {
-                        projectFadeTimer = undefined;
-                        const next = pendingProjects || [];
-                        pendingProjects = undefined;
-                        renderProjects(next);
-                        list.classList.remove('dbx-projects--fading');
-                        afterProjectRender();
-                    }, 250);
-                } else {
-                    pendingProjects = undefined;
-                    list.classList.remove('dbx-projects--fading');
-                    renderProjects(projects);
-                    afterProjectRender();
-                }
+                afterProjectRender();
                 applyEnablement(model);
             });
             vscode.postMessage({ type: 'ready' });

@@ -33,10 +33,14 @@ describe('homeStyleSettings', () => {
         expect(css).toMatch(/\.dbx-project\s*\{[\s\S]*min-width:\s*var\(--dbx-project-min\)/);
     });
 
-    it('uses a 0.25s fade for project card updates', () => {
+    it('fades only the switching project cards', () => {
         const css = fs.readFileSync(new URL('../src/styles/home.css', import.meta.url), 'utf-8');
-        expect(css).toMatch(/\.dbx-projects\s*\{[\s\S]*transition:\s*opacity 0\.25s/);
-        expect(css).toMatch(/\.dbx-projects--fading\s*\{[\s\S]*opacity:\s*0/);
+        expect(css).toMatch(/@keyframes dbx-project-switch/);
+        expect(css).toMatch(
+            /\.dbx-project--switching\s*\{[\s\S]*animation:\s*dbx-project-switch 0\.25s/
+        );
+        expect(css).not.toContain('.dbx-projects--fading');
+        expect(css).not.toMatch(/\.dbx-projects\s*\{[\s\S]*transition:\s*opacity/);
     });
 
     it('gives quick-action buttons a 170px minimum width', () => {

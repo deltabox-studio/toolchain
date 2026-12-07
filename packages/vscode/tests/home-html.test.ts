@@ -54,10 +54,17 @@ describe('Home HTML template', () => {
         expect(html).toContain("mask.textContent = 'Show less'");
     });
 
-    it('fades project cards when the active project changes', () => {
-        expect(html).toContain('dbx-projects--fading');
-        expect(html).toContain('lastActiveProjectDir');
-        expect(html).toContain('}, 250)');
+    it('fades only the previous and next active project cards', () => {
+        expect(html).toContain('dbx-project--switching');
+        expect(html).toContain('markProjectSwitch');
+        expect(html).toContain('previousActiveDir');
+        expect(html).not.toContain('dbx-projects--fading');
+    });
+
+    it('keeps the overflow masks mounted across model updates', () => {
+        expect(html).not.toContain('if (showMoreOverlay) showMoreOverlay.hidden = true;');
+        expect(html).not.toContain('if (quickMoreOverlay) quickMoreOverlay.hidden = true;');
+        expect(html).toContain('lastQuickActionsKey');
     });
 
     it('labels the auto-sync menu as a toggle', () => {
