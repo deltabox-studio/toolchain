@@ -24,8 +24,9 @@ Quick actions are configurable through `deltabox.toolchain.quickActions`
 (`{ title, command, variant }` entries, using command shorthands). The Home
 renders them dynamically; **More actions...** is the primary button and
 **Manage quick actions** opens that setting. Long quick-action and project lists
-use a measured gradient **Show more** / **Show less** mask instead of a
-hardcoded inset.
+use a 100px non-interactive gradient with a separate full-width
+**Show more** / **Show less** label; the label height plus 20px is reserved as
+bottom padding.
 
 The Projects, Managed Files, Providers, Registries and Templates trees show the
 view's empty state until their first load resolves, then render the data
@@ -203,10 +204,9 @@ Code command; the palette itself never shells out.
 
 ## Auto-sync
 
-The Home view shows a clickable **Enable/disable auto-sync** button (the same
-secondary style as the other quick actions). Opening it lists the global and
-workspace scopes independently, so a global value and a workspace value can
-disagree:
+The Home view shows a clickable **Toggle auto-sync** button. Opening it lists the
+global and workspace scopes independently, so a global value and a workspace
+value can disagree:
 
 - **Enable/Disable (global)** writes `deltabox.toolchain.enabled` at the global
   VS Code scope and mirrors the value into the CLI global store

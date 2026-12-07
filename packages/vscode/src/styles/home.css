@@ -27,6 +27,11 @@
     min-width: 0;
 }
 
+.dbx-quick-actions .dbx-actions .dbx-button,
+.dbx-actions--primary .dbx-button {
+    min-width: 170px;
+}
+
 .dbx-quick-actions .dbx-actions {
     max-height: var(--dbx-clip-height);
     overflow: hidden;
@@ -35,7 +40,7 @@
 .dbx-quick-actions--expanded .dbx-actions {
     max-height: none;
     overflow: visible;
-    padding-bottom: var(--dbx-mask-height, 0px);
+    padding-bottom: var(--dbx-mask-inset, 0px);
 }
 
 .dbx-project-list-wrap {
@@ -44,21 +49,28 @@
 }
 
 .dbx-projects {
+    --dbx-project-min: 230px;
     display: grid;
     grid-template-columns: repeat(
         auto-fit,
-        minmax(max(var(--dbx-grid-min), calc(100% / var(--dbx-columns, 1) - 7px)), 1fr)
+        minmax(max(var(--dbx-project-min), calc(100% / var(--dbx-columns, 1) - 7px)), 1fr)
     );
-    grid-auto-columns: minmax(var(--dbx-grid-min), 1fr);
+    grid-auto-columns: minmax(var(--dbx-project-min), 1fr);
     gap: 7px;
     max-height: var(--dbx-clip-height);
     overflow: hidden;
+    transition: opacity 0.25s ease;
+}
+
+.dbx-projects--fading {
+    opacity: 0;
+    pointer-events: none;
 }
 
 .dbx-project-list-wrap--expanded .dbx-projects {
     max-height: none;
     overflow: visible;
-    padding-bottom: var(--dbx-mask-height, 0px);
+    padding-bottom: var(--dbx-mask-inset, 0px);
 }
 
 /* The same gradient mask/button is used for "Show more" and "Show less". */
@@ -72,7 +84,7 @@
     border: 1px solid var(--dbx-color-border);
     border-radius: var(--dbx-radius);
     background: var(--dbx-color-surface);
-    min-width: var(--dbx-grid-min);
+    min-width: var(--dbx-project-min);
 }
 
 .dbx-project__main {
@@ -143,29 +155,44 @@
     background: var(--dbx-color-link);
 }
 
-.dbx-show-more {
+.dbx-mask {
     position: absolute;
     left: 0;
     right: 0;
     bottom: 0;
-    width: 100%;
-    height: 48px;
-    min-height: 48px;
-    min-width: 0;
+    height: 100px;
     display: flex;
     align-items: flex-end;
-    justify-content: center;
-    padding: 0 0 10px;
-    border: 0;
-    border-radius: 0 0 6px 6px;
-    cursor: pointer;
-    color: var(--dbx-color-link);
-    background: linear-gradient(to bottom, transparent, var(--dbx-color-background) 82%);
-    font-weight: 600;
+    pointer-events: none;
 }
 
-.dbx-show-more:hover {
+.dbx-mask__gradient {
+    position: absolute;
+    inset: 0;
+    border-radius: 0 0 6px 6px;
     background: linear-gradient(to bottom, transparent, var(--dbx-color-background) 82%);
+    pointer-events: none;
+}
+
+.dbx-mask__label {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 10px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--dbx-color-link);
+    font-weight: 600;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.dbx-mask__label:hover {
+    background: transparent;
 }
 
 .dbx-more-actions {

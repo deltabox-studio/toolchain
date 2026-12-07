@@ -27,11 +27,32 @@ beforeEach(() => {
 });
 
 describe('homeStyleSettings', () => {
-    it('measures the expanded mask instead of hardcoding its inset', () => {
+    it('gives project cards a 230px minimum width', () => {
         const css = fs.readFileSync(new URL('../src/styles/home.css', import.meta.url), 'utf-8');
-        expect(css).not.toMatch(/padding-bottom:\s*100px/);
-        expect(css).toContain('--dbx-mask-height');
-        expect(css).toMatch(/\.dbx-quick-actions--expanded \.dbx-actions[\s\S]*padding-bottom/);
+        expect(css).toMatch(/--dbx-project-min:\s*230px/);
+        expect(css).toMatch(/\.dbx-project\s*\{[\s\S]*min-width:\s*var\(--dbx-project-min\)/);
+    });
+
+    it('uses a 0.25s fade for project card updates', () => {
+        const css = fs.readFileSync(new URL('../src/styles/home.css', import.meta.url), 'utf-8');
+        expect(css).toMatch(/\.dbx-projects\s*\{[\s\S]*transition:\s*opacity 0\.25s/);
+        expect(css).toMatch(/\.dbx-projects--fading\s*\{[\s\S]*opacity:\s*0/);
+    });
+
+    it('gives quick-action buttons a 170px minimum width', () => {
+        const css = fs.readFileSync(new URL('../src/styles/home.css', import.meta.url), 'utf-8');
+        expect(css).toMatch(
+            /\.dbx-quick-actions \.dbx-actions \.dbx-button[\s\S]*min-width:\s*170px/
+        );
+        expect(css).toMatch(/\.dbx-actions--primary \.dbx-button[\s\S]*min-width:\s*170px/);
+    });
+
+    it('uses a non-interactive gradient with a separate label inset', () => {
+        const css = fs.readFileSync(new URL('../src/styles/home.css', import.meta.url), 'utf-8');
+        expect(css).toMatch(/\.dbx-mask\s*\{[\s\S]*height:\s*100px/);
+        expect(css).toMatch(/\.dbx-mask__gradient[\s\S]*pointer-events:\s*none/);
+        expect(css).toMatch(/\.dbx-mask__label[\s\S]*padding:\s*10px/);
+        expect(css).toContain('--dbx-mask-inset');
     });
 
     it('reads the horizontal and breakpoint settings', () => {

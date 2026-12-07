@@ -34,7 +34,7 @@
                                 class="dbx-button dbx-button--secondary"
                                 data-menu="autoSync"
                             >
-                                Enable/disable auto-sync
+                                Toggle auto-sync
                             </button>
                             <div class="dbx-menu" hidden>
                                 <button
@@ -73,9 +73,12 @@
                             </div>
                             <div id="quickActionsWrap" class="dbx-quick-actions">
                                 <div id="quickActions" class="dbx-actions"></div>
-                                <button id="quickMore" class="dbx-button dbx-show-more" hidden>
-                                    Show more
-                                </button>
+                                <div id="quickMoreOverlay" class="dbx-mask" hidden>
+                                    <div class="dbx-mask__gradient"></div>
+                                    <button id="quickMore" class="dbx-button dbx-mask__label">
+                                        Show more
+                                    </button>
+                                </div>
                             </div>
                         </section>
                         <section class="dbx-section">
@@ -103,9 +106,12 @@
                             </div>
                             <div id="projectListWrap" class="dbx-project-list-wrap">
                                 <div id="projects" class="dbx-projects"></div>
-                                <button id="showMore" class="dbx-button dbx-show-more" hidden>
-                                    Show more
-                                </button>
+                                <div id="showMoreOverlay" class="dbx-mask" hidden>
+                                    <div class="dbx-mask__gradient"></div>
+                                    <button id="showMore" class="dbx-button dbx-mask__label">
+                                        Show more
+                                    </button>
+                                </div>
                             </div>
                             <div id="empty" class="dbx-empty" hidden>
                                 No projects found in this workspace.<br />
@@ -144,15 +150,20 @@
             const panels = document.getElementById('homePanels');
             const projectListWrap = document.getElementById('projectListWrap');
             const showMore = document.getElementById('showMore');
+            const showMoreOverlay = document.getElementById('showMoreOverlay');
             const quickActionsWrap = document.getElementById('quickActionsWrap');
             const quickActions = document.getElementById('quickActions');
             const quickMore = document.getElementById('quickMore');
+            const quickMoreOverlay = document.getElementById('quickMoreOverlay');
             const toggleToolchain = document.getElementById('toggleToolchain');
             let maxColumns = 1;
             let breakpoints = [300, 450, 854, 1000];
             let clipHeight = 150;
             const OVERFLOW_INDICATOR = 100;
             let horizontalMode = 'auto';
+            let lastActiveProjectDir;
+            let projectFadeTimer;
+            let pendingProjects;
 
             function applyColumns() {
                 const width = projectListWrap ? projectListWrap.clientWidth : window.innerWidth;
@@ -190,37 +201,37 @@
                 if (panels) panels.classList.toggle('dbx-panels--horizontal', horizontal);
             }
 
-            function syncMask(wrap, mask, expanded) {
-                if (!wrap || !mask) return;
+            function syncMask(wrap, overlay, mask, expanded) {
+                if (!wrap || !overlay || !mask) return;
                 if (!expanded) {
-                    wrap.style.removeProperty('--dbx-mask-height');
+                    wrap.style.removeProperty('--dbx-mask-inset');
                     return;
                 }
-                mask.hidden = false;
+                overlay.hidden = false;
                 mask.textContent = 'Show less';
                 wrap.style.setProperty(
-                    '--dbx-mask-height',
-                    mask.getBoundingClientRect().height + 'px'
+                    '--dbx-mask-inset',
+                    mask.getBoundingClientRect().height + 20 + 'px'
                 );
             }
 
             function refreshProjectsOverflow() {
-                if (!projectListWrap || !list || !showMore) return;
+                if (!projectListWrap || !list || !showMore || !showMoreOverlay) return;
                 const expanded = projectListWrap.classList.contains(
                     'dbx-project-list-wrap--expanded'
                 );
-                syncMask(projectListWrap, showMore, expanded);
+                syncMask(projectListWrap, showMoreOverlay, showMore, expanded);
                 if (expanded) return;
-                showMore.hidden = list.scrollHeight <= clipHeight + OVERFLOW_INDICATOR;
+                showMoreOverlay.hidden = list.scrollHeight <= clipHeight + OVERFLOW_INDICATOR;
                 showMore.textContent = 'Show more';
             }
 
             function refreshQuickActionsOverflow() {
-                if (!quickActionsWrap || !quickActions || !quickMore) return;
+                if (!quickActionsWrap || !quickActions || !quickMore || !quickMoreOverlay) return;
                 const expanded = quickActionsWrap.classList.contains('dbx-quick-actions--expanded');
-                syncMask(quickActionsWrap, quickMore, expanded);
+                syncMask(quickActionsWrap, quickMoreOverlay, quickMore, expanded);
                 if (expanded) return;
-                quickMore.hidden = quickActions.scrollHeight <= clipHeight + 1;
+                quickMoreOverlay.hidden = quickActions.scrollHeight <= clipHeight + 1;
                 quickMore.textContent = 'Show more';
             }
 
@@ -350,103 +361,8 @@
                 return menu;
             }
 
-            window.addEventListener('message', event => {
-                const message = event.data;
-                if (message.type === 'done') {
-                    clearLoading();
-                    return;
-                }
-                if (message.type !== 'model') return;
-                clearLoading();
-                const model = message.model;
-                const projects = model.projects || [];
-
-                const style = model.style || {};
-                breakpoints =
-                    Array.isArray(style.breakpoints) && style.breakpoints.length === 4
-                        ? style.breakpoints
-                        : [300, 450, 854, 1000];
-                horizontalMode =
-                    style.horizontal === true || style.horizontal === false
-                        ? style.horizontal
-                        : 'auto';
-                applyLayout();
-
-                const counterpart = model.companion || { label: 'counterpart', available: false };
-                const counterpartName =
-                    counterpart.label.charAt(0).toUpperCase() + counterpart.label.slice(1);
-                toggleToolchain.textContent = model.enabled
-                    ? 'Disable toolchain'
-                    : 'Enable toolchain';
-                toggleToolchain.classList.toggle('dbx-button--secondary', model.enabled === true);
-                toggleToolchain.disabled = model.enabledSource === 'config';
-                toggleToolchain.title =
-                    model.enabledSource === 'config'
-                        ? 'This project config sets toolchain.enabled; only one of the stable and dev extensions can be enabled at once. Change it in the config file.'
-                        : (model.enabled ? 'Disable' : 'Enable') +
-                          ' the toolchain. This also ' +
-                          (model.enabled ? 're-enables' : 'disables') +
-                          ' the ' +
-                          counterpartName.toLowerCase() +
-                          ' extension when it is installed.';
-
-                document
-                    .getElementById('statusDot')
-                    .classList.toggle('dbx-status__dot--off', !model.enabled);
-                const autoSync = document.getElementById('autoSync');
-                autoSync.textContent = 'Enable/disable auto-sync';
-                autoSync.title = 'Change auto-sync for the global or workspace scope';
-                const globalOn = model.globalEnabled !== false;
-                const workspaceOn = model.workspaceEnabled !== false;
-                document.getElementById('toggleGlobal').textContent = globalOn
-                    ? 'Disable (global)'
-                    : 'Enable (global)';
-                document.getElementById('toggleWorkspace').textContent = workspaceOn
-                    ? 'Disable (workspace)'
-                    : 'Enable (workspace)';
-                document.getElementById('manager').textContent = model.packageManager || '';
-                document.getElementById('count').textContent = String(projects.length);
-
-                const lastSync = document.getElementById('lastSync');
-                if (model.lastSync) {
-                    lastSync.textContent = 'Last sync: ' + relativeTime(model.lastSync);
-                    lastSync.title = new Date(model.lastSync).toLocaleString();
-                } else {
-                    lastSync.textContent = 'Last sync: never';
-                    lastSync.title = '';
-                }
-
-                const versions = model.versions || {};
-                const versionBadges = document.getElementById('versions');
-                versionBadges.replaceChildren();
-                if (versions.extension) {
-                    const badge = document.createElement('span');
-                    badge.className = 'dbx-version-badge';
-                    badge.textContent = 'Extension v' + versions.extension;
-                    versionBadges.append(badge);
-                }
-                if (versions.dbx) {
-                    const badge = document.createElement('span');
-                    badge.className = 'dbx-version-badge';
-                    badge.textContent = 'dbx v' + versions.dbx;
-                    versionBadges.append(badge);
-                }
-
+            function renderProjects(projects) {
                 list.replaceChildren();
-                quickActions.replaceChildren();
-                for (const action of model.quickActions || []) {
-                    const button = document.createElement('button');
-                    button.className =
-                        'dbx-button dbx-button--' +
-                        (action.variant === 'primary' ? 'primary' : 'secondary');
-                    button.textContent = action.title;
-                    button.dataset.command = action.command;
-                    if (action.action) button.dataset.action = action.action;
-                    quickActions.append(button);
-                }
-                empty.hidden = projects.length > 0;
-                projectListWrap.classList.remove('dbx-project-list-wrap--expanded');
-                quickActionsWrap.classList.remove('dbx-quick-actions--expanded');
                 for (const project of projects) {
                     const row = document.createElement('div');
                     row.className = 'dbx-project';
@@ -509,10 +425,139 @@
                     }
                     list.append(row);
                 }
+            }
+
+            function afterProjectRender() {
                 requestAnimationFrame(() => {
                     applyLayout();
                     refreshOverflow();
                 });
+            }
+
+            window.addEventListener('message', event => {
+                const message = event.data;
+                if (message.type === 'done') {
+                    clearLoading();
+                    return;
+                }
+                if (message.type !== 'model') return;
+                clearLoading();
+                const model = message.model;
+                const projects = model.projects || [];
+
+                const style = model.style || {};
+                breakpoints =
+                    Array.isArray(style.breakpoints) && style.breakpoints.length === 4
+                        ? style.breakpoints
+                        : [300, 450, 854, 1000];
+                horizontalMode =
+                    style.horizontal === true || style.horizontal === false
+                        ? style.horizontal
+                        : 'auto';
+                applyLayout();
+
+                const counterpart = model.companion || { label: 'counterpart', available: false };
+                const counterpartName =
+                    counterpart.label.charAt(0).toUpperCase() + counterpart.label.slice(1);
+                toggleToolchain.textContent = model.enabled
+                    ? 'Disable toolchain'
+                    : 'Enable toolchain';
+                toggleToolchain.classList.toggle('dbx-button--secondary', model.enabled === true);
+                toggleToolchain.disabled = model.enabledSource === 'config';
+                toggleToolchain.title =
+                    model.enabledSource === 'config'
+                        ? 'This project config sets toolchain.enabled; only one of the stable and dev extensions can be enabled at once. Change it in the config file.'
+                        : (model.enabled ? 'Disable' : 'Enable') +
+                          ' the toolchain. This also ' +
+                          (model.enabled ? 're-enables' : 'disables') +
+                          ' the ' +
+                          counterpartName.toLowerCase() +
+                          ' extension when it is installed.';
+
+                document
+                    .getElementById('statusDot')
+                    .classList.toggle('dbx-status__dot--off', !model.enabled);
+                const autoSync = document.getElementById('autoSync');
+                autoSync.textContent = 'Toggle auto-sync';
+                autoSync.title = 'Change auto-sync for the global or workspace scope';
+                const globalOn = model.globalEnabled !== false;
+                const workspaceOn = model.workspaceEnabled !== false;
+                document.getElementById('toggleGlobal').textContent = globalOn
+                    ? 'Disable (global)'
+                    : 'Enable (global)';
+                document.getElementById('toggleWorkspace').textContent = workspaceOn
+                    ? 'Disable (workspace)'
+                    : 'Enable (workspace)';
+                document.getElementById('manager').textContent = model.packageManager || '';
+                document.getElementById('count').textContent = String(projects.length);
+
+                const lastSync = document.getElementById('lastSync');
+                if (model.lastSync) {
+                    lastSync.textContent = 'Last sync: ' + relativeTime(model.lastSync);
+                    lastSync.title = new Date(model.lastSync).toLocaleString();
+                } else {
+                    lastSync.textContent = 'Last sync: never';
+                    lastSync.title = '';
+                }
+
+                const versions = model.versions || {};
+                const versionBadges = document.getElementById('versions');
+                versionBadges.replaceChildren();
+                if (versions.extension) {
+                    const badge = document.createElement('span');
+                    badge.className = 'dbx-version-badge';
+                    badge.textContent = 'Extension v' + versions.extension;
+                    versionBadges.append(badge);
+                }
+                if (versions.dbx) {
+                    const badge = document.createElement('span');
+                    badge.className = 'dbx-version-badge';
+                    badge.textContent = 'dbx v' + versions.dbx;
+                    versionBadges.append(badge);
+                }
+
+                quickActions.replaceChildren();
+                for (const action of model.quickActions || []) {
+                    const button = document.createElement('button');
+                    button.className =
+                        'dbx-button dbx-button--' +
+                        (action.variant === 'primary' ? 'primary' : 'secondary');
+                    button.textContent = action.title;
+                    button.dataset.command = action.command;
+                    if (action.action) button.dataset.action = action.action;
+                    quickActions.append(button);
+                }
+                empty.hidden = projects.length > 0;
+                projectListWrap.classList.remove('dbx-project-list-wrap--expanded');
+                quickActionsWrap.classList.remove('dbx-quick-actions--expanded');
+                if (showMoreOverlay) showMoreOverlay.hidden = true;
+                if (quickMoreOverlay) quickMoreOverlay.hidden = true;
+
+                const nextActiveDir = projects.find(project => project.active)?.dir;
+                const activeChanged = nextActiveDir !== lastActiveProjectDir;
+                lastActiveProjectDir = nextActiveDir;
+                const animate = activeChanged && list.childElementCount > 0;
+                if (projectFadeTimer) {
+                    clearTimeout(projectFadeTimer);
+                    projectFadeTimer = undefined;
+                }
+                if (animate) {
+                    pendingProjects = projects;
+                    list.classList.add('dbx-projects--fading');
+                    projectFadeTimer = setTimeout(() => {
+                        projectFadeTimer = undefined;
+                        const next = pendingProjects || [];
+                        pendingProjects = undefined;
+                        renderProjects(next);
+                        list.classList.remove('dbx-projects--fading');
+                        afterProjectRender();
+                    }, 250);
+                } else {
+                    pendingProjects = undefined;
+                    list.classList.remove('dbx-projects--fading');
+                    renderProjects(projects);
+                    afterProjectRender();
+                }
                 applyEnablement(model);
             });
             vscode.postMessage({ type: 'ready' });

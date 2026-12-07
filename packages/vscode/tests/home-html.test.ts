@@ -46,10 +46,24 @@ describe('Home HTML template', () => {
         expect(html).toMatch(/id="toggleToolchain"[^>]*dbx-button--secondary/);
     });
 
-    it('reserves the measured mask height when a list expands', () => {
-        expect(html).toContain('getBoundingClientRect().height');
-        expect(html).toContain('--dbx-mask-height');
-        expect(html).toContain('syncMask');
+    it('renders the mask as separate gradient and label containers', () => {
+        expect(html).toContain('dbx-mask__gradient');
+        expect(html).toContain('dbx-mask__label');
+        expect(html).toContain('getBoundingClientRect().height + 20');
+        expect(html).toContain('--dbx-mask-inset');
+        expect(html).toContain("mask.textContent = 'Show less'");
+    });
+
+    it('fades project cards when the active project changes', () => {
+        expect(html).toContain('dbx-projects--fading');
+        expect(html).toContain('lastActiveProjectDir');
+        expect(html).toContain('}, 250)');
+    });
+
+    it('labels the auto-sync menu as a toggle', () => {
+        expect(html).toContain('Toggle auto-sync');
+        expect(html).not.toContain('Disable auto-sync');
+        expect(html).not.toContain('Enable auto-sync');
     });
 
     it('keeps More actions primary and lets quick actions collapse again', () => {
