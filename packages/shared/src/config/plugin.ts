@@ -8,7 +8,7 @@
  * functions/hooks in the config survive because the real module is evaluated.
  */
 
-import type { ToolchainConfigSections } from '../types/config.js';
+import type { DbxPluginDescriptor } from '../types/plugin.js';
 
 /** The Vite plugin name `dbx()` registers. */
 export const DBX_PLUGIN_NAME = 'deltabox-toolchain';
@@ -19,27 +19,8 @@ export const DBX_PLUGIN_NAME = 'deltabox-toolchain';
  */
 export const DBX_PLUGIN_SYMBOL = Symbol.for('@deltabox/toolchain/vite-plugin');
 
-/** The config the plugin carries (the `vite` section is deliberately omitted). */
-export type DbxPluginToolchain = Omit<ToolchainConfigSections, 'vite'>;
-
-/** The data a `dbx()` plugin hands back to the CLI/loader. */
-export interface DbxPluginDescriptor {
-    /** The inline toolchain config (never contains a `vite` section). */
-    toolchain: DbxPluginToolchain;
-    /** The project root the plugin was configured for. */
-    cwd?: string;
-    /** Run `dbx sync` before dev/build. */
-    sync?: boolean;
-    /** Run `dbx sync --check` and fail when generated files are stale. */
-    check?: boolean;
-    /** Re-sync on watched changes. */
-    watch?: boolean;
-    /** Debounce (ms) for watch-triggered syncs. */
-    debounce?: number;
-}
-
 /** A structural view of a plugin that may be a `dbx()` instance. */
-export interface DbxPluginLike {
+interface DbxPluginLike {
     name?: string;
     [DBX_PLUGIN_SYMBOL]?: DbxPluginDescriptor;
 }

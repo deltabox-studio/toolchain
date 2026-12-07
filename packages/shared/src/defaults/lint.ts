@@ -1,6 +1,7 @@
-import { deepMerge } from '../../utils/object-utils.js';
+import type { ToolchainOxlintConfig } from '../types/tooling.js';
+import type { DeepReadonly } from '../types/utility.js';
+import { deepMerge } from '../utils/object-utils.js';
 import { DEFAULT_IGNORE_PATTERNS } from './ignore.js';
-import type { DeepReadonly, ToolchainOxlintConfig } from './types.js';
 
 /** Common paths linters should leave alone. */
 export const DEFAULT_LINT_IGNORE_PATTERNS = [

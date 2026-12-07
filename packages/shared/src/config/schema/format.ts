@@ -1,12 +1,16 @@
 import type { JsonObject } from 'type-fest';
 import { z } from 'zod';
 
+import type { BiomeConfig } from '../../types/vendor/biome-config.js';
+import type { OxfmtConfig } from '../../types/vendor/oxfmt-config.js';
+import type { OxlintConfig } from '../../types/vendor/oxlint-config.js';
+import type {
+    DprintConfig,
+    EslintConfig,
+    PrettierConfig,
+} from '../../types/vendor/vendor-types.js';
 import { externalConfigSchema } from './external.js';
-import type { BiomeConfig } from './generated/biome-config.js';
-import type { OxfmtConfig } from './generated/oxfmt-config.js';
-import type { OxlintConfig } from './generated/oxlint-config.js';
 import { withEnabled } from './meta.js';
-import type { DprintConfig, EslintConfig, PrettierConfig } from './vendor-types.js';
 
 /** A tool config: `true` for the defaults, `false` to disable, or its options. */
 const toolOptions = <T>(schema: z.ZodType<T>) => z.union([z.boolean(), schema]);

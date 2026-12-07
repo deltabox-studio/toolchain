@@ -19,14 +19,14 @@ import { sanitizeJsonSchema } from './lib/sanitize-json-schema.js';
 
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const schemasDir = path.join(root, 'packages/shared/src/config/schema/vendor');
-const outDir = path.join(root, 'packages/shared/src/config/schema/generated');
+const outDir = path.join(root, 'packages/shared/src/types/vendor');
 
 interface ToolTypeSpec {
     /** Schema file in `packages/shared/src/config/schema/vendor`. */
     schema: string;
     /** Generated type name. */
     id: string;
-    /** Output file in `packages/shared/src/config/schema/generated`. */
+    /** Output file in `packages/shared/src/types/vendor`. */
     out: string;
     /** Wider widths keep the huge schemas from being reformatted into MBs. */
     printWidth: number;

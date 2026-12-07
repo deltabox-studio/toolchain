@@ -7,7 +7,7 @@ import {
     applyFmtCustomGroups,
     DEFAULT_FMT_RULES,
     DEFAULT_LINT_RULES,
-} from '../src/tooling/defaults/index.js';
+} from '../src/defaults/index.js';
 
 /** The vendored Oxlint schema's rule-name map. */
 function schemaRules(): Record<string, unknown> {

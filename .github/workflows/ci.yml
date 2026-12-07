@@ -49,7 +49,7 @@ jobs:
       - name: Verify generated config artifacts are up to date
         run: |-
           yarn fmt
-          git diff --exit-code -- apps/docs/config/reference.md apps/docs/config/index.md apps/docs/config/cli.md apps/docs/config/env.md config.schema.json packages/shared/src/types/config.ts packages/shared/src/config/schema/generated/biome-config.ts
+          git diff --exit-code -- apps/docs/config/reference.md apps/docs/config/index.md apps/docs/config/cli.md apps/docs/config/env.md config.schema.json packages/shared/src/types/config.ts packages/shared/src/types/vendor/biome-config.ts
       - name: Build docs
         run: yarn docs build
   vscode-integration:

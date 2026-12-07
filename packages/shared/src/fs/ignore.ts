@@ -2,7 +2,7 @@
  * Path ignoring for the glob-based consumers (`tsconfig`, `watch`).
  *
  * Every ignore list starts from {@link DEFAULT_IGNORE_PATTERNS} (the common
- * build/dependency dirs from `tooling/defaults`), the consumer's `exclude`
+ * build/dependency dirs from `defaults`), the consumer's `exclude`
  * globs are appended, and - when `gitignore` is on (the default) - the repo's
  * `.gitignore` files are folded in (root **and nested**, each scoped to its own
  * directory, like git).
@@ -11,7 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { DEFAULT_IGNORE_PATTERNS } from '../tooling/defaults/ignore.js';
+import { DEFAULT_IGNORE_PATTERNS } from '../defaults/ignore.js';
 
 /** Directory names skipped when scanning for nested `.gitignore` files. */
 const IGNORED_DIR_NAMES = new Set([

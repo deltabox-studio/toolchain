@@ -5,15 +5,15 @@ import path from 'node:path';
 import { describe, expect, it } from 'vite-plus/test';
 
 import {
+    DEFAULT_FMT_IGNORE_PATTERNS,
+    DEFAULT_IGNORE_PATTERNS,
+    DEFAULT_LINT_IGNORE_PATTERNS,
+} from '../src/defaults/index.js';
+import {
     collectGitignorePatterns,
     isIgnoredPath,
     resolveIgnorePatterns,
 } from '../src/fs/ignore.js';
-import {
-    DEFAULT_FMT_IGNORE_PATTERNS,
-    DEFAULT_IGNORE_PATTERNS,
-    DEFAULT_LINT_IGNORE_PATTERNS,
-} from '../src/tooling/defaults/index.js';
 
 function tmp(): string {
     return fs.mkdtempSync(path.join(os.tmpdir(), 'dbx-ignore-'));

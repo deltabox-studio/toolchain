@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
+import type { OxfmtConfig } from '../../types/vendor/oxfmt-config.js';
+import type { OxlintConfig } from '../../types/vendor/oxlint-config.js';
 import { externalConfigSchema } from './external.js';
-import type { OxfmtConfig } from './generated/oxfmt-config.js';
-import type { OxlintConfig } from './generated/oxlint-config.js';
 import { withEnabled } from './meta.js';
 
 const oxfmtOptions = externalConfigSchema<OxfmtConfig>(

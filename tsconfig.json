@@ -76,9 +76,6 @@
             "@deltabox/toolchain/shared/tooling/vite-project": [
                 "./packages/shared/src/tooling/vite-project.ts"
             ],
-            "@deltabox/toolchain/shared/tooling/defaults": [
-                "./packages/shared/src/tooling/defaults/index.ts"
-            ],
             "@deltabox/toolchain/shared/package.json": [
                 "./packages/shared/package.json"
             ],
@@ -90,6 +87,9 @@
             ],
             "@deltabox/toolchain/shared/fs/ignore": [
                 "./packages/shared/src/fs/ignore.ts"
+            ],
+            "@deltabox/toolchain/shared/defaults": [
+                "./packages/shared/src/defaults/index.ts"
             ],
             "@deltabox/toolchain/shared/cli/spinner": [
                 "./packages/shared/src/cli/spinner.ts"

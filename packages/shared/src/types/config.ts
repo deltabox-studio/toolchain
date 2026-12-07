@@ -16,18 +16,18 @@ import type {
 } from '../changelog/groups.js';
 import type { ChangelogSkipContext } from '../changelog/skip.js';
 import type { ToolchainLogger } from '../cli/logger.js';
-import type { ToolchainTsconfigAliasRewrite } from '../config/schema/alias-rewrite.js';
-import type { AzurePipelines } from '../config/schema/generated/azure-pipelines.js';
-import type { BiomeConfig } from '../config/schema/generated/biome-config.js';
-import type { GitHubWorkflow } from '../config/schema/generated/github-workflow.js';
-import type { GitLabCi } from '../config/schema/generated/gitlab-ci.js';
-import type { OxfmtConfig } from '../config/schema/generated/oxfmt-config.js';
-import type { OxlintConfig } from '../config/schema/generated/oxlint-config.js';
-import type { DprintConfig, EslintConfig, PrettierConfig } from '../config/schema/vendor-types.js';
 import type { Replacements } from '../utils/template.js';
+import type { ToolchainTsconfigAliasRewrite } from './alias-rewrite.js';
 import type { Awaitable } from './common.js';
 import type { ManagedFile, SyncContext, SyncSummary, SyncTask } from './sync.js';
 import type { ToolchainConfig } from './toolchain.js';
+import type { AzurePipelines } from './vendor/azure-pipelines.js';
+import type { BiomeConfig } from './vendor/biome-config.js';
+import type { GitHubWorkflow } from './vendor/github-workflow.js';
+import type { GitLabCi } from './vendor/gitlab-ci.js';
+import type { OxfmtConfig } from './vendor/oxfmt-config.js';
+import type { OxlintConfig } from './vendor/oxlint-config.js';
+import type { DprintConfig, EslintConfig, PrettierConfig } from './vendor/vendor-types.js';
 
 export interface DbxConfigSections {
     /** The `@deltabox/toolchain` settings (every section is opt-in by presence). */
@@ -1326,13 +1326,14 @@ export interface ToolchainFmtConfig {
      */
     biome?: boolean | BiomeConfig;
     /**
-     * Prettier options (`true` = defaults, `false` = disabled); merged into the generated\n     * `.prettierrc.json` / `.prettierignore`.
+     * Prettier options (`true` = defaults, `false` = disabled); merged into the generated
+     * `.prettierrc.json` / `.prettierignore`.
      *
      * @see https://prettier.io/docs/options
      */
     prettier?: boolean | PrettierConfig;
     /**
-     * Dprint options (`true` = defaults, `false` = disabled); merged into the generated\n     * `dprint.json`.
+     * Dprint options (`true` = defaults, `false` = disabled); merged into the generated `dprint.json`.
      *
      * @see https://dprint.dev/config/
      */
@@ -1376,7 +1377,8 @@ export interface ToolchainLintConfig {
      */
     biome?: boolean | BiomeConfig;
     /**
-     * ESLint options (`true` = defaults, `false` = disabled); merged into the generated\n     * `.eslintrc.json`.
+     * ESLint options (`true` = defaults, `false` = disabled); merged into the generated
+     * `.eslintrc.json`.
      *
      * @see https://eslint.org/docs/latest/use/configure/configuration-files
      */

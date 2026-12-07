@@ -33,7 +33,6 @@ import { tsconfigConfigSchema } from './tsconfig.js';
 import { viteConfigSchema } from './vite.js';
 import { watchConfigSchema } from './watch.js';
 
-export * from './alias-rewrite.js';
 export * from './catalogs.js';
 export * from './changelog.js';
 export * from './ci.js';
@@ -42,12 +41,12 @@ export * from './format.js';
 export * from './hooks.js';
 // Re-export only the public generated types: their internal helper types
 // (`__schemaN`) collide across vendor schemas.
-export type { AzurePipelines } from './generated/azure-pipelines.js';
-export type { BiomeConfig } from './generated/biome-config.js';
-export type { GitHubWorkflow } from './generated/github-workflow.js';
-export type { GitLabCi } from './generated/gitlab-ci.js';
-export type { OxfmtConfig } from './generated/oxfmt-config.js';
-export type { OxlintConfig } from './generated/oxlint-config.js';
+export type { AzurePipelines } from '../../types/vendor/azure-pipelines.js';
+export type { BiomeConfig } from '../../types/vendor/biome-config.js';
+export type { GitHubWorkflow } from '../../types/vendor/github-workflow.js';
+export type { GitLabCi } from '../../types/vendor/gitlab-ci.js';
+export type { OxfmtConfig } from '../../types/vendor/oxfmt-config.js';
+export type { OxlintConfig } from '../../types/vendor/oxlint-config.js';
 export * from './json.js';
 export * from './loader.js';
 export * from './logger.js';
@@ -59,7 +58,7 @@ export * from './registry.js';
 export * from './sync.js';
 export * from './templates.js';
 export * from './tsconfig.js';
-export * from './vendor-types.js';
+export * from '../../types/vendor/vendor-types.js';
 export * from './vite.js';
 export * from './watch.js';
 export * from './workflow.js';

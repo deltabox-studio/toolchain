@@ -38,7 +38,7 @@
         "./fs/utils": "./dist/fs/utils.js",
         "./fs/ignore": "./dist/fs/ignore.js",
         "./node": "./dist/node.js",
-        "./tooling/defaults": "./dist/tooling/defaults/index.js",
+        "./defaults": "./dist/defaults/index.js",
         "./tooling/vite-project": "./dist/tooling/vite-project.js",
         "./package.json": "./package.json"
     },

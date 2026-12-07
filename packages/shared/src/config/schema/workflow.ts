@@ -1,11 +1,11 @@
 import type { JsonObject } from 'type-fest';
 import { z } from 'zod';
 
+import type { AzurePipelines } from '../../types/vendor/azure-pipelines.js';
+import type { GitHubWorkflow } from '../../types/vendor/github-workflow.js';
+import type { GitLabCi } from '../../types/vendor/gitlab-ci.js';
 import { dependabotConfigSchema } from './dependabot.js';
 import { externalConfigSchema } from './external.js';
-import type { AzurePipelines } from './generated/azure-pipelines.js';
-import type { GitHubWorkflow } from './generated/github-workflow.js';
-import type { GitLabCi } from './generated/gitlab-ci.js';
 import { configJsonValueSchema } from './json.js';
 import { section, withEnabled } from './meta.js';
 
@@ -270,15 +270,7 @@ const vendorWorkflowFields = {
         .optional(),
 };
 
-/** A complete vendor workflow setting (GitHub, GitLab or Azure). */
-export interface VendorWorkflowConfig {
-    provider: 'github' | 'gitlab' | 'azure';
-    workflow: Record<string, unknown>;
-    filename?: string;
-    dir?: string;
-    setup?: boolean;
-    enabled?: boolean;
-}
+import type { VendorWorkflowConfig } from '../../types/workflow-vendor.js';
 
 /** Whether a config value is a complete vendor workflow setting. */
 export function isVendorWorkflowConfig(value: unknown): value is VendorWorkflowConfig {

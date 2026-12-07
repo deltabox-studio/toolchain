@@ -1,7 +1,8 @@
-import type { OxfmtConfig } from '../../config/schema/generated/oxfmt-config.js';
-import { deepMerge, isPlainObject } from '../../utils/object-utils.js';
+import type { FmtCustomGroup, ToolchainOxfmtConfig } from '../types/tooling.js';
+import type { DeepReadonly } from '../types/utility.js';
+import type { OxfmtConfig } from '../types/vendor/oxfmt-config.js';
+import { deepMerge, isPlainObject } from '../utils/object-utils.js';
 import { DEFAULT_IGNORE_PATTERNS } from './ignore.js';
-import type { DeepReadonly, ToolchainOxfmtConfig } from './types.js';
 
 /** Common paths formatters should leave alone. */
 export const DEFAULT_FMT_IGNORE_PATTERNS = [
@@ -14,13 +15,10 @@ export const DEFAULT_FMT_IGNORE_PATTERNS = [
 ] as const;
 
 /** The object form of Oxfmt's `sortImports` option. */
-export type FmtSortImports = Exclude<NonNullable<OxfmtConfig['sortImports']>, boolean>;
-
-/** One custom `sortImports` group. */
-export type FmtCustomGroup = NonNullable<FmtSortImports['customGroups']>[number];
+type FmtSortImports = Exclude<NonNullable<OxfmtConfig['sortImports']>, boolean>;
 
 /** One entry in `sortImports.groups`. */
-export type FmtSortGroup = NonNullable<FmtSortImports['groups']>[number];
+type FmtSortGroup = NonNullable<FmtSortImports['groups']>[number];
 
 /** The group name used for a project's own workspace packages. */
 export const DEFAULT_FMT_SORT_GROUP = 'workspace';
@@ -89,7 +87,7 @@ export const DEFAULT_FMT_RULES = {
 } as const satisfies DeepReadonly<ToolchainOxfmtConfig>;
 
 /** The `name`/`scope` fields needed to build a workspace custom group. */
-export interface FmtProjectIdentity {
+interface FmtProjectIdentity {
     name?: string;
     scope?: string;
 }

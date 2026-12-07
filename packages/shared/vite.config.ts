@@ -15,7 +15,7 @@ export default defineConfig(
             'cli/spinner': 'src/cli/spinner.ts',
             'fs/utils': 'src/fs/utils.ts',
             'fs/ignore': 'src/fs/ignore.ts',
-            'tooling/defaults': 'src/tooling/defaults/index.ts',
+            'defaults': 'src/defaults/index.ts',
             'tooling/vite-project': 'src/tooling/vite-project.ts',
         },
     })
