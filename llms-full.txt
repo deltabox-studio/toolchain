@@ -2358,9 +2358,9 @@ Omit this group from the rendered changelog (or callback; TS/JS only).
 
 #### `breaking`
 
-* **Type**: `false | 'conventional' | 'any' | object | ((commit: ChangelogBreakingCommit) => boolean)`
+* **Type**: `boolean | 'conventional' | 'any' | object | ((commit: ChangelogBreakingCommit) => boolean)`
 
-How breaking changes are detected: `conventional` (default: a `!` in the CC subject or a `BREAKING CHANGE:` footer), `any` (legacy loose match), `false` (disable), `{ pattern }` / `{ match }`, or a callback (TS/JS configs only).
+How breaking changes are detected: `conventional` / `true` (default: a `!` in the CC subject or a `BREAKING CHANGE:` footer), `any` (legacy loose match), `false` (disable), `{ pattern }` / `{ match }`, or a callback (TS/JS configs only).
 
 ##### `pattern`
 
@@ -3294,9 +3294,9 @@ Omit this group from the rendered changelog (or callback; TS/JS only).
 
 ### `breaking`
 
-* **Type**: `false | 'conventional' | 'any' | object | ((commit: ChangelogBreakingCommit) => boolean)`
+* **Type**: `boolean | 'conventional' | 'any' | object | ((commit: ChangelogBreakingCommit) => boolean)`
 
-How breaking changes are detected: `conventional` (default: a `!` in the CC subject or a `BREAKING CHANGE:` footer), `any` (legacy loose match), `false` (disable), `{ pattern }` / `{ match }`, or a callback (TS/JS configs only).
+How breaking changes are detected: `conventional` / `true` (default: a `!` in the CC subject or a `BREAKING CHANGE:` footer), `any` (legacy loose match), `false` (disable), `{ pattern }` / `{ match }`, or a callback (TS/JS configs only).
 
 #### `pattern`
 
@@ -12710,6 +12710,7 @@ before the subject colon (`feat!:`, `feat(scope)!:`) or a `BREAKING CHANGE:` /
 
 ```ts
 breaking: 'conventional', // default
+// breaking: true,         // same as conventional
 // breaking: 'any',       // legacy loose match anywhere in the subject/body
 // breaking: false,       // disable breaking detection
 // breaking: { pattern: '^feat!:' },
@@ -16017,12 +16018,11 @@ edits it once it exists.
   `{ match }` or a callback (TS/JS configs only). It advances past matching
   candidate versions and supports the same scoped/targeted form as the other
   versioning options.
-* `breaking: true` is no longer accepted by the `changelog.breaking` setting.
-  Only `false` disables breaking-change detection; use `'conventional'` (the
-  default), `'any'`, a `{ pattern }` / `{ match }` matcher or a callback
-  otherwise. (Bump matchers still use `{ breaking: true }`; this rule only
-  applies to the breaking-change detector.) The generated schema now emits the
-  literal `false` instead of a vague `boolean`.
+* `changelog.breaking` accepts a boolean again: `true` keeps the default
+  Conventional-Commits detection (same as `'conventional'` or omitting it) and
+  `false` disables breaking-change detection. Use `'any'`, a `{ pattern }` /
+  `{ match }` matcher or a callback for custom detection. (Bump matchers still
+  use `{ breaking: true }` independently.)
 * `versioning.target: 'individual'` is idempotent. Commits already listed in a
   workspace's `CHANGELOG.md` are filtered out before deriving its bump, and a
   workspace with no new commits is skipped entirely. Re-running no longer bumps

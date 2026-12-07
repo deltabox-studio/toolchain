@@ -117,6 +117,7 @@ before the subject colon (`feat!:`, `feat(scope)!:`) or a `BREAKING CHANGE:` /
 
 ```ts
 breaking: 'conventional', // default
+// breaking: true,         // same as conventional
 // breaking: 'any',       // legacy loose match anywhere in the subject/body
 // breaking: false,       // disable breaking detection
 // breaking: { pattern: '^feat!:' },

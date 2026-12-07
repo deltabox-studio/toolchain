@@ -533,12 +533,12 @@ export interface CiChangelogConfig {
         | Record<string & {}, string | ChangelogGroupOptions | boolean>
         | ((ctx: ChangelogGroupsContext) => ChangelogGroupsSetting);
     /**
-     * How breaking changes are detected: `conventional` (default: a `!` in the CC subject or a
-     * `BREAKING CHANGE:` footer), `any` (legacy loose match), `false` (disable), `{ pattern }` / `{
+     * How breaking changes are detected: `conventional` / `true` (default: a `!` in the CC subject or
+     * a `BREAKING CHANGE:` footer), `any` (legacy loose match), `false` (disable), `{ pattern }` / `{
      * match }`, or a callback (TS/JS configs only).
      */
     breaking?:
-        | false
+        | boolean
         | 'conventional'
         | 'any'
         | { pattern?: string; match?: string }
@@ -1279,12 +1279,12 @@ export interface ChangelogConfig {
         | Record<string & {}, string | ChangelogGroupOptions | boolean>
         | ((ctx: ChangelogGroupsContext) => ChangelogGroupsSetting);
     /**
-     * How breaking changes are detected: `conventional` (default: a `!` in the CC subject or a
-     * `BREAKING CHANGE:` footer), `any` (legacy loose match), `false` (disable), `{ pattern }` / `{
+     * How breaking changes are detected: `conventional` / `true` (default: a `!` in the CC subject or
+     * a `BREAKING CHANGE:` footer), `any` (legacy loose match), `false` (disable), `{ pattern }` / `{
      * match }`, or a callback (TS/JS configs only).
      */
     breaking?:
-        | false
+        | boolean
         | 'conventional'
         | 'any'
         | { pattern?: string; match?: string }

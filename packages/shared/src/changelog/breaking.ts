@@ -15,7 +15,7 @@ export interface ChangelogBreakingCommit {
 /**
  * How breaking changes are detected.
  *
- * - `conventional` (default): a `!` before the subject colon, or a
+ * - `conventional` / `true` (default): a `!` before the subject colon, or a
  *   `BREAKING CHANGE:` / `BREAKING-CHANGE:` footer line.
  * - `any`: legacy loose detection (any mention anywhere in the subject/body).
  * - `false`: disable breaking-change detection.
@@ -24,7 +24,7 @@ export interface ChangelogBreakingCommit {
  * - a callback: a custom predicate (TS/JS configs only).
  */
 export type ChangelogBreakingSetting =
-    | false
+    | boolean
     | 'conventional'
     | 'any'
     | { pattern?: string; match?: string }

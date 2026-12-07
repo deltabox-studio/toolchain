@@ -1195,9 +1195,9 @@ Omit this group from the rendered changelog (or callback; TS/JS only).
 
 #### `breaking`
 
-- **Type**: `false | 'conventional' | 'any' | object | ((commit: ChangelogBreakingCommit) => boolean)`
+- **Type**: `boolean | 'conventional' | 'any' | object | ((commit: ChangelogBreakingCommit) => boolean)`
 
-How breaking changes are detected: `conventional` (default: a `!` in the CC subject or a `BREAKING CHANGE:` footer), `any` (legacy loose match), `false` (disable), `{ pattern }` / `{ match }`, or a callback (TS/JS configs only).
+How breaking changes are detected: `conventional` / `true` (default: a `!` in the CC subject or a `BREAKING CHANGE:` footer), `any` (legacy loose match), `false` (disable), `{ pattern }` / `{ match }`, or a callback (TS/JS configs only).
 
 ##### `pattern`
 
@@ -2131,9 +2131,9 @@ Omit this group from the rendered changelog (or callback; TS/JS only).
 
 ### `breaking`
 
-- **Type**: `false | 'conventional' | 'any' | object | ((commit: ChangelogBreakingCommit) => boolean)`
+- **Type**: `boolean | 'conventional' | 'any' | object | ((commit: ChangelogBreakingCommit) => boolean)`
 
-How breaking changes are detected: `conventional` (default: a `!` in the CC subject or a `BREAKING CHANGE:` footer), `any` (legacy loose match), `false` (disable), `{ pattern }` / `{ match }`, or a callback (TS/JS configs only).
+How breaking changes are detected: `conventional` / `true` (default: a `!` in the CC subject or a `BREAKING CHANGE:` footer), `any` (legacy loose match), `false` (disable), `{ pattern }` / `{ match }`, or a callback (TS/JS configs only).
 
 #### `pattern`
 

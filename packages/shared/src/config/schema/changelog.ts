@@ -673,15 +673,15 @@ export const changelogBreakingCallbackSchema = z
 /** How breaking changes are detected. */
 export const changelogBreakingSettingSchema = z
     .union([
-        // Only `false` is meaningful (disable detection); a bare `true` is too
-        // vague, so the schema emits the literal `false` instead of `boolean`.
-        z.literal(false),
+        // `false` disables detection; `true` keeps the Conventional-Commits
+        // default (same as `conventional` / omitted).
+        z.boolean(),
         z.enum(['conventional', 'any']),
         changelogBreakingPatternSchema,
         changelogBreakingCallbackSchema,
     ])
     .describe(
-        'How breaking changes are detected: `conventional` (default: a `!` in the ' +
+        'How breaking changes are detected: `conventional` / `true` (default: a `!` in the ' +
             'CC subject or a `BREAKING CHANGE:` footer), `any` (legacy loose match), ' +
             '`false` (disable), `{ pattern }` / `{ match }`, or a callback (TS/JS ' +
             'configs only).'

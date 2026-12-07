@@ -24,7 +24,7 @@ export function isBreakingCommit(
     setting?: ChangelogBreakingSetting
 ): boolean {
     if (setting === false) return false;
-    if (setting === undefined || setting === 'conventional') {
+    if (setting === undefined || setting === true || setting === 'conventional') {
         return SUBJECT_BREAKING.test(commit.subject) || FOOTER_BREAKING.test(commit.body);
     }
     if (setting === 'any') {
