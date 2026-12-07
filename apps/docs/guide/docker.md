@@ -10,7 +10,7 @@ happens only when you scaffold: the files are a starting point, not
 dbx create --template express --name api --containerize
 
 # Or scaffold with the project command
-dbx project:init --name api --containerize
+dbx project init --name api --containerize
 ```
 
 In VS Code, **Create from template...** asks _Containerize with Docker?_. The

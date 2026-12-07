@@ -11,7 +11,7 @@ vi.mock('vscode', () => ({
     },
 }));
 
-import { formatImportGroupDefaultsEnv } from '../src/cli.js';
+import { formatImportGroupDefaultsEnv, vscodeScopeEnv } from '../src/cli/index.js';
 
 describe('formatImportGroupDefaultsEnv', () => {
     it('enables the CLI env var when the setting is on', () => {
@@ -26,5 +26,11 @@ describe('formatImportGroupDefaultsEnv', () => {
         expect(formatImportGroupDefaultsEnv()).toEqual({
             DBX_ENABLE_FORMAT_IMPORT_GROUP_DEFAULTS: '0',
         });
+    });
+});
+
+describe('vscodeScopeEnv', () => {
+    it('passes the running extension scope to CLI commands', () => {
+        expect(vscodeScopeEnv()).toEqual({ DBX_VSCODE_SCOPE: 'deltabox' });
     });
 });

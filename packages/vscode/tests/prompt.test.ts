@@ -9,25 +9,26 @@ vi.mock('vscode', () => ({
     window: { showWarningMessage: vi.fn() },
 }));
 
-import { groupedActions } from '../src/actions.js';
-import {
-    executePromptAction,
-    pickPaged,
-    promptArguments,
-    type PromptHost,
-    type PromptItem,
-} from '../src/prompt.js';
+import { extensionManifest } from '../src/manifest/index.js';
+import type { PromptHost, PromptItem } from '../src/types/index.js';
+import { groupedActions } from '../src/views/actions-catalog.js';
+import { executePromptAction, pickPaged, promptArguments } from '../src/views/prompt.js';
 
 type Pick = PromptItem<unknown> | { label: string; navigation: { type: string; page?: number } };
 
-function host(responses: unknown[]): PromptHost & { picks: Pick[][]; inputs: string[] } {
+function host(
+    responses: unknown[]
+): PromptHost & { picks: Pick[][]; inputs: string[]; placeholders: (string | undefined)[] } {
     const picks: Pick[][] = [];
     const inputs: string[] = [];
+    const placeholders: (string | undefined)[] = [];
     return {
         picks,
         inputs,
-        pick: async items => {
+        placeholders,
+        pick: async (items, options) => {
             picks.push(items as Pick[]);
+            placeholders.push(options?.placeHolder);
             return responses.shift();
         },
         input: async () => {
@@ -70,6 +71,7 @@ describe('paged prompts', () => {
             'Action 11',
             'Action 12',
         ]);
+        expect(fake.placeholders).toEqual(['Search... (page 1/2)', 'Search... (page 2/2)']);
     });
 
     it('goes back to the previous page', async () => {
@@ -109,14 +111,16 @@ describe('executing actions', () => {
             id: 'tools.refresh',
             label: 'Refresh projects',
             group: 'Tools',
-            command: 'deltabox.toolchain.refresh',
+            command: extensionManifest.getCommand('refresh').command,
         });
 
         expect(executed).toBe(true);
         expect(mocks.executeCommand).toHaveBeenCalledTimes(1);
         // A bare `{}` would be read by the handler as a project node / cwd.
         expect(mocks.executeCommand.mock.calls[0]).toHaveLength(1);
-        expect(mocks.executeCommand).toHaveBeenCalledWith('deltabox.toolchain.refresh');
+        expect(mocks.executeCommand).toHaveBeenCalledWith(
+            extensionManifest.getCommand('refresh').command
+        );
     });
 
     it('forwards prompted values when the action declares arguments', async () => {
@@ -125,13 +129,16 @@ describe('executing actions', () => {
             id: 'project.init',
             label: 'Initialize project',
             group: 'Project',
-            command: 'deltabox.toolchain.projectInit',
+            command: extensionManifest.getCommand('projectInit').command,
             arguments: [{ name: 'name', description: 'Name', type: 'string', required: true }],
         });
 
-        expect(mocks.executeCommand).toHaveBeenCalledWith('deltabox.toolchain.projectInit', {
-            name: 'my-app',
-        });
+        expect(mocks.executeCommand).toHaveBeenCalledWith(
+            extensionManifest.getCommand('projectInit').command,
+            {
+                name: 'my-app',
+            }
+        );
     });
 });
 

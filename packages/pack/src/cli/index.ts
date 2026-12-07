@@ -1,9 +1,10 @@
-import { defineCliCommand, withSpinner } from '@deltabox/toolchain/shared';
+import { defineCliCommand } from '@deltabox/toolchain/shared';
+import { withSpinner } from '@deltabox/toolchain/shared/node';
 
 import { cleanup } from '../cleanup.js';
 
 /**
- * The cleanup commands (`cleanup`, `cleanup:turbo`). The working directory
+ * The cleanup commands (`cleanup`, `cleanup turbo`). The working directory
  * comes from `context.cwd` (the root the config was loaded from).
  */
 export function cleanupCommands() {
@@ -27,7 +28,7 @@ export function cleanupCommands() {
             },
         }),
         defineCliCommand({
-            name: 'cleanup:turbo',
+            name: 'cleanup turbo',
             description: 'Remove the turbo cache (.turbo/).',
             options: [{ flags: '--cwd <dir>', description: 'Directory to clean (default: cwd).' }],
             run: async (_opts, context) => {

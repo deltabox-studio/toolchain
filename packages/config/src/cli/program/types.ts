@@ -70,7 +70,13 @@ export interface Selected {
 /** The outcome of routing argv to a command, help/version or an error. */
 export interface Selection {
     selected?: Selected;
-    help?: { command?: AnyCommand; path: string[]; ancestors: AnyCommand[] };
+    help?: {
+        command?: AnyCommand;
+        /** The commands shown for a namespace such as `dbx project`. */
+        level?: readonly AnyCommand[];
+        path: string[];
+        ancestors: AnyCommand[];
+    };
     version?: { command: AnyCommand; value: string };
     unknownCommand?: { input: string; level: AnyCommand[] };
     missingCommand?: { level: AnyCommand[] };

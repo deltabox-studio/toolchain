@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { type PackageJson, readJsonAt, toJson } from '@deltabox/toolchain/shared';
+import { type PackageJson } from '@deltabox/toolchain/shared';
+import { readJsonAt, toJson } from '@deltabox/toolchain/shared/node';
 
 import { findConfigFile, findViteConfigFile, isDbxPluginConfig } from './loader.js';
 

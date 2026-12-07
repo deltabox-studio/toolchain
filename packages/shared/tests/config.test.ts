@@ -6,6 +6,8 @@ import {
     type DbxConfig,
     dbxConfigSchema,
     defineConfig,
+    isOxcFmtActive,
+    isOxcLintActive,
     resolveChangelogConfig,
     resolveFmtTool,
     resolveFmtTools,
@@ -83,7 +85,6 @@ describe('dbx.config model', () => {
                         },
                     },
                 },
-                biome: { vscode: true, overrides: { formatter: {} } },
                 tsconfig: {
                     refs: true,
                     aliases: true,
@@ -398,6 +399,28 @@ describe('formatter/linter precedence', () => {
         expect(resolveFmtTools({ fmt: { biome: false } } as never)).toEqual([]);
         expect(resolveLintTools({ lint: { eslint: false } } as never)).toEqual([]);
         expect(resolveFmtTools({ fmt: { oxc: false, biome: false } } as never)).toEqual([]);
+    });
+
+    it('guards Oxc-only integrations with the precedence winner', () => {
+        expect(isOxcFmtActive({ fmt: { biome: true, prettier: true } })).toBe(false);
+        expect(isOxcLintActive({ lint: { biome: true, eslint: true } })).toBe(false);
+        expect(isOxcFmtActive({ fmt: { oxc: { semi: false }, biome: true } })).toBe(true);
+        expect(isOxcLintActive({ lint: { oxc: {}, eslint: true } })).toBe(true);
+        // A shorthand opt-in defaults to Oxc; an explicit Oxc opt-out does not.
+        expect(isOxcFmtActive({ fmt: true })).toBe(true);
+        expect(isOxcLintActive({ lint: true })).toBe(true);
+        expect(isOxcFmtActive({ fmt: { vscode: true } })).toBe(true);
+        expect(isOxcFmtActive({ fmt: { oxc: false } })).toBe(false);
+        expect(isOxcLintActive({ lint: { oxc: false } })).toBe(false);
+        // Disabling another tool keeps the Oxc fallback.
+        expect(isOxcFmtActive({ fmt: { biome: false } })).toBe(true);
+        expect(isOxcLintActive({ lint: { eslint: false } })).toBe(true);
+        // Vite+ overrides count as Oxc opt-ins.
+        expect(isOxcFmtActive({ vite: { fmt: { semi: false } } })).toBe(true);
+        expect(isOxcLintActive({ vite: { lint: { rules: {} } } })).toBe(true);
+        // No fmt/lint section means the guard does not apply.
+        expect(isOxcFmtActive({})).toBe(false);
+        expect(isOxcLintActive({})).toBe(false);
     });
 });
 

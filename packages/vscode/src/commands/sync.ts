@@ -2,18 +2,8 @@ import path from 'node:path';
 
 import * as vscode from 'vscode';
 
-import type { Project } from '../projects.js';
-import type { CommandDeps } from './deps.js';
-
-export interface SyncCommands {
-    syncAll: () => Promise<void>;
-    syncActive: () => Promise<void>;
-    syncTsconfig: () => Promise<void>;
-    syncSelected: () => Promise<void>;
-    syncProject: (project: Project) => Promise<void>;
-    checkSync: () => Promise<void>;
-    checkProject: (dir: string, label: string) => Promise<void>;
-}
+import { extensionManifest } from '../manifest/index.js';
+import type { CommandDeps, Project, SyncCommands } from '../types/index.js';
 
 /** The sync/check command handlers (single project, selected, all, tsconfig). */
 export function createSyncCommands(deps: CommandDeps): SyncCommands {
@@ -75,7 +65,9 @@ export function createSyncCommands(deps: CommandDeps): SyncCommands {
                 'Show output'
             );
             if (choice === 'Run sync') {
-                await vscode.commands.executeCommand(`${deps.section}.syncAll`);
+                await vscode.commands.executeCommand(
+                    extensionManifest.getCommand('syncAll').command
+                );
             } else if (choice === 'Show output') {
                 deps.output.show();
             }

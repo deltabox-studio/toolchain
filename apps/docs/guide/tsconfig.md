@@ -314,7 +314,7 @@ the sync task looks: the generator, the overrides, the watched inputs
 (`dbx watch`) and the files it keeps. Project detection looks for
 `tsconfig.workspaces.json` / `tsconfig.default.json` by default, but honours
 `rootFile` / `defaultFile` when they are set in the config. Scaffolding
-(`dbx project:init*`) always writes the default names.
+(`dbx project init*`) always writes the default names.
 
 ### `indent`
 
@@ -323,7 +323,7 @@ The JSON indentation of every generated file (default `4`).
 ### `extends`
 
 Overrides the `extends` field written into **scaffolded** tsconfig templates
-(`dbx project:init*`). This is separate from the `tsconfig.workspaces.json`
+(`dbx project init*`). This is separate from the `tsconfig.workspaces.json`
 `extends` chain used by the resolver. Set a value to add/replace the field, or
 `false` to remove it:
 
@@ -511,7 +511,7 @@ no workspace tsconfig files found (looked for **/tsconfig.default.json), but pro
 ## The workspaces config
 
 `tsconfig.workspaces.json` holds the `paths` and `references` the generator
-expands. Scaffold it with `project:init:monorepo`, or build it programmatically
+expands. Scaffold it with `project init monorepo`, or build it programmatically
 from a workspace list:
 
 ```ts
@@ -750,7 +750,7 @@ for the rules.
 
 ## Scaffolding
 
-`dbx project:init:monorepo` writes `tsconfig.base.json` + a `tsconfig.workspaces.json`;
-`dbx project:init:workspace` writes the workspace's `tsconfig.default.json` /
+`dbx project init monorepo` writes `tsconfig.base.json` + a `tsconfig.workspaces.json`;
+`dbx project init workspace` writes the workspace's `tsconfig.default.json` /
 `tsconfig.build.json` / `tsconfig.json` (and a `dbx.config.ts`). See the
 [Monorepo Guide](/guide/monorepo#tsconfig-generation) for the full flow.

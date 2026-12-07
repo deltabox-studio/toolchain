@@ -66,17 +66,6 @@
                     ],
                     "description": "Linter configuration: Oxc/Biome/ESLint options and editor defaults."
                 },
-                "biome": {
-                    "anyOf": [
-                        {
-                            "type": "boolean"
-                        },
-                        {
-                            "$ref": "#/$defs/ToolchainBiomeConfig"
-                        }
-                    ],
-                    "description": "Biome config generation (for consumers that still want a `biome.json`)."
-                },
                 "tsconfig": {
                     "anyOf": [
                         {
@@ -1246,7 +1235,7 @@
                             "description": "A custom breaking-change predicate (TS/JS configs only)."
                         }
                     ],
-                    "description": "How breaking changes are detected: `conventional` (default: a `!` in the CC subject or a `BREAKING CHANGE:` footer), `any` (legacy loose match), `false` (disable), `{ pattern }` / `{ match }`, or a callback (TS/JS configs only)."
+                    "description": "How breaking changes are detected: `conventional` / `true` (default: a `!` in the CC subject or a `BREAKING CHANGE:` footer), `any` (legacy loose match), `false` (disable), `{ pattern }` / `{ match }`, or a callback (TS/JS configs only)."
                 },
                 "release": {
                     "description": "Release-body aggregation options, used by `dbx changelog --release-body` and the generated release workflow.",
@@ -1477,6 +1466,30 @@
                         }
                     ],
                     "description": "Enable over-bumping globally, or per-target via `{ target, options }`."
+                },
+                "skip": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/ChangelogTargetedSkip"
+                        },
+                        {
+                            "type": "array",
+                            "items": {
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/$defs/ChangelogTargetedSkip"
+                                    },
+                                    {
+                                        "$ref": "#/$defs/ChangelogSkipSetting"
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "$ref": "#/$defs/ChangelogSkipSetting"
+                        }
+                    ],
+                    "description": "Skip one or more candidate versions globally, or per-target via `{ target, options }`. A skipped bump advances the constrained semver index (odd majors move the major; a skipped minor or patch advances that index) until it produces a version that no skip matcher matches."
                 },
                 "commit": {
                     "anyOf": [
@@ -1779,6 +1792,117 @@
             },
             "additionalProperties": false,
             "description": "The option value plus the targets it applies to."
+        },
+        "ChangelogTargetedSkip": {
+            "type": "object",
+            "properties": {
+                "target": {
+                    "type": "string",
+                    "description": "A workspace path relative to the repository root (`.` for the root), or a glob such as `apps/*`. When omitted the entry applies to every target."
+                },
+                "include": {
+                    "anyOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    ],
+                    "description": "Only apply to workspaces whose repo-relative directory matches one of these globs (tsconfig-style include)."
+                },
+                "exclude": {
+                    "anyOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    ],
+                    "description": "Skip workspaces whose repo-relative directory matches these globs."
+                },
+                "options": {
+                    "$ref": "#/$defs/ChangelogSkipSetting"
+                }
+            },
+            "required": [
+                "options"
+            ],
+            "additionalProperties": false,
+            "description": "The option value plus the targets it applies to."
+        },
+        "ChangelogSkipSetting": {
+            "anyOf": [
+                {
+                    "anyOf": [
+                        {
+                            "type": "boolean",
+                            "const": false
+                        },
+                        {
+                            "type": "string",
+                            "description": "Skip this exact version (eg. `2.1.4`)."
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "pattern": {
+                                    "type": "string",
+                                    "description": "A regular expression matched against the version that would be written."
+                                },
+                                "match": {
+                                    "type": "string",
+                                    "description": "A substring of the version that would be written."
+                                }
+                            },
+                            "additionalProperties": false
+                        },
+                        {
+                            "description": "Return true to skip the candidate version (TS/JS configs only)."
+                        }
+                    ]
+                },
+                {
+                    "type": "array",
+                    "items": {
+                        "anyOf": [
+                            {
+                                "type": "boolean",
+                                "const": false
+                            },
+                            {
+                                "type": "string",
+                                "description": "Skip this exact version (eg. `2.1.4`)."
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "pattern": {
+                                        "type": "string",
+                                        "description": "A regular expression matched against the version that would be written."
+                                    },
+                                    "match": {
+                                        "type": "string",
+                                        "description": "A substring of the version that would be written."
+                                    }
+                                },
+                                "additionalProperties": false
+                            },
+                            {
+                                "description": "Return true to skip the candidate version (TS/JS configs only)."
+                            }
+                        ]
+                    }
+                }
+            ],
+            "description": "Skip one or more candidate versions: an exact version string such as `2.1.4`, `false` (disabled), `{ pattern }` / `{ match }` against the candidate version, or a callback (TS/JS configs only). A list skips any matching version."
         },
         "ChangelogTargetedCommit": {
             "type": "object",
@@ -3003,7 +3127,7 @@
                             "description": "A custom breaking-change predicate (TS/JS configs only)."
                         }
                     ],
-                    "description": "How breaking changes are detected: `conventional` (default: a `!` in the CC subject or a `BREAKING CHANGE:` footer), `any` (legacy loose match), `false` (disable), `{ pattern }` / `{ match }`, or a callback (TS/JS configs only)."
+                    "description": "How breaking changes are detected: `conventional` / `true` (default: a `!` in the CC subject or a `BREAKING CHANGE:` footer), `any` (legacy loose match), `false` (disable), `{ pattern }` / `{ match }`, or a callback (TS/JS configs only)."
                 },
                 "release": {
                     "description": "Release-body aggregation options, used by `dbx changelog --release-body` and the generated release workflow.",
@@ -3080,7 +3204,7 @@
                             "see": "https://prettier.io/docs/options"
                         }
                     ],
-                    "description": "Prettier options (`true` = defaults, `false` = disabled)."
+                    "description": "Prettier options (`true` = defaults, `false` = disabled); merged into the generated `.prettierrc.json` / `.prettierignore`."
                 },
                 "dprint": {
                     "anyOf": [
@@ -3095,7 +3219,7 @@
                             "see": "https://dprint.dev/config/"
                         }
                     ],
-                    "description": "Dprint options (`true` = defaults, `false` = disabled)."
+                    "description": "Dprint options (`true` = defaults, `false` = disabled); merged into the generated `dprint.json`."
                 },
                 "enabled": {
                     "description": "Enable/disable this section (default: enabled when defined).",
@@ -3187,7 +3311,7 @@
                             "see": "https://eslint.org/docs/latest/use/configure/configuration-files"
                         }
                     ],
-                    "description": "ESLint options (`true` = defaults, `false` = disabled)."
+                    "description": "ESLint options (`true` = defaults, `false` = disabled); merged into the generated `.eslintrc.json`."
                 },
                 "enabled": {
                     "description": "Enable/disable this section (default: enabled when defined).",
@@ -3201,36 +3325,6 @@
             },
             "additionalProperties": false,
             "description": "Linter configuration: Oxc/Biome configs, editor defaults and ESLint options."
-        },
-        "ToolchainBiomeConfig": {
-            "type": "object",
-            "properties": {
-                "vscode": {
-                    "default": true,
-                    "type": "boolean",
-                    "description": "Write the Biome VS Code settings."
-                },
-                "overrides": {
-                    "type": "object",
-                    "properties": {},
-                    "additionalProperties": {},
-                    "description": "Deep-merged over the generated `biome.json` (arrays union; `$remove:`/`$reset` prune or replace them).",
-                    "see": "https://biomejs.dev/reference/configuration/"
-                },
-                "enabled": {
-                    "description": "Enable/disable this section (default: enabled when defined).",
-                    "type": "boolean"
-                },
-                "regenerate": {
-                    "description": "Regenerate this section's managed files during `dbx sync`. When false, existing files are left untouched and are neither written nor drift-checked.",
-                    "default": true,
-                    "type": "boolean"
-                }
-            },
-            "additionalProperties": false,
-            "description": "Biome config generation (for consumers that still want a `biome.json`).",
-            "deprecated": true,
-            "deprecationMessage": "use `toolchain.fmt.biome` / `toolchain.lint.biome`. Still writes `biome.json`."
         },
         "ToolchainTsconfigConfig": {
             "type": "object",

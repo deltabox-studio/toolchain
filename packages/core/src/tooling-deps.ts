@@ -17,12 +17,14 @@ import {
     type FormatterTool,
     LINTER_DEPENDENCIES,
     type LinterTool,
-    mergeJsonAt,
     type PackageJson,
-    readJsonAt,
+    resolveFmtTools,
+    resolveLintTools,
+    type ToolchainConfig,
     type ToolingSelection,
     type ToolingTool,
 } from '@deltabox/toolchain/shared';
+import { mergeJsonAt, readJsonAt } from '@deltabox/toolchain/shared/node';
 
 import { detectPackageManager, type PackageManager } from './graph.js';
 
@@ -332,4 +334,21 @@ export function assertToolingDependency(
         `No ${label} dependency found for ${kind} (${tool}). Add one of: ${packages.join(', ')}, ` +
             'or change the tool in the dbx config / VS Code settings.'
     );
+}
+
+/**
+ * Throw when any formatter/linter configured in `toolchain.fmt` /
+ * `toolchain.lint` has no matching dependency.
+ *
+ * Sync calls this before normalizing/generating configs so a removed or
+ * mistyped vendor dependency fails the run with an actionable error instead of
+ * silently writing a config for a tool that cannot execute.
+ */
+export function assertToolingConfigDependencies(config: ToolchainConfig, cwd: string): void {
+    for (const tool of resolveFmtTools(config)) {
+        assertToolingDependency(cwd, 'fmt', tool);
+    }
+    for (const tool of resolveLintTools(config)) {
+        assertToolingDependency(cwd, 'lint', tool);
+    }
 }

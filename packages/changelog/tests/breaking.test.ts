@@ -38,6 +38,8 @@ describe('isBreakingCommit', () => {
 
     it('supports custom detection', () => {
         const commit = { subject: 'docs: note', body: 'Breaking Changes' };
+        expect(isBreakingCommit(commit, true)).toBe(false);
+        expect(isBreakingCommit({ subject: 'feat!: drop', body: '' }, true)).toBe(true);
         expect(isBreakingCommit(commit, 'any')).toBe(true);
         expect(isBreakingCommit(commit, false)).toBe(false);
         expect(isBreakingCommit(commit, { pattern: 'Breaking Changes' })).toBe(true);
@@ -69,6 +71,7 @@ describe('breaking-change bumps', () => {
 
     it('bumps major for a real footer and honours overrides', () => {
         expect(deriveBump([record('fix: change', 'BREAKING CHANGE: api')])).toBe('major');
+        expect(deriveBump([record('fix: change', 'BREAKING CHANGE: api')], true)).toBe('major');
         expect(deriveBump([record('docs: note', 'Breaking Changes')], 'any')).toBe('major');
         expect(deriveBump([record('docs: note', 'Breaking Changes')], false)).toBe('patch');
     });

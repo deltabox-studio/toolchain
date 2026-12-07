@@ -1,8 +1,9 @@
-/** The `dbx mcp:*` commands. */
+/** The `dbx mcp *` commands. */
 
 import path from 'node:path';
 
-import { logger, defineCliCommand, withSpinner } from '@deltabox/toolchain/shared';
+import { defineCliCommand } from '@deltabox/toolchain/shared';
+import { logger, withSpinner } from '@deltabox/toolchain/shared/node';
 
 import mcpPkg from '../../package.json' with { type: 'json' };
 import {
@@ -21,7 +22,7 @@ import {
 } from '../skills.js';
 import { defaultMcpTools } from '../tools.js';
 
-/** The MCP server for `dbx mcp:serve`, advertising the running package version. */
+/** The MCP server for `dbx mcp serve`, advertising the running package version. */
 export function createServeServer(cwd: string): ReturnType<typeof createMcpServer> {
     // A relative `--cwd` is relative to the process, but tool handlers also
     // spawn with `context.cwd`; an absolute root keeps both consistent.
@@ -32,10 +33,10 @@ export function createServeServer(cwd: string): ReturnType<typeof createMcpServe
     });
 }
 
-/** `dbx mcp:serve` — run the stdio MCP server for the current project. */
+/** `dbx mcp serve` — run the stdio MCP server for the current project. */
 function serveCommand() {
     return defineCliCommand({
-        name: 'mcp:serve',
+        name: 'mcp serve',
         description: 'Run the dbx MCP server over stdio (for MCP clients).',
         passthrough: true,
         options: [{ flags: '--cwd <dir>', description: 'Project root (default: cwd).' }],
@@ -46,10 +47,10 @@ function serveCommand() {
     });
 }
 
-/** `dbx mcp:install` — write the MCP config + skill for a provider. */
+/** `dbx mcp install` — write the MCP config + skill for a provider. */
 function installCommand() {
     return defineCliCommand({
-        name: 'mcp:install',
+        name: 'mcp install',
         description: 'Install the dbx MCP server + skill into an AI harness/editor.',
         options: [
             {
@@ -99,10 +100,10 @@ function installCommand() {
     });
 }
 
-/** `dbx mcp:list` — list the builtin MCP providers and their files. */
+/** `dbx mcp list` — list the builtin MCP providers and their files. */
 function listCommand() {
     return defineCliCommand({
-        name: 'mcp:list',
+        name: 'mcp list',
         description: 'List the builtin MCP providers (Claude, Codex, VS Code, OpenCode, Pi).',
         options: [
             { flags: '--cwd <dir>', description: 'Project root (default: cwd).' },
@@ -127,7 +128,7 @@ function listCommand() {
                 logger.raw(JSON.stringify(providers, null, 4));
                 return;
             }
-            logger.info(`${MCP_SERVER_NAME} — install with \`dbx mcp:install --provider <id>\``);
+            logger.info(`${MCP_SERVER_NAME} — install with \`dbx mcp install --provider <id>\``);
             for (const provider of providers) {
                 logger.info(`  ${provider.id.padEnd(10)} ${provider.name}`);
                 logger.info(`             ${provider.description}`);
@@ -221,7 +222,7 @@ function skillsCommand() {
     });
 }
 
-/** Every `mcp:*` command. */
+/** Every `mcp *` command. */
 export function mcpCommands() {
     return [serveCommand(), installCommand(), listCommand(), skillsCommand()];
 }

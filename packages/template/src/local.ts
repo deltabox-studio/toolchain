@@ -1,19 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { readJsonFile } from '@deltabox/toolchain/shared/node';
+
 import type { Template, TemplateManifest } from './types/index.js';
 
 /** The manifest file that marks a directory as a local template. */
 export const TEMPLATE_MANIFEST = 'template.json';
-
-function readJson<T>(file: string): T | undefined {
-    try {
-        // Strip a UTF-8 BOM: PowerShell-generated JSON files often carry one.
-        return JSON.parse(fs.readFileSync(file, 'utf-8').replace(/^\uFEFF/, '')) as T;
-    } catch {
-        return undefined;
-    }
-}
 
 /** Whether `dir` holds a `template.json`. */
 export function isTemplateDir(dir: string): boolean {
@@ -22,10 +15,10 @@ export function isTemplateDir(dir: string): boolean {
 
 /** Read a `template.json` from a remembered path (for scaffolding). */
 export function readTemplateManifest(dir: string): TemplateManifest | undefined {
-    return readJson<TemplateManifest>(path.join(dir, TEMPLATE_MANIFEST));
+    return readJsonFile<TemplateManifest>(path.join(dir, TEMPLATE_MANIFEST));
 }
 
-/** Write a `template.json` into `dir` (used by `template:init`). */
+/** Write a `template.json` into `dir` (used by `template init`). */
 export function writeTemplateManifest(dir: string, manifest: TemplateManifest): string {
     fs.mkdirSync(dir, { recursive: true });
     const file = path.join(dir, TEMPLATE_MANIFEST);

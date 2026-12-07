@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { logger } from '@deltabox/toolchain/shared';
+import { logger, readJsonFile } from '@deltabox/toolchain/shared/node';
 
 /** The published package whose latest version is checked. */
 export const UPDATE_PACKAGE = '@deltabox/toolchain';
@@ -31,20 +31,16 @@ function cacheFile(): string {
 }
 
 function readCache(): UpdateCache | undefined {
-    try {
-        const parsed = JSON.parse(fs.readFileSync(cacheFile(), 'utf-8')) as Partial<UpdateCache>;
-        if (
-            !parsed ||
-            typeof parsed !== 'object' ||
-            typeof parsed.checkedAt !== 'number' ||
-            typeof parsed.latest !== 'string'
-        ) {
-            return undefined;
-        }
-        return { checkedAt: parsed.checkedAt, latest: parsed.latest };
-    } catch {
+    const parsed = readJsonFile<Partial<UpdateCache>>(cacheFile());
+    if (
+        !parsed ||
+        typeof parsed !== 'object' ||
+        typeof parsed.checkedAt !== 'number' ||
+        typeof parsed.latest !== 'string'
+    ) {
         return undefined;
     }
+    return { checkedAt: parsed.checkedAt, latest: parsed.latest };
 }
 
 function writeCache(cache: UpdateCache): void {

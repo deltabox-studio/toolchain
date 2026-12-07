@@ -13,14 +13,12 @@ import path from 'node:path';
 import {
     declaredDependencies,
     type FormatterTool,
-    isIgnoredPath,
     type PackageJson,
-    readJsonAt,
-    resolveFmtTools,
+    resolveFmtTool,
     sectionConfig,
-    spawnCross,
     type ToolchainConfig,
 } from '@deltabox/toolchain/shared';
+import { isIgnoredPath, readJsonAt, spawnCross } from '@deltabox/toolchain/shared/node';
 
 /** The `sync.format` setting: a boolean or an options object. */
 export type ManagedFormatSetting =
@@ -93,12 +91,16 @@ export function detectManagedFormatter(
     config: ToolchainConfig = {}
 ): { tool: FormatterTool; vitePlus: boolean } | undefined {
     const pkg = nearestPackageJson(cwd);
-    const configured = resolveFmtTools(config)[0];
+    const configured = resolveFmtTool(config);
     const declared = declaredDependencies(pkg);
     const vitePlus = declared.has('vite-plus');
     if (configured) return { tool: configured, vitePlus };
+    const fmt = sectionConfig(config.fmt) as Record<string, unknown> | undefined;
+    const oxcDisabled = fmt?.oxc === false || sectionConfig(config.vite)?.fmt === false;
     const precedence: FormatterTool[] = ['oxc', 'biome', 'prettier', 'dprint'];
     for (const tool of precedence) {
+        if (fmt?.[tool] === false) continue;
+        if (tool === 'oxc' && oxcDisabled) continue;
         if (
             tool === 'oxc'
                 ? vitePlus || declared.has('oxfmt')

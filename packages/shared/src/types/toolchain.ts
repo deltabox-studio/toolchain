@@ -1,4 +1,4 @@
-import type { ToolchainConfigSections } from '../config-types.js';
+import type { ToolchainConfigSections } from './config.js';
 
 /**
  * The complete tooling configuration a consumer declares (under
@@ -7,7 +7,7 @@ import type { ToolchainConfigSections } from '../config-types.js';
  * Every section is **opt-in by presence** (see {@link sectionEnabled}): define a
  * section to enable it; omit it to leave that area untouched. Within a defined
  * section, `enabled: false` disables it explicitly. Lifecycle `hooks` are
- * generated from the function schemas in `config-schema/hooks.ts`.
+ * generated from the function schemas in `config/schema/hooks.ts`.
  */
 export type ToolchainConfig = ToolchainConfigSections;
 

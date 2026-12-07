@@ -823,6 +823,49 @@ Skip workspaces whose repo-relative directory matches these globs.
 
 Apply a bump once per matching change instead of once per run.
 
+##### `skip`
+
+- **Type**: `ChangelogTargetedSkip | Array<ChangelogTargetedSkip | ChangelogSkipSetting> | ChangelogSkipSetting`
+
+Skip one or more candidate versions globally, or per-target via `{ target, options }`. A skipped bump advances the constrained semver index (odd majors move the major; a skipped minor or patch advances that index) until it produces a version that no skip matcher matches.
+
+###### `target`
+
+- **Type**: `string`
+
+A workspace path relative to the repository root (`.` for the root), or a glob such as `apps/*`. When omitted the entry applies to every target.
+
+###### `include`
+
+- **Type**: `string | Array<string>`
+
+Only apply to workspaces whose repo-relative directory matches one of these globs (tsconfig-style include).
+
+###### `exclude`
+
+- **Type**: `string | Array<string>`
+
+Skip workspaces whose repo-relative directory matches these globs.
+
+###### `options`
+
+- **Required**
+- **Type**: `ChangelogSkipSetting`
+
+Skip one or more candidate versions: an exact version string such as `2.1.4`, `false` (disabled), `{ pattern }` / `{ match }` against the candidate version, or a callback (TS/JS configs only). A list skips any matching version.
+
+###### `pattern`
+
+- **Type**: `string`
+
+A regular expression matched against the version that would be written.
+
+###### `match`
+
+- **Type**: `string`
+
+A substring of the version that would be written.
+
 ##### `commit`
 
 - **Type**: `ChangelogTargetedCommit | Array<ChangelogTargetedCommit | ChangelogCommitFormatConfig> | ChangelogCommitFormatConfig`
@@ -1154,7 +1197,7 @@ Omit this group from the rendered changelog (or callback; TS/JS only).
 
 - **Type**: `boolean | 'conventional' | 'any' | object | ((commit: ChangelogBreakingCommit) => boolean)`
 
-How breaking changes are detected: `conventional` (default: a `!` in the CC subject or a `BREAKING CHANGE:` footer), `any` (legacy loose match), `false` (disable), `{ pattern }` / `{ match }`, or a callback (TS/JS configs only).
+How breaking changes are detected: `conventional` / `true` (default: a `!` in the CC subject or a `BREAKING CHANGE:` footer), `any` (legacy loose match), `false` (disable), `{ pattern }` / `{ match }`, or a callback (TS/JS configs only).
 
 ##### `pattern`
 
@@ -1716,6 +1759,49 @@ Skip workspaces whose repo-relative directory matches these globs.
 
 Apply a bump once per matching change instead of once per run.
 
+#### `skip`
+
+- **Type**: `ChangelogTargetedSkip | Array<ChangelogTargetedSkip | ChangelogSkipSetting> | ChangelogSkipSetting`
+
+Skip one or more candidate versions globally, or per-target via `{ target, options }`. A skipped bump advances the constrained semver index (odd majors move the major; a skipped minor or patch advances that index) until it produces a version that no skip matcher matches.
+
+##### `target`
+
+- **Type**: `string`
+
+A workspace path relative to the repository root (`.` for the root), or a glob such as `apps/*`. When omitted the entry applies to every target.
+
+##### `include`
+
+- **Type**: `string | Array<string>`
+
+Only apply to workspaces whose repo-relative directory matches one of these globs (tsconfig-style include).
+
+##### `exclude`
+
+- **Type**: `string | Array<string>`
+
+Skip workspaces whose repo-relative directory matches these globs.
+
+##### `options`
+
+- **Required**
+- **Type**: `ChangelogSkipSetting`
+
+Skip one or more candidate versions: an exact version string such as `2.1.4`, `false` (disabled), `{ pattern }` / `{ match }` against the candidate version, or a callback (TS/JS configs only). A list skips any matching version.
+
+##### `pattern`
+
+- **Type**: `string`
+
+A regular expression matched against the version that would be written.
+
+##### `match`
+
+- **Type**: `string`
+
+A substring of the version that would be written.
+
 #### `commit`
 
 - **Type**: `ChangelogTargetedCommit | Array<ChangelogTargetedCommit | ChangelogCommitFormatConfig> | ChangelogCommitFormatConfig`
@@ -2047,7 +2133,7 @@ Omit this group from the rendered changelog (or callback; TS/JS only).
 
 - **Type**: `boolean | 'conventional' | 'any' | object | ((commit: ChangelogBreakingCommit) => boolean)`
 
-How breaking changes are detected: `conventional` (default: a `!` in the CC subject or a `BREAKING CHANGE:` footer), `any` (legacy loose match), `false` (disable), `{ pattern }` / `{ match }`, or a callback (TS/JS configs only).
+How breaking changes are detected: `conventional` / `true` (default: a `!` in the CC subject or a `BREAKING CHANGE:` footer), `any` (legacy loose match), `false` (disable), `{ pattern }` / `{ match }`, or a callback (TS/JS configs only).
 
 #### `pattern`
 
@@ -2142,14 +2228,14 @@ Biome formatter options (`true` = defaults, `false` = disabled); merged into the
 - **Type**: `boolean | PrettierConfig`
 - **See**: https://prettier.io/docs/options
 
-Prettier options (`true` = defaults, `false` = disabled).
+Prettier options (`true` = defaults, `false` = disabled); merged into the generated `.prettierrc.json` / `.prettierignore`.
 
 ### `dprint`
 
 - **Type**: `boolean | DprintConfig`
 - **See**: https://dprint.dev/config/
 
-Dprint options (`true` = defaults, `false` = disabled).
+Dprint options (`true` = defaults, `false` = disabled); merged into the generated `dprint.json`.
 
 ### `enabled`
 
@@ -2206,40 +2292,7 @@ Biome linter options (`true` = defaults, `false` = disabled); merged into the ge
 - **Type**: `boolean | EslintConfig`
 - **See**: https://eslint.org/docs/latest/use/configure/configuration-files
 
-ESLint options (`true` = defaults, `false` = disabled).
-
-### `enabled`
-
-- **Type**: `boolean`
-
-Enable/disable this section (default: enabled when defined).
-
-### `regenerate`
-
-- **Type**: `boolean`
-- **Default**: `true`
-
-Regenerate this section's managed files during `dbx sync`. When false, existing files are left untouched and are neither written nor drift-checked.
-
-## `biome`
-
-Biome config generation (for consumers that still want a `biome.json`).
-
-- **Deprecated**: use `toolchain.fmt.biome` / `toolchain.lint.biome`. Still writes `biome.json`.
-
-### `vscode`
-
-- **Type**: `boolean`
-- **Default**: `true`
-
-Write the Biome VS Code settings.
-
-### `overrides`
-
-- **Type**: `BiomeConfig`
-- **See**: https://biomejs.dev/reference/configuration/
-
-Deep-merged over the generated `biome.json` (arrays union; `$remove:`/`$reset` prune or replace them).
+ESLint options (`true` = defaults, `false` = disabled); merged into the generated `.eslintrc.json`.
 
 ### `enabled`
 

@@ -8,7 +8,14 @@ vi.mock('vscode', () => ({}));
 
 import type * as vscode from 'vscode';
 
-import { bundledCliEntry, exitCodeOf, pinnedToolchainSpec, setExtensionInfo } from '../src/cli.js';
+import {
+    bundledCliEntry,
+    bundledToolchainVersion,
+    exitCodeOf,
+    pinnedToolchainSpec,
+    setExtensionInfo,
+} from '../src/cli/index.js';
+import { BUNDLED_DBX_VERSION } from '../src/versions.js';
 
 /** A minimal fake extension (only the fields `setExtensionInfo` reads). */
 function fakeExtension(extensionPath: string, version?: string): vscode.Extension<unknown> {
@@ -52,14 +59,15 @@ describe('bundledCliEntry', () => {
 describe('pinnedToolchainSpec', () => {
     afterEach(() => setExtensionInfo(undefined));
 
-    it('pins the running extension version', () => {
+    it('pins the bundled dbx version, not the extension package version', () => {
         setExtensionInfo(fakeExtension('/ext', '1.2.3'));
-        expect(pinnedToolchainSpec()).toBe('@deltabox/toolchain@1.2.3');
+        expect(bundledToolchainVersion()).toBe(BUNDLED_DBX_VERSION);
+        expect(pinnedToolchainSpec()).toBe(`@deltabox/toolchain@${BUNDLED_DBX_VERSION}`);
     });
 
-    it('falls back to the unpinned name without a version', () => {
+    it('always has a bundled dbx version to pin', () => {
         setExtensionInfo(fakeExtension('/ext'));
-        expect(pinnedToolchainSpec()).toBe('@deltabox/toolchain');
+        expect(pinnedToolchainSpec()).toBe(`@deltabox/toolchain@${BUNDLED_DBX_VERSION}`);
     });
 });
 

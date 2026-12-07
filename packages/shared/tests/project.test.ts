@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { projectFromPackageJson, projectToPackageJson } from '../src/project.js';
+import { projectFromPackageJson, projectToPackageJson } from '../src/config/project.js';
 
 describe('projectFromPackageJson', () => {
     it('derives name/scope and metadata from a package.json', () => {

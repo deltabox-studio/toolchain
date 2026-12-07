@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { toJson } from '@deltabox/toolchain/shared';
+import { toJson } from '@deltabox/toolchain/shared/node';
 
 /** The manifest directory + file recording every file the tooling manages. */
 export const MANIFEST_DIR = '.dbx/toolchain';
@@ -108,6 +108,15 @@ export function readManifest(cwd: string): Manifest {
         ...(Object.keys(extras).length > 0 ? { extras } : {}),
         ...(syncedAt ? { syncedAt } : {}),
     };
+}
+
+/** Whether `name` is one of the files dbx manages for `cwd`. */
+export function isManagedFile(cwd: string, name: string): boolean {
+    try {
+        return readManifest(cwd).files.includes(norm(name));
+    } catch {
+        return false;
+    }
 }
 
 /**

@@ -17,67 +17,68 @@ Generated from the same `CliCommand` descriptors the `dbx` binary registers.
 | [`dbx enabled`](#enabled)                               | Print whether the toolchain is enabled for this project (and the scope).                        |
 | [`dbx enable`](#enable)                                 | Enable the toolchain (workspace scope by default).                                              |
 | [`dbx disable`](#disable)                               | Disable the toolchain (workspace scope by default).                                             |
-| [`dbx project:init`](#project-init)                     | Scaffold a single-package TypeScript project.                                                   |
-| [`dbx project:init:monorepo`](#project-init-monorepo)   | Scaffold a monorepo root (add --example for one example workspace).                             |
-| [`dbx project:init:workspace`](#project-init-workspace) | Scaffold a monorepo workspace package into an existing monorepo root.                           |
-| [`dbx project:config`](#project-config)                 | Generate dbx.config.* for existing projects that are missing one.                               |
-| [`dbx template:list`](#template-list)                   | List templates (builtin + local + opted-in online sources).                                     |
-| [`dbx template:init`](#template-init)                   | Write a template.json to a directory, making it a local template.                               |
-| [`dbx template:add`](#template-add)                     | Record a template source in .dbx/toolchain/templates.json.                                      |
-| [`dbx template:remove`](#template-remove)               | Remove a source from .dbx/toolchain/templates.json.                                             |
-| [`dbx template:registry`](#template-registry)           | Manage the global template search paths (and sync them to the VS Code setting).                 |
+| [`dbx version`](#version)                               | Print the dbx CLI version and the matching deltabox toolchain VS Code extension version.        |
+| [`dbx project init`](#project-init)                     | Scaffold a single-package TypeScript project.                                                   |
+| [`dbx project init monorepo`](#project-init-monorepo)   | Scaffold a monorepo root (add --example for one example workspace).                             |
+| [`dbx project init workspace`](#project-init-workspace) | Scaffold a monorepo workspace package into an existing monorepo root.                           |
+| [`dbx project config`](#project-config)                 | Generate dbx.config.* for existing projects that are missing one.                               |
+| [`dbx template list`](#template-list)                   | List templates (builtin + local + opted-in online sources).                                     |
+| [`dbx template init`](#template-init)                   | Write a template.json to a directory, making it a local template.                               |
+| [`dbx template add`](#template-add)                     | Record a template source in .dbx/toolchain/templates.json.                                      |
+| [`dbx template remove`](#template-remove)               | Remove a source from .dbx/toolchain/templates.json.                                             |
+| [`dbx template registry`](#template-registry)           | Manage the global template search paths (and sync them to the VS Code setting).                 |
 | [`dbx registry`](#registry)                             | List or manage the template/provider registries.                                                |
-| [`dbx template:info`](#template-info)                   | Show one template by id.                                                                        |
+| [`dbx template info`](#template-info)                   | Show one template by id.                                                                        |
 | [`dbx create`](#create)                                 | Scaffold a project from a template (builtin, local or Vite+).                                   |
 | [`dbx tsconfig`](#tsconfig)                             | Generate workspace tsconfig.json files from the default tsconfig (aliases + references).        |
 | [`dbx cleanup`](#cleanup)                               | Remove build artifacts (*.tsbuildinfo, dist/).                                                  |
-| [`dbx cleanup:turbo`](#cleanup-turbo)                   | Remove the turbo cache (.turbo/).                                                               |
+| [`dbx cleanup turbo`](#cleanup-turbo)                   | Remove the turbo cache (.turbo/).                                                               |
 | [`dbx migrate`](#migrate)                               | Migrate Biome / ESLint / Prettier / Dprint / Oxc config, or fold vite.config.* into dbx.config. |
-| [`dbx migrate:list`](#migrate-list)                     | List the registered migrations and whether each is detected.                                    |
+| [`dbx migrate list`](#migrate-list)                     | List the registered migrations and whether each is detected.                                    |
 | [`dbx fmt`](#fmt)                                       | Format with the detected formatter (Vite+ Oxfmt, Prettier, Biome, dprint or Oxc).               |
 | [`dbx lint`](#lint)                                     | Lint with the detected linter (Vite+ Oxlint, ESLint or Biome).                                  |
 | [`dbx workflow`](#workflow)                             | Trigger generated workflows with their vendor CLI (`gh`, `glab` or `az`).                       |
 | [`dbx changelog`](#changelog)                           | Scan commits, derive the semver bump and update the CHANGELOG.md files + versions.              |
-| [`dbx mcp:serve`](#mcp-serve)                           | Run the dbx MCP server over stdio (for MCP clients).                                            |
-| [`dbx mcp:install`](#mcp-install)                       | Install the dbx MCP server + skill into an AI harness/editor.                                   |
-| [`dbx mcp:list`](#mcp-list)                             | List the builtin MCP providers (Claude, Codex, VS Code, OpenCode, Pi).                          |
+| [`dbx mcp serve`](#mcp-serve)                           | Run the dbx MCP server over stdio (for MCP clients).                                            |
+| [`dbx mcp install`](#mcp-install)                       | Install the dbx MCP server + skill into an AI harness/editor.                                   |
+| [`dbx mcp list`](#mcp-list)                             | List the builtin MCP providers (Claude, Codex, VS Code, OpenCode, Pi).                          |
 | [`dbx skills`](#skills)                                 | Check or install the official dbx toolchain skill for AI agents (docs lookup).                  |
 | [`dbx vite`](#vite)                                     | Run any Vite+ command through `vp` (eg. `dbx vite dev`).                                        |
-| [`dbx vite:create`](#vite-create)                       | Vite+: Create a new project from a template.                                                    |
-| [`dbx vite:migrate`](#vite-migrate)                     | Vite+: Migrate an existing project to Vite+.                                                    |
-| [`dbx vite:config`](#vite-config)                       | Vite+: Configure hooks and agent integration.                                                   |
-| [`dbx vite:hooks`](#vite-hooks)                         | Vite+: Manage the Git hook dispatcher.                                                          |
-| [`dbx vite:staged`](#vite-staged)                       | Vite+: Run linters on staged files.                                                             |
-| [`dbx vite:install`](#vite-install)                     | Vite+: Install dependencies with the detected package manager.                                  |
-| [`dbx vite:env`](#vite-env)                             | Vite+: Manage Node.js and package managers.                                                     |
-| [`dbx vite:dev`](#vite-dev)                             | Vite+: Run the Vite development server.                                                         |
-| [`dbx vite:check`](#vite-check)                         | Vite+: Run format, lint and type checks.                                                        |
-| [`dbx vite:lint`](#vite-lint)                           | Vite+: Lint code with the active linter (Oxlint via Vite+).                                     |
-| [`dbx vite:fmt`](#vite-fmt)                             | Vite+: Format code with the active formatter (Oxfmt via Vite+).                                 |
-| [`dbx vite:test`](#vite-test)                           | Vite+: Run tests through bundled Vitest.                                                        |
-| [`dbx vite:run`](#vite-run)                             | Vite+: Run package scripts and monorepo tasks.                                                  |
-| [`dbx vite:exec`](#vite-exec)                           | Vite+: Execute a binary from local node_modules.                                                |
-| [`dbx vite:node`](#vite-node)                           | Vite+: Run a Node.js script in the Vite+ env.                                                   |
-| [`dbx vite:dlx`](#vite-dlx)                             | Vite+: Run a package binary without installing it.                                              |
-| [`dbx vite:cache`](#vite-cache)                         | Vite+: Manage the task cache.                                                                   |
-| [`dbx vite:build`](#vite-build)                         | Vite+: Build for production.                                                                    |
-| [`dbx vite:pack`](#vite-pack)                           | Vite+: Build libraries for npm or standalone binaries.                                          |
-| [`dbx vite:preview`](#vite-preview)                     | Vite+: Preview the production build.                                                            |
-| [`dbx vite:add`](#vite-add)                             | Vite+: Add packages to dependencies.                                                            |
-| [`dbx vite:remove`](#vite-remove)                       | Vite+: Remove packages from dependencies.                                                       |
-| [`dbx vite:update`](#vite-update)                       | Vite+: Update packages.                                                                         |
-| [`dbx vite:dedupe`](#vite-dedupe)                       | Vite+: Deduplicate dependencies.                                                                |
-| [`dbx vite:outdated`](#vite-outdated)                   | Vite+: Check for outdated packages.                                                             |
-| [`dbx vite:list`](#vite-list)                           | Vite+: List installed packages.                                                                 |
-| [`dbx vite:why`](#vite-why)                             | Vite+: Explain why a package is installed.                                                      |
-| [`dbx vite:info`](#vite-info)                           | Vite+: View package metadata.                                                                   |
-| [`dbx vite:link`](#vite-link)                           | Vite+: Link local packages.                                                                     |
-| [`dbx vite:unlink`](#vite-unlink)                       | Vite+: Unlink local packages.                                                                   |
-| [`dbx vite:rebuild`](#vite-rebuild)                     | Vite+: Rebuild native modules.                                                                  |
-| [`dbx vite:pm`](#vite-pm)                               | Vite+: Forward a command to the package manager.                                                |
-| [`dbx vite:toolchain`](#vite-toolchain)                 | Vite+: Show Vite+ tool versions.                                                                |
-| [`dbx vite:upgrade`](#vite-upgrade)                     | Vite+: Update `vp` itself.                                                                      |
-| [`dbx vite:implode`](#vite-implode)                     | Vite+: Remove `vp` and all related data.                                                        |
+| [`dbx vite create`](#vite-create)                       | Vite+: Create a new project from a template.                                                    |
+| [`dbx vite migrate`](#vite-migrate)                     | Vite+: Migrate an existing project to Vite+.                                                    |
+| [`dbx vite config`](#vite-config)                       | Vite+: Configure hooks and agent integration.                                                   |
+| [`dbx vite hooks`](#vite-hooks)                         | Vite+: Manage the Git hook dispatcher.                                                          |
+| [`dbx vite staged`](#vite-staged)                       | Vite+: Run linters on staged files.                                                             |
+| [`dbx vite install`](#vite-install)                     | Vite+: Install dependencies with the detected package manager.                                  |
+| [`dbx vite env`](#vite-env)                             | Vite+: Manage Node.js and package managers.                                                     |
+| [`dbx vite dev`](#vite-dev)                             | Vite+: Run the Vite development server.                                                         |
+| [`dbx vite check`](#vite-check)                         | Vite+: Run format, lint and type checks.                                                        |
+| [`dbx vite lint`](#vite-lint)                           | Vite+: Lint code with the active linter (Oxlint via Vite+).                                     |
+| [`dbx vite fmt`](#vite-fmt)                             | Vite+: Format code with the active formatter (Oxfmt via Vite+).                                 |
+| [`dbx vite test`](#vite-test)                           | Vite+: Run tests through bundled Vitest.                                                        |
+| [`dbx vite run`](#vite-run)                             | Vite+: Run package scripts and monorepo tasks.                                                  |
+| [`dbx vite exec`](#vite-exec)                           | Vite+: Execute a binary from local node_modules.                                                |
+| [`dbx vite node`](#vite-node)                           | Vite+: Run a Node.js script in the Vite+ env.                                                   |
+| [`dbx vite dlx`](#vite-dlx)                             | Vite+: Run a package binary without installing it.                                              |
+| [`dbx vite cache`](#vite-cache)                         | Vite+: Manage the task cache.                                                                   |
+| [`dbx vite build`](#vite-build)                         | Vite+: Build for production.                                                                    |
+| [`dbx vite pack`](#vite-pack)                           | Vite+: Build libraries for npm or standalone binaries.                                          |
+| [`dbx vite preview`](#vite-preview)                     | Vite+: Preview the production build.                                                            |
+| [`dbx vite add`](#vite-add)                             | Vite+: Add packages to dependencies.                                                            |
+| [`dbx vite remove`](#vite-remove)                       | Vite+: Remove packages from dependencies.                                                       |
+| [`dbx vite update`](#vite-update)                       | Vite+: Update packages.                                                                         |
+| [`dbx vite dedupe`](#vite-dedupe)                       | Vite+: Deduplicate dependencies.                                                                |
+| [`dbx vite outdated`](#vite-outdated)                   | Vite+: Check for outdated packages.                                                             |
+| [`dbx vite list`](#vite-list)                           | Vite+: List installed packages.                                                                 |
+| [`dbx vite why`](#vite-why)                             | Vite+: Explain why a package is installed.                                                      |
+| [`dbx vite info`](#vite-info)                           | Vite+: View package metadata.                                                                   |
+| [`dbx vite link`](#vite-link)                           | Vite+: Link local packages.                                                                     |
+| [`dbx vite unlink`](#vite-unlink)                       | Vite+: Unlink local packages.                                                                   |
+| [`dbx vite rebuild`](#vite-rebuild)                     | Vite+: Rebuild native modules.                                                                  |
+| [`dbx vite pm`](#vite-pm)                               | Vite+: Forward a command to the package manager.                                                |
+| [`dbx vite toolchain`](#vite-toolchain)                 | Vite+: Show Vite+ tool versions.                                                                |
+| [`dbx vite upgrade`](#vite-upgrade)                     | Vite+: Update `vp` itself.                                                                      |
+| [`dbx vite implode`](#vite-implode)                     | Vite+: Remove `vp` and all related data.                                                        |
 
 ## `dbx projects`
 
@@ -126,6 +127,8 @@ Remove generated files, the .dbx/toolchain manifest and/or the dbx config from a
 - `--manifest` — Remove only the .dbx/toolchain directory.
 - `--config` — Also remove dbx.config.*.
 - `--all` — Remove generated files, the manifest and the config.
+- `--global` — Also remove the global toolchain state for the active VS Code scope.
+- `--vscode-scope ‹scope›` — VS Code setting scope for --global (default: stable).
 - `--dry-run` — Report what would be removed without deleting.
 - `--json` — Print the result as JSON.
 
@@ -147,6 +150,7 @@ Enable the toolchain (workspace scope by default).
 
 - `--global` — Set the global scope (`~/.dbx/toolchain/cli/config.json`).
 - `--workspace` — Set the workspace scope (`.vscode/settings.json`).
+- `--vscode-scope ‹scope›` — VS Code setting scope (default: stable/DBX_VSCODE_SCOPE).
 - `--cwd ‹dir›` — Project root (default: cwd).
 - `--json` — Print the result as JSON.
 
@@ -156,10 +160,17 @@ Disable the toolchain (workspace scope by default).
 
 - `--global` — Set the global scope (`~/.dbx/toolchain/cli/config.json`).
 - `--workspace` — Set the workspace scope (`.vscode/settings.json`).
+- `--vscode-scope ‹scope›` — VS Code setting scope (default: stable/DBX_VSCODE_SCOPE).
 - `--cwd ‹dir›` — Project root (default: cwd).
 - `--json` — Print the result as JSON.
 
-## `dbx project:init`
+## `dbx version`
+
+Print the dbx CLI version and the matching deltabox toolchain VS Code extension version.
+
+- `--json` — Print the versions as JSON.
+
+## `dbx project init`
 
 Scaffold a single-package TypeScript project.
 
@@ -173,7 +184,7 @@ Scaffold a single-package TypeScript project.
 - `--type ‹type›` — Project type: project \| monorepo-root \| monorepo-workspace.
 - `--force` — Overwrite existing files in the output directory.
 
-## `dbx project:init:monorepo`
+## `dbx project init monorepo`
 
 Scaffold a monorepo root (add --example for one example workspace).
 
@@ -187,7 +198,7 @@ Scaffold a monorepo root (add --example for one example workspace).
 - `--type ‹type›` — Project type: project \| monorepo-root \| monorepo-workspace.
 - `--force` — Overwrite existing files in the output directory.
 
-## `dbx project:init:workspace`
+## `dbx project init workspace`
 
 Scaffold a monorepo workspace package into an existing monorepo root.
 
@@ -201,7 +212,7 @@ Scaffold a monorepo workspace package into an existing monorepo root.
 - `--type ‹type›` — Project type: project \| monorepo-root \| monorepo-workspace.
 - `--force` — Overwrite existing files in the output directory.
 
-## `dbx project:config`
+## `dbx project config`
 
 Generate dbx.config.* for existing projects that are missing one.
 
@@ -216,7 +227,7 @@ Generate dbx.config.* for existing projects that are missing one.
 - `--dry-run` — Report what would be written without writing.
 - `--json` — Print the result as JSON.
 
-## `dbx template:list`
+## `dbx template list`
 
 List templates (builtin + local + opted-in online sources).
 
@@ -228,7 +239,7 @@ List templates (builtin + local + opted-in online sources).
 - `--registry` — List only the .dbx/toolchain/templates.json sources.
 - `--json` — Print the templates as JSON.
 
-## `dbx template:init`
+## `dbx template init`
 
 Write a template.json to a directory, making it a local template.
 
@@ -245,7 +256,7 @@ Write a template.json to a directory, making it a local template.
 - `--no-global` — Do not also store the template in the global registry.
 - `--json` — Print the manifest as JSON.
 
-## `dbx template:add`
+## `dbx template add`
 
 Record a template source in .dbx/toolchain/templates.json.
 
@@ -261,7 +272,7 @@ Record a template source in .dbx/toolchain/templates.json.
 - `--no-global` — Do not also register the source in the global registry.
 - `--json` — Print the updated registry as JSON.
 
-## `dbx template:remove`
+## `dbx template remove`
 
 Remove a source from .dbx/toolchain/templates.json.
 
@@ -270,7 +281,7 @@ Remove a source from .dbx/toolchain/templates.json.
 - `--global` — Remove the template from the global registry.
 - `--json` — Print the registry as JSON.
 
-## `dbx template:registry`
+## `dbx template registry`
 
 Manage the global template search paths (and sync them to the VS Code setting).
 
@@ -280,6 +291,7 @@ Manage the global template search paths (and sync them to the VS Code setting).
 - `--set ‹path...›` — Replace the global search paths.
 - `--clear` — Reset the global search paths to the default.
 - `--vscode-dir ‹dir›` — Record the VS Code user dir (its settings.json holds the paths).
+- `--vscode-scope ‹scope›` — VS Code setting scope (default: stable/DBX_VSCODE_SCOPE).
 - `--json` — Print the resolved config as JSON.
 
 ## `dbx registry`
@@ -295,7 +307,7 @@ List or manage the template/provider registries.
 - `--scope ‹scope›` — project \| global (default: global).
 - `--json` — Print the registries as JSON.
 
-## `dbx template:info`
+## `dbx template info`
 
 Show one template by id.
 
@@ -308,7 +320,7 @@ Show one template by id.
 
 Scaffold a project from a template (builtin, local or Vite+).
 
-- `-t, --template ‹id›` — Template id (see template:list).
+- `-t, --template ‹id›` — Template id (see template list).
 - `--kind ‹kind›` — project \| workspace \| application \| folder \| tooling \| pipeline.
 - `-n, --name ‹name›` — Project / package name.
 - `-s, --scope ‹scope›` — npm scope, eg. @org.
@@ -361,7 +373,7 @@ Remove build artifacts (*.tsbuildinfo, dist/).
 - `--cwd ‹dir›` — Directory to clean (default: cwd).
 - `--pattern ‹glob...›` — Override the match globs.
 
-## `dbx cleanup:turbo`
+## `dbx cleanup turbo`
 
 Remove the turbo cache (.turbo/).
 
@@ -386,7 +398,7 @@ Migrate Biome / ESLint / Prettier / Dprint / Oxc config, or fold vite.config.* i
 - `--tool-version ‹name@range›` — Override a provisioned formatter/linter dependency version (repeatable).
 - `--json` — Print the result as JSON.
 
-## `dbx migrate:list`
+## `dbx migrate list`
 
 List the registered migrations and whether each is detected.
 
@@ -440,13 +452,13 @@ Scan commits, derive the semver bump and update the CHANGELOG.md files + version
 - `--outro-file ‹file›` — Read the new entry outro text from a file.
 - `--no-package-changes-section` — Skip the package-changes footer.
 
-## `dbx mcp:serve`
+## `dbx mcp serve`
 
 Run the dbx MCP server over stdio (for MCP clients).
 
 - `--cwd ‹dir›` — Project root (default: cwd).
 
-## `dbx mcp:install`
+## `dbx mcp install`
 
 Install the dbx MCP server + skill into an AI harness/editor.
 
@@ -458,7 +470,7 @@ Install the dbx MCP server + skill into an AI harness/editor.
 - `--no-skills` — Do not write the skill/instructions file.
 - `--json` — Print the written paths as JSON.
 
-## `dbx mcp:list`
+## `dbx mcp list`
 
 List the builtin MCP providers (Claude, Codex, VS Code, OpenCode, Pi).
 
@@ -483,211 +495,211 @@ Run any Vite+ command through `vp` (eg. `dbx vite dev`).
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:create`
+## `dbx vite create`
 
 Vite+: Create a new project from a template.
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:migrate`
+## `dbx vite migrate`
 
 Vite+: Migrate an existing project to Vite+.
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:config`
+## `dbx vite config`
 
 Vite+: Configure hooks and agent integration.
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:hooks`
+## `dbx vite hooks`
 
 Vite+: Manage the Git hook dispatcher.
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:staged`
+## `dbx vite staged`
 
 Vite+: Run linters on staged files.
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:install`
+## `dbx vite install`
 
 Vite+: Install dependencies with the detected package manager.
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:env`
+## `dbx vite env`
 
 Vite+: Manage Node.js and package managers.
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:dev`
+## `dbx vite dev`
 
 Vite+: Run the Vite development server.
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:check`
+## `dbx vite check`
 
 Vite+: Run format, lint and type checks.
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:lint`
+## `dbx vite lint`
 
 Vite+: Lint code with the active linter (Oxlint via Vite+).
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:fmt`
+## `dbx vite fmt`
 
 Vite+: Format code with the active formatter (Oxfmt via Vite+).
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:test`
+## `dbx vite test`
 
 Vite+: Run tests through bundled Vitest.
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:run`
+## `dbx vite run`
 
 Vite+: Run package scripts and monorepo tasks.
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:exec`
+## `dbx vite exec`
 
 Vite+: Execute a binary from local node_modules.
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:node`
+## `dbx vite node`
 
 Vite+: Run a Node.js script in the Vite+ env.
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:dlx`
+## `dbx vite dlx`
 
 Vite+: Run a package binary without installing it.
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:cache`
+## `dbx vite cache`
 
 Vite+: Manage the task cache.
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:build`
+## `dbx vite build`
 
 Vite+: Build for production.
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:pack`
+## `dbx vite pack`
 
 Vite+: Build libraries for npm or standalone binaries.
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:preview`
+## `dbx vite preview`
 
 Vite+: Preview the production build.
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:add`
+## `dbx vite add`
 
 Vite+: Add packages to dependencies.
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:remove`
+## `dbx vite remove`
 
 Vite+: Remove packages from dependencies.
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:update`
+## `dbx vite update`
 
 Vite+: Update packages.
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:dedupe`
+## `dbx vite dedupe`
 
 Vite+: Deduplicate dependencies.
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:outdated`
+## `dbx vite outdated`
 
 Vite+: Check for outdated packages.
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:list`
+## `dbx vite list`
 
 Vite+: List installed packages.
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:why`
+## `dbx vite why`
 
 Vite+: Explain why a package is installed.
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:info`
+## `dbx vite info`
 
 Vite+: View package metadata.
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:link`
+## `dbx vite link`
 
 Vite+: Link local packages.
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:unlink`
+## `dbx vite unlink`
 
 Vite+: Unlink local packages.
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:rebuild`
+## `dbx vite rebuild`
 
 Vite+: Rebuild native modules.
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:pm`
+## `dbx vite pm`
 
 Vite+: Forward a command to the package manager.
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:toolchain`
+## `dbx vite toolchain`
 
 Vite+: Show Vite+ tool versions.
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:upgrade`
+## `dbx vite upgrade`
 
 Vite+: Update `vp` itself.
 
 - `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:implode`
+## `dbx vite implode`
 
 Vite+: Remove `vp` and all related data.
 

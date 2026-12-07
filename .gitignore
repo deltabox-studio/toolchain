@@ -160,3 +160,6 @@ vite.config.ts.timestamp-*
 
 # VitePress loads .vitepress/config.ts through Vite's temp-config loader.
 **/.vitepress/config.ts.timestamp-*
+
+# Custom
+*.tmp

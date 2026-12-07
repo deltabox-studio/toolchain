@@ -133,9 +133,9 @@ describe('file-server regression', () => {
     });
 });
 
-describe('project:init --no-project-config', () => {
+describe('project init --no-project-config', () => {
     it('registers the local flag instead of the global --no-config', () => {
-        for (const name of ['project:init', 'project:init:monorepo', 'project:init:workspace']) {
+        for (const name of ['project init', 'project init monorepo', 'project init workspace']) {
             const command = projectCommands().find(candidate => candidate.name === name);
             if (!command) throw new Error(`missing ${name}`);
             const flags = (command.options ?? []).map(option => option.flags);
@@ -145,8 +145,8 @@ describe('project:init --no-project-config', () => {
     });
 
     it('does not emit a server image for the library scaffold', async () => {
-        const command = projectCommands().find(candidate => candidate.name === 'project:init');
-        if (!command?.run) throw new Error('missing project:init command');
+        const command = projectCommands().find(candidate => candidate.name === 'project init');
+        if (!command?.run) throw new Error('missing project init command');
         const out = makeTmp();
 
         await command.run(
@@ -160,8 +160,8 @@ describe('project:init --no-project-config', () => {
     });
 
     it('skips vite.config.ts but still writes the project files', async () => {
-        const command = projectCommands().find(candidate => candidate.name === 'project:init');
-        if (!command?.run) throw new Error('missing project:init command');
+        const command = projectCommands().find(candidate => candidate.name === 'project init');
+        if (!command?.run) throw new Error('missing project init command');
         const out = makeTmp();
 
         await command.run(

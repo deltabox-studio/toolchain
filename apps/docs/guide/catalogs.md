@@ -98,7 +98,7 @@ support, so both warn instead of writing a separate file.
 
 ## Scaffolding
 
-`dbx project:init` and `dbx project:init:monorepo` write the catalog for the
+`dbx project init` and `dbx project init monorepo` write the catalog for the
 packages the scaffold depends on **and opt into it in the generated
 `dbx.config.*`**, so `dbx sync` owns and keeps the file in sync:
 

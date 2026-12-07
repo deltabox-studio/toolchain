@@ -440,7 +440,7 @@ describe('bug regressions', () => {
             },
         };
         const command = configCommands({ engine: engine as never }).find(
-            entry => entry.name === 'config:types'
+            entry => entry.name === 'config types'
         )!;
         await command.run({} as never, {} as never);
         expect(typeDirs).toEqual([path.join(cwd, 'types')]);
@@ -472,7 +472,7 @@ describe('bug regressions', () => {
             cli: { write: ({ output }: { output: string }) => output },
         };
         const all = configCommands({ engine: engine as never }).find(
-            command => command.name === 'config:all'
+            command => command.name === 'config all'
         )!;
         await all.run({} as never, {} as never);
         expect(typeDirs).toEqual([path.join(cwd, 'types'), path.join(cwd, 'types')]);

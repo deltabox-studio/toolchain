@@ -7,17 +7,18 @@
  * and appending it to {@link migrations}.
  */
 
-import { biomeToOx } from './biome.js';
-import { dprintToOx } from './dprint.js';
-import { eslintToOx } from './eslint.js';
-import { oxcToToolchain } from './oxc.js';
-import { prettierToOx } from './prettier.js';
 import type {
     MigrateTool,
     MigrationContext,
     MigrationResult,
     ToolchainMigration,
-} from './types/index.js';
+} from '@deltabox/toolchain/core/types';
+
+import { biomeToOx } from './biome.js';
+import { dprintToOx } from './dprint.js';
+import { eslintToOx } from './eslint.js';
+import { oxcToToolchain } from './oxc.js';
+import { prettierToOx } from './prettier.js';
 import { viteToToolchain } from './vite.js';
 
 /** Every registered migration. */

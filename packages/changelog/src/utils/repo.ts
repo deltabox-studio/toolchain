@@ -2,12 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, globSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { logger } from '@deltabox/toolchain/shared';
-
-/** Parse a JSON file, stripping a UTF-8 BOM (editors/PowerShell often add one). */
-function parseJsonFile(file: string): unknown {
-    return JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
-}
+import { logger, readJson } from '@deltabox/toolchain/shared/node';
 
 /**
  * Expand workspace globs into directories, honouring `!`-prefixed negations
@@ -87,9 +82,9 @@ export function repoRoot(): string {
 
 /** Every workspace directory declared by the root `workspaces` globs (+ root). */
 export function discoverWorkspaceDirs(root = repoRoot()): string[] {
-    const rootPkg = parseJsonFile(resolve(root, 'package.json')) as {
+    const rootPkg = readJson<{
         workspaces?: string[] | { packages?: string[] };
-    };
+    }>(resolve(root, 'package.json'));
     const patterns = Array.isArray(rootPkg.workspaces)
         ? rootPkg.workspaces
         : (rootPkg.workspaces?.packages ?? []);
@@ -104,7 +99,7 @@ export function discoverWorkspaceDirs(root = repoRoot()): string[] {
 /** The version currently declared in the root package.json. */
 export function readRootVersion(): string {
     const rootPackageJson = resolve(repoRoot(), 'package.json');
-    const pkg = parseJsonFile(rootPackageJson) as { version?: string };
+    const pkg = readJson<{ version?: string }>(rootPackageJson);
     return pkg.version ?? '0.0.0';
 }
 

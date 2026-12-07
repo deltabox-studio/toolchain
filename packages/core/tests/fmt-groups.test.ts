@@ -6,12 +6,18 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 
-import { applyFmtCustomGroups, DEFAULT_FMT_RULES } from '@deltabox/toolchain/shared';
+import { VSCODE_SCOPE_ENV } from '@deltabox/toolchain/shared';
+import { applyFmtCustomGroups, DEFAULT_FMT_RULES } from '@deltabox/toolchain/shared/node';
 
-import { FORMAT_IMPORT_GROUP_DEFAULTS_ENV, resolveFmtCustomGroups } from '../src/fmt-groups.js';
+import {
+    FORMAT_IMPORT_GROUP_DEFAULTS_ENV,
+    FORMAT_IMPORT_GROUP_DEFAULTS_SETTING,
+    resolveFmtCustomGroups,
+} from '../src/fmt-groups.js';
 
 afterEach(() => {
     delete process.env[FORMAT_IMPORT_GROUP_DEFAULTS_ENV];
+    delete process.env[VSCODE_SCOPE_ENV];
 });
 
 const OXFMT = fileURLToPath(new URL('../../../node_modules/oxfmt/bin/oxfmt', import.meta.url));
@@ -101,8 +107,26 @@ describe('resolveFmtCustomGroups', () => {
     it('honours the VS Code workspace setting', async () => {
         const root = fixture();
         writeJson(path.join(root, '.vscode', 'settings.json'), {
-            'deltabox.toolchain.enableFormatImportGroupDefaults': false,
+            [FORMAT_IMPORT_GROUP_DEFAULTS_SETTING]: false,
         });
+        expect(await resolveFmtCustomGroups({ cwd: root })).toEqual([]);
+    });
+
+    it('honours a development-scoped VS Code setting', async () => {
+        const root = fixture();
+        writeJson(path.join(root, '.vscode', 'settings.json'), {
+            'deltabox.dev.toolchain.enableFormatImportGroupDefaults': false,
+        });
+        expect(await resolveFmtCustomGroups({ cwd: root })).toEqual([]);
+    });
+
+    it('prefers the running extension scope over the fallbacks', async () => {
+        const root = fixture();
+        writeJson(path.join(root, '.vscode', 'settings.json'), {
+            [FORMAT_IMPORT_GROUP_DEFAULTS_SETTING]: true,
+            'deltabox.dev.toolchain.enableFormatImportGroupDefaults': false,
+        });
+        process.env[VSCODE_SCOPE_ENV] = 'deltabox.dev';
         expect(await resolveFmtCustomGroups({ cwd: root })).toEqual([]);
     });
 
@@ -115,7 +139,7 @@ describe('resolveFmtCustomGroups', () => {
     it('lets the environment override a workspace setting', async () => {
         const root = fixture();
         writeJson(path.join(root, '.vscode', 'settings.json'), {
-            'deltabox.toolchain.enableFormatImportGroupDefaults': false,
+            [FORMAT_IMPORT_GROUP_DEFAULTS_SETTING]: false,
         });
         process.env[FORMAT_IMPORT_GROUP_DEFAULTS_ENV] = '1';
         expect(await resolveFmtCustomGroups({ cwd: root })).not.toEqual([]);

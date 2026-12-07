@@ -11,7 +11,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { sectionConfig, sectionEnabled, type ToolchainConfig } from '@deltabox/toolchain/shared';
+import {
+    sectionConfig,
+    sectionEnabled,
+    type ToolchainConfig,
+    vscodeToolchainSetting,
+} from '@deltabox/toolchain/shared';
 
 import {
     listMcpProviders,
@@ -123,6 +128,7 @@ export function resolveMcpSkillsConfig(
 
 /** The skill body installed by `dbx skills --official`. */
 export function renderOfficialSkill(): string {
+    const vscodeEnabledSetting = vscodeToolchainSetting(undefined, 'enabled');
     return [
         '---',
         'name: deltabox-toolchain',
@@ -149,7 +155,7 @@ export function renderOfficialSkill(): string {
         '     `@deltabox/toolchain/vite` (or `vite-plugin-dbx`) and read its',
         '     `toolchain` options.',
         '   - Also check `.vscode/settings.json` for',
-        '     `"deltabox.toolchain.enabled"`. A project-level `toolchain.enabled`',
+        `     \`"${vscodeEnabledSetting}"\`. A project-level \`toolchain.enabled\``,
         '     value takes precedence over that editor setting.',
         '   - If no config exists or the toolchain is disabled, do not assume dbx',
         '     manages the project.',
@@ -182,7 +188,7 @@ export function renderOfficialSkill(): string {
         '',
         'If a command or flag is still unclear, run `dbx <command> --help`.',
         '',
-        'This skill is documentation-only. Use `dbx mcp:install` when the project',
+        'This skill is documentation-only. Use `dbx mcp install` when the project',
         'also wants the MCP tools.',
         '',
     ].join('\n');

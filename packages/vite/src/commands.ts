@@ -105,9 +105,9 @@ export const VP_COMMANDS: VpCommandInfo[] = [
     { name: 'implode', group: 'maintain', description: 'Remove `vp` and all related data.' },
 ];
 
-/** The `dbx` command name for a vp subcommand (`dev` -> `vite:dev`). */
+/** The `dbx` command name for a vp subcommand (`dev` -> `vite dev`). */
 export function viteCommandName(subcommand: string): string {
-    return `vite:${subcommand}`;
+    return `vite ${subcommand}`;
 }
 
 /**

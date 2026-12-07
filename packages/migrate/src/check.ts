@@ -5,7 +5,7 @@
 
 import fs from 'node:fs';
 
-import type { MigrationFile } from './types/index.js';
+import type { MigrationFile } from '@deltabox/toolchain/core/types';
 
 export type FileStatus = 'missing' | 'changed' | 'same';
 

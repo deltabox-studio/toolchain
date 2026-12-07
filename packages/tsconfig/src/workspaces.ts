@@ -15,10 +15,7 @@ import { globSync } from 'glob';
 import { buildProjectGraph, findConfigFile, loadToolchainConfig } from '@deltabox/toolchain/core';
 import {
     deepMerge,
-    isIgnoredPath,
     type PackageJson,
-    readJsonAt,
-    resolveIgnorePatterns,
     sectionConfig,
     splitPackageName,
     sectionEnabled,
@@ -26,6 +23,7 @@ import {
     type ToolchainTsconfigAliasRewrite,
     type ToolchainTsconfigConfig,
 } from '@deltabox/toolchain/shared';
+import { isIgnoredPath, readJsonAt, resolveIgnorePatterns } from '@deltabox/toolchain/shared/node';
 
 import { type TsconfigFileNames, tsconfigFileNames } from './files.js';
 

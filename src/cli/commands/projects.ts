@@ -1,5 +1,5 @@
 import { buildProjectGraph, writeProjectGraph } from '@deltabox/toolchain/core';
-import { logger } from '@deltabox/toolchain/shared';
+import { logger } from '@deltabox/toolchain/shared/node';
 
 import { rootCliProgram } from '../engine.js';
 

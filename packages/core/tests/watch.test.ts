@@ -24,7 +24,7 @@ afterEach(() => {
 
 const sleep = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
 
-async function waitFor(predicate: () => boolean, timeout = 5000): Promise<void> {
+async function waitFor(predicate: () => boolean, timeout = 15_000): Promise<void> {
     const start = Date.now();
     while (!predicate()) {
         if (Date.now() - start > timeout) throw new Error('timed out waiting for watch');

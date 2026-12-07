@@ -1,8 +1,664 @@
 # Changelog
 
-## 3.0.0-beta.22 (November 2026)
+## 3.0.0-beta.23 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary><strong>BREAKING CHANGES</strong></summary>
+
+#### Core
+- Fail sync on missing configured dependencies ([#3dcbd67](https://github.com/deltabox-studio/toolchain/commit/3dcbd67) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Sync now validates every explicitly configured formatter/linter before writing and throws an actionable error when its vendor package is missing. Discovered tools still normalize to Oxc, the precedence winner drives dbx fmt/lint and managed formatting, and watch mode keeps the raw config so validation stays stable across runs.
+
+  </details>
+
+- Preserve manual edits in generated formatter configs ([#8cfa4bf](https://github.com/deltabox-studio/toolchain/commit/8cfa4bf) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Every explicitly configured formatter/linter now writes its managed config regardless of precedence, and the JSON configs are snapshot-diffed so only user edits are reapplied. Prettier keeps an existing .prettierignore instead of overwriting it.
+
+  </details>
+
+- Generate every configured formatter/linter config ([#7c7e7a9](https://github.com/deltabox-studio/toolchain/commit/7c7e7a9) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Add Prettier (.prettierrc.json + .prettierignore), dprint (dprint.json) and ESLint (.eslintrc.json) sync tasks, each built from the shared fmt/lint defaults and the matching toolchain.fmt/lint options. Biome keeps its single biome.json, now derived from the shared defaults. Config generation respects formatter/linter precedence: only the winning tool writes its managed file, and managed configs are ignored by the source-tool detection. Vite/Vite+ only receives Oxc fmt/lint when Oxc is actually active, not when another formatter or linter is configured.
+    - **BREAKING CHANGE:** when several formatters/linters are configured, only the precedence winner generates its config file; Vite+ no longer receives Oxc fmt/lint defaults for a project that selects a non-Oxc tool.
+
+  </details>
+
+- Move migration tooling into migrate ([#76c1802](https://github.com/deltabox-studio/toolchain/commit/76c1802) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Move the Biome/ESLint/Prettier/dprint/Oxc migration implementations and the migration Vite renderer/target back into packages/migrate/src. Core keeps only the managed Biome config in fmt/lint plus the shared migration types in core/types; the now-empty core/migrate subpath was removed. The migrate package re-exports the implementations, check/registry and types, so @deltabox/toolchain/migrate keeps its public API.
+    - **BREAKING CHANGE:** @deltabox/toolchain/core/migrate and the core fmt/lint migration implementations were removed; use @deltabox/toolchain/migrate or @deltabox/toolchain/core/types.
+
+  </details>
+
+- Split the Biome linter config into lint ([#43de21c](https://github.com/deltabox-studio/toolchain/commit/43de21c) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Biome is both a formatter and a linter. Keep the formatter/shared config and the biome.json sync task in core/fmt, and move the linter config plus the override/regenerate helpers into core/lint. The merged biomeConfig and biomeSyncTask still expose the combined behavior.
+    - **BREAKING CHANGE:** packages/core/src/fmt/biome-config.json no longer contains the linter section; import biomeLintConfig and the lint helpers from core/lint.
+
+  </details>
+
+- Move migration orchestration back to migrate ([#279efed](https://github.com/deltabox-studio/toolchain/commit/279efed) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Move the migration check/registry orchestration back to packages/migrate/src, and flatten the migration types into packages/core/src/types. The cycle-causing Vite renderer/target stays in core/src/migrate so the core formatter/linter implementations keep working.
+    - Add a core ./types subpath, update the migration registry/CLI imports, and re-export the types from @deltabox/toolchain/migrate.
+    - **BREAKING CHANGE:** @deltabox/toolchain/core/migrate no longer exports the check/registry helpers or the migration types; use @deltabox/toolchain/migrate or @deltabox/toolchain/core/types.
+
+  </details>
+
+#### Shared
+- Regroup vendor types and formatter defaults ([#ba76899](https://github.com/deltabox-studio/toolchain/commit/ba76899) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Move generated vendor/plugin/provider/registry/workflow types under src/types, move the formatter/linter defaults to src/defaults and expose them via the shared/defaults subpath, and minify the vendored JSON schemas. Update the generated tsconfig aliases, manifest and CI artifact paths.
+
+  </details>
+
+- Split the tooling defaults ([#cc74c1f](https://github.com/deltabox-studio/toolchain/commit/cc74c1f) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Move the Oxfmt/Oxlint defaults into shared/src/tooling/defaults (fmt, lint, ignore, types, index) and move DEFAULT_IGNORE_PATTERNS / DEFAULT_FMT_IGNORE_PATTERNS / DEFAULT_LINT_IGNORE_PATTERNS out of fs/ignore. mergeFmtDefaults/mergeLintDefaults merge a patch over the defaults and union ignore patterns. Biome no longer ships biome-defaults.json: its generated config is derived from the shared fmt/lint defaults, and every migration merges the same defaults into its Oxc output. Regenerate the tsconfig aliases for the new subpath.
+    - **BREAKING CHANGE:** @deltabox/toolchain/shared/tooling/vite-defaults was replaced by @deltabox/toolchain/shared/tooling/defaults; the default ignore patterns moved from fs/ignore to the tooling defaults. Biome defaults are now derived from the shared fmt/lint defaults rather than the removed biome-defaults.json files.
+
+  </details>
+
+- Move the JSONC reader into fs utils ([#c3870e8](https://github.com/deltabox-studio/toolchain/commit/c3870e8) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Replace both JSONC implementations with one shared stripJsonc in packages/shared/src/fs/utils.ts. The old shared version preserved line-comment newlines and handled trailing commas before comments; the core version also tracked single-quoted strings and stripped a BOM. The merged implementation keeps all of those behaviours, exports stripJsonc/readJson/readJsonc, and core, migrate, the root tooling and the tsconfig reader now use it.
+    - **BREAKING CHANGE:** stripJsonc and readJsonc moved from @deltabox/toolchain/core (core/fmt) to @deltabox/toolchain/shared/fs/utils and @deltabox/toolchain/shared/node.
+
+  </details>
+
+- Rename the fs utils module ([#a744f53](https://github.com/deltabox-studio/toolchain/commit/a744f53) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Rename packages/shared/src/fs/fs-utils.ts to fs/utils.ts and update the node barrel, CLI bin helper, Vite project helper, test and the build entry (now the ./fs/utils subpath).
+    - **BREAKING CHANGE:** the @deltabox/toolchain-shared/fs/fs-utils deep path was removed; use the fs/utils subpath.
+
+  </details>
+
+- Rename the vendored config schemas directory ([#46ba8a5](https://github.com/deltabox-studio/toolchain/commit/46ba8a5) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Rename packages/shared/src/config/schema/schemas to .../vendor so the directory name reflects that it holds third-party JSON schemas. Update the vendor/workflow type generators and the Vite defaults test.
+    - **BREAKING CHANGE:** deep imports under packages/shared/src/config/schema/schemas were removed; use config/schema/vendor.
+
+  </details>
+
+- Nest the config schema and generated types ([#ffa6ce4](https://github.com/deltabox-studio/toolchain/commit/ffa6ce4) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Move config-schema/ to config/schema/ and the generated config-types.ts to types/config.ts. Update the config generator output and import paths, the schema/vendor/workflow generators, the build ignore and CI diff paths, docs links and all internal imports.
+    - **BREAKING CHANGE:** deep imports under packages/shared/src/config-schema and packages/shared/src/config/config-types were removed; use the package barrels or the new config/schema and types/config modules.
+
+  </details>
+
+#### Config
+- Remove the standalone biome config section ([#2c9613a](https://github.com/deltabox-studio/toolchain/commit/2c9613a) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Move the still-useful Biome config generation into @deltabox/toolchain/core (biomeSyncTask, biomeConfig and the render/merge helpers) and delete the packages/biome workspace, its subpath export and workspace aliases.
+    - The top-level toolchain.biome section is gone; configure the managed biome.json through toolchain.fmt.biome / toolchain.lint.biome. Biome remains a detected formatter/linter for dbx fmt / dbx lint and a dbx migrate --from biome source. Legacy Biome VS Code settings and the deprecated-section warning were removed.
+    - **BREAKING CHANGE:** toolchain.biome, @deltabox/toolchain/biome and @deltabox/toolchain-biome were removed.
+
+  </details>
+
+</details>
+
+<details>
+<summary>New features</summary>
+
+#### Vscode
+- Polish the home lists and active-project switching ([#fda685a](https://github.com/deltabox-studio/toolchain/commit/fda685a) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Split the Show more/Show less overlay into a non-interactive 100px gradient and a separate full-width label whose height +20px drives the expanded inset. Give quick actions a 170px minimum width and project cards 230px, fade the project list on active-project changes, and rename the auto-sync menu to Toggle auto-sync.
+
+  </details>
+
+- Add configurable home quick actions ([#fbbd3a4](https://github.com/deltabox-studio/toolchain/commit/fbbd3a4) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Add the quickActions setting and Home model, resolved/mapped command ids, measured Show more/Show less masks, the ㏈x managed-file badge, and native loading for the async tree providers. Include the rebuilt extension manifests and typed command/action helpers.
+
+  </details>
+
+- Add version tracking and rework the Home dashboard ([#b2be12e](https://github.com/deltabox-studio/toolchain/commit/b2be12e) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Extract the Home webview into HTML/CSS modules with a responsive action/project grid (170px minimum), async tree loading, the new action palette and footer links. Track the dbx and extension versions in the extension, project manifests and dbx version. Shorten the managed-file Explorer badge to d (VS Code rejects three-letter badges) and refresh the contributed decoration color.
+
+  </details>
+
+- Refine Home actions and active project ordering ([#a3fecb3](https://github.com/deltabox-studio/toolchain/commit/a3fecb3) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Align the toolchain toggle with Auto-sync and color it by state, use a 300px first breakpoint with auto-fit grids, clip quick actions and the project list with expandable gradients, and move the active project to the front while preserving the original order.
+
+  </details>
+
+- Add a fourth Home breakpoint ([#8907663](https://github.com/deltabox-studio/toolchain/commit/8907663) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Use a four-entry pixel tuple ([270, 450, 854, 1000]) validated by the settings schema, and switch the button/card grids to four columns above 1000px.
+
+  </details>
+
+- Auto-detect the Home horizontal layout ([#6e7b200](https://github.com/deltabox-studio/toolchain/commit/6e7b200) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Make style.horizontal tri-state (auto/true/false). Auto uses the Home view's width, orientation and the last breakpoint, while numeric pixel breakpoints remove the string parsing. Document the new mode and persist the dev extension's disabled workspace default.
+
+  </details>
+
+- Coordinate extensions and add responsive Home dashboard ([#08dfc3e](https://github.com/deltabox-studio/toolchain/commit/08dfc3e) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Keep the stable and dev extensions mutually exclusive, default the dev extension to disabled, restore the counterpart state from the extension cache, and add the Home enable/disable toggle with config precedence.
+    - Add the active-project card footer, a clipped project list with a Show more gradient, a full-width More actions button, configurable Home breakpoints, an Appearance section and a horizontal Home layout.
+
+  </details>
+
+- Generate the extension from a typed manifest ([#2afd3a3](https://github.com/deltabox-studio/toolchain/commit/2afd3a3) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Register every command/config/view in the manifest and write package.json from it. Move shared extension types under src/types, add the generated dev shell and scope its manifest/build through MANIFEST_EXT_*.
+    - Also make project discovery tolerate child folders without a package.json and a missing generated project graph.
+
+  </details>
+
+#### Changelog
+- Add index-constrained version skips ([#8227587](https://github.com/deltabox-studio/toolchain/commit/8227587) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Add changelog.versioning.skip (exact versions, patterns, substrings, callbacks and targeted options). A skip now advances the constrained semver index instead of re-applying the bump level: odd-major skips move the major (3.0.0 -> 4.0.0), a skipped minor advances the minor, a skipped patch advances the patch, and prerelease counters continue first.
+    - Also require breaking: false (instead of any boolean) to disable breaking-change detection.
+
+  </details>
+
+#### Cli
+- Support space-separated command paths ([#ad00108](https://github.com/deltabox-studio/toolchain/commit/ad00108) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Route multi-token command names by the longest matching prefix, add hidden colon aliases for spaced names, and render namespace help for bare parents. Include space delimiters in auto grouping and cover canonical/alias/longest-match/namespace cases.
+
+  </details>
+
+- Color output and pretty-print errors ([#76dfaea](https://github.com/deltabox-studio/toolchain/commit/76dfaea) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Colour the logger with picocolors: success/warn/error/debug text, a dimmed dbx prefix, and dimmed paths in info output. Errors passed as Error values now print their message in red with dimmed red paths and stack frames; --no-color keeps the output plain.
+    - Add error?: Error to SyncContext and populate it (beforeSync, beforeTask, the task and afterTask) before re-throwing, so hooks can inspect the failure that aborted the run.
+
+  </details>
+
+- Make config tolerance opt-out with --strict ([#55903ce](https://github.com/deltabox-studio/toolchain/commit/55903ce) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - The CLI hardcoded tolerant config loading so every command kept working with a broken dbx.config.* or plugin config. Add a global --strict flag so CI can fail loudly instead; the VS Code extension keeps the default tolerant behavior. A selection's tolerant flag is derived in one place (configLoaderOptions) and the sync --recursive walk honors it.
+    - Plugin-mode configs that match the source check but throw while evaluating now record LoadedConfig.error in tolerant mode instead of disappearing, so sync fails (and other commands warn) instead of silently skipping the project.
+    - Recursive sync also warns when a project is listed in graph.dbxProjects but loads as unmanaged, and config diagnostics are deduplicated per project so a command that loads the same config from multiple tasks reports it once.
+    - Tests cover --strict, the plugin probe error, and once-per-project reporting; docs document --strict.
+
+  </details>
+
+#### Release
+- Map prerelease versions for Marketplace packaging ([#08b0d2a](https://github.com/deltabox-studio/toolchain/commit/08b0d2a) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Derive a valid Marketplace version (X.Y.(Z*1000+N+1)) for X.Y.Z-beta.N and package/publish with an explicit output name. The VSIX script only mutates package.json.version temporarily and restores it in finally.
+    - Update the GitHub and Azure release workflows to use the shared version resolver instead of stripping the prerelease inline.
+
+  </details>
+
+#### Shared
+- Scope VS Code settings and global toolchain state ([#36ec80e](https://github.com/deltabox-studio/toolchain/commit/36ec80e) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Read the extension scope from DBX_VSCODE_SCOPE across the VS Code settings, CLI config, provider registry and template registry.
+    - The stable scope keeps ~/.dbx/toolchain; dev and other scopes use an isolated ~/.dbx/toolchain/scopes/&lt;scope&gt; subtree. dbx reset --global removes the active scope's state and keeps isolated scopes when resetting stable.
+
+  </details>
+
+</details>
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Vscode
+- Keep unchanged watcher sets across syncs ([#bd87467](https://github.com/deltabox-studio/toolchain/commit/bd87467) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Rebuilding identical VS Code file watchers after every sync can replay events for the watched inputs and re-trigger auto-sync. Track the planned targets and leave the existing watchers in place when the input set has not changed; recreate them when it has, or after auto-sync was disabled.
+
+  </details>
+
+- Fade only the switching project cards ([#0afe865](https://github.com/deltabox-studio/toolchain/commit/0afe865) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Keep the overflow masks mounted across model updates instead of hiding them before the next layout pass, and only rebuild the quick actions when their list actually changes. The active-project animation now targets just the previous and next cards, not the whole project grid.
+
+  </details>
+
+- Label the dev status item dbx-dev ([#88eb20e](https://github.com/deltabox-studio/toolchain/commit/88eb20e) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - The stable and dev extensions run side by side, so both status items read dbx and were impossible to tell apart. Derive the label from the extension scope (dbx-dev for the dev build) for every scheduler state.
+
+  </details>
+
+- Reduce the show-more mask height ([#7935bc9](https://github.com/deltabox-studio/toolchain/commit/7935bc9) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - The measured inset used the full 100px gradient, leaving too much empty space above Show less. Use a 48px mask so the reserved padding matches the compact fade.
+
+  </details>
+
+- Use the empty state until tree data is ready ([#40c8590](https://github.com/deltabox-studio/toolchain/commit/40c8590) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Drop the artificial loading row/delay. Tree providers return their empty state while the first load runs, fire a change event when data arrives, and then return the data synchronously. This removes the empty -> blank -> data sequence and the welcome-state flash caused by the loading placeholder.
+
+  </details>
+
+- Render an explicit loading row in tree views ([#f379f69](https://github.com/deltabox-studio/toolchain/commit/f379f69) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Return a spinner TreeItem for the first render of every tree view, then repaint with the real data. This prevents the empty welcome state from flashing before the native loading indicator and makes the loading state visible even when providers or templates were prefetched.
+
+  </details>
+
+- Show loading state in every tree view ([#e70a7c6](https://github.com/deltabox-studio/toolchain/commit/e70a7c6) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Delay the first getChildren render for Projects, Managed Files, Actions, Providers, Templates and Registries so VS Code paints its native loading state even when the data was prefetched. Keep provider/template prefetching for Home/context keys and rebuild the dev extension.
+
+  </details>
+
+- Keep the extension view closed on editor changes ([#7772ddb](https://github.com/deltabox-studio/toolchain/commit/7772ddb) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Only reveal the active project while the Projects view is visible, so clicking an Explorer file no longer opens the extension view container. Re-reveal the active editor's project when the view becomes visible, and cover hidden/visible/reset/non-file cases.
+
+  </details>
+
+- Derive unique Marketplace versions ([#004d858](https://github.com/deltabox-studio/toolchain/commit/004d858) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - The Marketplace only accepts major.minor.patch and permanently bans deleted versions; normalizing every beta to 3.0.0 reused the deleted version. Add a shared version script that maps X.Y.Z-beta.N to a unique X.Y.(Z*1000+N+1) and stable X.Y.Z to X.(Y+1).Z, use it in both the Azure pipeline and the GitHub release workflow (including the published-version check), and cover the mapping with tests.
+
+  </details>
+
+#### Core
+- Keep sync idempotent so auto-sync cannot loop ([#ec6ee07](https://github.com/deltabox-studio/toolchain/commit/ec6ee07) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Skip rewriting files whose content already matches the generated output and never format user-owned (track: false) files. In plugin mode the root vite.config.* is user-owned and watched by the VS Code auto-sync, so a byte-identical rewrite bumped its mtime and made every sync trigger the next one.
+
+  </details>
+
+#### Changelog
+- Accept true for breaking detection ([#e6e57fd](https://github.com/deltabox-studio/toolchain/commit/e6e57fd) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Restore the boolean form of changelog.breaking: true keeps Conventional-Commits detection (same as conventional/omitted) and false disables it. Regenerate the schema, types and reference docs.
+
+  </details>
+
+#### Vite
+- Only apply Vite+ fmt/lint when Oxc is active ([#de76c2d](https://github.com/deltabox-studio/toolchain/commit/de76c2d) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Add shared Oxc-active guards and derive the Vite+ fmt/lint values in one place. Another configured formatter/linter now disables Vite+ fmt/lint instead of silently running Oxc; Vite+ projects no longer get standalone .oxfmtrc.json/.oxlintrc.json files, and plain-Vite Oxc files preserve manual edits.
+
+  </details>
+
+#### Cli
+- Distinguish config from the default enabled state ([#e78417f](https://github.com/deltabox-studio/toolchain/commit/e78417f) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - The extension treated the CLI's default enabled result as a project config value, so VS Code setting toggles never took effect and the Home toggle was always considered config-controlled. Include the source in enabled --json and ignore the default in the extension state.
+
+  </details>
+
+- Batch recursive sync output and buffer spinner logs ([#e28cc8c](https://github.com/deltabox-studio/toolchain/commit/e28cc8c) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Recursive sync now owns a single spinner that tracks the current project instead of starting/stopping one per project; the per-project task lines are suppressed and a single summary is printed (also when a non-TTY run has no spinner).
+    - Spinner log writes are buffered during the animation and flushed before the final summary, so task lines no longer clear/restart the spinner and create a new guide line per message. The spinner guide is disabled to keep the line minimal, and bufferLogs() is idempotent for nested/success paths.
+
+  </details>
+
+</details>
+
+<details>
+<summary>Refactors</summary>
+
+- Reuse the shared JSON readers ([#76309b9](https://github.com/deltabox-studio/toolchain/commit/76309b9) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Drop the remaining local JSON parse helpers in changelog, config discovery/import, ESLint migration, template manifests, tsconfig auto state and the CLI update cache. They now use readJson/readJsonFile from shared/node, which also adds UTF-16 BOM handling. The pack config keeps its local read on purpose: scripts/workspace-vite.ts imports that module while Vite resolves config, before workspace aliases exist.
+
+  </details>
+
+#### Core
+- Merge the Biome default fragments ([#57425d5](https://github.com/deltabox-studio/toolchain/commit/57425d5) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Rename the Biome templates to biome-defaults.json so they are not mistaken for generated config files, and deep-merge the fmt and lint fragments when building the single default biome.json. The fragments still carry the schema for standalone use; biomeConfig now uses the same recursive/array-union merge as user overrides.
+
+  </details>
+
+- Centralize fmt and lint tool discovery ([#4412671](https://github.com/deltabox-studio/toolchain/commit/4412671) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Move the Prettier, dprint, ESLint and Oxc config discovery + mapping into core/src/fmt and core/src/lint, so sync and migration share the same readers. packages/migrate keeps only the migration orchestration (result building, file writes and Vite targets); src/tooling.ts now reads configs through core instead of running migrations. The Oxc managed-file names and renderer also live in core, and the Vite sync task reuses them.
+
+  </details>
+
+- Expose the extracted formatter/linter migrations ([#7f8ec9b](https://github.com/deltabox-studio/toolchain/commit/7f8ec9b) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Wire the moved Biome/ESLint/Prettier/dprint/Oxc migrations into core's fmt/, lint/ and migrate/ barrels, add the core fmt/lint/migrate subpath exports and aliases, and make the migrate workspace re-export them from core while keeping only its CLI. Drop the now-unused glob dependency from migrate.
+
+  </details>
+
+#### Shared
+- Organize source into domain folders ([#4e56ecd](https://github.com/deltabox-studio/toolchain/commit/4e56ecd) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Split the flat shared source into changelog/, cli/, config/, fs/, tooling/ and utils/ modules. Each directory barrel only exports browser-safe files; Node-only helpers live behind the node.ts barrels and are exposed as subpaths (plus the aggregate node entry) for Node consumers. The root barrel now re-exports the directory barrels only, and the build entry list covers the main barrel plus each non-safe subpath.
+
+  </details>
+
+#### Vscode
+- Pluralize the object utils module ([#f379c25](https://github.com/deltabox-studio/toolchain/commit/f379c25) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Rename src/utils/object.ts to objects.ts and update its only importer.
+
+  </details>
+
+- Split the extension entry into focused modules ([#2a02382](https://github.com/deltabox-studio/toolchain/commit/2a02382) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Move every top-level src/*.ts into cli/, config/, core/, views/, runtime/, utils/ and features/, keeping the files whole apart from the extension entry. extension.ts now only creates the services, views and commands, registers the listeners and starts the session.
+    - Extract the activate() helpers into small factories: the CLI runner and failure reporter, enabled state/toggle and global settings mirroring, status bar, context keys, refresher, navigation, sync service, MCP/Vite flows, template info, the Home action dispatcher and the command registration table.
+    - Update the unit tests and vi.mock() paths for the new layout.
+
+  </details>
+
+#### Cli
+- Use space-separated nested command names ([#362c950](https://github.com/deltabox-studio/toolchain/commit/362c950) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Rename project, template, migrate, cleanup, mcp, config and Vite+ commands to space-separated paths across the CLI, provider descriptors, VS Code extension, MCP tools and tests. Colon forms stay as hidden compatibility aliases.
+
+  </details>
+
+</details>
+
+<details>
+<summary>Documentation</summary>
+
+- Refresh v3 formatting and VS Code guidance ([#64b1456](https://github.com/deltabox-studio/toolchain/commit/64b1456) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Document every configured formatter/linter config, managed-config snapshots, Vite+ Oxc ownership, missing dependency failures, versioning skip, the ㏈x badge, configurable Home quick actions and native tree loading. Regenerate the LLM docs artifact.
+
+  </details>
+
+- Document CLI and extension version tracking ([#bb8119a](https://github.com/deltabox-studio/toolchain/commit/bb8119a) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Describe the manifest versions block, toolchainVersions() and dbx version --json.
+
+  </details>
+
+- Document extension coordination and Home layout settings ([#a310404](https://github.com/deltabox-studio/toolchain/commit/a310404) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Document the dev extension's disabled default, stable/dev mutual exclusion, the Home toggle, and the style.horizontal/style.breakpoints settings.
+
+  </details>
+
+- Document space-separated CLI commands ([#a811378](https://github.com/deltabox-studio/toolchain/commit/a811378) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Update the CLI guide, generated reference, provider/template/MCP examples, READMEs and the v2 to v3 migration guide. Colon forms are documented as hidden compatibility aliases.
+
+  </details>
+
+- Document the dev extension and scoped CLI state ([#e8b3f85](https://github.com/deltabox-studio/toolchain/commit/e8b3f85) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Explain how to build/install the generated dev VS Code extension, how the stable and dev extension scopes isolate their global CLI state, and how dbx reset --global clears it.
+
+  </details>
+
+#### Changelog
+- Expand the version skip examples ([#e6a2a44](https://github.com/deltabox-studio/toolchain/commit/e6a2a44) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Document Node.js-style even-major stability, exact/list/pattern/substring/targeted skips, prerelease counters, and the match-everything error. A skip rule never silently leaves a release on a skipped version.
+
+  </details>
+
+</details>
+
+<details>
+<summary>Tests</summary>
+
+- Harden parallel suite timeouts ([#2d2e7c1](https://github.com/deltabox-studio/toolchain/commit/2d2e7c1) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Raise the full-suite test and hook timeouts and give the fs-watch helper more headroom, so git/child-process-heavy tests do not intermittently time out under the parallel run.
+
+  </details>
+
+#### Changelog
+- Cover match-everything skip errors ([#1a9a0aa](https://github.com/deltabox-studio/toolchain/commit/1a9a0aa) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Assert that a versioning.skip rule which matches every candidate throws the clear 'matches every candidate' error instead of silently leaving the release skipped.
+
+  </details>
+
+</details>
+
+<details>
+<summary>Chores</summary>
+
+- Fix misspelled dbx ([#c42189d](https://github.com/deltabox-studio/toolchain/commit/c42189d) by [T0chi](https://github.com/T0chi))
+
+#### Deps
+- Sync workspace metadata and generated config ([#2a8a810](https://github.com/deltabox-studio/toolchain/commit/2a8a810) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - Propagate the author/export metadata, add the vscode/dev workspace alias to generated tsconfigs, and refresh the managed manifest and lockfile.
+    - Align remaining relative import specifiers with the .js emit convention.
+
+  </details>
+
+</details>
+
+<details>
+<summary>Reverts</summary>
+
+#### Vscode
+- Remove unique Marketplace version derivation ([#5d69b55](https://github.com/deltabox-studio/toolchain/commit/5d69b55) by [T0chi](https://github.com/T0chi))
+
+  <details>
+  <summary><strong>See more...</strong></summary>
+
+  - This reverts 004d858c. Restore the previous release pipeline behavior: normalize pre-release extension versions by stripping the suffix and use the inline package/check flow in both the Azure and GitHub release workflows.
+
+  </details>
+
+</details>
+
+### Package changes
+
+#### Added
+- `toolchain-vscode`
+  - `cross-env` `catalog:`
+  - `tsx` `catalog:`
+  - `type-fest` `catalog:`
+- `toolchain-vscode-dev`
+  - `@deltabox/toolchain-pack` `workspace:*`
+  - `@types/mocha` `^10.0.10`
+  - `@types/node` `catalog:`
+  - `@types/vscode` `^1.85.0`
+  - `@vscode/test-cli` `^0.0.15`
+  - `@vscode/test-electron` `^3.1.0`
+  - `cross-env` `catalog:`
+  - `tsx` `catalog:`
+  - `type-fest` `catalog:`
+  - `typescript` `catalog:`
+  - `vite-plus` `catalog:`
+
+#### Removed
+- `@deltabox/toolchain`
+  - `@deltabox/toolchain-biome` `workspace:*`
+- `@deltabox/toolchain-biome`
+  - `@deltabox/toolchain-pack` `workspace:*`
+  - `@deltabox/toolchain-shared` `workspace:*`
+  - `@types/node` `catalog:`
+  - `typescript` `catalog:`
+  - `vite-plus` `catalog:`
+- `@deltabox/toolchain-migrate`
+  - `glob` `catalog:`
+
+<!-- release:end -->
+
+
+## 3.0.0-beta.22 (November 2026)
 
 <details>
 <summary>Chores</summary>
@@ -10,9 +666,6 @@
 - Update domain `toolchain.deltabox.studio` to `toolchain.dbx.studio` ([#966f975](https://github.com/deltabox-studio/toolchain/commit/966f975) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.0.0-beta.21 (November 2026)
 
@@ -25,7 +678,7 @@
   <details>
   <summary><strong>See more...</strong></summary>
 
-  - The Azure build normalizes 3.0.0-beta.N to 3.0.0 before building, so the regular build produced a stable VSIX while the release stage passed --pre-release to vsce. Detect the source pre-release version first and repackage with package:vsix:prerelease before copying the artifact, mirroring the GitHub release workflow in vite.config.ts.
+  - The Azure build normalizes 3.0.0-beta.N to 3.0.0 before building, so the regular build produced a stable VSIX while the release stage passed --pre-release to vsce. Detect the source pre-release version first and repackage with build:vsix:prerelease before copying the artifact, mirroring the GitHub release workflow in vite.config.ts.
 
   </details>
 
@@ -4243,7 +4896,7 @@
   <details>
   <summary><strong>See more...</strong></summary>
 
-  - `yarn build` now also runs the vscode `package:vsix`, so `deltabox-toolchain.vsix` is always produced.
+  - `yarn build` now also runs the vscode `build:vsix`, so `deltabox-toolchain.vsix` is always produced.
 
   </details>
 

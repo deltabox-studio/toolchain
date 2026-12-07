@@ -1,5 +1,5 @@
 import { resetProjects } from '@deltabox/toolchain/core';
-import { logger, withSpinner } from '@deltabox/toolchain/shared';
+import { logger, withSpinner } from '@deltabox/toolchain/shared/node';
 import { restoreTsconfigOverrides } from '@deltabox/toolchain/tsconfig';
 
 import { rootCliProgram } from '../engine.js';
@@ -35,6 +35,15 @@ export function resetCommand() {
                     description: 'Remove generated files, the manifest and the config.',
                 },
                 {
+                    flags: '--global',
+                    description:
+                        'Also remove the global toolchain state for the active VS Code scope.',
+                },
+                {
+                    flags: '--vscode-scope <scope>',
+                    description: 'VS Code setting scope for --global (default: stable).',
+                },
+                {
                     flags: '--dry-run',
                     description: 'Report what would be removed without deleting.',
                 },
@@ -65,6 +74,10 @@ export function resetCommand() {
                                     warn: (message, id) => logger.warn(message, id),
                                 }).restored,
                             ...selectors,
+                            ...(opts.global ? { global: true } : {}),
+                            ...(opts.vscodeScope
+                                ? { vscodeScope: opts.vscodeScope as string }
+                                : {}),
                             ...(opts.include ? { include: opts.include } : {}),
                             ...(opts.exclude ? { exclude: opts.exclude } : {}),
                         }),
@@ -93,6 +106,11 @@ export function resetCommand() {
                     for (const file of entry.skipped) {
                         logger.warn(`  ! ${file} (outside the project root; skipped)`);
                     }
+                }
+                if (result.global && result.global.removed.length > 0) {
+                    total += result.global.removed.length;
+                    logger.info(`global state (${result.global.dir})`);
+                    for (const file of result.global.removed) logger.info(`  - ${file}`);
                 }
                 logger.info(`${verb} ${total} item(s) across ${result.results.length} project(s).`);
             }),

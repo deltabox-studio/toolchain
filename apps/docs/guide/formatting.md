@@ -30,11 +30,13 @@ addition to its options object. The Oxfmt/Oxlint option types are generated from
 the tools' official JSON schemas (vendored in the package), so editor completion
 and the generated config reference match the tool.
 
-The shared ignore lists are exported from `@deltabox/toolchain` and
-`@deltabox/toolchain/shared`: `DEFAULT_IGNORE_PATTERNS` (build/cache dirs), and
-`DEFAULT_FMT_IGNORE_PATTERNS` / `DEFAULT_LINT_IGNORE_PATTERNS` (the Oxc defaults,
-layered over `DEFAULT_IGNORE_PATTERNS`). Import them to extend the defaults
-rather than re-listing them.
+The shared ignore lists live in `packages/shared/src/defaults` and are
+exported from `@deltabox/toolchain/shared/defaults` (also re-exported by
+`@deltabox/toolchain/shared` / `@deltabox/toolchain/shared/node`):
+`DEFAULT_IGNORE_PATTERNS` (build/cache dirs), and
+`DEFAULT_FMT_IGNORE_PATTERNS` / `DEFAULT_LINT_IGNORE_PATTERNS` (the formatter /
+linter defaults, layered over `DEFAULT_IGNORE_PATTERNS`). Import them to extend
+the defaults rather than re-listing them.
 
 Oxfmt import sorting is enabled in the defaults as well. `sortImports` includes
 a `workspace` group built from every `dbx.config.*` project's scope/name;
@@ -78,6 +80,11 @@ using the same mapping as [`dbx migrate`](/guide/migrations/).
 Mode flags are translated per tool (`--check`/`--write` for formatters, `--fix`
 for linters) and other operands are forwarded. Oxc keeps the full Vite+
 passthrough, so `dbx vite fmt ...` still accepts every `vp` flag.
+
+Every explicitly configured formatter/linter is validated before `dbx sync`
+writes anything. If its vendor package is not declared (for example `fmt.biome`
+without `@biomejs/biome`), sync throws an actionable error listing the package(s)
+to install; the CLI and VS Code extension surface that message directly.
 
 ## Formatting managed files
 
@@ -159,18 +166,42 @@ toolchain: {
 ## Generated config files
 
 - `fmt.oxc` / `lint.oxc` (+ `vite.fmt` / `vite.lint`) write managed
-  `.oxfmtrc.json` / `.oxlintrc.json`.
-- `fmt.biome` / `lint.biome` merge into the managed `biome.json`.
-- The deprecated top-level `biome` section still works; prefer
-  `fmt.biome` / `lint.biome`.
+  `.oxfmtrc.json` / `.oxlintrc.json` **unless** the project uses Vite+: Vite+
+  reads `fmt` / `lint` from `vite.config.*`, so the standalone Oxc files are not
+  generated there.
+- `fmt.biome` / `lint.biome` merge into the managed `biome.json`. The old
+  top-level `biome` section was removed in v3; use the nested options.
+- `fmt.prettier` writes `.prettierrc.json` + `.prettierignore`.
+- `fmt.dprint` writes `dprint.json`.
+- `lint.eslint` writes `.eslintrc.json`.
+
+Every non-Oxc file starts from the shared formatter/linter defaults in
+`packages/shared/src/defaults`, then merges the matching
+`toolchain.fmt.*` / `toolchain.lint.*` options. This keeps `dbx fmt` / `dbx lint`
+and the generated files aligned even when the active tool is not Oxc.
+
+`dbx migrate` maps every source tool to `toolchain.fmt.oxc` /
+`toolchain.lint.oxc` (or `toolchain.vite.fmt` / `toolchain.vite.lint` for a
+Vite+ target). It does not persist a source tool as `toolchain.fmt.biome`,
+`toolchain.fmt.prettier`, etc.
+
+Generated config files preserve manual edits: the last generated config is
+snapshotted in the manifest, and only the user's changes are re-applied over the
+next generated output. Removing a formatter/linter removes its managed file on
+the next sync.
 
 Oxc files are root-only unless a nested `dbx.config.*` defines `fmt.oxc` /
-`lint.oxc` / `vite.fmt` / `vite.lint` itself. Biome keeps its existing
-per-project behaviour.
+`lint.oxc` / `vite.fmt` / `vite.lint` itself. The other tools keep their
+existing per-project behaviour.
 
 When more than one formatter or linter is configured, sync warns (`fmt.conflict`
 / `lint.conflict`) because the generated config files and editor defaults may
-conflict.
+conflict. The precedence (`oxc > biome > prettier > dprint` for formatters,
+`oxc > biome > eslint` for linters) still decides the active tool for
+`dbx fmt` / `dbx lint`, editor defaults, managed-file formatting and the Vite+
+formatter/linter. Vite+ only supports Oxc, so when another tool wins the
+generated Vite config sets `fmt: false` / `lint: false`; `vp fmt` / `vp lint`
+then do not fall back to Oxc.
 
 ## VS Code editor defaults
 
@@ -201,8 +232,8 @@ toolchain: {
 ```
 
 These editor defaults are **not tracked** and existing keys are never
-overridden. (The separate Conventional Commits/Biome VS Code sync may track
-`.vscode/settings.json` when those sections are enabled.) Remove or change the
+overridden. (The separate Conventional Commits VS Code sync may track
+`.vscode/settings.json` when that section is enabled.) Remove or change the
 generated keys freely. Setting `vscode: false` (or omitting it) adds nothing.
 
 A nested project scaffolded below a root that already has `.oxfmtrc.json` /
@@ -224,47 +255,48 @@ defines `fmt`/`lint`; otherwise they go to the top-level
 
 ## Biome
 
-> **Deprecated:** prefer `toolchain.fmt.biome` / `toolchain.lint.biome` (see
-> above). The top-level `biome` section still works and still writes
-> `biome.json`.
-
-The `biome` section generates a `biome.json` for consumers that still want a
-Biome config. The toolchain itself is built on **Oxc** (Oxfmt + Oxlint) through
-Vite+, but a repo that runs Biome directly can let the toolchain manage its
-`biome.json` from the same `dbx.config.*`.
+Biome remains supported for detection, `dbx fmt` / `dbx lint`,
+`dbx migrate --from biome` and editor defaults, but v3 removed the standalone
+`toolchain.biome` section. Let the toolchain manage `biome.json` through the
+nested options:
 
 ```ts [dbx.config.ts]
 export default defineConfig({
     toolchain: {
-        biome: true, // or { overrides: { ... } }
+        fmt: { biome: true }, // or { formatter: { indentWidth: 2 } }
+        lint: { biome: true }, // or { linter: { rules: { ... } } }
     },
 });
 ```
 
-`dbx sync` writes `biome.json`, resolving the <code v-pre>{{ name }}</code> / <code v-pre>{{ scope }}</code>
-replacement tokens and merging your overrides over the defaults.
+`dbx sync` writes `biome.json`, resolving the <code v-pre>{{ name }}</code> /
+<code v-pre>{{ scope }}</code> replacement tokens and merging the nested options
+over the defaults. `fmt.biome` and `lint.biome` each accept `true` for the
+defaults, `false` to opt that side out, or a `BiomeConfig` object.
 
-If any other formatter/linter is also configured, sync still writes both the
-Biome and Oxc config files, but warns (`fmt.conflict` / `lint.conflict`) that the
-two tools may conflict. Silencing it is possible with
-`logger: { suppress: ['fmt.conflict'] }`; prefer one toolchain per repo.
+If any other formatter/linter is also configured, sync still writes each
+configured tool's managed config, but warns (`fmt.conflict` / `lint.conflict`)
+that the tools may conflict. (Vite+ projects keep the Oxc options in the Vite
+config instead of standalone `.oxfmtrc.json` / `.oxlintrc.json` files.)
+Silencing it is possible with `logger: { suppress: ['fmt.conflict'] }`; prefer
+one toolchain per repo.
 
 ### Options
 
-| Option      | Type                      | Default              | Description                                  |
-| ----------- | ------------------------- | -------------------- | -------------------------------------------- |
-| `enabled`   | `boolean`                 | enabled when defined | Master switch.                               |
-| `vscode`    | `boolean`                 | `true`               | Write the Biome VS Code settings/extensions. |
-| `overrides` | `Record<string, unknown>` | —                    | Deep-merged over the generated `biome.json`. |
+Both `fmt.biome` and `lint.biome` accept:
 
-#### `overrides`
+| Value     | Result                                                               |
+| --------- | -------------------------------------------------------------------- |
+| `true`    | Enable that side with the default Biome options.                     |
+| `false`   | Disable that side; no `biome.json` is generated for it alone.        |
+| `{ ... }` | Biome options, deep-merged over the generated `biome.json` defaults. |
 
-Overrides are merged into the generated config **recursively**, and **arrays are
-unioned** (not replaced) — so `files.includes` can be extended:
+Options are merged **recursively**, and **arrays are unioned** (not replaced),
+so `files.includes` can be extended:
 
 ```ts
-biome: {
-    overrides: {
+fmt: {
+    biome: {
         files: { includes: ['!**/generated/**'] },
         formatter: { indentWidth: 2 },
     },
@@ -275,10 +307,10 @@ Default array entries can be pruned with a `$remove:` entry (its value is JSON,
 or a raw string when it is not valid JSON) or replaced wholesale with `$reset`:
 
 ```ts
-import { BIOME_RESET, removeBiomeEntry } from '@deltabox/toolchain/biome';
+import { BIOME_RESET, removeBiomeEntry } from '@deltabox/toolchain/core';
 
-biome: {
-    overrides: {
+fmt: {
+    biome: {
         files: {
             includes: [
                 removeBiomeEntry('!**/.generated'), // drop a default
@@ -299,14 +331,8 @@ biome: {
 ```
 
 `removeBiomeEntry(entry)` builds the directive, and nested arrays (eg. import
-groups) are matched deeply. The same directives work in `fmt.biome` /
-`lint.biome`; sources are applied in order, so later ones see earlier results.
-
-#### `vscode`
-
-When on (the default), the sync also writes the recommended Biome VS Code
-settings and the Biome extension recommendation (see
-[VS Code Extension](/guide/vscode)). Set `biome: { vscode: false }` to skip them.
+groups) are matched deeply. `fmt.biome` is applied before `lint.biome`, so later
+options see earlier results.
 
 ### Programmatic API
 
@@ -315,24 +341,23 @@ import {
     BIOME_RESET,
     biomeConfig,
     biomeSyncTask,
-    biomeVscodeSettings,
     mergeBiomeConfig,
     removeBiomeEntry,
     renderBiomeConfig,
     renderBiomeJson,
     resolveBiomeArray,
-} from '@deltabox/toolchain/biome';
+} from '@deltabox/toolchain/core';
 ```
 
-| Export                                    | Description                                              |
-| ----------------------------------------- | -------------------------------------------------------- |
-| `biomeSyncTask()`                         | The sync task (writes `biome.json`).                     |
-| `biomeConfig` / `biomeVscodeSettings`     | The generic Biome config / recommended VS Code settings. |
-| `renderBiomeConfig(tokens, overrides?)`   | Resolve tokens + merge overrides into an object.         |
-| `renderBiomeJson(tokens, overrides?)`     | Serialize the rendered config.                           |
-| `mergeBiomeConfig(base, patch)`           | The recursive/array-union merge used above.              |
-| `resolveBiomeArray(base, patch)`          | Resolve `$remove:`/`$reset` directives for one array.    |
-| `removeBiomeEntry(entry)` / `BIOME_RESET` | Build the array-pruning / array-reset directives.        |
+| Export                                    | Description                                                         |
+| ----------------------------------------- | ------------------------------------------------------------------- |
+| `biomeSyncTask()`                         | The sync task (writes `biome.json`).                                |
+| `biomeConfig`                             | The default Biome config derived from the shared fmt/lint defaults. |
+| `renderBiomeConfig(tokens, overrides?)`   | Resolve tokens + merge overrides into an object.                    |
+| `renderBiomeJson(tokens, overrides?)`     | Serialize the rendered config.                                      |
+| `mergeBiomeConfig(base, patch)`           | The recursive/array-union merge used above.                         |
+| `resolveBiomeArray(base, patch)`          | Resolve `$remove:`/`$reset` directives for one array.               |
+| `removeBiomeEntry(entry)` / `BIOME_RESET` | Build the array-pruning / array-reset directives.                   |
 
 > Migrating **from** Biome to Oxc is a different concern — see
 > [Migrations](/guide/migrations/).

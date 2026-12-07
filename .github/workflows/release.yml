@@ -60,14 +60,28 @@ jobs:
           else
             echo "npmPublished=false" >> "$GITHUB_OUTPUT"
           fi
-      - name: Package the VS Code extension
-        if: steps.release.outputs.skip == 'false'
+      - name: Resolve VS Code extension version
+        id: release_vsix
         run: |-
-          if [[ "${{ steps.release.outputs.prerelease }}" == "true" ]]; then
-            node -e 'const fs = require("fs"); const p = "packages/vscode/package.json"; const j = JSON.parse(fs.readFileSync(p, "utf8")); j.version = "${{ steps.release.outputs.versionClean }}"; fs.writeFileSync(p, JSON.stringify(j, null, 4) + "\n");'
-            yarn workspace toolchain-vscode package:vsix:prerelease
+          name="$(yarn workspace toolchain-vscode node -p "require('./package.json').name")"
+          extensionId="deltabox.$name"
+          version="$(yarn workspace toolchain-vscode node -p "require('./package.json').version")"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "extensionId=$extensionId" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$version" == *-* ]]; then
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
           else
-            yarn workspace toolchain-vscode package:vsix
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+          extensionFileName="$name-v$version.vsix"
+          echo "extensionFileName=$extensionFileName" >> "$GITHUB_OUTPUT"
+      - name: Package the VS Code extension
+        run: |-
+          if [[ "${{ steps.release_vsix.outputs.prerelease }}" == "true" ]]; then
+            yarn workspace toolchain-vscode build:vsix:prerelease --out "${{ steps.release_vsix.outputs.extensionFileName }}"
+          else
+            yarn workspace toolchain-vscode build:vsix --out "${{ steps.release_vsix.outputs.extensionFileName }}"
           fi
       - name: Extract release notes
         if: steps.release.outputs.skip == 'false'
@@ -88,7 +102,7 @@ jobs:
           if [ "$prerelease" = "true" ] || { [ "$prerelease" = "auto" ] && [[ "$version" == *-* ]]; }; then
             args+=(--prerelease)
           fi
-          gh release create "v$version" "${args[@]}" "packages/vscode/deltabox-toolchain.vsix"
+          gh release create "v$version" "${args[@]}" "packages/vscode/${{ steps.release_vsix.outputs.extensionFileName }}"
       - name: Upgrade npm for trusted publishing
         if: steps.release.outputs.skip == 'false' || steps.release.outputs.npmPublished == 'false'
         run: npm install -g npm@^11.15.1
@@ -109,6 +123,3 @@ jobs:
             echo "::warning::Direct publish failed; falling back to a staged publish."
             npm stage publish toolchain.tgz --access public --tag "$npm_tag"
           fi
-      - name: Publish stale workspace packages
-        if: steps.release.outputs.skip == 'false' || steps.release.outputs.npmPublished == 'false'
-        run: node scripts/publish-workspaces.mjs

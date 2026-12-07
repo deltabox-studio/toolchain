@@ -1,0 +1,21 @@
+/** The common paths always ignored (dependency/build/cache dirs). */
+export const DEFAULT_IGNORE_PATTERNS = [
+    '**/node_modules/**',
+    '**/.git/**',
+    '**/.dbx/**',
+    '**/dist/**',
+    '**/build/**',
+    '**/out/**',
+    '**/coverage/**',
+    '**/.turbo/**',
+    '**/.yarn/**',
+    '**/.next/**',
+    '**/.cache/**',
+    '**/.output/**',
+    '**/.vite/**',
+    '**/.vite-hooks/_/**',
+    '**/.vscode/**',
+    '**/.nyc_output/**',
+    '**/*.tsbuildinfo',
+    '**/*.lock',
+] as const;

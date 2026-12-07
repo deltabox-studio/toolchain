@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vite-plus/test';
+
+import {
+    marketplaceVersion,
+    resolveExtensionVersion,
+    stripPrerelease,
+} from '../scripts/version.js';
+
+describe('extension version helpers', () => {
+    it('maps pre-releases to a unique patch', () => {
+        expect(marketplaceVersion('3.0.0-beta.11')).toBe('3.0.12');
+        expect(marketplaceVersion('3.0.0-beta.12')).toBe('3.0.13');
+        expect(marketplaceVersion('3.0.0-beta.0')).toBe('3.0.1');
+        expect(marketplaceVersion('3.0.1-beta.2')).toBe('3.0.1003');
+    });
+
+    it('moves stable releases above the pre-release series', () => {
+        expect(marketplaceVersion('3.0.0')).toBe('3.1.0');
+        expect(marketplaceVersion('3.0.1')).toBe('3.1.1');
+    });
+
+    it('strips a pre-release suffix', () => {
+        expect(stripPrerelease('3.0.0-beta.11')).toBe('3.0.0');
+        expect(stripPrerelease('3.0.1')).toBe('3.0.1');
+    });
+
+    it('rejects unsupported versions', () => {
+        expect(() => marketplaceVersion('3.0')).toThrow(/Unsupported extension version/);
+        expect(() => stripPrerelease('3')).toThrow(/Unsupported extension version/);
+    });
+
+    it('resolves explicit, marketplace and stripped versions', () => {
+        expect(resolveExtensionVersion('3.0.0-beta.11')).toBe('3.0.0-beta.11');
+        expect(resolveExtensionVersion('3.0.0-beta.11', { marketplace: true })).toBe('3.0.12');
+        expect(resolveExtensionVersion('3.0.0-beta.11', { stripPrerelease: true })).toBe('3.0.0');
+        expect(resolveExtensionVersion('3.0.0-beta.11', { version: '3.0.50' })).toBe('3.0.50');
+    });
+});

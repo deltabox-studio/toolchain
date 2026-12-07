@@ -3,6 +3,7 @@ import { defineConfig } from 'vite-plus';
 import { dbx } from '@deltabox/toolchain/vite';
 
 import { rootPackConfig } from './scripts/root-pack.js';
+import { htmlAsTextPlugin } from './scripts/workspace-vite.js';
 
 /**
  * The toolchain dogfoods itself through the `dbx()` Vite/Vite+ plugin.
@@ -19,6 +20,7 @@ import { rootPackConfig } from './scripts/root-pack.js';
  */
 export default defineConfig({
     plugins: [
+        htmlAsTextPlugin(),
         dbx({
             // `vite` is intentionally absent: this file *is* the Vite config.
             toolchain: {
@@ -26,7 +28,7 @@ export default defineConfig({
                     type: 'monorepo-root',
                     name: 'toolchain',
                     scope: '@deltabox',
-                    author: 'Victor Sango <victor@deltabox.studio>',
+                    author: 'Victor Sango <victor@dbx.studio>',
                     license: 'MPL-2.0',
                     homepage: 'https://toolchain.dbx.studio',
                     repo: 'https://github.com/deltabox-studio/toolchain',
@@ -85,9 +87,9 @@ export default defineConfig({
                             // Generated at a wider width from a vendor schema; formatting
                             // them at 100 columns would more than double their size. Use
                             // `**/` so the patterns also match from each workspace root.
-                            '**/config-schema/generated/biome-config.ts',
-                            '**/config-schema/generated/azure-pipelines.ts',
-                            '**/config-schema/generated/oxlint-config.ts',
+                            '**/types/vendor/biome-config.ts',
+                            '**/types/vendor/azure-pipelines.ts',
+                            '**/types/vendor/oxlint-config.ts',
                         ],
                     },
                 },
@@ -128,7 +130,6 @@ export default defineConfig({
                                 'project',
                                 'tsconfig',
                                 'pack',
-                                'biome',
                                 'vite',
                                 'docker',
                                 'template',
@@ -226,14 +227,31 @@ export default defineConfig({
                                         ].join('\n'),
                                     },
                                     {
-                                        name: 'Package the VS Code extension',
-                                        if: "steps.release.outputs.skip == 'false'",
+                                        name: 'Resolve VS Code extension version',
+                                        id: 'release_vsix',
                                         run: [
-                                            'if [[ "${{ steps.release.outputs.prerelease }}" == "true" ]]; then',
-                                            '  node -e \'const fs = require("fs"); const p = "packages/vscode/package.json"; const j = JSON.parse(fs.readFileSync(p, "utf8")); j.version = "${{ steps.release.outputs.versionClean }}"; fs.writeFileSync(p, JSON.stringify(j, null, 4) + "\\n");\'',
-                                            '  {{packageManager}} workspace toolchain-vscode package:vsix:prerelease',
+                                            'name="$({{packageManager}} workspace toolchain-vscode node -p "require(\'./package.json\').name")"',
+                                            'extensionId="deltabox.$name"',
+                                            'version="$({{packageManager}} workspace toolchain-vscode node -p "require(\'./package.json\').version")"',
+                                            'echo "name=$name" >> "$GITHUB_OUTPUT"',
+                                            'echo "extensionId=$extensionId" >> "$GITHUB_OUTPUT"',
+                                            'echo "version=$version" >> "$GITHUB_OUTPUT"',
+                                            'if [[ "$version" == *-* ]]; then',
+                                            '  echo "prerelease=true" >> "$GITHUB_OUTPUT"',
                                             'else',
-                                            '  {{packageManager}} workspace toolchain-vscode package:vsix',
+                                            '  echo "prerelease=false" >> "$GITHUB_OUTPUT"',
+                                            'fi',
+                                            'extensionFileName="$name-v$version.vsix"',
+                                            'echo "extensionFileName=$extensionFileName" >> "$GITHUB_OUTPUT"',
+                                        ].join('\n'),
+                                    },
+                                    {
+                                        name: 'Package the VS Code extension',
+                                        run: [
+                                            'if [[ "${{ steps.release_vsix.outputs.prerelease }}" == "true" ]]; then',
+                                            '  {{packageManager}} workspace toolchain-vscode build:vsix:prerelease --out "${{ steps.release_vsix.outputs.extensionFileName }}"',
+                                            'else',
+                                            '  {{packageManager}} workspace toolchain-vscode build:vsix --out "${{ steps.release_vsix.outputs.extensionFileName }}"',
                                             'fi',
                                         ].join('\n'),
                                     },
@@ -267,7 +285,7 @@ export default defineConfig({
                                             'if [ "$prerelease" = "true" ] || { [ "$prerelease" = "auto" ] && [[ "$version" == *-* ]]; }; then',
                                             '  args+=(--prerelease)',
                                             'fi',
-                                            'gh release create "v$version" "${args[@]}" "packages/vscode/deltabox-toolchain.vsix"',
+                                            'gh release create "v$version" "${args[@]}" "packages/vscode/${{ steps.release_vsix.outputs.extensionFileName }}"',
                                         ].join('\n'),
                                     },
                                     {
@@ -311,15 +329,15 @@ export default defineConfig({
                                             'fi',
                                         ].join('\n'),
                                     },
-                                    {
-                                        // Publish every public `packages/*` workspace
-                                        // whose version is not on the registry yet.
-                                        // Private packages (and already-published
-                                        // versions) are skipped by the script.
-                                        name: 'Publish stale workspace packages',
-                                        if: "steps.release.outputs.skip == 'false' || steps.release.outputs.npmPublished == 'false'",
-                                        run: 'node scripts/publish-workspaces.mjs',
-                                    },
+                                    // {
+                                    //     // Publish every public `packages/*` workspace
+                                    //     // whose version is not on the registry yet.
+                                    //     // Private packages (and already-published
+                                    //     // versions) are skipped by the script.
+                                    //     name: 'Publish stale workspace packages',
+                                    //     if: "steps.release.outputs.skip == 'false' || steps.release.outputs.npmPublished == 'false'",
+                                    //     run: 'node scripts/publish-workspaces.mjs',
+                                    // },
                                 ],
                             },
                         },
@@ -394,7 +412,7 @@ export default defineConfig({
                                     name: 'Verify generated config artifacts are up to date',
                                     run: [
                                         'yarn fmt',
-                                        'git diff --exit-code -- apps/docs/config/reference.md apps/docs/config/index.md apps/docs/config/cli.md apps/docs/config/env.md config.schema.json packages/shared/src/config-types.ts packages/shared/src/config-schema/generated/biome-config.ts',
+                                        'git diff --exit-code -- apps/docs/config/reference.md apps/docs/config/index.md apps/docs/config/cli.md apps/docs/config/env.md config.schema.json packages/shared/src/types/config.ts packages/shared/src/types/vendor/biome-config.ts',
                                     ].join('\n'),
                                 },
                                 {
@@ -474,7 +492,11 @@ export default defineConfig({
     test: {
         include: ['packages/**/tests/**/*.test.ts', 'tests/**/*.test.ts'],
         environment: 'node',
-        testTimeout: 20000,
+        // The changelog/CLI end-to-end tests spawn git and child processes.
+        // Under the full parallel run a setup hook can exceed Vitest's 10s
+        // default, so keep generous headroom for hooks and tests alike.
+        testTimeout: 60_000,
+        hookTimeout: 60_000,
         exclude: ['**/node_modules/**', '**/dist/**'],
     },
     // Vite+ staged checks: `.vite-hooks/pre-commit` runs `vp staged`, which

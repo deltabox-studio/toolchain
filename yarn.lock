@@ -555,18 +555,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@deltabox/toolchain-biome@workspace:*, @deltabox/toolchain-biome@workspace:packages/biome":
-  version: 0.0.0-use.local
-  resolution: "@deltabox/toolchain-biome@workspace:packages/biome"
-  dependencies:
-    "@deltabox/toolchain-pack": "workspace:*"
-    "@deltabox/toolchain-shared": "workspace:*"
-    "@types/node": "catalog:"
-    typescript: "catalog:"
-    vite-plus: "catalog:"
-  languageName: unknown
-  linkType: soft
-
 "@deltabox/toolchain-changelog@workspace:*, @deltabox/toolchain-changelog@workspace:packages/changelog":
   version: 0.0.0-use.local
   resolution: "@deltabox/toolchain-changelog@workspace:packages/changelog"
@@ -665,7 +653,6 @@ __metadata:
     "@deltabox/toolchain-pack": "workspace:*"
     "@deltabox/toolchain-shared": "workspace:*"
     "@types/node": "catalog:"
-    glob: "catalog:"
     typescript: "catalog:"
     vite-plus: "catalog:"
   languageName: unknown
@@ -796,7 +783,6 @@ __metadata:
     "@commitlint/cli": "npm:^21.2.4"
     "@commitlint/config-conventional": "npm:^21.2.4"
     "@deltabox/toolchain": "portal:."
-    "@deltabox/toolchain-biome": "workspace:*"
     "@deltabox/toolchain-changelog": "workspace:*"
     "@deltabox/toolchain-config": "workspace:*"
     "@deltabox/toolchain-core": "workspace:*"
@@ -811,7 +797,6 @@ __metadata:
     "@types/node": "catalog:"
     "@typescript/native-preview": "catalog:"
     ajv: "npm:^8.20.0"
-    cross-env: "catalog:"
     dotenv: "catalog:"
     glob: "catalog:"
     jsonc-parser: "catalog:"
@@ -8836,6 +8821,24 @@ __metadata:
   languageName: node
   linkType: hard
 
+"toolchain-vscode-dev@workspace:packages/vscode/dev":
+  version: 0.0.0-use.local
+  resolution: "toolchain-vscode-dev@workspace:packages/vscode/dev"
+  dependencies:
+    "@deltabox/toolchain-pack": "workspace:*"
+    "@types/mocha": "npm:^10.0.10"
+    "@types/node": "catalog:"
+    "@types/vscode": "npm:^1.85.0"
+    "@vscode/test-cli": "npm:^0.0.15"
+    "@vscode/test-electron": "npm:^3.1.0"
+    cross-env: "catalog:"
+    tsx: "catalog:"
+    type-fest: "catalog:"
+    typescript: "catalog:"
+    vite-plus: "catalog:"
+  languageName: unknown
+  linkType: soft
+
 "toolchain-vscode@workspace:packages/vscode":
   version: 0.0.0-use.local
   resolution: "toolchain-vscode@workspace:packages/vscode"
@@ -8846,6 +8849,9 @@ __metadata:
     "@types/vscode": "npm:^1.85.0"
     "@vscode/test-cli": "npm:^0.0.15"
     "@vscode/test-electron": "npm:^3.1.0"
+    cross-env: "catalog:"
+    tsx: "catalog:"
+    type-fest: "catalog:"
     typescript: "catalog:"
     vite-plus: "catalog:"
   languageName: unknown

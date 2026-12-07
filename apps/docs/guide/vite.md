@@ -76,7 +76,7 @@ installed/detected.
 `dbx sync` runs before the dev server/build (or `dbx sync --check` in CI) and
 re-syncs when `vite.config.*`, `dbx.config.*` or a tsconfig input changes.
 
-Builtin scaffolds (`dbx create`, `dbx project:init`, `dbx project:init:workspace`)
+Builtin scaffolds (`dbx create`, `dbx project init`, `dbx project init workspace`)
 use plugin mode: they generate a `vite.config.*` with `dbx({ toolchain })`,
 Vitest (`test`) and Vite+ tasks (`run.tasks`) instead of a `dbx.config.*`. The
 scaffolded packages depend on `vite-plus` and use `vp` for build/test, so no
@@ -146,8 +146,9 @@ Everything else under `vite` is Vite+ config (plugins, `test`, `lint`, `fmt`,
 `DEFAULT_FMT_RULES` / `DEFAULT_LINT_RULES`; an options object is merged over
 them. Their ignore lists are exported as `DEFAULT_FMT_IGNORE_PATTERNS` /
 `DEFAULT_LINT_IGNORE_PATTERNS` (both layered over `DEFAULT_IGNORE_PATTERNS`)
-from `@deltabox/toolchain` and `@deltabox/toolchain/shared`, so you can extend
-them instead of repeating the defaults. Import sorting is part of those defaults:
+from `@deltabox/toolchain`, `@deltabox/toolchain/shared` and the dedicated
+`@deltabox/toolchain/shared/defaults` subpath, so you can extend them instead of
+repeating the defaults. Import sorting is part of those defaults:
 `sortImports` gets a `workspace` custom group resolved from every dbx project
 (see `resolveFmtCustomGroups`), so workspace packages do not need manual groups.
 Set `vite: { config: false }` to leave a hand-written
@@ -201,9 +202,12 @@ config so every workspace shim is covered (an `ignorePatterns` array in a
 workspace replaces the root's list). `dbx migrate --from vite` adds the ignore
 for you (see [Migrations](/guide/migrations/#vite-config)).
 
-When `fmt` / `lint` are defined, `dbx sync` also writes `.oxfmtrc.json` /
-`.oxlintrc.json` for the Oxc VS Code extension. They are root-only unless a
-workspace config defines its own `fmt` / `lint`.
+Vite+ reads `fmt` / `lint` from `vite.config.*`, so `dbx sync` does **not**
+write standalone `.oxfmtrc.json` / `.oxlintrc.json` files for a Vite+ project
+(an explicit `vite.fmt` / `vite.lint` block or a `vite-plus` dependency counts as
+Vite+ mode). Put the Oxc options in `vite.fmt` / `vite.lint` (or the top-level
+`fmt.oxc` / `lint.oxc`) and Vite+ will read them directly. Plain Vite projects
+still get the standalone Oxc files.
 
 ## Commands
 
@@ -214,7 +218,7 @@ registered as a provider (see [Providers](/guide/providers)):
 dbx fmt                 # the active formatter (vp fmt when Oxc)
 dbx run -r build        # forwards to `vp run -r build`
 dbx vite dev            # explicit namespace (always works)
-dbx vite:build          # named alias for `vp build`
+dbx vite build          # named alias for `vp build`
 ```
 
 A bare `dbx <command>` is forwarded to Vite+ when the name (or a Vite+ alias)

@@ -1,14 +1,16 @@
+import pc from 'picocolors';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import {
     createLogger,
+    formatError,
     getLogger,
     isLogLevel,
     normalizeLogLevel,
     setLogConfig,
     setLogOverrides,
     stripAnsi,
-} from '../src/index.js';
+} from '../src/cli/logger.js';
 
 /** Capture stdout/stderr into arrays for the duration of a test. */
 function capture() {
@@ -167,5 +169,51 @@ describe('logger', () => {
         expect(cap.all()).not.toContain('a deprecated option');
         expect(cap.all()).not.toContain('boom!');
         expect(cap.all()).toContain('keep this');
+    });
+
+    it('prints the stack for Error values', () => {
+        const log = createLogger({ name: 'dbx', color: false });
+        log.error(new Error('boom'));
+
+        expect(cap.all()).toContain('dbx: boom');
+        expect(cap.all()).toContain('at ');
+    });
+
+    it('keeps Error output free of ANSI when colors are disabled', () => {
+        const log = createLogger({ name: 'dbx', color: false });
+        log.error(new Error('plain'));
+        expect(cap.err.join('')).not.toContain('\u001b[');
+    });
+});
+
+describe('formatError', () => {
+    const colors = pc.createColors(true);
+
+    it('paints the message red and paths dim red', () => {
+        const text = formatError(new Error('cannot read C:\\repo\\dbx.config.ts'), colors);
+
+        expect(text).toContain('\u001b[31m'); // red
+        expect(text).toContain('\u001b[2m'); // dim (paths + stack)
+        expect(stripAnsi(text)).toContain('cannot read C:\\repo\\dbx.config.ts');
+    });
+
+    it('dims the stack frames', () => {
+        const text = formatError(new Error('boom'), colors);
+
+        expect(stripAnsi(text)).toContain('at ');
+        const stack = text.split('\n').slice(1).join('\n');
+        expect(stack).toContain('\u001b[2m\u001b[31m');
+    });
+
+    it('supports message-only and colorless output', () => {
+        const plain = pc.createColors(false);
+        const text = formatError(new Error('boom'), plain);
+
+        expect(text).not.toContain('\u001b[');
+        expect(text).toContain('boom');
+
+        const messageOnly = formatError(new Error('boom'), colors, { stack: false });
+        expect(messageOnly).not.toContain('\n');
+        expect(stripAnsi(messageOnly)).toBe('boom');
     });
 });

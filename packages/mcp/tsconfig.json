@@ -24,6 +24,9 @@
             "toolchain-vscode/*": [
                 "../vscode/src/*"
             ],
+            "toolchain-vscode-dev/*": [
+                "../vscode/dev/src/*"
+            ],
             "toolchain-vscode": [
                 "../vscode/src/extension.ts"
             ],
@@ -63,8 +66,38 @@
             "@deltabox/toolchain/template": [
                 "../template/src/index.ts"
             ],
+            "@deltabox/toolchain/shared/tooling/vite-project": [
+                "../shared/src/tooling/vite-project.ts"
+            ],
             "@deltabox/toolchain/shared/package.json": [
                 "../shared/package.json"
+            ],
+            "@deltabox/toolchain/shared/node": [
+                "../shared/src/node.ts"
+            ],
+            "@deltabox/toolchain/shared/fs/utils": [
+                "../shared/src/fs/utils.ts"
+            ],
+            "@deltabox/toolchain/shared/fs/ignore": [
+                "../shared/src/fs/ignore.ts"
+            ],
+            "@deltabox/toolchain/shared/defaults": [
+                "../shared/src/defaults/index.ts"
+            ],
+            "@deltabox/toolchain/shared/cli/spinner": [
+                "../shared/src/cli/spinner.ts"
+            ],
+            "@deltabox/toolchain/shared/cli/run": [
+                "../shared/src/cli/run.ts"
+            ],
+            "@deltabox/toolchain/shared/cli/logger": [
+                "../shared/src/cli/logger.ts"
+            ],
+            "@deltabox/toolchain/shared/cli/global-paths": [
+                "../shared/src/cli/global-paths.ts"
+            ],
+            "@deltabox/toolchain/shared/cli/bin": [
+                "../shared/src/cli/bin.ts"
             ],
             "@deltabox/toolchain/shared/*": [
                 "../shared/src/*"
@@ -132,8 +165,17 @@
             "@deltabox/toolchain/docker": [
                 "../docker/src/index.ts"
             ],
+            "@deltabox/toolchain/core/types": [
+                "../core/src/types/index.ts"
+            ],
             "@deltabox/toolchain/core/package.json": [
                 "../core/package.json"
+            ],
+            "@deltabox/toolchain/core/lint": [
+                "../core/src/lint/index.ts"
+            ],
+            "@deltabox/toolchain/core/fmt": [
+                "../core/src/fmt/index.ts"
             ],
             "@deltabox/toolchain/core/*": [
                 "../core/src/*"
@@ -176,15 +218,6 @@
             ],
             "@deltabox/toolchain/changelog": [
                 "../changelog/src/index.ts"
-            ],
-            "@deltabox/toolchain/biome/package.json": [
-                "../biome/package.json"
-            ],
-            "@deltabox/toolchain/biome/*": [
-                "../biome/src/*"
-            ],
-            "@deltabox/toolchain/biome": [
-                "../biome/src/index.ts"
             ],
             "@deltabox/toolchain/*": [
                 "../../src/*"

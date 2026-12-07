@@ -5,7 +5,18 @@
         "moduleResolution": "NodeNext",
         "types": [
             "node"
-        ]
+        ],
+        "paths": {
+            "@deltabox/toolchain/shared": [
+                "./src/index.ts"
+            ],
+            "@deltabox/toolchain/shared/*": [
+                "./src/*"
+            ],
+            "@deltabox/toolchain/shared/node": [
+                "./src/node.ts"
+            ]
+        }
     },
     "include": [
         "src",

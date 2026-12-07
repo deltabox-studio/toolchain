@@ -59,7 +59,7 @@ dbx migrate --recursive        # pick which projects to migrate
 
 `dbx migrate` without `--from` still detects the sources automatically; the
 prompt is only for the project selection with `--recursive`. Pass `--json`, pipe
-the command, or supply the flags to run non-interactively. `dbx template:init`
+the command, or supply the flags to run non-interactively. `dbx template init`
 also accepts flags (`--name`, `--kind`, ...) for scripted use.
 
 ## Create a config
@@ -80,13 +80,13 @@ does.
 Or, for a project that does not use Vite, scaffold a standalone config:
 
 ```sh
-dbx project:config        # detect + write dbx.config.ts
+dbx project config        # detect + write dbx.config.ts
 ```
 
 Or start from a template:
 
 ```sh
-dbx template:list
+dbx template list
 dbx create --template project --name my-app --out ./my-app
 ```
 
@@ -116,13 +116,23 @@ the manifest (it holds no absolute paths):
 `dbx sync` adds this block to an existing `.gitignore` automatically, so you only
 need to add it by hand when the repo has no `.gitignore` yet.
 
+The manifest also records the versions that last synced it (`versions.dbx` and
+`versions.vscode`). The CLI and the VS Code extension are versioned
+independently, so the extension checks the pair it actually talks to instead of
+assuming the two versions are equal. A workspace can therefore pin a different
+dbx version while still advertising the matching extension version. Use
+`dbx version --json` to print the pair for the running CLI.
+
 ## What gets managed
 
 | Area                                                                | Section in the config         |
 | ------------------------------------------------------------------- | ----------------------------- |
 | GitHub workflows, commitlint, Conventional-Commits VS Code settings | `ci`                          |
 | `biome.json` (formatter/linter)                                     | `fmt.biome` / `lint.biome`    |
-| `.oxfmtrc.json` / `.oxlintrc.json` (Oxc)                            | `fmt.oxc` / `lint.oxc`        |
+| `.prettierrc.json` + `.prettierignore`                              | `fmt.prettier`                |
+| `dprint.json`                                                       | `fmt.dprint`                  |
+| `.eslintrc.json`                                                    | `lint.eslint`                 |
+| `.oxfmtrc.json` / `.oxlintrc.json` (Oxc; not in Vite+ mode)         | `fmt.oxc` / `lint.oxc`        |
 | Workspace `tsconfig.json` files (aliases + references)              | `tsconfig`                    |
 | `vite.config.ts` (Vite+ consumers)                                  | `vite`                        |
 | Template sources / scaffolding                                      | `templates`                   |
@@ -378,7 +388,7 @@ The exhaustive object reference is [dbx.config](/config/reference).
 ## Types
 
 Find all static types for the configurations
-[here](https://github.com/deltabox-studio/toolchain/blob/main/packages/shared/src/config-types.ts).
+[here](https://github.com/deltabox-studio/toolchain/blob/main/packages/shared/src/types/config.ts).
 
 ### Fields
 
@@ -419,67 +429,68 @@ Generated from the same `CliCommand` descriptors the `dbx` binary registers.
 | [`dbx enabled`](#enabled)                               | Print whether the toolchain is enabled for this project (and the scope).                        |
 | [`dbx enable`](#enable)                                 | Enable the toolchain (workspace scope by default).                                              |
 | [`dbx disable`](#disable)                               | Disable the toolchain (workspace scope by default).                                             |
-| [`dbx project:init`](#project-init)                     | Scaffold a single-package TypeScript project.                                                   |
-| [`dbx project:init:monorepo`](#project-init-monorepo)   | Scaffold a monorepo root (add --example for one example workspace).                             |
-| [`dbx project:init:workspace`](#project-init-workspace) | Scaffold a monorepo workspace package into an existing monorepo root.                           |
-| [`dbx project:config`](#project-config)                 | Generate dbx.config.* for existing projects that are missing one.                               |
-| [`dbx template:list`](#template-list)                   | List templates (builtin + local + opted-in online sources).                                     |
-| [`dbx template:init`](#template-init)                   | Write a template.json to a directory, making it a local template.                               |
-| [`dbx template:add`](#template-add)                     | Record a template source in .dbx/toolchain/templates.json.                                      |
-| [`dbx template:remove`](#template-remove)               | Remove a source from .dbx/toolchain/templates.json.                                             |
-| [`dbx template:registry`](#template-registry)           | Manage the global template search paths (and sync them to the VS Code setting).                 |
+| [`dbx version`](#version)                               | Print the dbx CLI version and the matching deltabox toolchain VS Code extension version.        |
+| [`dbx project init`](#project-init)                     | Scaffold a single-package TypeScript project.                                                   |
+| [`dbx project init monorepo`](#project-init-monorepo)   | Scaffold a monorepo root (add --example for one example workspace).                             |
+| [`dbx project init workspace`](#project-init-workspace) | Scaffold a monorepo workspace package into an existing monorepo root.                           |
+| [`dbx project config`](#project-config)                 | Generate dbx.config.* for existing projects that are missing one.                               |
+| [`dbx template list`](#template-list)                   | List templates (builtin + local + opted-in online sources).                                     |
+| [`dbx template init`](#template-init)                   | Write a template.json to a directory, making it a local template.                               |
+| [`dbx template add`](#template-add)                     | Record a template source in .dbx/toolchain/templates.json.                                      |
+| [`dbx template remove`](#template-remove)               | Remove a source from .dbx/toolchain/templates.json.                                             |
+| [`dbx template registry`](#template-registry)           | Manage the global template search paths (and sync them to the VS Code setting).                 |
 | [`dbx registry`](#registry)                             | List or manage the template/provider registries.                                                |
-| [`dbx template:info`](#template-info)                   | Show one template by id.                                                                        |
+| [`dbx template info`](#template-info)                   | Show one template by id.                                                                        |
 | [`dbx create`](#create)                                 | Scaffold a project from a template (builtin, local or Vite+).                                   |
 | [`dbx tsconfig`](#tsconfig)                             | Generate workspace tsconfig.json files from the default tsconfig (aliases + references).        |
 | [`dbx cleanup`](#cleanup)                               | Remove build artifacts (*.tsbuildinfo, dist/).                                                  |
-| [`dbx cleanup:turbo`](#cleanup-turbo)                   | Remove the turbo cache (.turbo/).                                                               |
+| [`dbx cleanup turbo`](#cleanup-turbo)                   | Remove the turbo cache (.turbo/).                                                               |
 | [`dbx migrate`](#migrate)                               | Migrate Biome / ESLint / Prettier / Dprint / Oxc config, or fold vite.config.* into dbx.config. |
-| [`dbx migrate:list`](#migrate-list)                     | List the registered migrations and whether each is detected.                                    |
+| [`dbx migrate list`](#migrate-list)                     | List the registered migrations and whether each is detected.                                    |
 | [`dbx fmt`](#fmt)                                       | Format with the detected formatter (Vite+ Oxfmt, Prettier, Biome, dprint or Oxc).               |
 | [`dbx lint`](#lint)                                     | Lint with the detected linter (Vite+ Oxlint, ESLint or Biome).                                  |
 | [`dbx workflow`](#workflow)                             | Trigger generated workflows with their vendor CLI (`gh`, `glab` or `az`).                       |
 | [`dbx changelog`](#changelog)                           | Scan commits, derive the semver bump and update the CHANGELOG.md files + versions.              |
-| [`dbx mcp:serve`](#mcp-serve)                           | Run the dbx MCP server over stdio (for MCP clients).                                            |
-| [`dbx mcp:install`](#mcp-install)                       | Install the dbx MCP server + skill into an AI harness/editor.                                   |
-| [`dbx mcp:list`](#mcp-list)                             | List the builtin MCP providers (Claude, Codex, VS Code, OpenCode, Pi).                          |
+| [`dbx mcp serve`](#mcp-serve)                           | Run the dbx MCP server over stdio (for MCP clients).                                            |
+| [`dbx mcp install`](#mcp-install)                       | Install the dbx MCP server + skill into an AI harness/editor.                                   |
+| [`dbx mcp list`](#mcp-list)                             | List the builtin MCP providers (Claude, Codex, VS Code, OpenCode, Pi).                          |
 | [`dbx skills`](#skills)                                 | Check or install the official dbx toolchain skill for AI agents (docs lookup).                  |
 | [`dbx vite`](#vite)                                     | Run any Vite+ command through `vp` (eg. `dbx vite dev`).                                        |
-| [`dbx vite:create`](#vite-create)                       | Vite+: Create a new project from a template.                                                    |
-| [`dbx vite:migrate`](#vite-migrate)                     | Vite+: Migrate an existing project to Vite+.                                                    |
-| [`dbx vite:config`](#vite-config)                       | Vite+: Configure hooks and agent integration.                                                   |
-| [`dbx vite:hooks`](#vite-hooks)                         | Vite+: Manage the Git hook dispatcher.                                                          |
-| [`dbx vite:staged`](#vite-staged)                       | Vite+: Run linters on staged files.                                                             |
-| [`dbx vite:install`](#vite-install)                     | Vite+: Install dependencies with the detected package manager.                                  |
-| [`dbx vite:env`](#vite-env)                             | Vite+: Manage Node.js and package managers.                                                     |
-| [`dbx vite:dev`](#vite-dev)                             | Vite+: Run the Vite development server.                                                         |
-| [`dbx vite:check`](#vite-check)                         | Vite+: Run format, lint and type checks.                                                        |
-| [`dbx vite:lint`](#vite-lint)                           | Vite+: Lint code with the active linter (Oxlint via Vite+).                                     |
-| [`dbx vite:fmt`](#vite-fmt)                             | Vite+: Format code with the active formatter (Oxfmt via Vite+).                                 |
-| [`dbx vite:test`](#vite-test)                           | Vite+: Run tests through bundled Vitest.                                                        |
-| [`dbx vite:run`](#vite-run)                             | Vite+: Run package scripts and monorepo tasks.                                                  |
-| [`dbx vite:exec`](#vite-exec)                           | Vite+: Execute a binary from local node_modules.                                                |
-| [`dbx vite:node`](#vite-node)                           | Vite+: Run a Node.js script in the Vite+ env.                                                   |
-| [`dbx vite:dlx`](#vite-dlx)                             | Vite+: Run a package binary without installing it.                                              |
-| [`dbx vite:cache`](#vite-cache)                         | Vite+: Manage the task cache.                                                                   |
-| [`dbx vite:build`](#vite-build)                         | Vite+: Build for production.                                                                    |
-| [`dbx vite:pack`](#vite-pack)                           | Vite+: Build libraries for npm or standalone binaries.                                          |
-| [`dbx vite:preview`](#vite-preview)                     | Vite+: Preview the production build.                                                            |
-| [`dbx vite:add`](#vite-add)                             | Vite+: Add packages to dependencies.                                                            |
-| [`dbx vite:remove`](#vite-remove)                       | Vite+: Remove packages from dependencies.                                                       |
-| [`dbx vite:update`](#vite-update)                       | Vite+: Update packages.                                                                         |
-| [`dbx vite:dedupe`](#vite-dedupe)                       | Vite+: Deduplicate dependencies.                                                                |
-| [`dbx vite:outdated`](#vite-outdated)                   | Vite+: Check for outdated packages.                                                             |
-| [`dbx vite:list`](#vite-list)                           | Vite+: List installed packages.                                                                 |
-| [`dbx vite:why`](#vite-why)                             | Vite+: Explain why a package is installed.                                                      |
-| [`dbx vite:info`](#vite-info)                           | Vite+: View package metadata.                                                                   |
-| [`dbx vite:link`](#vite-link)                           | Vite+: Link local packages.                                                                     |
-| [`dbx vite:unlink`](#vite-unlink)                       | Vite+: Unlink local packages.                                                                   |
-| [`dbx vite:rebuild`](#vite-rebuild)                     | Vite+: Rebuild native modules.                                                                  |
-| [`dbx vite:pm`](#vite-pm)                               | Vite+: Forward a command to the package manager.                                                |
-| [`dbx vite:toolchain`](#vite-toolchain)                 | Vite+: Show Vite+ tool versions.                                                                |
-| [`dbx vite:upgrade`](#vite-upgrade)                     | Vite+: Update `vp` itself.                                                                      |
-| [`dbx vite:implode`](#vite-implode)                     | Vite+: Remove `vp` and all related data.                                                        |
+| [`dbx vite create`](#vite-create)                       | Vite+: Create a new project from a template.                                                    |
+| [`dbx vite migrate`](#vite-migrate)                     | Vite+: Migrate an existing project to Vite+.                                                    |
+| [`dbx vite config`](#vite-config)                       | Vite+: Configure hooks and agent integration.                                                   |
+| [`dbx vite hooks`](#vite-hooks)                         | Vite+: Manage the Git hook dispatcher.                                                          |
+| [`dbx vite staged`](#vite-staged)                       | Vite+: Run linters on staged files.                                                             |
+| [`dbx vite install`](#vite-install)                     | Vite+: Install dependencies with the detected package manager.                                  |
+| [`dbx vite env`](#vite-env)                             | Vite+: Manage Node.js and package managers.                                                     |
+| [`dbx vite dev`](#vite-dev)                             | Vite+: Run the Vite development server.                                                         |
+| [`dbx vite check`](#vite-check)                         | Vite+: Run format, lint and type checks.                                                        |
+| [`dbx vite lint`](#vite-lint)                           | Vite+: Lint code with the active linter (Oxlint via Vite+).                                     |
+| [`dbx vite fmt`](#vite-fmt)                             | Vite+: Format code with the active formatter (Oxfmt via Vite+).                                 |
+| [`dbx vite test`](#vite-test)                           | Vite+: Run tests through bundled Vitest.                                                        |
+| [`dbx vite run`](#vite-run)                             | Vite+: Run package scripts and monorepo tasks.                                                  |
+| [`dbx vite exec`](#vite-exec)                           | Vite+: Execute a binary from local node_modules.                                                |
+| [`dbx vite node`](#vite-node)                           | Vite+: Run a Node.js script in the Vite+ env.                                                   |
+| [`dbx vite dlx`](#vite-dlx)                             | Vite+: Run a package binary without installing it.                                              |
+| [`dbx vite cache`](#vite-cache)                         | Vite+: Manage the task cache.                                                                   |
+| [`dbx vite build`](#vite-build)                         | Vite+: Build for production.                                                                    |
+| [`dbx vite pack`](#vite-pack)                           | Vite+: Build libraries for npm or standalone binaries.                                          |
+| [`dbx vite preview`](#vite-preview)                     | Vite+: Preview the production build.                                                            |
+| [`dbx vite add`](#vite-add)                             | Vite+: Add packages to dependencies.                                                            |
+| [`dbx vite remove`](#vite-remove)                       | Vite+: Remove packages from dependencies.                                                       |
+| [`dbx vite update`](#vite-update)                       | Vite+: Update packages.                                                                         |
+| [`dbx vite dedupe`](#vite-dedupe)                       | Vite+: Deduplicate dependencies.                                                                |
+| [`dbx vite outdated`](#vite-outdated)                   | Vite+: Check for outdated packages.                                                             |
+| [`dbx vite list`](#vite-list)                           | Vite+: List installed packages.                                                                 |
+| [`dbx vite why`](#vite-why)                             | Vite+: Explain why a package is installed.                                                      |
+| [`dbx vite info`](#vite-info)                           | Vite+: View package metadata.                                                                   |
+| [`dbx vite link`](#vite-link)                           | Vite+: Link local packages.                                                                     |
+| [`dbx vite unlink`](#vite-unlink)                       | Vite+: Unlink local packages.                                                                   |
+| [`dbx vite rebuild`](#vite-rebuild)                     | Vite+: Rebuild native modules.                                                                  |
+| [`dbx vite pm`](#vite-pm)                               | Vite+: Forward a command to the package manager.                                                |
+| [`dbx vite toolchain`](#vite-toolchain)                 | Vite+: Show Vite+ tool versions.                                                                |
+| [`dbx vite upgrade`](#vite-upgrade)                     | Vite+: Update `vp` itself.                                                                      |
+| [`dbx vite implode`](#vite-implode)                     | Vite+: Remove `vp` and all related data.                                                        |
 
 ## `dbx projects`
 
@@ -528,6 +539,8 @@ Remove generated files, the .dbx/toolchain manifest and/or the dbx config from a
 * `--manifest` — Remove only the .dbx/toolchain directory.
 * `--config` — Also remove dbx.config.\*.
 * `--all` — Remove generated files, the manifest and the config.
+* `--global` — Also remove the global toolchain state for the active VS Code scope.
+* `--vscode-scope ‹scope›` — VS Code setting scope for --global (default: stable).
 * `--dry-run` — Report what would be removed without deleting.
 * `--json` — Print the result as JSON.
 
@@ -549,6 +562,7 @@ Enable the toolchain (workspace scope by default).
 
 * `--global` — Set the global scope (`~/.dbx/toolchain/cli/config.json`).
 * `--workspace` — Set the workspace scope (`.vscode/settings.json`).
+* `--vscode-scope ‹scope›` — VS Code setting scope (default: stable/DBX_VSCODE_SCOPE).
 * `--cwd ‹dir›` — Project root (default: cwd).
 * `--json` — Print the result as JSON.
 
@@ -558,10 +572,17 @@ Disable the toolchain (workspace scope by default).
 
 * `--global` — Set the global scope (`~/.dbx/toolchain/cli/config.json`).
 * `--workspace` — Set the workspace scope (`.vscode/settings.json`).
+* `--vscode-scope ‹scope›` — VS Code setting scope (default: stable/DBX_VSCODE_SCOPE).
 * `--cwd ‹dir›` — Project root (default: cwd).
 * `--json` — Print the result as JSON.
 
-## `dbx project:init`
+## `dbx version`
+
+Print the dbx CLI version and the matching deltabox toolchain VS Code extension version.
+
+* `--json` — Print the versions as JSON.
+
+## `dbx project init`
 
 Scaffold a single-package TypeScript project.
 
@@ -575,7 +596,7 @@ Scaffold a single-package TypeScript project.
 * `--type ‹type›` — Project type: project | monorepo-root | monorepo-workspace.
 * `--force` — Overwrite existing files in the output directory.
 
-## `dbx project:init:monorepo`
+## `dbx project init monorepo`
 
 Scaffold a monorepo root (add --example for one example workspace).
 
@@ -589,7 +610,7 @@ Scaffold a monorepo root (add --example for one example workspace).
 * `--type ‹type›` — Project type: project | monorepo-root | monorepo-workspace.
 * `--force` — Overwrite existing files in the output directory.
 
-## `dbx project:init:workspace`
+## `dbx project init workspace`
 
 Scaffold a monorepo workspace package into an existing monorepo root.
 
@@ -603,7 +624,7 @@ Scaffold a monorepo workspace package into an existing monorepo root.
 * `--type ‹type›` — Project type: project | monorepo-root | monorepo-workspace.
 * `--force` — Overwrite existing files in the output directory.
 
-## `dbx project:config`
+## `dbx project config`
 
 Generate dbx.config.\* for existing projects that are missing one.
 
@@ -618,7 +639,7 @@ Generate dbx.config.\* for existing projects that are missing one.
 * `--dry-run` — Report what would be written without writing.
 * `--json` — Print the result as JSON.
 
-## `dbx template:list`
+## `dbx template list`
 
 List templates (builtin + local + opted-in online sources).
 
@@ -630,7 +651,7 @@ List templates (builtin + local + opted-in online sources).
 * `--registry` — List only the .dbx/toolchain/templates.json sources.
 * `--json` — Print the templates as JSON.
 
-## `dbx template:init`
+## `dbx template init`
 
 Write a template.json to a directory, making it a local template.
 
@@ -647,7 +668,7 @@ Write a template.json to a directory, making it a local template.
 * `--no-global` — Do not also store the template in the global registry.
 * `--json` — Print the manifest as JSON.
 
-## `dbx template:add`
+## `dbx template add`
 
 Record a template source in .dbx/toolchain/templates.json.
 
@@ -663,7 +684,7 @@ Record a template source in .dbx/toolchain/templates.json.
 * `--no-global` — Do not also register the source in the global registry.
 * `--json` — Print the updated registry as JSON.
 
-## `dbx template:remove`
+## `dbx template remove`
 
 Remove a source from .dbx/toolchain/templates.json.
 
@@ -672,7 +693,7 @@ Remove a source from .dbx/toolchain/templates.json.
 * `--global` — Remove the template from the global registry.
 * `--json` — Print the registry as JSON.
 
-## `dbx template:registry`
+## `dbx template registry`
 
 Manage the global template search paths (and sync them to the VS Code setting).
 
@@ -682,6 +703,7 @@ Manage the global template search paths (and sync them to the VS Code setting).
 * `--set ‹path...›` — Replace the global search paths.
 * `--clear` — Reset the global search paths to the default.
 * `--vscode-dir ‹dir›` — Record the VS Code user dir (its settings.json holds the paths).
+* `--vscode-scope ‹scope›` — VS Code setting scope (default: stable/DBX_VSCODE_SCOPE).
 * `--json` — Print the resolved config as JSON.
 
 ## `dbx registry`
@@ -697,7 +719,7 @@ List or manage the template/provider registries.
 * `--scope ‹scope›` — project | global (default: global).
 * `--json` — Print the registries as JSON.
 
-## `dbx template:info`
+## `dbx template info`
 
 Show one template by id.
 
@@ -710,7 +732,7 @@ Show one template by id.
 
 Scaffold a project from a template (builtin, local or Vite+).
 
-* `-t, --template ‹id›` — Template id (see template:list).
+* `-t, --template ‹id›` — Template id (see template list).
 * `--kind ‹kind›` — project | workspace | application | folder | tooling | pipeline.
 * `-n, --name ‹name›` — Project / package name.
 * `-s, --scope ‹scope›` — npm scope, eg. @org.
@@ -763,7 +785,7 @@ Remove build artifacts (\*.tsbuildinfo, dist/).
 * `--cwd ‹dir›` — Directory to clean (default: cwd).
 * `--pattern ‹glob...›` — Override the match globs.
 
-## `dbx cleanup:turbo`
+## `dbx cleanup turbo`
 
 Remove the turbo cache (.turbo/).
 
@@ -788,7 +810,7 @@ Migrate Biome / ESLint / Prettier / Dprint / Oxc config, or fold vite.config.\* 
 * `--tool-version ‹name@range›` — Override a provisioned formatter/linter dependency version (repeatable).
 * `--json` — Print the result as JSON.
 
-## `dbx migrate:list`
+## `dbx migrate list`
 
 List the registered migrations and whether each is detected.
 
@@ -842,13 +864,13 @@ Scan commits, derive the semver bump and update the CHANGELOG.md files + version
 * `--outro-file ‹file›` — Read the new entry outro text from a file.
 * `--no-package-changes-section` — Skip the package-changes footer.
 
-## `dbx mcp:serve`
+## `dbx mcp serve`
 
 Run the dbx MCP server over stdio (for MCP clients).
 
 * `--cwd ‹dir›` — Project root (default: cwd).
 
-## `dbx mcp:install`
+## `dbx mcp install`
 
 Install the dbx MCP server + skill into an AI harness/editor.
 
@@ -860,7 +882,7 @@ Install the dbx MCP server + skill into an AI harness/editor.
 * `--no-skills` — Do not write the skill/instructions file.
 * `--json` — Print the written paths as JSON.
 
-## `dbx mcp:list`
+## `dbx mcp list`
 
 List the builtin MCP providers (Claude, Codex, VS Code, OpenCode, Pi).
 
@@ -885,211 +907,211 @@ Run any Vite+ command through `vp` (eg. `dbx vite dev`).
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:create`
+## `dbx vite create`
 
 Vite+: Create a new project from a template.
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:migrate`
+## `dbx vite migrate`
 
 Vite+: Migrate an existing project to Vite+.
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:config`
+## `dbx vite config`
 
 Vite+: Configure hooks and agent integration.
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:hooks`
+## `dbx vite hooks`
 
 Vite+: Manage the Git hook dispatcher.
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:staged`
+## `dbx vite staged`
 
 Vite+: Run linters on staged files.
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:install`
+## `dbx vite install`
 
 Vite+: Install dependencies with the detected package manager.
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:env`
+## `dbx vite env`
 
 Vite+: Manage Node.js and package managers.
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:dev`
+## `dbx vite dev`
 
 Vite+: Run the Vite development server.
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:check`
+## `dbx vite check`
 
 Vite+: Run format, lint and type checks.
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:lint`
+## `dbx vite lint`
 
 Vite+: Lint code with the active linter (Oxlint via Vite+).
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:fmt`
+## `dbx vite fmt`
 
 Vite+: Format code with the active formatter (Oxfmt via Vite+).
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:test`
+## `dbx vite test`
 
 Vite+: Run tests through bundled Vitest.
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:run`
+## `dbx vite run`
 
 Vite+: Run package scripts and monorepo tasks.
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:exec`
+## `dbx vite exec`
 
 Vite+: Execute a binary from local node_modules.
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:node`
+## `dbx vite node`
 
 Vite+: Run a Node.js script in the Vite+ env.
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:dlx`
+## `dbx vite dlx`
 
 Vite+: Run a package binary without installing it.
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:cache`
+## `dbx vite cache`
 
 Vite+: Manage the task cache.
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:build`
+## `dbx vite build`
 
 Vite+: Build for production.
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:pack`
+## `dbx vite pack`
 
 Vite+: Build libraries for npm or standalone binaries.
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:preview`
+## `dbx vite preview`
 
 Vite+: Preview the production build.
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:add`
+## `dbx vite add`
 
 Vite+: Add packages to dependencies.
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:remove`
+## `dbx vite remove`
 
 Vite+: Remove packages from dependencies.
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:update`
+## `dbx vite update`
 
 Vite+: Update packages.
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:dedupe`
+## `dbx vite dedupe`
 
 Vite+: Deduplicate dependencies.
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:outdated`
+## `dbx vite outdated`
 
 Vite+: Check for outdated packages.
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:list`
+## `dbx vite list`
 
 Vite+: List installed packages.
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:why`
+## `dbx vite why`
 
 Vite+: Explain why a package is installed.
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:info`
+## `dbx vite info`
 
 Vite+: View package metadata.
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:link`
+## `dbx vite link`
 
 Vite+: Link local packages.
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:unlink`
+## `dbx vite unlink`
 
 Vite+: Unlink local packages.
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:rebuild`
+## `dbx vite rebuild`
 
 Vite+: Rebuild native modules.
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:pm`
+## `dbx vite pm`
 
 Vite+: Forward a command to the package manager.
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:toolchain`
+## `dbx vite toolchain`
 
 Vite+: Show Vite+ tool versions.
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:upgrade`
+## `dbx vite upgrade`
 
 Vite+: Update `vp` itself.
 
 * `--cwd ‹dir›` — Project root to run `vp` in (default: cwd).
 
-## `dbx vite:implode`
+## `dbx vite implode`
 
 Vite+: Remove `vp` and all related data.
 
@@ -1126,7 +1148,6 @@ environment variable with `.meta({ envName: "..." })` (see the
 | `DBX_CHANGELOG`                     | toolchain | `{}`    | Manual changelog pipeline options for `dbx changelog`, the VS Code actions and the API. `ci.changelog` inherits these options.                                                             |
 | `DBX_FMT`                           | toolchain | `{}`    | Formatter configuration: Oxc/Biome options, editor defaults and tools.                                                                                                                     |
 | `DBX_LINT`                          | toolchain | `{}`    | Linter configuration: Oxc/Biome/ESLint options and editor defaults.                                                                                                                        |
-| `DBX_BIOME`                         | toolchain | `{}`    | Biome config generation (for consumers that still want a `biome.json`).                                                                                                                    |
 | `DBX_TSCONFIG`                      | toolchain | `{}`    | Workspace tsconfig generation (path aliases + project references).                                                                                                                         |
 | `DBX_LOADER`                        | toolchain | `{}`    | How `dbx.config.*` files are imported (tsconfig discovery).                                                                                                                                |
 | `DBX_TEMPLATES`                     | toolchain | `{}`    | Template sources / scaffolding.                                                                                                                                                            |
@@ -1965,6 +1986,49 @@ Skip workspaces whose repo-relative directory matches these globs.
 
 Apply a bump once per matching change instead of once per run.
 
+##### `skip`
+
+* **Type**: `ChangelogTargetedSkip | Array<ChangelogTargetedSkip | ChangelogSkipSetting> | ChangelogSkipSetting`
+
+Skip one or more candidate versions globally, or per-target via `{ target, options }`. A skipped bump advances the constrained semver index (odd majors move the major; a skipped minor or patch advances that index) until it produces a version that no skip matcher matches.
+
+###### `target`
+
+* **Type**: `string`
+
+A workspace path relative to the repository root (`.` for the root), or a glob such as `apps/*`. When omitted the entry applies to every target.
+
+###### `include`
+
+* **Type**: `string | Array<string>`
+
+Only apply to workspaces whose repo-relative directory matches one of these globs (tsconfig-style include).
+
+###### `exclude`
+
+* **Type**: `string | Array<string>`
+
+Skip workspaces whose repo-relative directory matches these globs.
+
+###### `options`
+
+* **Required**
+* **Type**: `ChangelogSkipSetting`
+
+Skip one or more candidate versions: an exact version string such as `2.1.4`, `false` (disabled), `{ pattern }` / `{ match }` against the candidate version, or a callback (TS/JS configs only). A list skips any matching version.
+
+###### `pattern`
+
+* **Type**: `string`
+
+A regular expression matched against the version that would be written.
+
+###### `match`
+
+* **Type**: `string`
+
+A substring of the version that would be written.
+
 ##### `commit`
 
 * **Type**: `ChangelogTargetedCommit | Array<ChangelogTargetedCommit | ChangelogCommitFormatConfig> | ChangelogCommitFormatConfig`
@@ -2296,7 +2360,7 @@ Omit this group from the rendered changelog (or callback; TS/JS only).
 
 * **Type**: `boolean | 'conventional' | 'any' | object | ((commit: ChangelogBreakingCommit) => boolean)`
 
-How breaking changes are detected: `conventional` (default: a `!` in the CC subject or a `BREAKING CHANGE:` footer), `any` (legacy loose match), `false` (disable), `{ pattern }` / `{ match }`, or a callback (TS/JS configs only).
+How breaking changes are detected: `conventional` / `true` (default: a `!` in the CC subject or a `BREAKING CHANGE:` footer), `any` (legacy loose match), `false` (disable), `{ pattern }` / `{ match }`, or a callback (TS/JS configs only).
 
 ##### `pattern`
 
@@ -2858,6 +2922,49 @@ Skip workspaces whose repo-relative directory matches these globs.
 
 Apply a bump once per matching change instead of once per run.
 
+#### `skip`
+
+* **Type**: `ChangelogTargetedSkip | Array<ChangelogTargetedSkip | ChangelogSkipSetting> | ChangelogSkipSetting`
+
+Skip one or more candidate versions globally, or per-target via `{ target, options }`. A skipped bump advances the constrained semver index (odd majors move the major; a skipped minor or patch advances that index) until it produces a version that no skip matcher matches.
+
+##### `target`
+
+* **Type**: `string`
+
+A workspace path relative to the repository root (`.` for the root), or a glob such as `apps/*`. When omitted the entry applies to every target.
+
+##### `include`
+
+* **Type**: `string | Array<string>`
+
+Only apply to workspaces whose repo-relative directory matches one of these globs (tsconfig-style include).
+
+##### `exclude`
+
+* **Type**: `string | Array<string>`
+
+Skip workspaces whose repo-relative directory matches these globs.
+
+##### `options`
+
+* **Required**
+* **Type**: `ChangelogSkipSetting`
+
+Skip one or more candidate versions: an exact version string such as `2.1.4`, `false` (disabled), `{ pattern }` / `{ match }` against the candidate version, or a callback (TS/JS configs only). A list skips any matching version.
+
+##### `pattern`
+
+* **Type**: `string`
+
+A regular expression matched against the version that would be written.
+
+##### `match`
+
+* **Type**: `string`
+
+A substring of the version that would be written.
+
 #### `commit`
 
 * **Type**: `ChangelogTargetedCommit | Array<ChangelogTargetedCommit | ChangelogCommitFormatConfig> | ChangelogCommitFormatConfig`
@@ -3189,7 +3296,7 @@ Omit this group from the rendered changelog (or callback; TS/JS only).
 
 * **Type**: `boolean | 'conventional' | 'any' | object | ((commit: ChangelogBreakingCommit) => boolean)`
 
-How breaking changes are detected: `conventional` (default: a `!` in the CC subject or a `BREAKING CHANGE:` footer), `any` (legacy loose match), `false` (disable), `{ pattern }` / `{ match }`, or a callback (TS/JS configs only).
+How breaking changes are detected: `conventional` / `true` (default: a `!` in the CC subject or a `BREAKING CHANGE:` footer), `any` (legacy loose match), `false` (disable), `{ pattern }` / `{ match }`, or a callback (TS/JS configs only).
 
 #### `pattern`
 
@@ -3284,14 +3391,14 @@ Biome formatter options (`true` = defaults, `false` = disabled); merged into the
 * **Type**: `boolean | PrettierConfig`
 * **See**: https://prettier.io/docs/options
 
-Prettier options (`true` = defaults, `false` = disabled).
+Prettier options (`true` = defaults, `false` = disabled); merged into the generated `.prettierrc.json` / `.prettierignore`.
 
 ### `dprint`
 
 * **Type**: `boolean | DprintConfig`
 * **See**: https://dprint.dev/config/
 
-Dprint options (`true` = defaults, `false` = disabled).
+Dprint options (`true` = defaults, `false` = disabled); merged into the generated `dprint.json`.
 
 ### `enabled`
 
@@ -3348,40 +3455,7 @@ Biome linter options (`true` = defaults, `false` = disabled); merged into the ge
 * **Type**: `boolean | EslintConfig`
 * **See**: https://eslint.org/docs/latest/use/configure/configuration-files
 
-ESLint options (`true` = defaults, `false` = disabled).
-
-### `enabled`
-
-* **Type**: `boolean`
-
-Enable/disable this section (default: enabled when defined).
-
-### `regenerate`
-
-* **Type**: `boolean`
-* **Default**: `true`
-
-Regenerate this section's managed files during `dbx sync`. When false, existing files are left untouched and are neither written nor drift-checked.
-
-## `biome`
-
-Biome config generation (for consumers that still want a `biome.json`).
-
-* **Deprecated**: use `toolchain.fmt.biome` / `toolchain.lint.biome`. Still writes `biome.json`.
-
-### `vscode`
-
-* **Type**: `boolean`
-* **Default**: `true`
-
-Write the Biome VS Code settings.
-
-### `overrides`
-
-* **Type**: `BiomeConfig`
-* **See**: https://biomejs.dev/reference/configuration/
-
-Deep-merged over the generated `biome.json` (arrays union; `$remove:`/`$reset` prune or replace them).
+ESLint options (`true` = defaults, `false` = disabled); merged into the generated `.eslintrc.json`.
 
 ### `enabled`
 
@@ -5335,7 +5409,7 @@ url: https://toolchain.dbx.studio/guide/config-generator/generated-outputs.md
 
 Every generator reads from the same Zod, untyped or plain-value schema. The
 engine's own config model is the living example: its types are committed at
-[packages/shared/src/config-types.ts](https://github.com/deltabox-studio/toolchain/blob/main/packages/shared/src/config-types.ts).
+[packages/shared/src/types/config.ts](https://github.com/deltabox-studio/toolchain/blob/main/packages/shared/src/types/config.ts).
 
 For the engine/standalone call forms and the full option list per generator, see
 [Generate](/guide/config-generator/generate). For every export and option, see
@@ -5510,7 +5584,7 @@ own `vite.config.ts` (4-space indent, single quotes, `trailingComma: 'es5'`,
 language, and `options.options` to override any single option.
 
 For a full, real example of the generated config types, see
-`packages/shared/src/config-types.ts`.
+`packages/shared/src/types/config.ts`.
 
 ---
 
@@ -6565,7 +6639,7 @@ program.invokeAsync().catch(error => {
 ```
 
 `groups` defaults to `true`, so help groups both option and command lists.
-Commands are grouped by their delimited name path (`vite:list` ->
+Commands are grouped by their delimited name path (`vite list` ->
 `Vite commands:`), while options use their explicit `group` labels. Set
 `groups: false` for flat lists, or `groups: { auto: false }` to only honor
 explicit `group` labels on commands. `delimiter` accepts one string or an array
@@ -6576,7 +6650,7 @@ sorted by `sort` (`'asc'` by default; `'desc'` or `false` to change/disable).
 const program = engine.cli.program.create(
     cmd => [
         cmd('sync', { name: 'sync', run: syncHandler }),
-        cmd('vite:list', { name: 'vite:list', run: listHandler }), // -> Vite commands:
+        cmd('vite list', { name: 'vite list', run: listHandler }), // -> Vite commands:
         cmd('serve:status', {
             name: 'serve:status',
             group: 'Server',
@@ -7755,9 +7829,10 @@ defaults (`DEFAULT_FMT_RULES` / `DEFAULT_LINT_RULES`, exported from
 `fmt: { semi: false }` keeps the shared ignores and print width and only changes
 `semi`. Shared ignore lists live in `DEFAULT_FMT_IGNORE_PATTERNS` /
 `DEFAULT_LINT_IGNORE_PATTERNS`, both layered over `DEFAULT_IGNORE_PATTERNS`.
-All three are exported (readonly) from `@deltabox/toolchain` and
-`@deltabox/toolchain/shared`, so you can compose your own list instead of
-repeating the defaults:
+All three are exported (readonly) from `@deltabox/toolchain`,
+`@deltabox/toolchain/shared` and the dedicated
+`@deltabox/toolchain/shared/defaults` subpath, so you can compose your own list
+instead of repeating the defaults:
 
 ```ts [dbx.config.ts]
 import { DEFAULT_FMT_IGNORE_PATTERNS, defineConfig } from '@deltabox/toolchain';
@@ -7801,12 +7876,15 @@ group.
 
 ## Oxc config files
 
-Vite+ reads `fmt`/`lint` from `vite.config.ts`, but the Oxc VS Code extension
-reads `.oxfmtrc.json` / `.oxlintrc.json`. When `vite.fmt` / `vite.lint` are
-defined, `dbx sync` writes those files as managed files so the editor picks up
-the same configuration. Only the root gets them by default; a nested
-`dbx.config.*` gets its own pair only when it defines `vite.fmt` / `vite.lint`
-itself (an inherited root config does not create per-workspace files).
+Vite+ reads `fmt`/`lint` from `vite.config.ts`, so a Vite+ project (a
+`vite-plus` dependency or an explicit `vite.fmt` / `vite.lint` block) does **not**
+get standalone `.oxfmtrc.json` / `.oxlintrc.json` files. Put the Oxc options in
+`vite.fmt` / `vite.lint` (or the top-level `fmt.oxc` / `lint.oxc`) and Vite+
+reads them directly.
+
+Plain Vite projects still get the standalone Oxc files from top-level
+`fmt.oxc` / `lint.oxc`; they are root-only unless a nested `dbx.config.*`
+defines its own `fmt.oxc` / `lint.oxc`.
 
 To adopt an existing hand-written `vite.config.ts`, fold it in with the
 migration (see [Migrations](/guide/migrations/#vite-config)):
@@ -7850,8 +7928,8 @@ splits the config across several files.
 ## Scaffolding a monorepo
 
 ```sh
-dbx project:init:monorepo --name myapp --scope @org --out .
-dbx project:init:workspace --name utils --scope @org --root . --dir packages/utils
+dbx project init monorepo --name myapp --scope @org --out .
+dbx project init workspace --name utils --scope @org --root . --dir packages/utils
 ```
 
 ## Tasks
@@ -7953,9 +8031,9 @@ place to declare who a package is, and it does three jobs:
 1. **Defines `package.json` fields.** On `dbx sync`, the fields the section
    defines are written into the project's `package.json` (everything else is left
    untouched).
-2. **Feeds the {{ token }} replacements.** Every template (`biome.json`,
-   workflows, tsconfigs, READMEs, ...) reads these values.
-3. **Drives scaffolding.** `dbx project:init*` uses the section as its defaults
+2. **Feeds the {{ token }} replacements.** Every template
+   (workflows, tsconfigs, `biome.json`, READMEs, ...) reads these values.
+3. **Drives scaffolding.** `dbx project init*` uses the section as its defaults
    (and `project.type` picks the kind of project to generate).
 
 ```ts [dbx.config.ts]
@@ -8064,8 +8142,8 @@ section still generates correct tokens from its existing metadata.
 
 ## Scaffolding
 
-`dbx project:init`, `dbx project:init:monorepo` and
-`dbx project:init:workspace` read `project` as their defaults, and:
+`dbx project init`, `dbx project init monorepo` and
+`dbx project init workspace` read `project` as their defaults, and:
 
 * **`name`** comes from `--name`, or from `project.name` when the scaffold writes
   **into** the current project. A scaffold `--out` elsewhere never inherits the
@@ -8079,10 +8157,10 @@ section still generates correct tokens from its existing metadata.
   root's type).
 
 ```sh
-dbx project:init --name my-app --scope @org --type project --out ./my-app
-dbx project:init:monorepo --name myapp --scope @org --out .
-dbx project:init:monorepo --name myapp --scope @org --example --out .
-dbx project:init:workspace --name web --root . --dir packages/web
+dbx project init --name my-app --scope @org --type project --out ./my-app
+dbx project init monorepo --name myapp --scope @org --out .
+dbx project init monorepo --name myapp --scope @org --example --out .
+dbx project init workspace --name web --root . --dir packages/web
 ```
 
 The scaffolded `dbx.config.ts` spells the resolved `project` fields out, so a
@@ -8090,7 +8168,7 @@ generated project is self-describing from day one. Existing files in the output
 directory are never overwritten (pass `--force` to replace them), and a scaffold
 refuses to write outside its output directory.
 
-A nested `project:init` below a root that already has `.oxfmtrc.json` /
+A nested `project init` below a root that already has `.oxfmtrc.json` /
 `.oxlintrc.json` skips its own Oxc files and `fmt.oxc` / `lint.oxc` opt-ins, so it
 uses the root formatting/linting setup.
 
@@ -8622,7 +8700,7 @@ the sync task looks: the generator, the overrides, the watched inputs
 (`dbx watch`) and the files it keeps. Project detection looks for
 `tsconfig.workspaces.json` / `tsconfig.default.json` by default, but honours
 `rootFile` / `defaultFile` when they are set in the config. Scaffolding
-(`dbx project:init*`) always writes the default names.
+(`dbx project init*`) always writes the default names.
 
 ### `indent`
 
@@ -8631,7 +8709,7 @@ The JSON indentation of every generated file (default `4`).
 ### `extends`
 
 Overrides the `extends` field written into **scaffolded** tsconfig templates
-(`dbx project:init*`). This is separate from the `tsconfig.workspaces.json`
+(`dbx project init*`). This is separate from the `tsconfig.workspaces.json`
 `extends` chain used by the resolver. Set a value to add/replace the field, or
 `false` to remove it:
 
@@ -8819,7 +8897,7 @@ no workspace tsconfig files found (looked for **/tsconfig.default.json), but pro
 ## The workspaces config
 
 `tsconfig.workspaces.json` holds the `paths` and `references` the generator
-expands. Scaffold it with `project:init:monorepo`, or build it programmatically
+expands. Scaffold it with `project init monorepo`, or build it programmatically
 from a workspace list:
 
 ```ts
@@ -9058,8 +9136,8 @@ for the rules.
 
 ## Scaffolding
 
-`dbx project:init:monorepo` writes `tsconfig.base.json` + a `tsconfig.workspaces.json`;
-`dbx project:init:workspace` writes the workspace's `tsconfig.default.json` /
+`dbx project init monorepo` writes `tsconfig.base.json` + a `tsconfig.workspaces.json`;
+`dbx project init workspace` writes the workspace's `tsconfig.default.json` /
 `tsconfig.build.json` / `tsconfig.json` (and a `dbx.config.ts`). See the
 [Monorepo Guide](/guide/monorepo#tsconfig-generation) for the full flow.
 
@@ -9168,7 +9246,7 @@ support, so both warn instead of writing a separate file.
 
 ## Scaffolding
 
-`dbx project:init` and `dbx project:init:monorepo` write the catalog for the
+`dbx project init` and `dbx project init monorepo` write the catalog for the
 packages the scaffold depends on **and opt into it in the generated
 `dbx.config.*`**, so `dbx sync` owns and keeps the file in sync:
 
@@ -9238,7 +9316,7 @@ templates).
 
 ## Kinds
 
-Every template declares a `kind`, used by `template:list --kind` and
+Every template declares a `kind`, used by `template list --kind` and
 `create --kind`:
 
 | Kind          | Produces                               |
@@ -9253,11 +9331,11 @@ Every template declares a `kind`, used by `template:list --kind` and
 ## List + create
 
 ```sh
-dbx template:list
-dbx template:list --kind application   # filter by kind
-dbx template:list --online             # also resolve npm/git sources
-dbx template:list --registry           # only the .dbx/toolchain sources
-dbx template:list --json               # machine-readable (used by the editor)
+dbx template list
+dbx template list --kind application   # filter by kind
+dbx template list --online             # also resolve npm/git sources
+dbx template list --registry           # only the .dbx/toolchain sources
+dbx template list --json               # machine-readable (used by the editor)
 
 dbx create --template project --name my-app --out ./my-app
 dbx create --kind folder --name scratch --out ./scratch
@@ -9428,10 +9506,10 @@ default).
 ## Local templates
 
 A local template is a directory with a `template.json`. Turn any folder into one
-with `template:init` (and register it in one step with `--add`):
+with `template init` (and register it in one step with `--add`):
 
 ```sh
-dbx template:init ./templates/myapp-service \
+dbx template init ./templates/myapp-service \
   --kind application --name "Myapp service" --var name --tag service --add
 ```
 
@@ -9449,13 +9527,13 @@ dbx template:init ./templates/myapp-service \
 Register sources so they are picked up automatically:
 
 ```sh
-dbx template:add ./templates             # local dir (auto-inits if needed)
-dbx template:add @org/create            # npm @scope/create
-dbx template:add git:https://github.com/myapp/tpl.git
-dbx template:remove local:./templates    # drop a source
+dbx template add ./templates             # local dir (auto-inits if needed)
+dbx template add @org/create            # npm @scope/create
+dbx template add git:https://github.com/myapp/tpl.git
+dbx template remove local:./templates    # drop a source
 ```
 
-`template:add` records them in `.dbx/toolchain/templates.json`; `template:remove`
+`template add` records them in `.dbx/toolchain/templates.json`; `template remove`
 takes an id or a `type:locate` key. Sources can also be declared in the config:
 
 ```ts [dbx.config.ts]
@@ -9473,14 +9551,14 @@ export default defineConfig({
 
 ## Global templates
 
-A template registered with `template:init --add` or `template:add` is **also**
+A template registered with `template init --add` or `template add` is **also**
 stored in the global registry at `~/.dbx/toolchain/.registry/templates`, so it is
 available in every project (and in the VS Code extension). Pass `--no-global` to
 keep it project-only:
 
 ```sh
-dbx template:init ./templates/myapp --kind application --name "Myapp" --add  # local + global
-dbx template:add ./templates --no-global                                  # project only
+dbx template init ./templates/myapp --kind application --name "Myapp" --add  # local + global
+dbx template add ./templates --no-global                                  # project only
 ```
 
 Global templates are merged with the project's own; a project template wins on an
@@ -9490,11 +9568,11 @@ id clash. The global search paths default to
 sources):
 
 ```sh
-dbx template:registry                         # list the resolved paths
-dbx template:registry --add ~/shared/templates --add https://myapp.dev/templates.json
-dbx template:registry --set ~/shared/templates
-dbx template:registry --remove ~/shared/templates
-dbx template:registry --clear                 # reset to the default
+dbx template registry                         # list the resolved paths
+dbx template registry --add ~/shared/templates --add https://myapp.dev/templates.json
+dbx template registry --set ~/shared/templates
+dbx template registry --remove ~/shared/templates
+dbx template registry --clear                 # reset to the default
 ```
 
 The paths live in the CLI config `~/.dbx/toolchain/cli/config.json`
@@ -9510,12 +9588,12 @@ the detected template/provider registries, and `dbx registry --add <path> --scop
 registry is a JSON `{ "sources": [...] }` / array of sources. The VS Code
 **Registries** view (below **Templates**) shows the Providers/Templates roots
 with **New registry...** / **Remove registry...** actions; remote registries open in
-the browser. `dbx template:remove --global <id>` removes a stored global
+the browser. `dbx template remove --global <id>` removes a stored global
 template.
 
 ## Online templates
 
-Online sources are resolved with `--online` (or `dbx template:add`):
+Online sources are resolved with `--online` (or `dbx template add`):
 
 * **npm** — a published create package whose `package.json` has a
   `createConfig.templates` (or `dbx.templates`) manifest. Scoped
@@ -9526,16 +9604,16 @@ Online sources are resolved with `--online` (or `dbx template:add`):
   per source with `--registry`:
 
   ```sh
-  dbx template:add @org/create
-  dbx template:add create-myapp
-  dbx template:add create-myapp --registry https://registry.example.com
+  dbx template add @org/create
+  dbx template add create-myapp
+  dbx template add create-myapp --registry https://registry.example.com
   ```
 
 * **git** — a repository (optionally with a `ref` and/or `subdir`) listed as a
   template and created through `vp create`:
 
   ```sh
-  dbx template:add git:https://github.com/myapp/templates --ref v1.2.0 --subdir apps/web
+  dbx template add git:https://github.com/myapp/templates --ref v1.2.0 --subdir apps/web
   ```
 
 * **remote** — an `http(s)` JSON source registry (`{ sources }`, `{ templates }`
@@ -9543,7 +9621,7 @@ Online sources are resolved with `--online` (or `dbx template:add`):
   then loaded by its own type:
 
   ```sh
-  dbx template:add remote:https://example.com/dbx-templates.json
+  dbx template add remote:https://example.com/dbx-templates.json
   ```
 
 * **Vite+** — set `create.defaultTemplate` in the `dbx.config.*`'s `vite` section (the full Vite+
@@ -9565,10 +9643,10 @@ toolchain: {
 
 ## VS Code
 
-The extension drives the same CLI: **From template...** runs `template:list --json`
-then `create`; **Add template...** runs `template:init --add` on a folder you pick
+The extension drives the same CLI: **From template...** runs `template list --json`
+then `create`; **Add template...** runs `template init --add` on a folder you pick
 and asks whether to add it to the **global** registry (yes by default);
-**Remove template...** runs `template:list --registry` then `template:remove`. The
+**Remove template...** runs `template list --registry` then `template remove`. The
 `deltabox.registrySearchPaths` setting controls the global search paths (see
 [Global templates](#global-templates)).
 
@@ -10392,7 +10470,7 @@ installed/detected.
 `dbx sync` runs before the dev server/build (or `dbx sync --check` in CI) and
 re-syncs when `vite.config.*`, `dbx.config.*` or a tsconfig input changes.
 
-Builtin scaffolds (`dbx create`, `dbx project:init`, `dbx project:init:workspace`)
+Builtin scaffolds (`dbx create`, `dbx project init`, `dbx project init workspace`)
 use plugin mode: they generate a `vite.config.*` with `dbx({ toolchain })`,
 Vitest (`test`) and Vite+ tasks (`run.tasks`) instead of a `dbx.config.*`. The
 scaffolded packages depend on `vite-plus` and use `vp` for build/test, so no
@@ -10462,8 +10540,9 @@ Everything else under `vite` is Vite+ config (plugins, `test`, `lint`, `fmt`,
 `DEFAULT_FMT_RULES` / `DEFAULT_LINT_RULES`; an options object is merged over
 them. Their ignore lists are exported as `DEFAULT_FMT_IGNORE_PATTERNS` /
 `DEFAULT_LINT_IGNORE_PATTERNS` (both layered over `DEFAULT_IGNORE_PATTERNS`)
-from `@deltabox/toolchain` and `@deltabox/toolchain/shared`, so you can extend
-them instead of repeating the defaults. Import sorting is part of those defaults:
+from `@deltabox/toolchain`, `@deltabox/toolchain/shared` and the dedicated
+`@deltabox/toolchain/shared/defaults` subpath, so you can extend them instead of
+repeating the defaults. Import sorting is part of those defaults:
 `sortImports` gets a `workspace` custom group resolved from every dbx project
 (see `resolveFmtCustomGroups`), so workspace packages do not need manual groups.
 Set `vite: { config: false }` to leave a hand-written
@@ -10517,9 +10596,12 @@ config so every workspace shim is covered (an `ignorePatterns` array in a
 workspace replaces the root's list). `dbx migrate --from vite` adds the ignore
 for you (see [Migrations](/guide/migrations/#vite-config)).
 
-When `fmt` / `lint` are defined, `dbx sync` also writes `.oxfmtrc.json` /
-`.oxlintrc.json` for the Oxc VS Code extension. They are root-only unless a
-workspace config defines its own `fmt` / `lint`.
+Vite+ reads `fmt` / `lint` from `vite.config.*`, so `dbx sync` does **not**
+write standalone `.oxfmtrc.json` / `.oxlintrc.json` files for a Vite+ project
+(an explicit `vite.fmt` / `vite.lint` block or a `vite-plus` dependency counts as
+Vite+ mode). Put the Oxc options in `vite.fmt` / `vite.lint` (or the top-level
+`fmt.oxc` / `lint.oxc`) and Vite+ will read them directly. Plain Vite projects
+still get the standalone Oxc files.
 
 ## Commands
 
@@ -10530,7 +10612,7 @@ registered as a provider (see [Providers](/guide/providers)):
 dbx fmt                 # the active formatter (vp fmt when Oxc)
 dbx run -r build        # forwards to `vp run -r build`
 dbx vite dev            # explicit namespace (always works)
-dbx vite:build          # named alias for `vp build`
+dbx vite build          # named alias for `vp build`
 ```
 
 A bare `dbx <command>` is forwarded to Vite+ when the name (or a Vite+ alias)
@@ -10639,6 +10721,26 @@ url: https://toolchain.dbx.studio/guide/vscode.md
 
 This VS Code extension provides a sidebar for managing projects.
 
+## Home
+
+The **Home** view shows the toolchain status, quick actions and project cards,
+with a footer for the documentation/settings links and the running extension and
+dbx versions. **Enable/Disable toolchain** uses the secondary button style while
+enabled and the primary style while disabled; when a project config sets
+`toolchain.enabled`, the button is disabled because the config takes precedence.
+
+Quick actions are configurable through `deltabox.toolchain.quickActions`
+(`{ title, command, variant }` entries, using command shorthands). The Home
+renders them dynamically; **More actions...** is the primary button and
+**Manage quick actions** opens that setting. Long quick-action and project lists
+use a 100px non-interactive gradient with a separate full-width
+**Show more** / **Show less** label; the label height plus 20px is reserved as
+bottom padding.
+
+The Projects, Managed Files, Providers, Registries and Templates trees show the
+view's empty state until their first load resolves, then render the data
+immediately when it is ready.
+
 ## Install
 
 Download from the [Visual Studio Code Marketplace](https://marketplace.visualstudio.com/items?itemName=deltabox.toolchain-vscode).
@@ -10660,19 +10762,19 @@ code --install-extension deltabox.toolchain-vscode
 | Lint project                                              | Run `dbx lint` with the linter detected/configured for the project (Oxlint/Vite+, ESLint or Biome).                                                                                                      |
 | Manage tsconfig...                                        | Auto-wire the root workspaces tsconfig paths/references (`dbx tsconfig`).                                                                                                                                |
 | Scaffold project                                          | Single project, monorepo root (with/without example), workspace, or **From template...**.                                                                                                                |
-| Generate configs / Generate config                        | Run `project:config` for missing configs (or for one project), or refresh only the project graph; picks TS/JS.                                                                                           |
+| Generate configs / Generate config                        | Run `project config` for missing configs (or for one project), or refresh only the project graph; picks TS/JS.                                                                                           |
 | Migrate tooling...                                        | Migrate Biome/Prettier/Dprint/ESLint/Oxc/vite config to the toolchain (`dbx migrate`).                                                                                                                   |
 | Run workflow                                              | Trigger generated workflows with their vendor CLI (`gh`/`glab`/`az`).                                                                                                                                    |
 | Run Vite+ command...                                      | QuickPick over the Vite+ provider commands, run in a terminal.                                                                                                                                           |
 | Create Vite+ project...                                   | `vp create` in a terminal.                                                                                                                                                                               |
-| Install MCP server + skill...                             | `dbx mcp:install` with a provider picker (Claude, Codex, VS Code, OpenCode, Pi or a custom directory).                                                                                                   |
+| Install MCP server + skill...                             | `dbx mcp install` with a provider picker (Claude, Codex, VS Code, OpenCode, Pi or a custom directory).                                                                                                   |
 | Install official skill...                                 | `dbx skills --official` with a provider picker; adds the official dbx docs skill only when missing.                                                                                                      |
-| List MCP installations                                    | `dbx mcp:list` — show where the MCP server + skill are installed.                                                                                                                                        |
+| List MCP installations                                    | `dbx mcp list` — show where the MCP server + skill are installed.                                                                                                                                        |
 | Generate changelog                                        | Run `dbx changelog` in the selected project.                                                                                                                                                             |
 | Clean build artifacts                                     | Remove `dist/` and `*.tsbuildinfo` (`dbx cleanup`).                                                                                                                                                      |
 | Add provider... / Refresh providers                       | Register a custom provider (project or global registry) and reload the provider list.                                                                                                                    |
 | Run command...                                            | Run a provider command (`dbx <command>`) in a terminal (provider tree context menu).                                                                                                                     |
-| Add template... / Remove template...                      | `template:init --add` / `template:list --registry` + `template:remove`.                                                                                                                                  |
+| Add template... / Remove template...                      | `template init --add` / `template list --registry` + `template remove`.                                                                                                                                  |
 | Add template... / Remove template source...               | Registry actions: add a template source or drop one while keeping the files; **Refresh templates** reloads the list.                                                                                     |
 | Create from template...                                   | `dbx create --template <id>` (terminal for online templates; `--online` is added automatically for online sources).                                                                                      |
 | New registry... / Remove registry... / Refresh registries | Manage the provider/template registry search paths and reload the **Registries** view.                                                                                                                   |
@@ -10715,9 +10817,13 @@ actions, scoped to that project:
 
 ## File Explorer decorations and project reveal
 
-Every file recorded in a project's `.dbx/toolchain/manifest.json` gets a `dbx`
-badge and the contributed blue label color in the File Explorer. The decoration
-refreshes after a sync (and from **Refresh files**), and can be turned off with
+Every file recorded in a project's `.dbx/toolchain/manifest.json` gets a `㏈x`
+badge (the boxed dB glyph plus `x`, with a plain `d` fallback) and the
+contributed blue label color in the File Explorer. VS Code caps decoration
+badges at two characters, so the full `dbx` name cannot be shown there, and `db`
+is widely read as "database", so the compact badge is used; the tooltip still
+says "Managed by deltabox toolchain". The decoration refreshes after a sync (and
+from **Refresh files**), and can be turned off with
 `deltabox.toolchain.decorateManagedFiles`. VS Code has no contribution point
 that overrides a single file's icon inside the active file icon theme, so the
 badge plus label color is the supported marker; changing the icon itself would
@@ -10730,7 +10836,7 @@ with the extension.
 
 ## Providers, templates and Vite+ in the editor
 
-The **Providers** and **Templates** views read `dbx providers --json` and `dbx template:list --json`, so adding one surfaces it in the UI automatically.
+The **Providers** and **Templates** views read `dbx providers --json` and `dbx template list --json`, so adding one surfaces it in the UI automatically.
 
 ### Plugin mode
 
@@ -10758,7 +10864,7 @@ Provider search paths can also be added with the **Registries** view; the
 
 ### Add template...
 
-Runs `template:init --add` and asks whether to add the template to the **global** registry (yes by default), so it is available in every
+Runs `template init --add` and asks whether to add the template to the **global** registry (yes by default), so it is available in every
 project.
 
 See [Global templates](/guide/templates#global-templates).
@@ -10769,7 +10875,7 @@ kept in sync with the CLI config.
 
 ### Remove template source...
 
-Runs `template:list --registry` + `template:remove`.
+Runs `template list --registry` + `template remove`.
 
 The **Registries** view (below **Templates**) shows the detected provider and
 template registries as **Providers** / **Templates** roots.
@@ -10807,16 +10913,33 @@ Code command; the palette itself never shells out.
 
 ## Auto-sync
 
-The Home view shows the current state as a clickable **Auto-sync enabled** /
-**Auto-sync paused** button (the same secondary style as the other quick
-actions). Opening it lists the global and workspace scopes independently, so a
-global value and a workspace value can disagree:
+The Home view shows a clickable **Toggle auto-sync** button. Opening it lists the
+global and workspace scopes independently, so a global value and a workspace
+value can disagree:
 
 * **Enable/Disable (global)** writes `deltabox.toolchain.enabled` at the global
   VS Code scope and mirrors the value into the CLI global store
   (`~/.dbx/toolchain/cli/config.json`, via `dbx enable/disable --global`).
 * **Enable/Disable (workspace)** writes `.vscode/settings.json` through the
   workspace configuration target (via `dbx enable/disable --workspace`).
+
+The CLI state behind those global settings is scoped too: the stable extension
+uses `~/.dbx/toolchain`, while the dev extension uses an isolated
+`~/.dbx/toolchain/scopes/<scope>` directory. Registry search paths, custom
+providers/templates and the global enabled flag therefore never leak between
+the stable and dev extensions. `dbx reset --global` clears the active scope's
+global state (a stable reset keeps the isolated scopes), and
+`--vscode-scope <scope>` targets a specific one.
+
+Only one of the stable and dev extensions can be enabled at once. The dev
+extension starts disabled (`deltabox.dev.toolchain.enabled: false`); toggling
+either extension disables the counterpart when it is installed, and restores
+the counterpart's previous setting when toggled back. The Home view's
+**Enable/Disable toolchain** button does the same. A project's
+`toolchain.enabled` config has the highest precedence: the Home button is
+disabled and the extension reports that only one of the two can be enabled. The
+dev extension's status bar item is labelled **dbx-dev** so it stays
+distinguishable from the stable extension's **dbx** item.
 
 A project's `toolchain.enabled` config takes precedence over both settings. The
 extension resolves it through the project's CLI (`dbx enabled --json`), so a
@@ -10854,23 +10977,26 @@ Each item names the config key to opt out with, and opens the existing file.
 
 ## Settings
 
-| Setting                                              | Default         | Description                                                                                                |
-| ---------------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------- |
-| `deltabox.toolchain.enabled`                         | `true`          | Auto sync on watched changes. A project's `toolchain.enabled` config takes precedence.                     |
-| `deltabox.toolchain.debounce`                        | `300`           | Debounce (ms) before a sync.                                                                               |
-| `deltabox.toolchain.command`                         | `sync`          | The command to run on change.                                                                              |
-| `deltabox.toolchain.manageConfigless`                | `false`         | Manage projects without their own `dbx.config.*` (passes `--configless` to sync/watch).                    |
-| `deltabox.toolchain.containerizeTemplates`           | `false`         | Generate Docker artifacts when scaffolding a new project (also prompted per create).                       |
-| `deltabox.toolchain.formatManagedFiles`              | `true`          | Format the managed files written by `dbx sync` (adds `--no-format` when disabled).                         |
-| `deltabox.toolchain.formatManagedFilesFix`           | `true`          | Rewrite managed files when formatting instead of check mode (adds `--no-format-fix` when disabled).        |
-| `deltabox.toolchain.formatManagedFilesCommand`       | `""`            | Override the managed-file formatter command (`{files}` expands to the files). Empty = auto-detect.         |
-| `deltabox.toolchain.formatManagedFilesExclude`       | `[]`            | Managed files to leave unformatted (globs; passed to `dbx sync --format-exclude`).                         |
-| `deltabox.toolchain.enableFormatImportGroupDefaults` | `true`          | Add the resolved workspace `sortImports` custom group when syncing; set `false` to manage groups yourself. |
-| `deltabox.toolchain.decorateManagedFiles`            | `true`          | Show a `dbx` badge and blue label color on files recorded in the project manifests.                        |
-| `deltabox.toolchain.watch`                           | `[]` (resolved) | Inputs that trigger a sync (empty = resolved from the config).                                             |
-| `deltabox.toolchain.version`                         | `""` (auto)     | Pin the `@deltabox/toolchain` version this workspace runs.                                                 |
-| `deltabox.registrySearchPaths`                       | `[]`            | Template registry search paths (dirs or `http(s)` URLs).                                                   |
-| `deltabox.providerRegistrySearchPaths`               | `[]`            | Provider registry search paths (JSON files/dirs/URLs).                                                     |
+| Setting                                              | Default                 | Description                                                                                                |
+| ---------------------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `deltabox.toolchain.enabled`                         | `true`                  | Auto sync on watched changes. A project's `toolchain.enabled` config takes precedence.                     |
+| `deltabox.toolchain.debounce`                        | `300`                   | Debounce (ms) before a sync.                                                                               |
+| `deltabox.toolchain.command`                         | `sync`                  | The command to run on change.                                                                              |
+| `deltabox.toolchain.manageConfigless`                | `false`                 | Manage projects without their own `dbx.config.*` (passes `--configless` to sync/watch).                    |
+| `deltabox.toolchain.containerizeTemplates`           | `false`                 | Generate Docker artifacts when scaffolding a new project (also prompted per create).                       |
+| `deltabox.toolchain.formatManagedFiles`              | `true`                  | Format the managed files written by `dbx sync` (adds `--no-format` when disabled).                         |
+| `deltabox.toolchain.formatManagedFilesFix`           | `true`                  | Rewrite managed files when formatting instead of check mode (adds `--no-format-fix` when disabled).        |
+| `deltabox.toolchain.formatManagedFilesCommand`       | `""`                    | Override the managed-file formatter command (`{files}` expands to the files). Empty = auto-detect.         |
+| `deltabox.toolchain.formatManagedFilesExclude`       | `[]`                    | Managed files to leave unformatted (globs; passed to `dbx sync --format-exclude`).                         |
+| `deltabox.toolchain.enableFormatImportGroupDefaults` | `true`                  | Add the resolved workspace `sortImports` custom group when syncing; set `false` to manage groups yourself. |
+| `deltabox.toolchain.quickActions`                    | default action list     | Home quick actions (`{ title, command, variant }`; `command` is a command shorthand).                      |
+| `deltabox.toolchain.decorateManagedFiles`            | `true`                  | Show a `㏈x` badge (with a `d` fallback) and blue label color on files recorded in the project manifests.  |
+| `deltabox.toolchain.watch`                           | `[]` (resolved)         | Inputs that trigger a sync (empty = resolved from the config).                                             |
+| `deltabox.toolchain.style.horizontal`                | `auto`                  | `auto` follows the Home view's width/orientation; `true`/`false` force horizontal/vertical.                |
+| `deltabox.toolchain.style.breakpoints`               | `[300, 450, 854, 1000]` | Four Home width breakpoints in pixels for the one/two/three/four-column card and button grids.             |
+| `deltabox.toolchain.version`                         | `""` (auto)             | Pin the `@deltabox/toolchain` version this workspace runs.                                                 |
+| `deltabox.registrySearchPaths`                       | `[]`                    | Template registry search paths (dirs or `http(s)` URLs).                                                   |
+| `deltabox.providerRegistrySearchPaths`               | `[]`                    | Provider registry search paths (JSON files/dirs/URLs).                                                     |
 
 `deltabox.toolchain.enableFormatImportGroupDefaults` (default `true`) adds the
 resolved `workspace` group to Oxfmt's `sortImports.customGroups` when the
@@ -10994,9 +11120,9 @@ Every catalogued subcommand is also available as a first-class command for
 discovery + the editor:
 
 ```
-vite:create  vite:migrate  vite:dev  vite:check  vite:lint  vite:fmt  vite:test
-vite:build   vite:pack     vite:run  vite:add    vite:remove vite:update ...
-vite:toolchain vite:upgrade vite:implode
+vite create  vite migrate  vite dev  vite check  vite lint  vite fmt  vite test
+vite build   vite pack     vite run  vite add    vite remove vite update ...
+vite toolchain vite upgrade vite implode
 ```
 
 ### Programmatic
@@ -11026,13 +11152,13 @@ if (hasVp(process.cwd())) {
 | `vpVersion(cwd?)` / `describeVp(cwd?)` | The `vp --version` output / a one-line resolution description.              |
 | `which(bin)`                           | Find an executable on `PATH` (resolves `PATHEXT` on Windows).               |
 | `resolveVpCommand(name)`               | Resolve a subcommand **or alias** to its canonical name (`i` -> `install`). |
-| `viteCommandName(name)`                | The `dbx` command name for a `vp` subcommand (`dev` -> `vite:dev`).         |
+| `viteCommandName(name)`                | The `dbx` command name for a `vp` subcommand (`dev` -> `vite dev`).         |
 | `VP_COMMANDS`                          | The `vp` command catalog that drives the CLI + the provider descriptor.     |
 
 ```ts
 // A bare `dbx <command>` falls through to `vite` when it names a Vite+ command.
 resolveVpCommand('fmt'); // 'fmt'
-viteCommandName('fmt'); // 'vite:fmt'
+viteCommandName('fmt'); // 'vite fmt'
 ```
 
 ### Use dbx from Vite+
@@ -11224,11 +11350,13 @@ addition to its options object. The Oxfmt/Oxlint option types are generated from
 the tools' official JSON schemas (vendored in the package), so editor completion
 and the generated config reference match the tool.
 
-The shared ignore lists are exported from `@deltabox/toolchain` and
-`@deltabox/toolchain/shared`: `DEFAULT_IGNORE_PATTERNS` (build/cache dirs), and
-`DEFAULT_FMT_IGNORE_PATTERNS` / `DEFAULT_LINT_IGNORE_PATTERNS` (the Oxc defaults,
-layered over `DEFAULT_IGNORE_PATTERNS`). Import them to extend the defaults
-rather than re-listing them.
+The shared ignore lists live in `packages/shared/src/defaults` and are
+exported from `@deltabox/toolchain/shared/defaults` (also re-exported by
+`@deltabox/toolchain/shared` / `@deltabox/toolchain/shared/node`):
+`DEFAULT_IGNORE_PATTERNS` (build/cache dirs), and
+`DEFAULT_FMT_IGNORE_PATTERNS` / `DEFAULT_LINT_IGNORE_PATTERNS` (the formatter /
+linter defaults, layered over `DEFAULT_IGNORE_PATTERNS`). Import them to extend
+the defaults rather than re-listing them.
 
 Oxfmt import sorting is enabled in the defaults as well. `sortImports` includes
 a `workspace` group built from every `dbx.config.*` project's scope/name;
@@ -11272,6 +11400,11 @@ using the same mapping as [`dbx migrate`](/guide/migrations/).
 Mode flags are translated per tool (`--check`/`--write` for formatters, `--fix`
 for linters) and other operands are forwarded. Oxc keeps the full Vite+
 passthrough, so `dbx vite fmt ...` still accepts every `vp` flag.
+
+Every explicitly configured formatter/linter is validated before `dbx sync`
+writes anything. If its vendor package is not declared (for example `fmt.biome`
+without `@biomejs/biome`), sync throws an actionable error listing the package(s)
+to install; the CLI and VS Code extension surface that message directly.
 
 ## Formatting managed files
 
@@ -11353,18 +11486,42 @@ toolchain: {
 ## Generated config files
 
 * `fmt.oxc` / `lint.oxc` (+ `vite.fmt` / `vite.lint`) write managed
-  `.oxfmtrc.json` / `.oxlintrc.json`.
-* `fmt.biome` / `lint.biome` merge into the managed `biome.json`.
-* The deprecated top-level `biome` section still works; prefer
-  `fmt.biome` / `lint.biome`.
+  `.oxfmtrc.json` / `.oxlintrc.json` **unless** the project uses Vite+: Vite+
+  reads `fmt` / `lint` from `vite.config.*`, so the standalone Oxc files are not
+  generated there.
+* `fmt.biome` / `lint.biome` merge into the managed `biome.json`. The old
+  top-level `biome` section was removed in v3; use the nested options.
+* `fmt.prettier` writes `.prettierrc.json` + `.prettierignore`.
+* `fmt.dprint` writes `dprint.json`.
+* `lint.eslint` writes `.eslintrc.json`.
+
+Every non-Oxc file starts from the shared formatter/linter defaults in
+`packages/shared/src/defaults`, then merges the matching
+`toolchain.fmt.*` / `toolchain.lint.*` options. This keeps `dbx fmt` / `dbx lint`
+and the generated files aligned even when the active tool is not Oxc.
+
+`dbx migrate` maps every source tool to `toolchain.fmt.oxc` /
+`toolchain.lint.oxc` (or `toolchain.vite.fmt` / `toolchain.vite.lint` for a
+Vite+ target). It does not persist a source tool as `toolchain.fmt.biome`,
+`toolchain.fmt.prettier`, etc.
+
+Generated config files preserve manual edits: the last generated config is
+snapshotted in the manifest, and only the user's changes are re-applied over the
+next generated output. Removing a formatter/linter removes its managed file on
+the next sync.
 
 Oxc files are root-only unless a nested `dbx.config.*` defines `fmt.oxc` /
-`lint.oxc` / `vite.fmt` / `vite.lint` itself. Biome keeps its existing
-per-project behaviour.
+`lint.oxc` / `vite.fmt` / `vite.lint` itself. The other tools keep their
+existing per-project behaviour.
 
 When more than one formatter or linter is configured, sync warns (`fmt.conflict`
 / `lint.conflict`) because the generated config files and editor defaults may
-conflict.
+conflict. The precedence (`oxc > biome > prettier > dprint` for formatters,
+`oxc > biome > eslint` for linters) still decides the active tool for
+`dbx fmt` / `dbx lint`, editor defaults, managed-file formatting and the Vite+
+formatter/linter. Vite+ only supports Oxc, so when another tool wins the
+generated Vite config sets `fmt: false` / `lint: false`; `vp fmt` / `vp lint`
+then do not fall back to Oxc.
 
 ## VS Code editor defaults
 
@@ -11395,8 +11552,8 @@ toolchain: {
 ```
 
 These editor defaults are **not tracked** and existing keys are never
-overridden. (The separate Conventional Commits/Biome VS Code sync may track
-`.vscode/settings.json` when those sections are enabled.) Remove or change the
+overridden. (The separate Conventional Commits VS Code sync may track
+`.vscode/settings.json` when that section is enabled.) Remove or change the
 generated keys freely. Setting `vscode: false` (or omitting it) adds nothing.
 
 A nested project scaffolded below a root that already has `.oxfmtrc.json` /
@@ -11418,47 +11575,48 @@ defines `fmt`/`lint`; otherwise they go to the top-level
 
 ## Biome
 
-> **Deprecated:** prefer `toolchain.fmt.biome` / `toolchain.lint.biome` (see
-> above). The top-level `biome` section still works and still writes
-> `biome.json`.
-
-The `biome` section generates a `biome.json` for consumers that still want a
-Biome config. The toolchain itself is built on **Oxc** (Oxfmt + Oxlint) through
-Vite+, but a repo that runs Biome directly can let the toolchain manage its
-`biome.json` from the same `dbx.config.*`.
+Biome remains supported for detection, `dbx fmt` / `dbx lint`,
+`dbx migrate --from biome` and editor defaults, but v3 removed the standalone
+`toolchain.biome` section. Let the toolchain manage `biome.json` through the
+nested options:
 
 ```ts [dbx.config.ts]
 export default defineConfig({
     toolchain: {
-        biome: true, // or { overrides: { ... } }
+        fmt: { biome: true }, // or { formatter: { indentWidth: 2 } }
+        lint: { biome: true }, // or { linter: { rules: { ... } } }
     },
 });
 ```
 
-`dbx sync` writes `biome.json`, resolving the {{ name }} / {{ scope }}
-replacement tokens and merging your overrides over the defaults.
+`dbx sync` writes `biome.json`, resolving the {{ name }} /
+{{ scope }} replacement tokens and merging the nested options
+over the defaults. `fmt.biome` and `lint.biome` each accept `true` for the
+defaults, `false` to opt that side out, or a `BiomeConfig` object.
 
-If any other formatter/linter is also configured, sync still writes both the
-Biome and Oxc config files, but warns (`fmt.conflict` / `lint.conflict`) that the
-two tools may conflict. Silencing it is possible with
-`logger: { suppress: ['fmt.conflict'] }`; prefer one toolchain per repo.
+If any other formatter/linter is also configured, sync still writes each
+configured tool's managed config, but warns (`fmt.conflict` / `lint.conflict`)
+that the tools may conflict. (Vite+ projects keep the Oxc options in the Vite
+config instead of standalone `.oxfmtrc.json` / `.oxlintrc.json` files.)
+Silencing it is possible with `logger: { suppress: ['fmt.conflict'] }`; prefer
+one toolchain per repo.
 
 ### Options
 
-| Option      | Type                      | Default              | Description                                  |
-| ----------- | ------------------------- | -------------------- | -------------------------------------------- |
-| `enabled`   | `boolean`                 | enabled when defined | Master switch.                               |
-| `vscode`    | `boolean`                 | `true`               | Write the Biome VS Code settings/extensions. |
-| `overrides` | `Record<string, unknown>` | —                    | Deep-merged over the generated `biome.json`. |
+Both `fmt.biome` and `lint.biome` accept:
 
-#### `overrides`
+| Value     | Result                                                               |
+| --------- | -------------------------------------------------------------------- |
+| `true`    | Enable that side with the default Biome options.                     |
+| `false`   | Disable that side; no `biome.json` is generated for it alone.        |
+| `{ ... }` | Biome options, deep-merged over the generated `biome.json` defaults. |
 
-Overrides are merged into the generated config **recursively**, and **arrays are
-unioned** (not replaced) — so `files.includes` can be extended:
+Options are merged **recursively**, and **arrays are unioned** (not replaced),
+so `files.includes` can be extended:
 
 ```ts
-biome: {
-    overrides: {
+fmt: {
+    biome: {
         files: { includes: ['!**/generated/**'] },
         formatter: { indentWidth: 2 },
     },
@@ -11469,10 +11627,10 @@ Default array entries can be pruned with a `$remove:` entry (its value is JSON,
 or a raw string when it is not valid JSON) or replaced wholesale with `$reset`:
 
 ```ts
-import { BIOME_RESET, removeBiomeEntry } from '@deltabox/toolchain/biome';
+import { BIOME_RESET, removeBiomeEntry } from '@deltabox/toolchain/core';
 
-biome: {
-    overrides: {
+fmt: {
+    biome: {
         files: {
             includes: [
                 removeBiomeEntry('!**/.generated'), // drop a default
@@ -11493,14 +11651,8 @@ biome: {
 ```
 
 `removeBiomeEntry(entry)` builds the directive, and nested arrays (eg. import
-groups) are matched deeply. The same directives work in `fmt.biome` /
-`lint.biome`; sources are applied in order, so later ones see earlier results.
-
-#### `vscode`
-
-When on (the default), the sync also writes the recommended Biome VS Code
-settings and the Biome extension recommendation (see
-[VS Code Extension](/guide/vscode)). Set `biome: { vscode: false }` to skip them.
+groups) are matched deeply. `fmt.biome` is applied before `lint.biome`, so later
+options see earlier results.
 
 ### Programmatic API
 
@@ -11509,24 +11661,23 @@ import {
     BIOME_RESET,
     biomeConfig,
     biomeSyncTask,
-    biomeVscodeSettings,
     mergeBiomeConfig,
     removeBiomeEntry,
     renderBiomeConfig,
     renderBiomeJson,
     resolveBiomeArray,
-} from '@deltabox/toolchain/biome';
+} from '@deltabox/toolchain/core';
 ```
 
-| Export                                    | Description                                              |
-| ----------------------------------------- | -------------------------------------------------------- |
-| `biomeSyncTask()`                         | The sync task (writes `biome.json`).                     |
-| `biomeConfig` / `biomeVscodeSettings`     | The generic Biome config / recommended VS Code settings. |
-| `renderBiomeConfig(tokens, overrides?)`   | Resolve tokens + merge overrides into an object.         |
-| `renderBiomeJson(tokens, overrides?)`     | Serialize the rendered config.                           |
-| `mergeBiomeConfig(base, patch)`           | The recursive/array-union merge used above.              |
-| `resolveBiomeArray(base, patch)`          | Resolve `$remove:`/`$reset` directives for one array.    |
-| `removeBiomeEntry(entry)` / `BIOME_RESET` | Build the array-pruning / array-reset directives.        |
+| Export                                    | Description                                                         |
+| ----------------------------------------- | ------------------------------------------------------------------- |
+| `biomeSyncTask()`                         | The sync task (writes `biome.json`).                                |
+| `biomeConfig`                             | The default Biome config derived from the shared fmt/lint defaults. |
+| `renderBiomeConfig(tokens, overrides?)`   | Resolve tokens + merge overrides into an object.                    |
+| `renderBiomeJson(tokens, overrides?)`     | Serialize the rendered config.                                      |
+| `mergeBiomeConfig(base, patch)`           | The recursive/array-union merge used above.                         |
+| `resolveBiomeArray(base, patch)`          | Resolve `$remove:`/`$reset` directives for one array.               |
+| `removeBiomeEntry(entry)` / `BIOME_RESET` | Build the array-pruning / array-reset directives.                   |
 
 > Migrating **from** Biome to Oxc is a different concern — see
 > [Migrations](/guide/migrations/).
@@ -11752,6 +11903,7 @@ command line.
 | `--no-update-check` | Do not check for a newer `dbx` version.                        |
 | `--config <file>`   | Use a specific config file instead of discovering one.         |
 | `--no-config`       | Ignore config files and use CLI flags/env defaults only.       |
+| `--strict`          | Fail on a broken config instead of tolerating it.              |
 | `-H, --help`        | Display help for the program or subcommand.                    |
 | `-V, --version`     | Output the version number.                                     |
 
@@ -11759,6 +11911,13 @@ These override the [`logger` config](/guide/config/logging) and may appear
 before or after the subcommand. `--config` resolves relative to the current
 directory (absolute paths are used as-is); `--no-config` skips discovery
 entirely (including inherited parent configs).
+
+Config loading is tolerant by default: a `dbx.config.*` or a `dbx()` Vite config
+that fails to import is reported as a warning and the command continues with the
+parent/default config, so one broken workspace never takes down unrelated
+commands (or the VS Code views). Pass `--strict` to disable that behavior: the
+error is thrown and the command (or `dbx sync --recursive` walk) fails instead.
+The VS Code extension never passes `--strict`, so its views keep working.
 
 `dbx` checks the npm registry in the background (about once a day) and prints a
 short notice with a link to the release when a newer version is published. The
@@ -11786,18 +11945,34 @@ Colour is on by default and follows `--no-color` / the [`logger` config](/guide/
 `--no-color` also disables the program's configured help/error colours (the
 `dbx` program passes `disableColors` from the parsed global `color` flag).
 
+## Command names
+
+Nested commands use space-separated paths: `dbx project init`, `dbx template
+list`, `dbx mcp install`. The older colon forms (`dbx project:init`) remain
+available as hidden compatibility aliases; they are not shown in help or the
+generated reference. See the
+[v2 → v3 migration guide](/guide/migrations/v2-v3#command-names-use-spaces) for
+the full mapping.
+
 ## Core
 
-| Command     | Description                                                                                                            |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `projects`  | Discover projects and write `.dbx/toolchain/projects.json`.                                                            |
-| `sync`      | Regenerate every managed file (`--check`, `--recursive`, `--watch`, `--force`, `--only`, `--json`).                    |
-| `watch`     | Sync once, then watch key inputs and re-sync.                                                                          |
-| `reset`     | Remove generated files, the manifest and/or the config (`--all`, `--recursive`); reverts `tsconfig.overrides` first.   |
-| `providers` | List registered providers + their commands (`--json`).                                                                 |
-| `enable`    | Enable the toolchain (`--workspace` by default, or `--global`; `--json`).                                              |
-| `disable`   | Disable the toolchain (`--workspace` by default, or `--global`; `--json`).                                             |
-| `enabled`   | Print the resolved enabled state and scope (`--json`). A config `toolchain.enabled` wins over `.vscode/settings.json`. |
+| Command     | Description                                                                                                                      |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `projects`  | Discover projects and write `.dbx/toolchain/projects.json`.                                                                      |
+| `sync`      | Regenerate every managed file (`--check`, `--recursive`, `--watch`, `--force`, `--only`, `--json`).                              |
+| `watch`     | Sync once, then watch key inputs and re-sync.                                                                                    |
+| `reset`     | Remove generated files, the manifest and/or the config (`--all`, `--recursive`, `--global`); reverts `tsconfig.overrides` first. |
+| `providers` | List registered providers + their commands (`--json`).                                                                           |
+| `enable`    | Enable the toolchain (`--workspace` by default, or `--global`; `--json`).                                                        |
+| `disable`   | Disable the toolchain (`--workspace` by default, or `--global`; `--json`).                                                       |
+| `enabled`   | Print the resolved enabled state and scope (`--json`). A config `toolchain.enabled` wins over `.vscode/settings.json`.           |
+
+`dbx reset --global` also removes the user-level toolchain state for the active
+VS Code scope. The stable extension/CLI keeps the historical
+`~/.dbx/toolchain` directory; other scopes (eg. the dev extension's
+`deltabox.dev`) use an isolated `~/.dbx/toolchain/scopes/<scope>` subtree.
+A stable reset never deletes those scoped directories, and
+`--vscode-scope <scope>` selects one explicitly.
 
 ### Task-only sync
 
@@ -11815,10 +11990,10 @@ Unknown task names fail with the list of available tasks.
 
 | Command                  | Description                                                                                                      |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| `project:init`           | A single-package TypeScript project (`--package-manager`).                                                       |
-| `project:init:monorepo`  | A monorepo root (add `--example` for one example workspace).                                                     |
-| `project:init:workspace` | A workspace package into an existing monorepo root.                                                              |
-| `project:config`         | Generate `dbx.config.*` for projects missing one (TS/JS, `--skip-config` for graph only; folds `vite.config.*`). |
+| `project init`           | A single-package TypeScript project (`--package-manager`).                                                       |
+| `project init monorepo`  | A monorepo root (add `--example` for one example workspace).                                                     |
+| `project init workspace` | A workspace package into an existing monorepo root.                                                              |
+| `project config`         | Generate `dbx.config.*` for projects missing one (TS/JS, `--skip-config` for graph only; folds `vite.config.*`). |
 | `create`                 | Scaffold from a template (`--template`/`--kind`, `--name`, `--scope`, `--out`).                                  |
 
 Templates that declare inputs/actions are prompted for them (`--var key=value`,
@@ -11832,13 +12007,13 @@ prompts for the template, name and scope with clack; Ctrl-C cancels. See
 
 | Command             | Description                                                                          |
 | ------------------- | ------------------------------------------------------------------------------------ |
-| `template:list`     | List templates (`--kind`, `--registry`, `--online`, `--json`).                       |
-| `template:init`     | Write a `template.json` to a directory (`--kind`, `--name`, `--add`, `--no-global`). |
-| `template:add`      | Record a source (auto-inits local; `--no-global` keeps it project-only).             |
-| `template:remove`   | Remove a source by id or `type:locate`.                                              |
-| `template:registry` | List/add/remove the global template search paths (`--vscode-dir`, `--clear`).        |
+| `template list`     | List templates (`--kind`, `--registry`, `--online`, `--json`).                       |
+| `template init`     | Write a `template.json` to a directory (`--kind`, `--name`, `--add`, `--no-global`). |
+| `template add`      | Record a source (auto-inits local; `--no-global` keeps it project-only).             |
+| `template remove`   | Remove a source by id or `type:locate`.                                              |
+| `template registry` | List/add/remove the global template search paths (`--vscode-dir`, `--clear`).        |
 | `registry`          | List/add/remove/set template **or provider** registries (`--kind`, `--scope`).       |
-| `template:info`     | Show one template.                                                                   |
+| `template info`     | Show one template.                                                                   |
 
 See [Templates](/guide/templates).
 
@@ -11853,7 +12028,7 @@ dbx migrate --from all                     # every detected source
 dbx migrate --from vite --recursive --write  # migrate every detected project
 dbx migrate --recursive                    # interactive project picker
 dbx migrate --check                        # CI: exit 1 when stale
-dbx migrate:list
+dbx migrate list
 ```
 
 See [Migrations](/guide/migrations/).
@@ -11863,7 +12038,7 @@ See [Migrations](/guide/migrations/).
 | Command                     | Description                                                                        |
 | --------------------------- | ---------------------------------------------------------------------------------- |
 | `tsconfig`                  | Regenerate workspace `tsconfig.json` files (`--restore [kind]` reverts overrides). |
-| `cleanup` / `cleanup:turbo` | Remove build artifacts / the turbo cache.                                          |
+| `cleanup` / `cleanup turbo` | Remove build artifacts / the turbo cache.                                          |
 | `changelog`                 | Derive the semver bump and update CHANGELOG + versions.                            |
 | `workflow`                  | Trigger generated workflows with their vendor CLI (`gh`, `glab` or `az`).          |
 
@@ -11896,7 +12071,7 @@ directly and through the `vite` namespace:
 dbx fmt                 # the active formatter (vp fmt when Oxc)
 dbx run -r build        # forwards to `vp run -r build`
 dbx vite dev            # explicit namespace (always works)
-dbx vite:build          # named alias for `vp build`
+dbx vite build          # named alias for `vp build`
 ```
 
 A bare `dbx <command>` is forwarded to Vite+ when the name (or a Vite+ alias)
@@ -11921,15 +12096,15 @@ import {
 } from '@deltabox/toolchain/cli';
 ```
 
-| Export                                 | Description                                                            |
-| -------------------------------------- | ---------------------------------------------------------------------- |
-| `createCli(commands?, options?)`       | Build the `dbx` engine program (global flags + built-in commands).     |
-| `runCli(argv?, options?)`              | Parse and run the CLI (extracts logger flags, then defaults Vite+).    |
-| `builtinCommands()`                    | The commands built into the root CLI (config commands need an engine). |
-| `withCliContext(commands)`             | Wrap commands with dbx config loading, logging and framing.            |
-| `withDefaultVite(argv, commandNames?)` | Insert `vite` before a bare Vite+ command (built-ins win).             |
-| `extractLogOptions(argv)`              | Pull `--log-level` / `--color` / `--no-color` out of argv.             |
-| `extractConfigSelection(argv)`         | Pull `--config <file>` / `--no-config` out of argv.                    |
+| Export                                 | Description                                                                       |
+| -------------------------------------- | --------------------------------------------------------------------------------- |
+| `createCli(commands?, options?)`       | Build the `dbx` engine program (global flags + built-in commands).                |
+| `runCli(argv?, options?)`              | Parse and run the CLI (extracts logger flags, then defaults Vite+).               |
+| `builtinCommands()`                    | The commands built into the root CLI (config commands need an engine).            |
+| `withCliContext(commands)`             | Wrap commands with dbx config loading, logging and framing.                       |
+| `withDefaultVite(argv, commandNames?)` | Insert `vite` before a bare Vite+ command (built-ins win).                        |
+| `extractLogOptions(argv)`              | Pull `--log-level` / `--color` / `--no-color` out of argv.                        |
+| `extractConfigSelection(argv)`         | Pull `--config <file>` / `--no-config` / `--configless` / `--strict` out of argv. |
 
 `createCli(commands)` accepts a typed command array (for example from
 `defineCliCommand`) and keeps the command/option types on `program.commands`;
@@ -11941,7 +12116,7 @@ Invalid argv prints only the error message by default. Pass
 `runCli(argv, { helpOnError: true })` to also print the full help after an
 unknown option/command or a bad value.
 
-`dbx` groups options and commands by default: `vite:list` is listed under a
+`dbx` groups options and commands by default: `vite list` is listed under a
 `Vite+ commands:` heading. The built-in commands mirror the docs sidebar:
 core workspace commands stay under `Commands:`, followed by
 `Project & templates`, `Tooling`, `Automation & API`, `Agents` and `Vite+`.
@@ -11986,7 +12161,7 @@ happens only when you scaffold: the files are a starting point, not
 dbx create --template express --name api --containerize
 
 # Or scaffold with the project command
-dbx project:init --name api --containerize
+dbx project init --name api --containerize
 ```
 
 In VS Code, **Create from template...** asks *Containerize with Docker?*. The
@@ -12107,7 +12282,7 @@ harnesses and editors. It is a dependency-free stdio server, so it works with
 any MCP client and does not pull the MCP SDK into your project.
 
 ```sh
-dbx mcp:serve
+dbx mcp serve
 ```
 
 The server exposes one tool per public dbx capability:
@@ -12117,11 +12292,11 @@ The server exposes one tool per public dbx capability:
 | `dbx_sync`           | `dbx sync` (with `check`, `recursive`, `configless`, `only`) |
 | `dbx_projects`       | `dbx projects`                                               |
 | `dbx_providers`      | `dbx providers`                                              |
-| `dbx_templates`      | `dbx template:list`                                          |
-| `dbx_template_info`  | `dbx template:info`                                          |
+| `dbx_templates`      | `dbx template list`                                          |
+| `dbx_template_info`  | `dbx template info`                                          |
 | `dbx_changelog`      | `dbx changelog`                                              |
 | `dbx_migrate`        | `dbx migrate` (preview unless `write`)                       |
-| `dbx_project_config` | `dbx project:config`                                         |
+| `dbx_project_config` | `dbx project config`                                         |
 | `dbx_tsconfig`       | `dbx tsconfig`                                               |
 | `dbx_workflow`       | `dbx workflow`                                               |
 | `dbx_run`            | an allowlisted `dbx` command                                 |
@@ -12133,12 +12308,12 @@ without a `dbx.config.*` (the server reads the `dbx()` Vite plugin options).
 ## Install
 
 ```sh
-dbx mcp:install --provider claude
-dbx mcp:install --provider vscode --scope global
-dbx mcp:install --provider custom --dir ./tools/mcp
+dbx mcp install --provider claude
+dbx mcp install --provider vscode --scope global
+dbx mcp install --provider custom --dir ./tools/mcp
 ```
 
-`dbx mcp:list` prints the builtin providers and the exact files each one writes:
+`dbx mcp list` prints the builtin providers and the exact files each one writes:
 
 | Provider   | Project config       | Skill / instructions                            |
 | ---------- | -------------------- | ----------------------------------------------- |
@@ -12537,6 +12712,7 @@ before the subject colon (`feat!:`, `feat(scope)!:`) or a `BREAKING CHANGE:` /
 
 ```ts
 breaking: 'conventional', // default
+// breaking: true,         // same as conventional
 // breaking: 'any',       // legacy loose match anywhere in the subject/body
 // breaking: false,       // disable breaking detection
 // breaking: { pattern: '^feat!:' },
@@ -13076,6 +13252,90 @@ targets, including each workspace's own version in `individual` mode.
 A stable release can group every prerelease since the last stable release into
 one GitHub Release body with `changelog.release.group: true`. See
 [Grouped release bodies](/guide/changelog/release#grouped-release-bodies).
+
+## `skip`
+
+`versioning.skip` skips one or more candidate versions. When the normal bump
+produces a skipped version, the bump advances the semver index the rule
+constrains until it produces a non-skipped version:
+
+```ts
+ci: {
+    changelog: {
+        versioning: {
+            skip: ['2.1.4', { pattern: '^2\\.1\\.5$' }],
+        },
+    },
+}
+```
+
+The rule is applied per semver index, so a skip on a major does not walk the
+patch or minor: skipping uneven majors turns `3.0.0` into `4.0.0`, a skipped
+minor turns `2.1.4` into `2.2.0`, and a skipped patch turns `2.1.4` into
+`2.1.5`. The configured bump is kept when it already clears the rule (an
+exact-version skip on a major release stays a major release), and a prerelease
+counter advances before any numeric index changes.
+
+### Node-style stable majors
+
+Node.js treats **even** major versions as LTS/stable and **odd** majors as
+Current. If you want the same policy for your releases, skip odd majors:
+
+```ts
+versioning: {
+    skip: ({ version }) => Number(version.split('.')[0]) % 2 === 1,
+}
+```
+
+With that rule a patch bump from `3.0.5` produces `4.0.0` and a minor bump from
+`3.4.0` produces `4.0.0`; the minor/patch inside `3.x` is never used to escape
+the major constraint.
+
+### More examples
+
+| Rule                                              | Start           | Result         |
+| ------------------------------------------------- | --------------- | -------------- |
+| `'2.1.4'`                                         | `2.1.3` (patch) | `2.1.5`        |
+| `['2.1.1', '2.1.2']`                              | `2.1.0` (patch) | `2.1.3`        |
+| `{ pattern: '^2\\.1\\.' }`                        | `2.1.4` (patch) | `2.2.0`        |
+| `{ match: '-beta.1' }` with `prerelease`          | `2.0.0-beta.0`  | `2.0.0-beta.2` |
+| `{ pattern: '^[23]\\.' }`                         | `2.0.0` (minor) | `4.0.0`        |
+| odd-major callback                                | `3.0.5` (patch) | `4.0.0`        |
+| `{ target: 'packages/legacy', options: '2.1.4' }` | `2.1.3` (patch) | `2.1.5`        |
+
+Each rule is one of:
+
+| Value              | Skips                                                        |
+| ------------------ | ------------------------------------------------------------ |
+| `'2.1.4'`          | That exact version (a leading `v` is ignored).               |
+| `false`            | Nothing; explicitly disables skipping.                       |
+| `{ pattern: ... }` | Candidate versions matching the regular expression.          |
+| `{ match: ... }`   | Candidate versions containing the substring.                 |
+| callback           | Returns `true` for a candidate version (TS/JS configs only). |
+| `[...]`            | Any rule in the list; the first match wins.                  |
+
+The callback receives `{ version, current, level }`, where `version` is the
+candidate being tested:
+
+```ts
+versioning: {
+    skip: ({ version }) => version.endsWith('.0'),
+}
+```
+
+`skip` is a scoped option too, so a workspace can skip a private version while
+the root keeps the normal sequence:
+
+```ts
+versioning: {
+    skip: { target: 'packages/legacy', options: '2.1.4' },
+}
+```
+
+Contiguous skipped values are walked until the first non-skipped version. A rule
+that matches every candidate is an error (`versioning.skip matches every
+candidate...`) rather than a silent no-op, so a misconfigured rule can never
+leave a release permanently stuck on the same version.
 
 ## Version hooks
 
@@ -14448,7 +14708,7 @@ url: https://toolchain.dbx.studio/guide/migrations.md
 matter of implementing one interface.
 
 ```sh
-dbx migrate:list                       # what's available + detected
+dbx migrate list                       # what's available + detected
 dbx migrate --from biome               # dry-run
 dbx migrate --from biome --write       # writes the oxc config
 dbx migrate --from biome --target vite --write
@@ -14483,7 +14743,9 @@ See the [v1 → v2 migration guide](/guide/migrations/v1-v2).
 
 ## Targets
 
-* `--target files` (default) — writes `.oxfmtrc.json` and `.oxlintrc.json`.
+* `--target files` (default) — writes `.oxfmtrc.json` and `.oxlintrc.json` for a
+  plain Oxc/VS Code setup. Use `--target vite` for a Vite+ project: Vite+ reads
+  `fmt`/`lint` from `vite.config.*` and ignores standalone Oxc files.
 * `--target vite` — folds the result into an existing `vite.config.ts`
   (inserting/replacing `fmt` and `lint`), which is what Vite+ reads.
 * The `oxc` source targets `dbx.config.*` (`toolchain.fmt.oxc` /
@@ -14914,6 +15176,14 @@ Full changelog
 * Vite+ projects configuring `pack`, `test` and `run.tasks` in `vite.config.*`
   instead of `tsdown.config.*`, `vitest.config.*` and `turbo.json`.
 * `fmt`/`lint` moving into `vite.config.*` in Vite+ mode.
+* The standalone `toolchain.biome` section and `@deltabox/toolchain/biome`
+  workspace/subpath being removed; use `toolchain.fmt.biome` /
+  `toolchain.lint.biome`.
+* Managed formatter/linter configs being generated for every explicitly
+  configured tool, with sync failing when a configured tool's package is
+  missing.
+* Nested CLI commands using space-separated paths (`dbx project init`); the
+  colon forms remain available as hidden aliases.
 
 ## Some of the smaller changes
 
@@ -15318,6 +15588,26 @@ files, fold them into the Vite config with `dbx migrate --from oxc --write`;
  });
 ```
 
+### The standalone `biome` config section and workspace were removed
+
+`toolchain.biome` is gone in v3; configure the managed `biome.json` through
+`toolchain.fmt.biome` / `toolchain.lint.biome` instead. The
+`@deltabox/toolchain-biome` workspace and the `@deltabox/toolchain/biome`
+subpath were removed. The config/merge helpers and `biomeSyncTask` now live in
+`@deltabox/toolchain/core` (also re-exported from `@deltabox/toolchain`).
+
+Biome itself remains supported: `dbx fmt` / `dbx lint` still detect and run
+Biome, and `dbx migrate --from biome` still maps a `biome.json` to Oxfmt/Oxlint.
+
+```diff [dbx.config.ts]
+ export default defineConfig({
+     toolchain: {
+-        biome: { overrides: { formatter: { indentWidth: 2 } } },
++        fmt: { biome: { formatter: { indentWidth: 2 } } },
+     },
+ });
+```
+
 ### Project templates are one module per template
 
 The monolithic template module is gone. The supported programmatic surface from
@@ -15359,20 +15649,44 @@ Dockerfile copies before installing dependencies. Code that constructs a
  };
 ```
 
+### Command names use spaces
+
+Nested commands are now exposed with space-separated paths. The old colon
+forms still work, but they are hidden from help and documentation so scripts
+can migrate at their own pace.
+
+| Before                       | After                        |
+| ---------------------------- | ---------------------------- |
+| `dbx project:init`           | `dbx project init`           |
+| `dbx project:init:monorepo`  | `dbx project init monorepo`  |
+| `dbx project:init:workspace` | `dbx project init workspace` |
+| `dbx project:config`         | `dbx project config`         |
+| `dbx template:list`          | `dbx template list`          |
+| `dbx template:init`          | `dbx template init`          |
+| `dbx template:add`           | `dbx template add`           |
+| `dbx template:remove`        | `dbx template remove`        |
+| `dbx template:registry`      | `dbx template registry`      |
+| `dbx template:info`          | `dbx template info`          |
+| `dbx migrate:list`           | `dbx migrate list`           |
+| `dbx cleanup:turbo`          | `dbx cleanup turbo`          |
+| `dbx mcp:serve`              | `dbx mcp serve`              |
+| `dbx mcp:install`            | `dbx mcp install`            |
+| `dbx mcp:list`               | `dbx mcp list`               |
+| `dbx vite:build`             | `dbx vite build`             |
+
+The `vite <subcommand>` form already existed as the generic Vite+ passthrough;
+the named commands now follow the same space-separated convention. Provider
+commands registered by third parties keep their own names.
+
 ## Deprecations
 
 These APIs still work in v3, but are deprecated or kept only as compatibility
-aliases. The explicit schema/type deprecations are `toolchain.biome`,
-`meta.env`, `meta.path` and `generateEnvTypes`; the rest are legacy aliases kept
-for existing projects. Prefer the replacement; they may be removed in a future
-major.
+aliases. The explicit schema/type deprecations are `meta.env`, `meta.path` and
+`generateEnvTypes`; the rest are legacy aliases kept for existing projects.
+Prefer the replacement; they may be removed in a future major.
 
 ### Configuration
 
-* **`toolchain.biome`** — deprecated in favour of `toolchain.fmt.biome` and
-  `toolchain.lint.biome`. `biome.overrides` still writes `biome.json`, and
-  `biome.vscode` still controls the Biome VS Code settings; `dbx sync` warns with
-  `deprecated.section.biome`. See [Formatting](/guide/formatting).
 * **`vite.shimImport: 'vite-plugin-dbx'`** — the legacy plugin specifier is
   still accepted, but generated shims use `@deltabox/toolchain/vite`. See
   [Vite plugin](/guide/vite-plugin).
@@ -15444,7 +15758,7 @@ The v3 line also adds a large set of capabilities on top of v2, grouped by area:
 * A reusable CLI docs generator (`engine.markdown.cli`) for command references.
 * Grouped and sorted help: `group` labels on options and commands, a `groups`
   program option (`true` or `{ auto, delimiter }`) that automatically groups
-  commands by their delimited name path (`vite:list` -> `Vite commands:`), and
+  commands by their delimited name path (`vite list` -> `Vite commands:`), and
   `sort: 'asc' | 'desc' | false` for deterministic ordering (ascending by
   default, including inside groups). `dbx --help` groups its own commands like
   the docs sidebar. See
@@ -15461,6 +15775,18 @@ The v3 line also adds a large set of capabilities on top of v2, grouped by area:
   separate `tsdown` dependency.
 * `dbx fmt` / `dbx lint` route to the active formatter/linter, with better
   auto-detection of the configured tool.
+* Every configured formatter/linter now writes its managed config: `biome.json`,
+  `.prettierrc.json` (+ `.prettierignore`), `dprint.json`, `.eslintrc.json`, and
+  the standalone Oxc files (plain Vite only). Configs are derived from the
+  shared formatter/linter defaults, so they stay aligned with `dbx fmt` /
+  `dbx lint`.
+* The precedence winner still decides which tool runs (`oxc > biome > prettier >
+  dprint` for formatters, `oxc > biome > eslint` for linters). Vite+ only
+  receives Oxc `fmt` / `lint` when Oxc wins; otherwise it gets `fmt: false` /
+  `lint: false` instead of silently running Oxc.
+* Missing vendor packages for explicitly configured tools now fail `dbx sync`
+  with an actionable message instead of generating a config for a tool that
+  cannot run.
 * Oxfmt and Oxlint option types generated from the tools' vendored JSON schemas,
   and typed tool options plus changelog callbacks.
 * Nested scaffolds leave `fmt` / `lint` to the root config instead of emitting
@@ -15504,6 +15830,11 @@ The v3 line also adds a large set of capabilities on top of v2, grouped by area:
   `false` opts out, and custom release jobs can read the
   `{{releasePrerelease}}` token.
 * Scoped versioning options and configurable breaking-change detection.
+* `versioning.skip` skips exact versions, `{ pattern }` / `{ match }` candidates
+  or callback-selected versions, globally or per target. A skipped bump advances
+  the constrained semver index until it finds a clear version; an impossible
+  rule throws instead of leaving a release stuck. See
+  [Versioning](/guide/changelog/versioning#skip).
 * Batched GitHub metadata lookups (commit authors, PR credit, issue titles).
 * Complete GitHub, GitLab and Azure workflow configs with autocomplete and
   dispatch through the vendor CLI.
@@ -15511,7 +15842,20 @@ The v3 line also adds a large set of capabilities on top of v2, grouped by area:
 ### VS Code extension
 
 * A scoped auto-sync mode, the action palette and the Actions view.
-* Managed-file decorations and a reveal-active-project action.
+* Managed-file decorations (the `㏈x` Explorer badge, with a `d` fallback, plus
+  the contributed label color; VS Code caps decoration badges at two characters)
+  and a reveal-active-project action.
+* The Home footer now shows the extension and active dbx versions, and the
+  Appearance section was removed (the `style.horizontal` / `style.breakpoints`
+  settings still exist). Projects, Managed Files, Providers, Registries and
+  Templates render their empty state until the first load completes, then show
+  the data immediately.
+* Configurable Home quick actions (`deltabox.toolchain.quickActions`), a
+  **Manage quick actions** button, a primary **More actions...** button, and a
+  100px non-interactive gradient with a separate full-width **Show more** /
+  **Show less** label (its height +20px is reserved as padding).
+* `dbx version` prints the CLI and matching VS Code extension versions, and
+  `dbx sync` records both in `.dbx/toolchain/manifest.json` (`versions`).
 * Plugin-mode projects, MCP install and improved sync UX; sync notifications,
   `sync all`, a migration target picker and `manageConfigless` support.
 * The official dbx skill installer (`dbx skills --official`) is available from
@@ -15639,8 +15983,49 @@ are only seeded when missing; an existing file is never overwritten by the missi
  });
 ```
 
+### Formatter and linter configs
+
+`dbx sync` now generates a managed config for **every explicitly configured**
+formatter/linter, not just the precedence winner:
+
+* `fmt.biome` / `lint.biome` → `biome.json`
+* `fmt.prettier` → `.prettierrc.json` + `.prettierignore`
+* `fmt.dprint` → `dprint.json`
+* `lint.eslint` → `.eslintrc.json`
+* `fmt.oxc` / `lint.oxc` → `.oxfmtrc.json` / `.oxlintrc.json` (plain Vite only)
+
+Each non-Oxc file starts from the shared formatter/linter defaults
+(`@deltabox/toolchain/shared/defaults`) and then merges the matching
+`toolchain.fmt.*` / `toolchain.lint.*` options. Disabling a tool removes only its
+managed file on the next sync.
+
+The precedence winner still decides which tool `dbx fmt` / `dbx lint` and the
+editor defaults use. With multiple tools configured, Vite+ receives Oxc only when
+Oxc wins; otherwise `vite.config.*` gets `fmt: false` / `lint: false` so
+`vp fmt` / `vp lint` do not fall back to Oxc.
+
+Every explicitly configured tool's package must be declared. A missing package
+(e.g. `fmt.biome` without `@biomejs/biome`) now fails sync with an actionable
+error before any file is written. Install the package or disable the tool. The
+shorthand `fmt: true` / `lint: true` keeps its discovery behaviour and still
+warns (`fmt.no-tool` / `lint.no-tool`) when nothing is found.
+
+Managed JSON configs preserve manual edits: the last generated value is
+snapshotted in `.dbx/toolchain/manifest.json`, and only the user's changes are
+reapplied over the next generated output. `.prettierignore` is left as the user
+edits it once it exists.
+
 ### Changelog versioning
 
+* `versioning.skip` accepts an exact version string, `false`, `{ pattern }` /
+  `{ match }` or a callback (TS/JS configs only). It advances past matching
+  candidate versions and supports the same scoped/targeted form as the other
+  versioning options.
+* `changelog.breaking` accepts a boolean again: `true` keeps the default
+  Conventional-Commits detection (same as `'conventional'` or omitting it) and
+  `false` disables breaking-change detection. Use `'any'`, a `{ pattern }` /
+  `{ match }` matcher or a callback for custom detection. (Bump matchers still
+  use `{ breaking: true }` independently.)
 * `versioning.target: 'individual'` is idempotent. Commits already listed in a
   workspace's `CHANGELOG.md` are filtered out before deriving its bump, and a
   workspace with no new commits is skipped entirely. Re-running no longer bumps
@@ -15679,7 +16064,7 @@ If you version workspaces individually, opt excluded packages out of the glob:
 
 ### Scaffolding and migrations
 
-* `dbx project:init --out <dir>` (and `project:init:monorepo`) no longer inherits
+* `dbx project init --out <dir>` (and `project init monorepo`) no longer inherits
   the current project's name when `--name` is omitted; it uses the target
   directory's basename. The in-place case still inherits `project.name`.
 * `dbx migrate --check` resolves the effective (inherited) config, so a
@@ -15737,8 +16122,12 @@ If you version workspaces individually, opt excluded packages out of the glob:
 2. Import the Vite plugin from `@deltabox/toolchain/vite` (not
    `vite-plugin-dbx`, which is not published yet).
 3. If the project uses Vite+, move `tsdown.config.*`, `vitest.config.*` and
-   `turbo.json` into `vite.config.*` as `pack`, `test` and `run.tasks`.
-4. Run `dbx sync --recursive` and commit the regenerated managed files.
+   `turbo.json` into `vite.config.*` as `pack`, `test` and `run.tasks`, and fold
+   any standalone `.oxfmtrc.json` / `.oxlintrc.json` into the Vite config with
+   `dbx migrate --from oxc --write`.
+4. Install the package for every explicitly configured formatter/linter; v3
+   `dbx sync` fails fast when one is missing. Then run
+   `dbx sync --recursive` and commit the regenerated managed files.
 5. Rename generated `env.d.ts` references to `dbx-env.d.ts`, and switch custom
    runtime loaders to `parseConfig` / `parseEnvConfig` / `parseCliConfig` (or
    `loadConfigAsync` for files).
@@ -15761,6 +16150,9 @@ If you version workspaces individually, opt excluded packages out of the glob:
     (or the lower-level `createConfigProgram()` for engine-agnostic command
     lists), wrap descriptors in `defineCliCommand()`, and move any `commander`
     wiring to the program runtime.
+14. Move `toolchain.biome` overrides to `toolchain.fmt.biome` /
+    `toolchain.lint.biome`, and change `@deltabox/toolchain/biome` imports to
+    `@deltabox/toolchain/core` (or the umbrella package).
 
 ---
 
@@ -15977,7 +16369,7 @@ The config **types** and **schemas** also live here: `ToolchainConfig`, `DbxConf
 `SyncTask`, `SyncContext`, `ManagedFile`, `CliCommand`, `CliOption`,
 `CliOptionValues`, `CliCommandContext`, `ToolchainProvider`,
 `ToolchainViteConfig` (Vite+'s config type), `Replacements`,
-and the generated `config-types` / `config-schema` exports.
+and the generated `config` types / `config/schema` exports.
 
 ```ts
 import { defineConfig, sectionEnabled, applyReplacements } from '@deltabox/toolchain/shared';
@@ -16004,6 +16396,7 @@ Loads `dbx.config.*`, builds the project graph and runs the sync tasks.
 | `vscodeSyncTask(options?)`                                    | The VS Code settings/extensions sync task.                                          |
 | `resolveProjectType(cwd, config?)` / `detectProjectType(cwd)` | The project kind (`monorepo-root` / `monorepo-workspace` / `project`).              |
 | `readManifest(cwd)` / `writeManifest(cwd, files)`             | The `.dbx/toolchain/manifest.json` helpers.                                         |
+| `biomeSyncTask()` / `renderBiomeConfig(...)` / `biomeConfig`  | The optional `biome.json` task, renderer/merge helpers and config template.         |
 | `resolveFmtCustomGroups(input?)`                              | Build the `sortImports` workspace group from every dbx project (graph-based).       |
 
 ```ts
@@ -16164,15 +16557,6 @@ short hashes (eg. `#4033009`) stay commit links, genuine issue numbers stay
 issue links, and a bare `BREAKING CHANGE:` marker is bolded unless it is already
 bold.
 
-## `@deltabox/toolchain/biome`
-
-| Export                                                                  | Description                                                |
-| ----------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `biomeConfig` / `biomeVscodeSettings`                                   | The generic Biome config and recommended VS Code settings. |
-| `renderBiomeConfig(replacements?, overrides?)` / `renderBiomeJson(...)` | Resolve tokens + merge overrides, then serialize.          |
-| `mergeBiomeConfig(base, patch)` / `renderVscodeSettings(indent?)`       | Recursive merge and settings rendering.                    |
-| `biomeSyncTask()`                                                       | The biome sync task (writes `biome.json`).                 |
-
 ## `@deltabox/toolchain/project`
 
 | Export                                                                                       | Description                                        |
@@ -16286,7 +16670,6 @@ url: https://toolchain.dbx.studio/guide/api/subpath-exports.md
 | `@deltabox/toolchain/pack`      | The tsdown base config, `createTsdownConfig`, post banner and cleanup.                          |
 | `@deltabox/toolchain/tsconfig`  | The tsconfig sync task, templates and the tsconfig generator.                                   |
 | `@deltabox/toolchain/changelog` | The changelog runner, workflows, commitlint and the changelog sync task.                        |
-| `@deltabox/toolchain/biome`     | The generic Biome config, rendering helpers and the biome sync task.                            |
 | `@deltabox/toolchain/project`   | Project/monorepo/workspace file generation and `dbx.config.ts` scaffolding.                     |
 | `@deltabox/toolchain/shared`    | The config model, logger, provider model, template engine, ignore defaults, `run`/`spawnCross`. |
 
@@ -16310,6 +16693,8 @@ import {
     runSync,
     runWatch,
     defaultSyncTasks,
+    // the CLI + VS Code extension version pair
+    toolchainVersions,
     // opt-in-by-presence helpers
     sectionEnabled,
     sectionConfig,
@@ -16340,6 +16725,10 @@ const { config, tokens, projectType } = await loadToolchainConfig(process.cwd())
 await runSync({ tasks: defaultSyncTasks(), cwd: process.cwd(), config, tokens, projectType });
 ```
 
+`toolchainVersions()` returns `{ dbx, vscode }` for the running CLI and the VS
+Code extension version it expects; `dbx version --json` prints the same pair.
+`dbx sync` records it in `.dbx/toolchain/manifest.json` under `versions`.
+
 ---
 
 ---
@@ -16360,7 +16749,7 @@ Feel free to contribute to the development or docs.
 ## Guides
 
 * [Development](/contribute/development) covers the fork/clone setup, the local
-  commands and the linter/formatter bootstrap fix.
+  commands, the dev VS Code extension and the linter/formatter bootstrap fix.
 * [Documentation](/contribute/documentation) covers writing, previewing and
   building the docs.
 
@@ -16417,6 +16806,43 @@ yarn test:clean     # remove leftover emulation temp workspaces
 > emulate suite spawns the built `dist/cli/index.js` and therefore needs a
 > build. To run a command against one package, use `vp -C <dir> <command>`
 > (`vp -C packages/config test`) rather than `cd`-ing into it.
+
+## VS Code extension (dev)
+
+The Marketplace extension (`deltabox.toolchain-vscode`) is the published channel.
+To run the extension from this checkout, build and install the **dev** extension
+instead. It installs side by side with the published one under a separate
+identity (`deltabox.toolchain-vscode-dev`), with its own activity-bar container,
+commands and settings scoped to `deltabox.dev`:
+
+```sh
+yarn build:extension:dev   # generate the dev manifest + bundle
+yarn build:vsix:dev        # package packages/vscode/dev/deltabox-toolchain-dev.vsix
+code --install-extension packages/vscode/dev/deltabox-toolchain-dev.vsix --force
+```
+
+`--force` replaces the previous dev build in place. Reload the window afterwards
+(**Developer: Reload Window**). The dev extension starts disabled so it does not
+fight the stable extension; enable it from the Home view's **Enable toolchain**
+button (or `deltabox.dev.toolchain.enabled`).
+
+The dev shell is generated, not hand-maintained: `packages/vscode/dev/package.json`
+and its resources are written from the real extension manifest by
+`packages/vscode/scripts/manifest/dev/sync.ts`. Change
+`packages/vscode/src/manifest/index.ts` and regenerate instead of editing the dev
+`package.json`:
+
+```sh
+yarn apply:manifest:dev           # regenerate the dev manifest + resources
+yarn apply:manifest:dev:sync --check   # verify it is up to date (CI)
+```
+
+`yarn dbx sync` also regenerates it through the dev config's `beforeSync` hook.
+The dev bundle is self-contained: `packages/vscode/dev/dist` holds both the
+extension entry and the bundled `dbx` CLI, so it does not need the root `dist`.
+
+To build and install the stable VSIX instead, run `yarn build:vsix` and install
+`packages/vscode/deltabox-toolchain.vsix`.
 
 ## Git hooks
 
@@ -16555,6 +16981,18 @@ the repository at
 url: https://toolchain.dbx.studio/CHANGELOG.md
 ---
 # Changelog
+
+## 3.0.0-beta.15 (November 2026)
+
+* Update domain `toolchain.deltabox.studio` to `toolchain.dbx.studio` ([#966f975](https://github.com/deltabox-studio/toolchain/commit/966f975) by [T0chi](https://github.com/T0chi))
+
+## 3.0.0-beta.14 (November 2026)
+
+#### Changelog
+
+* Escape html-like tags so the docs build succeeds ([#b63280c](https://github.com/deltabox-studio/toolchain/commit/b63280c) by [T0chi](https://github.com/T0chi))
+
+  * VitePress compiles Markdown as Vue SFCs, so a raw '\<Group>' placeholder from a commit body was parsed as an unclosed element and failed apps/docs. Escape tag-like sequences in generated commit subjects and bodies (and while reformatting bullets), while leaving inline code spans, autolinks and comparisons untouched. Also escape the existing beta.19 entry in both changelogs.
 
 ## 3.0.0-beta.13 (November 2026)
 

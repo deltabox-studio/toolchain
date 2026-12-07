@@ -13,17 +13,21 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import {
+    DEFAULT_VSCODE_SCOPE,
     type DbxConfig,
     type FmtCustomGroup,
-    fmtCustomGroupsForProjects,
     type PackageJson,
     projectFromPackageJson,
-    readJsonAt,
-    readJsoncAt,
     splitPackageName,
     type ToolchainConfigSections,
     type ToolchainProjectConfig,
+    vscodeToolchainSetting,
 } from '@deltabox/toolchain/shared';
+import {
+    fmtCustomGroupsForProjects,
+    readJsonAt,
+    readJsoncAt,
+} from '@deltabox/toolchain/shared/node';
 
 import { buildProjectGraph } from './graph.js';
 import { loadToolchainConfig } from './loader.js';
@@ -35,16 +39,39 @@ import { loadToolchainConfig } from './loader.js';
  */
 export const FORMAT_IMPORT_GROUP_DEFAULTS_ENV = 'DBX_ENABLE_FORMAT_IMPORT_GROUP_DEFAULTS';
 
-/** The VS Code setting that toggles the resolved import groups. */
-export const FORMAT_IMPORT_GROUP_DEFAULTS_SETTING =
-    'deltabox.toolchain.enableFormatImportGroupDefaults';
+/** The stable VS Code setting that toggles the resolved import groups. */
+export const FORMAT_IMPORT_GROUP_DEFAULTS_SETTING = vscodeToolchainSetting(
+    DEFAULT_VSCODE_SCOPE,
+    'enableFormatImportGroupDefaults'
+);
+
+/**
+ * The setting keys to check, most specific first: the running extension's
+ * scope (explicit or `DBX_VSCODE_SCOPE`), then the stable and dev scopes so
+ * direct CLI runs still honour a development extension's workspace setting.
+ */
+export function formatImportGroupDefaultsSettingKeys(scope?: string): string[] {
+    return [
+        ...new Set([
+            vscodeToolchainSetting(scope, 'enableFormatImportGroupDefaults'),
+            vscodeToolchainSetting(DEFAULT_VSCODE_SCOPE, 'enableFormatImportGroupDefaults'),
+            vscodeToolchainSetting(
+                `${DEFAULT_VSCODE_SCOPE}.dev`,
+                'enableFormatImportGroupDefaults'
+            ),
+        ]),
+    ];
+}
 
 /** Read the setting from a `.vscode/settings.json` (folder beats workspace). */
-function settingAt(dir: string): boolean | undefined {
+function settingAt(dir: string, keys: string[]): boolean | undefined {
     try {
         const settings = readJsoncAt<Record<string, unknown>>(dir, '.vscode/settings.json');
-        const value = settings?.[FORMAT_IMPORT_GROUP_DEFAULTS_SETTING];
-        return typeof value === 'boolean' ? value : undefined;
+        for (const key of keys) {
+            const value = settings?.[key];
+            if (typeof value === 'boolean') return value;
+        }
+        return undefined;
     } catch {
         return undefined;
     }
@@ -54,8 +81,9 @@ function settingAt(dir: string): boolean | undefined {
 function importGroupsEnabled(cwd: string, root: string): boolean {
     const env = process.env[FORMAT_IMPORT_GROUP_DEFAULTS_ENV]?.trim().toLowerCase();
     if (env) return !['0', 'false', 'off', 'no', 'disabled'].includes(env);
+    const keys = formatImportGroupDefaultsSettingKeys();
     for (const dir of new Set([path.resolve(cwd), path.resolve(root)])) {
-        const value = settingAt(dir);
+        const value = settingAt(dir, keys);
         if (value !== undefined) return value;
     }
     return true;

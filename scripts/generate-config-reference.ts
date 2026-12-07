@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Generate the `dbx.config` reference + editor JSON Schema from the Zod config
- * model (the single source of truth in `packages/shared/src/config-schema`).
+ * model (the single source of truth in `packages/shared/src/config/schema`).
  *
  *   yarn config:generate
  */
@@ -11,7 +11,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { createConfigEngine } from '@deltabox/toolchain/config';
-import { configSchema, logger, toolchainConfigSchema } from '@deltabox/toolchain/shared';
+import { configSchema, toolchainConfigSchema } from '@deltabox/toolchain/shared';
+import { logger } from '@deltabox/toolchain/shared/node';
 
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const engine = createConfigEngine({ schema: configSchema });

@@ -1,5 +1,9 @@
 /**
  * Argv routing: resolve global flags, command names and help/version requests.
+ *
+ * Command names may contain spaces (`project init`). Routing consumes the
+ * longest matching name/alias at each level, so `project init monorepo` wins
+ * over `project init` and the hidden colon alias (`project:init`) still works.
  */
 
 import type { CliCommand, CliOption } from '@deltabox/toolchain/shared';
@@ -7,13 +11,66 @@ import type { CliCommand, CliOption } from '@deltabox/toolchain/shared';
 import { optionDefinitions } from './options.js';
 import type { AnyCommand, Selection } from './types.js';
 
-/** Whether a token names a command by name, alias or scope. */
-function matchesCommand(command: CliCommand, token: string): boolean {
-    return (
-        command.name === token ||
-        command.aliases?.includes(token) === true ||
-        command.scope === token
-    );
+/** Split a command name/alias into matching tokens. */
+function nameTokens(value: string): string[] {
+    return value.trim().split(/\s+/).filter(Boolean);
+}
+
+/** How many leading tokens a command name/alias/scope matches (0 = no match). */
+function matchLength(command: CliCommand, tokens: readonly string[]): number {
+    const names = [
+        command.name,
+        ...(command.aliases ?? []),
+        ...(command.scope ? [command.scope] : []),
+    ];
+    let best = 0;
+    for (const name of names) {
+        const parts = nameTokens(name);
+        if (parts.length === 0 || parts.length > tokens.length || parts.length <= best) continue;
+        if (parts.every((part, index) => tokens[index] === part)) best = parts.length;
+    }
+    return best;
+}
+
+interface CommandMatch {
+    command: AnyCommand;
+    length: number;
+}
+
+/** The longest command match starting at `index`, or `undefined`. */
+function matchAt(
+    commands: readonly AnyCommand[],
+    argv: readonly string[],
+    index: number
+): CommandMatch | undefined {
+    const tokens = wordsAt(argv, index);
+    if (tokens.length === 0) return undefined;
+    let match: CommandMatch | undefined;
+    for (const command of commands) {
+        const length = matchLength(command, tokens);
+        if (length > (match?.length ?? 0)) match = { command, length };
+    }
+    return match;
+}
+
+/** Whether any command at `commands` starts at `argv[index]`. */
+function hasCommandAt(
+    commands: readonly AnyCommand[],
+    argv: readonly string[],
+    index: number
+): boolean {
+    return matchAt(commands, argv, index) !== undefined;
+}
+
+/** The contiguous non-option tokens starting at `argv[index]`. */
+function wordsAt(argv: readonly string[], index: number): string[] {
+    const words: string[] = [];
+    for (let cursor = index; cursor < argv.length; cursor++) {
+        const token = argv[cursor]!;
+        if (token.startsWith('-')) break;
+        words.push(token);
+    }
+    return words;
 }
 
 /** Route argv to the matching command, a help/version request or an error. */
@@ -76,7 +133,7 @@ export function selectCommand(
                             rest[cursor] !== undefined &&
                             rest[cursor] !== '--' &&
                             !rest[cursor]!.startsWith('-') &&
-                            !level.some(candidate => matchesCommand(candidate, rest[cursor]!))
+                            !hasCommandAt(level, rest, cursor)
                         ) {
                             cursor += 1;
                         }
@@ -98,16 +155,31 @@ export function selectCommand(
             }
         }
         if (token !== undefined && !token.startsWith('-')) {
-            const match = level.find(candidate => matchesCommand(candidate, token));
+            const match = matchAt(level, rest, 0);
             if (match) {
-                command = match;
-                ancestors = [...ancestors, match];
-                path = [...path, match.name];
-                rest = rest.slice(1);
-                level = match.commands ? [...match.commands] : [];
+                command = match.command;
+                ancestors = [...ancestors, match.command];
+                path = [...path, match.command.name];
+                rest = rest.slice(match.length);
+                level = match.command.commands ? [...match.command.commands] : [];
                 continue;
             }
             if (level.length > 0) {
+                // `dbx project` / `dbx project --help` shows the namespace's
+                // commands instead of an unknown-command error.
+                const words = wordsAt(rest, 0);
+                const namespace = words[0];
+                if (namespace) {
+                    const nested = level.filter(command =>
+                        command.name.startsWith(`${namespace} `)
+                    );
+                    if (
+                        nested.length > 0 &&
+                        (words.length === 1 || rest[1] === '--help' || rest[1] === '-H')
+                    ) {
+                        return { help: { path: [...path, namespace], ancestors, level: nested } };
+                    }
+                }
                 return { unknownCommand: { input: token, level } };
             }
             break;

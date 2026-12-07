@@ -4,7 +4,12 @@ import path from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
-import { logger, type SyncContext, type ToolchainConfig } from '@deltabox/toolchain/shared';
+import {
+    type SyncContext,
+    type ToolchainConfig,
+    VSCODE_SCOPE_ENV,
+} from '@deltabox/toolchain/shared';
+import { logger } from '@deltabox/toolchain/shared/node';
 
 import { mcpCommands } from '../src/cli/index.js';
 import { MCP_PROVIDERS } from '../src/install.js';
@@ -53,6 +58,17 @@ describe('official skill', () => {
         expect(skill).toContain('commitlint.config.mjs');
         expect(skill).toContain('Conventional Commits');
         expect(skill).toContain('dbx sync --check');
+    });
+
+    it('uses the running extension setting scope', () => {
+        process.env[VSCODE_SCOPE_ENV] = 'deltabox.dev';
+        try {
+            const skill = renderOfficialSkill();
+            expect(skill).toContain('deltabox.dev.toolchain.enabled');
+            expect(skill).not.toContain('"deltabox.toolchain.enabled"');
+        } finally {
+            delete process.env[VSCODE_SCOPE_ENV];
+        }
     });
 
     it('checks and adds the skill only when missing', () => {

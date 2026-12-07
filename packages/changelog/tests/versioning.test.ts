@@ -6,7 +6,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 
 import type { CommitRecord } from '../src/index.js';
 import { discoverVersionPackages, planVersions, resolveVersioning } from '../src/index.js';
-import { bumpVersion, isPrereleaseVersion, stableVersionOf } from '../src/utils/version.js';
+import {
+    bumpPrerelease,
+    bumpVersion,
+    bumpVersionIndex,
+    isPrereleaseVersion,
+    stableVersionOf,
+} from '../src/utils/version.js';
 
 describe('resolveVersioning', () => {
     it('defaults to enabled + uniform', () => {
@@ -39,6 +45,11 @@ describe('resolveVersioning', () => {
             enabled: true,
             target: 'uniform',
             prerelease: 'beta',
+        });
+        expect(resolveVersioning({ versioning: { skip: '2.1.4' } })).toEqual({
+            enabled: true,
+            target: 'uniform',
+            skip: '2.1.4',
         });
     });
 });
@@ -95,6 +106,25 @@ describe('prerelease versions', () => {
         expect(bumpVersion('3.0.0-beta.315', 'patch', undefined, { stableExists: true })).toBe(
             '3.0.1'
         );
+    });
+});
+
+describe('index-constrained bumps', () => {
+    it('advances one index and resets the lower ones', () => {
+        expect(bumpVersionIndex('2.3.4', 'major')).toBe('3.0.0');
+        expect(bumpVersionIndex('2.3.4', 'minor')).toBe('2.4.0');
+        expect(bumpVersionIndex('2.3.4', 'patch')).toBe('2.3.5');
+        expect(bumpVersionIndex('2.3.4-beta.5', 'patch')).toBe('2.3.5');
+        expect(bumpVersionIndex('2.3.4', 'major', 'beta')).toBe('3.0.0-beta.0');
+        expect(bumpVersionIndex('2.3.4', 'minor', 'rc')).toBe('2.4.0-rc.0');
+        expect(() => bumpVersionIndex('1.0.0', 'minor', 'beta.1')).toThrow(/Invalid prerelease/);
+    });
+
+    it('continues a prerelease counter', () => {
+        expect(bumpPrerelease('2.3.4-beta.5')).toBe('2.3.4-beta.6');
+        expect(bumpPrerelease('2.3.4-beta')).toBe('2.3.4-beta.0');
+        expect(bumpPrerelease('2.3.4-rc.1.2')).toBe('2.3.4-rc.1.3');
+        expect(() => bumpPrerelease('2.3.4')).toThrow(/Cannot parse prerelease/);
     });
 });
 
@@ -296,6 +326,117 @@ describe('versioning plans', () => {
         });
         expect(plan.writes.size).toBe(0);
         expect(plan.entries.get(join(root, 'packages', 'a'))).toBe('1.1.0');
+    });
+
+    it('skips exact, pattern, list and callback versions', () => {
+        const base = {
+            rootVersion: '1.0.0',
+            bump: 'patch' as const,
+            range: 'HEAD',
+            root,
+        };
+        expect(
+            planVersions({
+                ...base,
+                versioning: { enabled: true, target: 'uniform', skip: '1.0.1' },
+            }).rootVersion
+        ).toBe('1.0.2');
+        expect(
+            planVersions({
+                ...base,
+                versioning: {
+                    enabled: true,
+                    target: 'uniform',
+                    skip: ['1.0.1', { pattern: '^1\\.0\\.2$' }],
+                },
+            }).rootVersion
+        ).toBe('1.0.3');
+        expect(
+            planVersions({
+                ...base,
+                versioning: {
+                    enabled: true,
+                    target: 'uniform',
+                    skip: (ctx: { version: string }) => ctx.version === '1.0.1',
+                },
+            }).rootVersion
+        ).toBe('1.0.2');
+        expect(
+            planVersions({
+                ...base,
+                versioning: { enabled: true, target: 'uniform', skip: false },
+            }).rootVersion
+        ).toBe('1.0.1');
+    });
+
+    it('advances only the semver index constrained by the skip rule', () => {
+        const isOddMajor = ({ version }: { version: string }) =>
+            Number(version.split('.')[0]) % 2 === 1;
+        const plan = (rootVersion: string, bump: 'major' | 'minor' | 'patch', skip: unknown) =>
+            planVersions({
+                rootVersion,
+                bump,
+                range: 'HEAD',
+                root,
+                versioning: { enabled: true, target: 'uniform', skip },
+            }).rootVersion;
+
+        // Skipping odd majors moves the major, never the patch or minor.
+        expect(plan('3.0.5', 'patch', isOddMajor)).toBe('4.0.0');
+        expect(plan('3.4.0', 'minor', isOddMajor)).toBe('4.0.0');
+        expect(plan('2.0.0', 'major', isOddMajor)).toBe('4.0.0');
+
+        // A skipped minor or patch stays on that index.
+        expect(plan('2.1.3', 'patch', { pattern: '^2\\.1\\.' })).toBe('2.2.0');
+        expect(plan('2.1.3', 'patch', '2.1.4')).toBe('2.1.5');
+
+        // An exact-version skip keeps the release level.
+        expect(plan('2.0.0', 'major', '3.0.0')).toBe('4.0.0');
+
+        // A skipped range is walked to its first clear value.
+        expect(plan('2.1.0', 'patch', ['2.1.1', '2.1.2'])).toBe('2.1.3');
+        expect(plan('2.0.0', 'minor', { pattern: '^[23]\\.' })).toBe('4.0.0');
+    });
+
+    it('continues the prerelease counter before changing an index', () => {
+        const plan = (rootVersion: string, bump: 'major' | 'minor' | 'patch', skip: unknown) =>
+            planVersions({
+                rootVersion,
+                bump,
+                range: 'HEAD',
+                root,
+                versioning: {
+                    enabled: true,
+                    target: 'uniform',
+                    prerelease: 'beta',
+                    skip,
+                },
+            }).rootVersion;
+
+        expect(plan('2.0.0-beta.0', 'patch', '2.0.0-beta.1')).toBe('2.0.0-beta.2');
+        expect(
+            plan(
+                '3.0.0-beta.0',
+                'patch',
+                ({ version }: { version: string }) => Number(version.split('.')[0]) % 2 === 1
+            )
+        ).toBe('4.0.0-beta.0');
+    });
+
+    it('throws instead of silently keeping a match-everything version', () => {
+        expect(() =>
+            planVersions({
+                versioning: {
+                    enabled: true,
+                    target: 'uniform',
+                    skip: { pattern: '.*' },
+                },
+                rootVersion: '1.0.0',
+                bump: 'patch',
+                range: 'HEAD',
+                root,
+            })
+        ).toThrow(/versioning\.skip matches every candidate/);
     });
 });
 

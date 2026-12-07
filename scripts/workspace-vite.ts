@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 
@@ -38,6 +39,24 @@ export async function resolveDbxPlugin(): Promise<
     } catch {
         return undefined;
     }
+}
+
+/**
+ * Load `.html` files as module-scope strings in Vite/Vitest.
+ *
+ * The extension pack build does this through `loader: { '.html': 'text' }`;
+ * Vite's test server would otherwise try to parse the template as JavaScript.
+ */
+export function htmlAsTextPlugin() {
+    return {
+        name: 'dbx-html-as-text',
+        enforce: 'pre' as const,
+        load(id: string) {
+            const file = id.split('?')[0];
+            if (!file?.endsWith('.html')) return undefined;
+            return `export default ${JSON.stringify(fs.readFileSync(file, 'utf8'))};`;
+        },
+    };
 }
 
 /** The standard workspace task set (build goes through `vp pack`). */

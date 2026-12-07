@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 const mock = vi.hoisted(() => ({
     folders: [] as { uri: { fsPath: string } }[],
     info: vi.fn(),
+    warning: vi.fn(),
     stored: undefined as 'project' | 'extension' | undefined,
 }));
 
@@ -19,6 +20,7 @@ vi.mock('vscode', () => ({
     },
     window: {
         showInformationMessage: mock.info,
+        showWarningMessage: mock.warning,
         showQuickPick: vi.fn(),
         showInputBox: vi.fn(),
     },
@@ -37,7 +39,8 @@ import {
     resolveCliCommand,
     setDbxSource,
     setExtensionInfo,
-} from '../src/cli.js';
+} from '../src/cli/index.js';
+import { BUNDLED_DBX_VERSION } from '../src/versions.js';
 
 const dirs: string[] = [];
 
@@ -86,6 +89,7 @@ function context(): vscode.ExtensionContext {
 beforeEach(() => {
     mock.folders = [];
     mock.info.mockReset();
+    mock.warning.mockReset();
     mock.stored = undefined;
     setDbxSource('project');
     setExtensionInfo(undefined);
@@ -97,7 +101,7 @@ afterEach(() => {
 
 describe('dbx source selection', () => {
     it("defaults to the project's dbx when versions match", async () => {
-        const project = projectWithDbx('1.2.3');
+        const project = projectWithDbx(BUNDLED_DBX_VERSION);
         extensionWithBundle('1.2.3');
         mock.folders = [{ uri: { fsPath: project } }];
 
@@ -108,6 +112,38 @@ describe('dbx source selection', () => {
         expect(resolveCliCommand(project).args[0]).toBe(
             path.join(project, 'node_modules', '@deltabox', 'toolchain', 'dist', 'cli', 'index.js')
         );
+    });
+
+    it('skips version checks when the extension context is disabled', async () => {
+        const project = projectWithDbx('1.2.3');
+        extensionWithBundle('2.0.0');
+        mock.folders = [{ uri: { fsPath: project } }];
+
+        await initDbxSource(context(), { isEnabled: () => false });
+
+        expect(mock.info).not.toHaveBeenCalled();
+        expect(mock.warning).not.toHaveBeenCalled();
+        expect(getDbxSource()).toBe('project');
+    });
+
+    it('checks the installed extension version before the CLI versions', async () => {
+        const project = projectWithDbx(BUNDLED_DBX_VERSION);
+        extensionWithBundle('2.0.0');
+        const manifest = path.join(project, '.dbx', 'toolchain', 'manifest.json');
+        write(
+            manifest,
+            JSON.stringify({
+                files: [],
+                versions: { dbx: BUNDLED_DBX_VERSION, vscode: '9.9.9' },
+            })
+        );
+        mock.folders = [{ uri: { fsPath: project } }];
+
+        await initDbxSource(context());
+
+        expect(mock.warning).toHaveBeenCalledTimes(1);
+        expect(mock.info).not.toHaveBeenCalled();
+        expect(getDbxSource()).toBe('project');
     });
 
     it('asks on a version mismatch and keeps the project dbx when dismissed', async () => {
@@ -126,7 +162,7 @@ describe('dbx source selection', () => {
         const project = projectWithDbx('1.2.3');
         extensionWithBundle('2.0.0');
         mock.folders = [{ uri: { fsPath: project } }];
-        mock.info.mockResolvedValue("Use the extension's dbx (2.0.0)");
+        mock.info.mockResolvedValue(`Use the extension's dbx (${BUNDLED_DBX_VERSION})`);
 
         await initDbxSource(context());
 

@@ -29,11 +29,9 @@ import {
 import {
     applyReplacements,
     type GeneratedFile,
-    isIgnoredPath,
-    readJsonAt,
     type Replacements,
-    spawnCross,
 } from '@deltabox/toolchain/shared';
+import { isIgnoredPath, readJsonAt, spawnCross } from '@deltabox/toolchain/shared/node';
 import { runVp } from 'vite-plugin-dbx';
 
 import { readTemplateManifest } from './local.js';

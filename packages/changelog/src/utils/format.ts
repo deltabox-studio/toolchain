@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
-import { logger, sanitizeText } from '@deltabox/toolchain/shared';
+import { sanitizeText } from '@deltabox/toolchain/shared';
+import { logger } from '@deltabox/toolchain/shared/node';
 
 import type {
     ChangelogGroupConfig,

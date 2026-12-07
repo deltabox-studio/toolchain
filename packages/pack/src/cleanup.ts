@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { Glob } from 'glob';
 
-import { logger } from '@deltabox/toolchain/shared';
+import { logger } from '@deltabox/toolchain/shared/node';
 
 export interface CleanupOptions {
     /** Directory to search from. @default `process.cwd()` */
@@ -16,7 +16,7 @@ export interface CleanupOptions {
 
 /**
  * Remove files/directories matching `patterns` from `cwd`. Used by the
- * `cleanup` (build) and `cleanup:turbo` commands.
+ * `cleanup` (build) and `cleanup turbo` commands.
  */
 export function cleanup(
     type: string,

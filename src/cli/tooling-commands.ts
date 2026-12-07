@@ -16,16 +16,15 @@ import {
     defineCliCommand,
     type FormatterTool,
     type LinterTool,
-    logger,
     sectionConfig,
-    spawnCross,
     type CliCommand,
     type ToolchainCommandContext,
 } from '@deltabox/toolchain/shared';
+import { logger, spawnCross } from '@deltabox/toolchain/shared/node';
 import { which } from 'vite-plugin-dbx';
 
 import { discoverTooling } from '../tooling.js';
-import { getConfigSelection } from './config-selection.js';
+import { configLoaderOptions } from './config-selection.js';
 
 type Kind = 'fmt' | 'lint';
 type Tool = FormatterTool | LinterTool;
@@ -220,9 +219,8 @@ async function runDiscoveredTool(
     if (path.resolve(cwd) !== path.resolve(context.cwd)) {
         try {
             const loaded = await loadToolchainConfig(cwd, {
-                tolerant: true,
+                ...configLoaderOptions(),
                 skipHooks: true,
-                ...getConfigSelection(),
             });
             config = loaded.config;
         } catch {
@@ -277,8 +275,8 @@ export function withToolingRouting(commands: CliCommand[]) {
                 },
             });
         }
-        if (command.name === 'vite:fmt' || command.name === 'vite:lint') {
-            const kind: Kind = command.name === 'vite:fmt' ? 'fmt' : 'lint';
+        if (command.name === 'vite fmt' || command.name === 'vite lint') {
+            const kind: Kind = command.name === 'vite fmt' ? 'fmt' : 'lint';
             const original = command.run;
             return defineCliCommand({
                 ...command,

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
-import { logger, setLogConfig, setLogOverrides, stripAnsi } from '../src/index.js';
-import { canShowSpinner, setSpinnerEnabled, withSpinner } from '../src/spinner.js';
+import { logger, setLogConfig, setLogOverrides, stripAnsi } from '../src/cli/logger.js';
+import { canShowSpinner, setSpinnerEnabled, withSpinner } from '../src/cli/spinner.js';
 
 const tty = { isTTY: true } as NodeJS.WriteStream;
 const pipe = { isTTY: false } as NodeJS.WriteStream;
@@ -111,12 +111,39 @@ describe('withSpinner', () => {
         const text = cap.text();
         expect(text).toContain('dbx: task line');
         expect(text).toContain('Worked.');
-        // The animation was cleared before the log line was written.
-        const raw = cap.raw();
-        const index = raw.indexOf('dbx: task line');
-        const before = raw.slice(Math.max(0, index - 80), index);
-        expect(before).toContain('\u001b[1G');
-        expect(before).toContain('\u001b[J');
+        // The spinner owns the line while it runs; buffered task lines are
+        // flushed before the final summary instead of interleaving with frames.
+        expect(text.indexOf('dbx: task line')).toBeLessThan(text.indexOf('Worked.'));
+    });
+
+    it('updates the spinner message in place', async () => {
+        await withSpinner(
+            async progress => {
+                await delay(100);
+                progress.message('Step two...');
+                await delay(120);
+                return 'done';
+            },
+            { start: 'Step one...', success: 'Done.', enabled: true }
+        );
+        const text = cap.text();
+        expect(text).toContain('Step one');
+        expect(text).toContain('Step two');
+        expect(text).toContain('Done.');
+    });
+
+    it('flushes buffered logs when the task fails', async () => {
+        await expect(
+            withSpinner(
+                async () => {
+                    logger.info('before failure');
+                    throw new Error('boom');
+                },
+                { start: 'Working...', fail: 'Failed.', enabled: true }
+            )
+        ).rejects.toThrow('boom');
+        expect(cap.text()).toContain('Failed.');
+        expect(cap.text()).toContain('before failure');
     });
 
     it('runs the task unchanged when suppressed', async () => {

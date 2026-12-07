@@ -2,6 +2,7 @@
 src/**
 tests/**
 test-fixtures/**
+dev/**
 out/**
 scripts/**
 .turbo/**

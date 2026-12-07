@@ -5,7 +5,7 @@
  * Rolldown and tsdown. It can be installed locally (as a dev dependency, so a
  * `node_modules/.bin/vp` shim exists), globally (on `PATH`), or run on demand
  * through `npx`. {@link resolveVp} prefers the project-local shim, then a global
- * install, and only falls back to `npx` — so `dbx vite:*` always uses
+ * install, and only falls back to `npx` — so `dbx vite *` always uses
  * the version the project pins.
  */
 
@@ -16,7 +16,7 @@ import {
     declaresVitePlus as declaresVitePlusShared,
     logger,
     spawnCross,
-} from '@deltabox/toolchain/shared';
+} from '@deltabox/toolchain/shared/node';
 
 const IS_WINDOWS = process.platform === 'win32';
 

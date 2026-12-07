@@ -1,9 +1,9 @@
 {
     "name": "@deltabox/toolchain-migrate",
-    "version": "3.0.0-beta.5",
+    "version": "3.0.0-beta.6",
     "private": true,
     "description": "Pluggable migrations of Biome, ESLint, Prettier and dprint tooling to Oxfmt and Oxlint, mapping formatter/linter rules into dbx config.",
-    "author": "Victor Sango <victor@deltabox.studio>",
+    "author": "Victor Sango <victor@dbx.studio>",
     "repository": {
         "type": "git",
         "url": "git+https://github.com/deltabox-studio/toolchain.git",
@@ -17,8 +17,7 @@
     "dependencies": {
         "@clack/prompts": "catalog:",
         "@deltabox/toolchain-core": "workspace:*",
-        "@deltabox/toolchain-shared": "workspace:*",
-        "glob": "catalog:"
+        "@deltabox/toolchain-shared": "workspace:*"
     },
     "devDependencies": {
         "@deltabox/toolchain-pack": "workspace:*",

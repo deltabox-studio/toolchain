@@ -31,11 +31,32 @@ import type { AnyCommand, ProgramState, RuntimeDisableColors } from './types.js'
 
 export { editDistance, suggest } from './suggest.js';
 
+/**
+ * Add the hidden colon alias for a space-separated command name
+ * (`project init` -> `project:init`), recursively.
+ */
+function withCommandAliases(commands: readonly AnyCommand[]): AnyCommand[] {
+    return commands.map(command => {
+        if (!command || typeof command.name !== 'string') return command;
+        const colon = command.name.includes(' ') ? command.name.split(/\s+/).join(':') : undefined;
+        const aliases = colon ? [...new Set([...(command.aliases ?? []), colon])] : command.aliases;
+        const nested = command.commands ? withCommandAliases(command.commands) : undefined;
+        if (!colon && !nested) return command;
+        return {
+            ...command,
+            ...(aliases ? { aliases } : {}),
+            ...(nested ? { commands: nested as never } : {}),
+        };
+    });
+}
+
 /** Normalize the command shape while validating every command is finished. */
 function listOf<TContext extends CliCommandContext>(
     commands: ConfigProgramCommands<TContext>
 ): AnyCommand[] {
-    const list = Array.isArray(commands) ? [...commands] : [commands as AnyCommand];
+    const list = withCommandAliases(
+        Array.isArray(commands) ? [...commands] : [commands as AnyCommand]
+    );
     for (const command of list) {
         if (!command || typeof command.name !== 'string' || typeof command.run !== 'function') {
             throw new Error(

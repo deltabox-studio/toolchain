@@ -12,6 +12,8 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 
+import { readJson } from '@deltabox/toolchain/shared/node';
+
 import type { LoaderExtension } from '../types/loader.js';
 import { shouldFallbackToTsx } from './tsconfig.js';
 
@@ -34,7 +36,7 @@ export interface ImportModuleOptions {
 
 /** Parse a JSON file, stripping a UTF-8 BOM. */
 export function parseJson(file: string): unknown {
-    return JSON.parse(fs.readFileSync(file, 'utf-8').replace(/^\uFEFF/, ''));
+    return readJson(file);
 }
 
 /**

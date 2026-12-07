@@ -18,11 +18,15 @@ import os from 'node:os';
 import path from 'node:path';
 
 import {
-    readJsonFile,
     registrySourceAllowed,
     type RegistryPolicy,
     type ToolchainProvider,
 } from '@deltabox/toolchain/shared';
+import {
+    globalCliConfigFilePath,
+    globalRegistryDir,
+    readJsonFile,
+} from '@deltabox/toolchain/shared/node';
 
 const REGISTRY_DIR = path.join('.dbx', 'toolchain');
 /** The legacy project file, still read for compatibility. */
@@ -58,19 +62,19 @@ export function providerRegistryPath(cwd: string = process.cwd()): string {
     return path.join(cwd, REGISTRY_DIR, '.registry', 'providers', REGISTRY_FILE);
 }
 
-/** The `~/.dbx/toolchain/.registry/providers` default global directory. */
-export function defaultGlobalProvidersDir(): string {
-    return path.join(os.homedir(), '.dbx', 'toolchain', '.registry', 'providers');
+/** The `<global dir>/.registry/providers` default global directory. */
+export function defaultGlobalProvidersDir(scope?: string): string {
+    return path.join(globalRegistryDir(scope), 'providers');
 }
 
 /** The legacy global provider file. */
-export function globalProviderRegistryPath(): string {
-    return path.join(os.homedir(), '.dbx', 'toolchain', '.registry', REGISTRY_FILE);
+export function globalProviderRegistryPath(scope?: string): string {
+    return path.join(globalRegistryDir(scope), REGISTRY_FILE);
 }
 
 /** The persisted CLI config path (mirrors the template registry). */
-function cliConfigPath(): string {
-    return path.join(os.homedir(), '.dbx', 'toolchain', 'cli', 'config.json');
+function cliConfigPath(scope?: string): string {
+    return globalCliConfigFilePath(scope);
 }
 
 interface RegistrySearchPaths {
@@ -86,9 +90,9 @@ interface CliConfig {
     enabled?: boolean;
 }
 
-function readCliConfig(): CliConfig {
+function readCliConfig(scope?: string): CliConfig {
     try {
-        const raw = fs.readFileSync(cliConfigPath(), 'utf-8').replace(/^\uFEFF/, '');
+        const raw = fs.readFileSync(cliConfigPath(scope), 'utf-8').replace(/^\uFEFF/, '');
         const parsed = JSON.parse(raw) as CliConfig;
         return parsed && typeof parsed === 'object' ? parsed : {};
     } catch {
@@ -142,28 +146,28 @@ function writeProjectRegistriesFile(
     fs.writeFileSync(file, `${JSON.stringify(next, null, 4)}\n`, 'utf-8');
 }
 
-function writeCliConfig(patch: Partial<CliConfig>): CliConfig {
-    const next = { ...readCliConfig(), ...patch };
-    const file = cliConfigPath();
+function writeCliConfig(patch: Partial<CliConfig>, scope?: string): CliConfig {
+    const next = { ...readCliConfig(scope), ...patch };
+    const file = cliConfigPath(scope);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, `${JSON.stringify(next, null, 4)}\n`, 'utf-8');
     return next;
 }
 
 /** The global `toolchain.enabled` value (`undefined` when never set). */
-export function readGlobalEnabled(): boolean | undefined {
-    const value = readCliConfig().enabled;
+export function readGlobalEnabled(scope?: string): boolean | undefined {
+    const value = readCliConfig(scope).enabled;
     return typeof value === 'boolean' ? value : undefined;
 }
 
-/** Persist the global `toolchain.enabled` value in `~/.dbx/toolchain/cli/config.json`. */
-export function writeGlobalEnabled(enabled: boolean): void {
-    writeCliConfig({ enabled });
+/** Persist the global `toolchain.enabled` value in the scoped CLI config. */
+export function writeGlobalEnabled(enabled: boolean, scope?: string): void {
+    writeCliConfig({ enabled }, scope);
 }
 
-/** The path of the global CLI config file (`~/.dbx/toolchain/cli/config.json`). */
-export function globalCliConfigPath(): string {
-    return cliConfigPath();
+/** The path of the global CLI config file for a scope. */
+export function globalCliConfigPath(scope?: string): string {
+    return cliConfigPath(scope);
 }
 
 function samePath(cwd: string, a: string, b: string): boolean {

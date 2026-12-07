@@ -3,7 +3,6 @@ import path from 'node:path';
 
 import { createConfigEngine, type ConfigEngineCliProgram } from '@deltabox/toolchain/config';
 import {
-    logger,
     regenerateEnabled,
     resolveToolchainEnabled,
     section,
@@ -12,8 +11,8 @@ import {
     type ToolchainCommandContext,
     type ToolchainTsconfigConfig,
     warningMessage,
-    withSpinner,
 } from '@deltabox/toolchain/shared';
+import { logger, withSpinner } from '@deltabox/toolchain/shared/node';
 
 import { generateWorkspaceTsconfigs } from '../cli/generate/index.js';
 import { hasOverrideKeys, TSCONFIG_OVERRIDE_KINDS } from '../overrides.js';

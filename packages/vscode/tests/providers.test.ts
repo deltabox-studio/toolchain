@@ -30,7 +30,7 @@ import {
     providerRegistryPath,
     ProviderTreeProvider,
     readProviderRegistry,
-} from '../src/providers.js';
+} from '../src/views/providers.js';
 
 const dirs: string[] = [];
 

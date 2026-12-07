@@ -5,6 +5,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 
 import {
+    assertToolingConfigDependencies,
     assertToolingDependency,
     ensureToolingDependencies,
     findToolingDependency,
@@ -206,5 +207,40 @@ describe('tooling dependency detection', () => {
 
         expect(() => assertToolingDependency(root, 'fmt', 'oxc')).not.toThrow();
         expect(() => assertToolingDependency(root, 'lint', 'oxc')).not.toThrow();
+    });
+});
+
+describe('assertToolingConfigDependencies', () => {
+    it('checks every explicitly configured tool', () => {
+        const root = tmp();
+        writeJson(path.join(root, 'package.json'), {
+            name: 'root',
+            devDependencies: { '@biomejs/biome': '^2.0.0' },
+        });
+
+        expect(() =>
+            assertToolingConfigDependencies({ fmt: { biome: true }, lint: { oxc: true } }, root)
+        ).toThrow(/No linter dependency found for lint \(oxc\).*oxlint/);
+    });
+
+    it('ignores the shorthand sections (no explicit tool yet)', () => {
+        const root = tmp();
+        writeJson(path.join(root, 'package.json'), { name: 'root' });
+
+        expect(() =>
+            assertToolingConfigDependencies({ fmt: true, lint: true }, root)
+        ).not.toThrow();
+    });
+
+    it('accepts vite-plus for configured Oxc sections', () => {
+        const root = tmp();
+        writeJson(path.join(root, 'package.json'), {
+            name: 'root',
+            devDependencies: { 'vite-plus': '^1.2.0' },
+        });
+
+        expect(() =>
+            assertToolingConfigDependencies({ fmt: { oxc: true }, lint: { oxc: true } }, root)
+        ).not.toThrow();
     });
 });

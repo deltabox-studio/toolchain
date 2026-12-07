@@ -1,0 +1,11 @@
+# Copied from the real extension package by `yarn apply:manifest:dev`.
+CHANGELOG.md
+LICENSE
+README.md
+resources/
+
+# @deltabox/toolchain (generated state; keep only the manifest)
+**/.dbx/*
+!**/.dbx/toolchain
+**/.dbx/toolchain/*
+!**/.dbx/toolchain/manifest.json

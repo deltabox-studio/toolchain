@@ -51,6 +51,43 @@ yarn test:clean     # remove leftover emulation temp workspaces
 > build. To run a command against one package, use `vp -C <dir> <command>`
 > (`vp -C packages/config test`) rather than `cd`-ing into it.
 
+## VS Code extension (dev)
+
+The Marketplace extension (`deltabox.toolchain-vscode`) is the published channel.
+To run the extension from this checkout, build and install the **dev** extension
+instead. It installs side by side with the published one under a separate
+identity (`deltabox.toolchain-vscode-dev`), with its own activity-bar container,
+commands and settings scoped to `deltabox.dev`:
+
+```sh
+yarn build:extension:dev   # generate the dev manifest + bundle
+yarn build:vsix:dev        # package packages/vscode/dev/deltabox-toolchain-dev.vsix
+code --install-extension packages/vscode/dev/deltabox-toolchain-dev.vsix --force
+```
+
+`--force` replaces the previous dev build in place. Reload the window afterwards
+(**Developer: Reload Window**). The dev extension starts disabled so it does not
+fight the stable extension; enable it from the Home view's **Enable toolchain**
+button (or `deltabox.dev.toolchain.enabled`).
+
+The dev shell is generated, not hand-maintained: `packages/vscode/dev/package.json`
+and its resources are written from the real extension manifest by
+`packages/vscode/scripts/manifest/dev/sync.ts`. Change
+`packages/vscode/src/manifest/index.ts` and regenerate instead of editing the dev
+`package.json`:
+
+```sh
+yarn apply:manifest:dev           # regenerate the dev manifest + resources
+yarn apply:manifest:dev:sync --check   # verify it is up to date (CI)
+```
+
+`yarn dbx sync` also regenerates it through the dev config's `beforeSync` hook.
+The dev bundle is self-contained: `packages/vscode/dev/dist` holds both the
+extension entry and the bundled `dbx` CLI, so it does not need the root `dist`.
+
+To build and install the stable VSIX instead, run `yarn build:vsix` and install
+`packages/vscode/deltabox-toolchain.vsix`.
+
 ## Git hooks
 
 The project-owned hooks live in `.vite-hooks`:

@@ -1,12 +1,13 @@
 /**
  * The global (user-level) template registry.
  *
- * Templates registered with `dbx template:add`/`template:init --add` are also
+ * Templates registered with `dbx template add`/`template init --add` are also
  * stored under `~/.dbx/toolchain/.registry/templates` by default, so they are
  * available in every project (and show up in the VS Code extension). The search
  * paths are configurable from the CLI config
- * (`~/.dbx/toolchain/cli/config.json`) and the VS Code setting
- * `deltabox.registrySearchPaths`; the two are kept in sync.
+ * (`~/.dbx/toolchain/cli/config.json`) and the scoped VS Code setting
+ * (`deltabox.registrySearchPaths`, or `deltabox.dev.registrySearchPaths` for a
+ * development extension); the two are kept in sync.
  */
 
 import fs from 'node:fs';
@@ -15,41 +16,56 @@ import path from 'node:path';
 
 import { providerRegistryPaths } from '@deltabox/toolchain/core';
 import {
+    DEFAULT_VSCODE_SCOPE,
     registrySourceAllowed,
     type RegistryPolicy,
     type ToolchainTemplateSource,
+    vscodeExtensionSetting,
 } from '@deltabox/toolchain/shared';
+import {
+    globalCliConfigFilePath,
+    globalRegistryDir,
+    globalToolchainDir as sharedGlobalToolchainDir,
+} from '@deltabox/toolchain/shared/node';
 
 import { BUILTIN_TEMPLATES } from './builtin.js';
 import { loadLocalTemplates } from './local.js';
 import type { Template } from './types/index.js';
 
-/** The VS Code setting that lists the template search paths. */
-export const VSCODE_REGISTRY_SEARCH_PATHS = 'deltabox.registrySearchPaths';
+/** The stable VS Code setting that lists the template search paths. */
+export const VSCODE_REGISTRY_SEARCH_PATHS = vscodeExtensionSetting(
+    DEFAULT_VSCODE_SCOPE,
+    'registrySearchPaths'
+);
 
-/** `~/.dbx/toolchain`. */
+/** The VS Code setting key for a scope (`deltabox.dev.registrySearchPaths`). */
+export function vscodeRegistrySearchPathsKey(scope?: string): string {
+    return vscodeExtensionSetting(scope, 'registrySearchPaths');
+}
+
+/** `~/.dbx/toolchain` (or the isolated directory for the running scope). */
 export function globalToolchainDir(): string {
-    return path.join(os.homedir(), '.dbx', 'toolchain');
+    return sharedGlobalToolchainDir();
 }
 
-/** `~/.dbx/toolchain/cli/config.json`. */
-export function cliConfigPath(): string {
-    return path.join(globalToolchainDir(), 'cli', 'config.json');
+/** `~/.dbx/toolchain/cli/config.json` (scoped to the running extension). */
+export function cliConfigPath(scope?: string): string {
+    return globalCliConfigFilePath(scope);
 }
 
-/** `~/.dbx/toolchain/.registry/templates` (the default global templates dir). */
-export function defaultGlobalTemplatesDir(): string {
-    return path.join(globalToolchainDir(), '.registry', 'templates');
+/** `<global dir>/.registry/templates` (the default global templates dir). */
+export function defaultGlobalTemplatesDir(scope?: string): string {
+    return path.join(globalRegistryDir(scope), 'templates');
 }
 
-/** `~/.dbx/toolchain/.registry/sources.json` (non-local global sources). */
-export function globalSourcesPath(): string {
-    return path.join(globalToolchainDir(), '.registry', 'sources.json');
+/** `<global dir>/.registry/sources.json` (non-local global sources). */
+export function globalSourcesPath(scope?: string): string {
+    return path.join(globalRegistryDir(scope), 'sources.json');
 }
 
-/** `~/.dbx/toolchain/.registry/providers.json`. */
-export function globalProvidersPath(): string {
-    return path.join(globalToolchainDir(), '.registry', 'providers.json');
+/** `<global dir>/.registry/providers.json`. */
+export function globalProvidersPath(scope?: string): string {
+    return path.join(globalRegistryDir(scope), 'providers.json');
 }
 
 /** The default project-scoped template registry (`<cwd>/.dbx/toolchain/.registry/templates`). */
@@ -136,10 +152,10 @@ export interface GlobalCliConfig {
     vscodeDir?: string;
 }
 
-/** Options that only read or write the persisted config. */
-export function readGlobalCliConfig(): GlobalCliConfig {
+/** Read the persisted config for a scope (default: the running/stable scope). */
+export function readGlobalCliConfig(scope?: string): GlobalCliConfig {
     try {
-        const raw = fs.readFileSync(cliConfigPath(), 'utf-8').replace(/^\uFEFF/, '');
+        const raw = fs.readFileSync(cliConfigPath(scope), 'utf-8').replace(/^\uFEFF/, '');
         const parsed = JSON.parse(raw) as GlobalCliConfig;
         return parsed && typeof parsed === 'object' ? parsed : {};
     } catch {
@@ -148,12 +164,15 @@ export function readGlobalCliConfig(): GlobalCliConfig {
 }
 
 /** Merge a patch into the persisted CLI config and return the result. */
-export function writeGlobalCliConfig(patch: Partial<GlobalCliConfig>): GlobalCliConfig {
-    const next: GlobalCliConfig = { ...readGlobalCliConfig(), ...patch };
+export function writeGlobalCliConfig(
+    patch: Partial<GlobalCliConfig>,
+    scope?: string
+): GlobalCliConfig {
+    const next: GlobalCliConfig = { ...readGlobalCliConfig(scope), ...patch };
     for (const key of Object.keys(next) as (keyof GlobalCliConfig)[]) {
         if (next[key] === undefined) delete next[key];
     }
-    const file = cliConfigPath();
+    const file = cliConfigPath(scope);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, `${JSON.stringify(next, null, 4)}\n`, 'utf-8');
     return next;
@@ -243,13 +262,13 @@ export function vscodeSettingsPath(vscodeDir: string): string {
     return path.join(expandHome(vscodeDir), 'settings.json');
 }
 
-/** Read the `deltabox.registrySearchPaths` setting from a VS Code user dir. */
-export function readVscodeSearchPaths(vscodeDir: string | undefined): string[] {
+/** Read the scoped registry search paths setting from a VS Code user dir. */
+export function readVscodeSearchPaths(vscodeDir: string | undefined, scope?: string): string[] {
     if (!vscodeDir) return [];
     try {
         const text = fs.readFileSync(vscodeSettingsPath(vscodeDir), 'utf-8');
         return normalizeSearchPaths(
-            readJsoncValue(text, VSCODE_REGISTRY_SEARCH_PATHS) as string | string[]
+            readJsoncValue(text, vscodeRegistrySearchPathsKey(scope)) as string | string[]
         );
     } catch {
         return [];
@@ -257,13 +276,18 @@ export function readVscodeSearchPaths(vscodeDir: string | undefined): string[] {
 }
 
 /**
- * Write the `deltabox.registrySearchPaths` setting into a VS Code user dir.
+ * Write the scoped registry search paths setting into a VS Code user dir.
  * Best-effort JSONC edit: other settings/comments are preserved.
  */
-export function writeVscodeSearchPaths(vscodeDir: string | undefined, paths: string[]): boolean {
+export function writeVscodeSearchPaths(
+    vscodeDir: string | undefined,
+    paths: string[],
+    scope?: string
+): boolean {
     if (!vscodeDir) return false;
     if (paths.length === 0) return false;
     const file = vscodeSettingsPath(vscodeDir);
+    const key = vscodeRegistrySearchPathsKey(scope);
     let text = '';
     try {
         text = fs.readFileSync(file, 'utf-8');
@@ -271,12 +295,10 @@ export function writeVscodeSearchPaths(vscodeDir: string | undefined, paths: str
         text = '{\n}\n';
     }
     // Skip a no-op write (which could re-trigger the extension's setting change).
-    if (
-        JSON.stringify(readJsoncValue(text, VSCODE_REGISTRY_SEARCH_PATHS)) === JSON.stringify(paths)
-    ) {
+    if (JSON.stringify(readJsoncValue(text, key)) === JSON.stringify(paths)) {
         return false;
     }
-    const next = setJsoncValue(text, VSCODE_REGISTRY_SEARCH_PATHS, paths);
+    const next = setJsoncValue(text, key, paths);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, next, 'utf-8');
     return true;
@@ -301,7 +323,10 @@ export interface ResolvedSearchPaths {
  * `<cwd>/.dbx/toolchain/.registry/templates` plus `registries.json`), then the
  * global ones (CLI config wins, then the VS Code setting, then the default).
  */
-export function resolveTemplateSearchPaths(cwd?: string): ResolvedSearchPaths {
+export function resolveTemplateSearchPaths(
+    cwd?: string,
+    options: { vscodeScope?: string } = {}
+): ResolvedSearchPaths {
     const project: string[] = [];
     if (cwd) {
         const implicit = defaultProjectTemplatesRegistry(cwd);
@@ -312,7 +337,7 @@ export function resolveTemplateSearchPaths(cwd?: string): ResolvedSearchPaths {
         }
     }
 
-    const cli = readGlobalCliConfig();
+    const cli = readGlobalCliConfig(options.vscodeScope);
     const vscodeDir = cli.vscodeDir ? expandHome(cli.vscodeDir) : undefined;
     const cliPaths = normalizeSearchPaths(cli.registrySearchPaths);
     let global: string[];
@@ -321,12 +346,12 @@ export function resolveTemplateSearchPaths(cwd?: string): ResolvedSearchPaths {
         global = cliPaths;
         source = 'cli';
     } else {
-        const vscodePaths = readVscodeSearchPaths(vscodeDir);
+        const vscodePaths = readVscodeSearchPaths(vscodeDir, options.vscodeScope);
         if (vscodePaths.length > 0) {
             global = vscodePaths;
             source = 'vscode';
         } else {
-            global = [defaultGlobalTemplatesDir()];
+            global = [defaultGlobalTemplatesDir(options.vscodeScope)];
             source = 'default';
         }
     }

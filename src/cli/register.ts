@@ -1,14 +1,14 @@
 import { intro, outro } from '@clack/prompts';
 
+import { reportConfigWarning } from '@deltabox/toolchain/core';
+import { type CliCommand, type ToolchainCommandContext } from '@deltabox/toolchain/shared';
 import {
     getLogOverrides,
     logger,
     setLogConfig,
     setLogOverrides,
     setSpinnerEnabled,
-    type CliCommand,
-    type ToolchainCommandContext,
-} from '@deltabox/toolchain/shared';
+} from '@deltabox/toolchain/shared/node';
 
 import { defaultSyncTasks } from '../sync.js';
 import { getConfigSelection } from './config-selection.js';
@@ -16,7 +16,7 @@ import { loadContext } from './context.js';
 
 /**
  * Whether the engine is currently dispatching a provider passthrough command
- * (eg. `vite:*`). The CLI consults this so a passthrough keeps the spawned
+ * (eg. `vite *`). The CLI consults this so a passthrough keeps the spawned
  * provider's own output/colours instead of routing it through the logger.
  */
 let passthroughCommand = false;
@@ -51,7 +51,7 @@ export function withCliContext<TCommands extends readonly CliCommand[]>(
                 const values = provided as Record<string, unknown>;
                 const cwd = (values.cwd as string | undefined) ?? process.cwd();
                 const machine =
-                    command.name === 'template:info' ||
+                    command.name === 'template info' ||
                     values.json === true ||
                     values.alias === true ||
                     values.paths === true ||
@@ -64,7 +64,7 @@ export function withCliContext<TCommands extends readonly CliCommand[]>(
                 try {
                     const loaded = await loadContext(cwd);
                     const selection = getConfigSelection();
-                    if (loaded.error) logger.warn(loaded.error);
+                    if (loaded.error) reportConfigWarning(cwd, loaded.error);
                     setLogConfig(loaded.config.logger);
                     if (values.quiet === true) {
                         setLogOverrides({ ...getLogOverrides(), level: 'error' });
@@ -89,10 +89,7 @@ export function withCliContext<TCommands extends readonly CliCommand[]>(
                     if (framed) outro(process.exitCode ? 'Failed' : 'Done');
                 } catch (error) {
                     if (onError && context) await onError(error, context);
-                    else {
-                        const message = error instanceof Error ? error.message : String(error);
-                        logger.error(message);
-                    }
+                    else logger.error(error instanceof Error ? error : String(error));
                     if (framed) outro('Failed');
                     process.exitCode = 1;
                 } finally {

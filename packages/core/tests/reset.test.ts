@@ -2,10 +2,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it, vi } from 'vite-plus/test';
 
 import { MANIFEST_DIR, writeManifest } from '../src/manifest.js';
-import { resetProjects, resetToolchain } from '../src/reset.js';
+import { resetGlobalToolchain, resetProjects, resetToolchain } from '../src/reset.js';
 
 function tmp(): string {
     return fs.mkdtempSync(path.join(os.tmpdir(), 'dbx-reset-'));
@@ -124,5 +124,82 @@ describe('resetToolchain', () => {
         expect(calls).toEqual([true]);
         expect(result.results[0]?.restored).toEqual(['x.json']);
         expect(fs.existsSync(path.join(cwd, MANIFEST_DIR))).toBe(true);
+    });
+});
+
+describe('resetGlobalToolchain', () => {
+    it('removes only the requested scope', () => {
+        const home = tmp();
+        const spy = vi.spyOn(os, 'homedir').mockReturnValue(home);
+        try {
+            const stable = path.join(home, '.dbx', 'toolchain');
+            const dev = path.join(stable, 'scopes', 'deltabox.dev');
+            fs.mkdirSync(path.join(stable, 'cli'), { recursive: true });
+            fs.writeFileSync(path.join(stable, 'cli', 'config.json'), '{}\n');
+            fs.mkdirSync(path.join(dev, 'cli'), { recursive: true });
+            fs.writeFileSync(path.join(dev, 'cli', 'config.json'), '{}\n');
+
+            const result = resetGlobalToolchain({ scope: 'deltabox.dev' });
+            expect(result.removed).toEqual([dev]);
+            expect(fs.existsSync(dev)).toBe(false);
+            expect(fs.existsSync(path.join(stable, 'cli', 'config.json'))).toBe(true);
+        } finally {
+            spy.mockRestore();
+        }
+    });
+
+    it('keeps dev scopes when resetting the stable global state', () => {
+        const home = tmp();
+        const spy = vi.spyOn(os, 'homedir').mockReturnValue(home);
+        try {
+            const stable = path.join(home, '.dbx', 'toolchain');
+            const dev = path.join(stable, 'scopes', 'deltabox.dev');
+            fs.mkdirSync(path.join(stable, 'cli'), { recursive: true });
+            fs.writeFileSync(path.join(stable, 'cli', 'config.json'), '{}\n');
+            fs.mkdirSync(path.join(stable, '.registry'), { recursive: true });
+            fs.writeFileSync(path.join(stable, '.registry', 'sources.json'), '[]\n');
+            fs.mkdirSync(dev, { recursive: true });
+
+            const result = resetGlobalToolchain();
+            expect(result.removed).toEqual([
+                path.join(stable, '.registry'),
+                path.join(stable, 'cli'),
+            ]);
+            expect(fs.existsSync(dev)).toBe(true);
+        } finally {
+            spy.mockRestore();
+        }
+    });
+
+    it('reports a dry run without deleting', () => {
+        const home = tmp();
+        const spy = vi.spyOn(os, 'homedir').mockReturnValue(home);
+        try {
+            const dev = path.join(home, '.dbx', 'toolchain', 'scopes', 'deltabox.dev');
+            fs.mkdirSync(dev, { recursive: true });
+
+            const result = resetGlobalToolchain({ scope: 'deltabox.dev', dryRun: true });
+            expect(result.removed).toEqual([dev]);
+            expect(fs.existsSync(dev)).toBe(true);
+        } finally {
+            spy.mockRestore();
+        }
+    });
+
+    it('is also available from resetProjects', () => {
+        const home = tmp();
+        const spy = vi.spyOn(os, 'homedir').mockReturnValue(home);
+        try {
+            const cwd = tmp();
+            writeManifest(cwd, []);
+            const dev = path.join(home, '.dbx', 'toolchain', 'scopes', 'deltabox.dev');
+            fs.mkdirSync(dev, { recursive: true });
+
+            const result = resetProjects({ root: cwd, global: true, vscodeScope: 'deltabox.dev' });
+            expect(result.global?.removed).toEqual([dev]);
+            expect(fs.existsSync(dev)).toBe(false);
+        } finally {
+            spy.mockRestore();
+        }
     });
 });

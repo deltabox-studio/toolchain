@@ -3,16 +3,16 @@ import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 const { captureCli } = vi.hoisted(() => ({ captureCli: vi.fn() }));
 
 vi.mock('vscode', () => ({}));
-vi.mock('../src/cli.js', () => ({ captureCli }));
+vi.mock('../src/cli/index.js', () => ({ captureCli }));
 
 import {
     BUILTIN_PROVIDERS,
     BUILTIN_TEMPLATES,
     withBuiltinProviders,
     withBuiltinTemplates,
-} from '../src/builtins.js';
-import { loadProviders } from '../src/providers.js';
-import { loadTemplates } from '../src/templates.js';
+} from '../src/core/builtins.js';
+import { loadProviders } from '../src/views/providers.js';
+import { loadTemplates } from '../src/views/templates.js';
 
 beforeEach(() => captureCli.mockReset());
 
@@ -21,7 +21,7 @@ describe('builtin providers', () => {
         const vite = BUILTIN_PROVIDERS.find(provider => provider.id === 'vite-plus');
         expect(vite).toBeDefined();
         expect(vite?.commands.length).toBeGreaterThan(0);
-        expect(vite?.commands.map(command => command.name)).toContain('vite:dev');
+        expect(vite?.commands.map(command => command.name)).toContain('vite dev');
     });
 
     it('lets CLI descriptors win and fills missing builtins', () => {

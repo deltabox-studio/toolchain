@@ -40,6 +40,21 @@ export async function executeAsync<TContext extends CliCommandContext>(
             state.globalOptions,
             selection.help.ancestors ?? []
         );
+        if (selection.help.level) {
+            writeProgramOut(
+                state,
+                renderProgramHelp(
+                    [state.name, ...selection.help.path].join(' '),
+                    undefined,
+                    selection.help.level,
+                    format,
+                    state.globalOptions,
+                    state.groups,
+                    state.sort
+                )
+            );
+            return;
+        }
         writeProgramOut(
             state,
             selection.help.command
@@ -141,7 +156,20 @@ export function executeSync<TContext extends CliCommandContext>(
     }
     const selection = selectCommand(state.list, argv, state.globalOptions);
     if (selection.help || selection.version) {
-        if (selection.help?.command) {
+        if (selection.help?.level) {
+            writeProgramOut(
+                state,
+                renderProgramHelp(
+                    [state.name, ...selection.help.path].join(' '),
+                    undefined,
+                    selection.help.level,
+                    format,
+                    state.globalOptions,
+                    state.groups,
+                    state.sort
+                )
+            );
+        } else if (selection.help?.command) {
             writeProgramOut(
                 state,
                 renderCommandHelp(

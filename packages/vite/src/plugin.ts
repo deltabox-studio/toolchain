@@ -31,7 +31,6 @@ import {
     resolveFmtCustomGroups,
 } from '@deltabox/toolchain/core';
 import {
-    applyFmtCustomGroups,
     applyReplacementsDeep,
     assertWorkspaceEnabledScope,
     DBX_PLUGIN_NAME,
@@ -39,24 +38,25 @@ import {
     type DbxPluginDescriptor,
     type DbxPluginToolchain,
     deepMerge,
-    findOwnCliEntry,
     isPlainObject,
-    localToolchainVersion,
-    logger,
-    resolveOxcFmtConfig,
-    resolveOxcLintConfig,
     resolveTokens,
     sectionConfig,
     sectionEnabled,
-    spawnCross,
-    TOOLCHAIN_PACKAGE,
     type ToolchainConfig,
     type ToolchainLogger,
     type ToolchainOxfmtConfig,
     type ToolchainViteConfig,
 } from '@deltabox/toolchain/shared';
+import {
+    applyFmtCustomGroups,
+    findOwnCliEntry,
+    localToolchainVersion,
+    logger,
+    spawnCross,
+    TOOLCHAIN_PACKAGE,
+} from '@deltabox/toolchain/shared/node';
 
-import { viteConfigObject } from './sync.js';
+import { viteConfigObject, viteToolingConfig } from './sync.js';
 import { declaresVitePlus, which } from './vp.js';
 
 const IS_WINDOWS = process.platform === 'win32';
@@ -332,12 +332,10 @@ async function pluginViteConfig(
     // Only a project that actually uses Vite+ gets its fmt/lint keys; pure Vite
     // must not receive unknown options just because a global `vp` exists.
     if (declaresVitePlus(root)) {
-        // A bare `fmt: true` / `lint: true` means "use the defaults"; the Oxc
-        // resolver only returns an object for an explicit `oxc` options object.
-        const fmt =
-            resolveOxcFmtConfig(toolchain) ?? (sectionEnabled(toolchain.fmt) ? true : undefined);
-        const lint =
-            resolveOxcLintConfig(toolchain) ?? (sectionEnabled(toolchain.lint) ? true : undefined);
+        // Oxc is used only when it is the active formatter/linter. A bare
+        // `fmt: true` / `lint: true` falls back to the shared defaults; another
+        // tool disables the Vite+ formatter/linter instead of running Oxc.
+        const { fmt, lint } = viteToolingConfig(toolchain);
         const derived = viteConfigObject({
             fmt,
             lint,

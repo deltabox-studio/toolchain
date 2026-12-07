@@ -1,9 +1,6 @@
 {
     "tsconfigAuto": {
         "paths": [
-            "@deltabox/toolchain/biome",
-            "@deltabox/toolchain/biome/*",
-            "@deltabox/toolchain/biome/package.json",
             "@deltabox/toolchain/changelog",
             "@deltabox/toolchain/changelog/*",
             "@deltabox/toolchain/changelog/bin",
@@ -17,7 +14,10 @@
             "@deltabox/toolchain/config/package.json",
             "@deltabox/toolchain/core",
             "@deltabox/toolchain/core/*",
+            "@deltabox/toolchain/core/fmt",
+            "@deltabox/toolchain/core/lint",
             "@deltabox/toolchain/core/package.json",
+            "@deltabox/toolchain/core/types",
             "@deltabox/toolchain/docker",
             "@deltabox/toolchain/docker/*",
             "@deltabox/toolchain/docker/package.json",
@@ -43,7 +43,17 @@
             "@deltabox/toolchain/providers",
             "@deltabox/toolchain/shared",
             "@deltabox/toolchain/shared/*",
+            "@deltabox/toolchain/shared/cli/bin",
+            "@deltabox/toolchain/shared/cli/global-paths",
+            "@deltabox/toolchain/shared/cli/logger",
+            "@deltabox/toolchain/shared/cli/run",
+            "@deltabox/toolchain/shared/cli/spinner",
+            "@deltabox/toolchain/shared/defaults",
+            "@deltabox/toolchain/shared/fs/ignore",
+            "@deltabox/toolchain/shared/fs/utils",
+            "@deltabox/toolchain/shared/node",
             "@deltabox/toolchain/shared/package.json",
+            "@deltabox/toolchain/shared/tooling/vite-project",
             "@deltabox/toolchain/template",
             "@deltabox/toolchain/template/*",
             "@deltabox/toolchain/template/cli",
@@ -57,6 +67,7 @@
             "@deltabox/toolchain/vite",
             "dbx-vscode-test-workspace/*",
             "toolchain-vscode",
+            "toolchain-vscode-dev/*",
             "toolchain-vscode/*",
             "vite-plugin-dbx",
             "vite-plugin-dbx/*",
@@ -64,6 +75,10 @@
             "vite-plugin-dbx/package.json"
         ],
         "references": []
+    },
+    "versions": {
+        "dbx": "3.0.0-beta.22",
+        "vscode": "3.0.0-beta.11"
     },
     "files": [
         ".github/dependabot.yml",
@@ -75,7 +90,6 @@
         ".github/workflows/sync.yml",
         ".vite-hooks/commit-msg",
         "commitlint.config.mjs",
-        "packages/biome/tsconfig.json",
         "packages/changelog/tsconfig.json",
         "packages/config/tsconfig.json",
         "packages/core/tsconfig.json",
@@ -88,6 +102,7 @@
         "packages/template/tsconfig.json",
         "packages/tsconfig/tsconfig.json",
         "packages/vite/tsconfig.json",
+        "packages/vscode/dev/tsconfig.json",
         "packages/vscode/tsconfig.json",
         "tsconfig.json"
     ],
@@ -101,7 +116,6 @@
         ".github/workflows/sync.yml": "created",
         ".vite-hooks/commit-msg": "adopted",
         "commitlint.config.mjs": "created",
-        "packages/biome/tsconfig.json": "created",
         "packages/changelog/tsconfig.json": "created",
         "packages/config/tsconfig.json": "created",
         "packages/core/tsconfig.json": "created",
@@ -114,6 +128,7 @@
         "packages/template/tsconfig.json": "created",
         "packages/tsconfig/tsconfig.json": "created",
         "packages/vite/tsconfig.json": "created",
+        "packages/vscode/dev/tsconfig.json": "adopted",
         "packages/vscode/tsconfig.json": "created",
         "tsconfig.json": "created"
     }

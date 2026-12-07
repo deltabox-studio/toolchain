@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vite-plus/test';
 
-import { isCmdShim, spawnCross } from '../src/index.js';
+import { isCmdShim, spawnCross } from '../src/cli/run.js';
 
 describe('spawnCross command path with spaces', () => {
     // The bug is Windows-only: `spawnCross` goes through `cmd.exe`, which splits

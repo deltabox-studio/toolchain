@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { logger } from '@deltabox/toolchain/shared';
+import { logger } from '@deltabox/toolchain/shared/node';
 
 import type { BumpType } from '../types/index.js';
 import {
@@ -102,6 +102,55 @@ function bumpedCore(major: number, minor: number, patch: number, type: BumpType)
     if (type === 'major') return `${major + 1}.0.0`;
     if (type === 'minor') return `${major}.${minor + 1}.0`;
     return `${major}.${minor}.${patch + 1}`;
+}
+
+/** A numeric semver index. */
+export type SemverIndex = 'major' | 'minor' | 'patch';
+
+/**
+ * Advance one numeric semver index and reset the lower ones. With a
+ * `prerelease` tag the result starts that tag at `.0`.
+ *
+ * This is the index-constrained counterpart of {@link bumpVersion}: skipping a
+ * major must not walk the patch, and skipping a minor must not walk the patch
+ * either.
+ */
+export function bumpVersionIndex(current: string, index: SemverIndex, prerelease?: string): string {
+    const match = /^(\d+)\.(\d+)\.(\d+)/.exec(current.trim());
+    if (!match) throw new Error(`Cannot parse version "${current}"`);
+    const major = Number(match[1]);
+    const minor = Number(match[2]);
+    const patch = Number(match[3]);
+    const tag = prerelease?.trim();
+    if (tag !== undefined && tag !== '' && !PRERELEASE_TAG.test(tag)) {
+        throw new Error(
+            `Invalid prerelease tag "${prerelease}" (use a single identifier like beta or rc).`
+        );
+    }
+    const core =
+        index === 'major'
+            ? `${major + 1}.0.0`
+            : index === 'minor'
+              ? `${major}.${minor + 1}.0`
+              : `${major}.${minor}.${patch + 1}`;
+    return tag ? `${core}-${tag}.0` : core;
+}
+
+/**
+ * Continue a prerelease cycle (`1.2.3-beta.4` -> `1.2.3-beta.5`), starting the
+ * counter at `.0` when the prerelease has no numeric suffix.
+ */
+export function bumpPrerelease(current: string): string {
+    const match = /^(\d+\.\d+\.\d+)-([0-9A-Za-z.-]+)/.exec(current.trim());
+    if (!match) throw new Error(`Cannot parse prerelease version "${current}"`);
+    const parts = match[2]!.split('.');
+    const last = parts[parts.length - 1]!;
+    if (/^\d+$/.test(last)) {
+        parts[parts.length - 1] = String(Number(last) + 1);
+    } else {
+        parts.push('0');
+    }
+    return `${match[1]}-${parts.join('.')}`;
 }
 
 /** Render a `## <version> (Month Year)` heading + summary, optionally marked. */

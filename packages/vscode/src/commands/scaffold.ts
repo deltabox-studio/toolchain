@@ -2,17 +2,9 @@ import path from 'node:path';
 
 import * as vscode from 'vscode';
 
-import { pickPaged, vscodePromptHost } from '../prompt.js';
-import { loadTemplates, type Template } from '../templates.js';
-import type { CommandDeps } from './deps.js';
-
-export interface ScaffoldCommands {
-    createViteProject: (cwd?: string) => Promise<void>;
-    createFromTemplate: (preselected?: Template, root?: string) => Promise<void>;
-    scaffold: () => Promise<void>;
-    addTemplate: () => Promise<void>;
-    removeTemplate: () => Promise<void>;
-}
+import type { CommandDeps, ScaffoldCommands, Template } from '../types/index.js';
+import { pickPaged, vscodePromptHost } from '../views/prompt.js';
+import { loadTemplates } from '../views/templates.js';
 
 /** Template scaffolding and registry commands. */
 export function createScaffoldCommands(deps: CommandDeps): ScaffoldCommands {
@@ -62,7 +54,8 @@ export function createScaffoldCommands(deps: CommandDeps): ScaffoldCommands {
         );
         if (!scope) return;
         const args = [
-            'template:init',
+            'template',
+            'init',
             dir,
             '--kind',
             kind.value,
@@ -96,8 +89,8 @@ export function createScaffoldCommands(deps: CommandDeps): ScaffoldCommands {
             kind?: string;
         }
         const [listed, globals] = await Promise.all([
-            deps.captureCli(base, ['template:list', '--registry', '--json', '--cwd', base]),
-            deps.captureCli(base, ['template:list', '--global', '--json', '--cwd', base]),
+            deps.captureCli(base, ['template', 'list', '--registry', '--json', '--cwd', base]),
+            deps.captureCli(base, ['template', 'list', '--global', '--json', '--cwd', base]),
         ]);
         let sources: RegistryEntry[] = [];
         if (listed.code === 0) {
@@ -143,8 +136,8 @@ export function createScaffoldCommands(deps: CommandDeps): ScaffoldCommands {
         const code = await deps.runCli(
             base,
             picked.global
-                ? ['template:remove', picked.source.key, '--global', '--cwd', base]
-                : ['template:remove', picked.source.key, '--cwd', base]
+                ? ['template', 'remove', picked.source.key, '--global', '--cwd', base]
+                : ['template', 'remove', picked.source.key, '--cwd', base]
         );
         if (code === 0) {
             vscode.window.showInformationMessage(`deltabox: removed ${picked.label}.`);
@@ -289,7 +282,7 @@ export function createScaffoldCommands(deps: CommandDeps): ScaffoldCommands {
 
         // Opt-in Docker artifacts. The setting supplies the default order.
         const containerizeDefault = vscode.workspace
-            .getConfiguration('deltabox.toolchain')
+            .getConfiguration(deps.section)
             .get<boolean>('containerizeTemplates', false);
         const containerize = await vscode.window.showQuickPick(
             containerizeDefault ? ['Yes', 'No'] : ['No', 'Yes'],
@@ -342,26 +335,26 @@ export function createScaffoldCommands(deps: CommandDeps): ScaffoldCommands {
             [
                 {
                     label: 'Single project',
-                    command: 'project:init',
+                    command: 'project init',
                     detail: 'One TypeScript package',
                     flow: 'project' as const,
                 },
                 {
                     label: 'Monorepo root',
-                    command: 'project:init:monorepo',
+                    command: 'project init monorepo',
                     detail: 'A monorepo root (no example workspace)',
                     flow: 'root' as const,
                 },
                 {
                     label: 'Monorepo root + example',
-                    command: 'project:init:monorepo',
+                    command: 'project init monorepo',
                     detail: 'Root plus one example workspace package',
                     flow: 'root' as const,
                     example: true,
                 },
                 {
                     label: 'Monorepo workspace',
-                    command: 'project:init:workspace',
+                    command: 'project init workspace',
                     detail: 'A workspace package inside an existing monorepo',
                     flow: 'workspace' as const,
                 },
@@ -473,7 +466,7 @@ export function createScaffoldCommands(deps: CommandDeps): ScaffoldCommands {
         if (
             kind.flow === 'project' &&
             vscode.workspace
-                .getConfiguration('deltabox.toolchain')
+                .getConfiguration(deps.section)
                 .get<boolean>('containerizeTemplates', false)
         ) {
             args.push('--containerize');

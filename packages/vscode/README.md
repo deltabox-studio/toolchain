@@ -107,11 +107,11 @@ See all the [commands](#commands) below.
 | Run workflow                                              | Trigger generated workflows with their vendor CLI (`gh`/`glab`/`az`).                     |
 | Run Vite+ command...                                      | QuickPick over the Vite+ provider commands, run in a terminal.                            |
 | Create Vite+ project...                                   | `vp create` in a terminal.                                                                |
-| Install MCP server + skill... / List MCP installations    | `dbx mcp:install` / `dbx mcp:list`.                                                       |
+| Install MCP server + skill... / List MCP installations    | `dbx mcp install` / `dbx mcp list`.                                                       |
 | Generate changelog                                        | Run `dbx changelog` in the selected project.                                              |
 | Clean build artifacts                                     | Remove `dist/` and `*.tsbuildinfo` (`dbx cleanup`).                                       |
 | Add provider... / Refresh providers / Run command...      | Register a provider, reload the list, or run one of its commands.                         |
-| Add template... / Remove template...                      | `template:init --add` / `template:list --registry` + `template:remove`.                   |
+| Add template... / Remove template...                      | `template init --add` / `template list --registry` + `template remove`.                   |
 | Add template... / Remove template source...               | Add a registry template source or drop one; **Refresh templates** reloads the list.       |
 | Create from template...                                   | `dbx create --template <id>` (terminal for online templates).                             |
 | New registry... / Remove registry... / Refresh registries | Manage registry search paths and reload the **Registries** view.                          |
@@ -142,9 +142,13 @@ actions, scoped to that project:
 
 ## File Explorer decorations and project reveal
 
-Every file recorded in a project's `.dbx/toolchain/manifest.json` gets a `dbx`
-badge and the contributed blue label color in the File Explorer. The decoration
-refreshes after a sync (and from **Refresh files**), and can be turned off with
+Every file recorded in a project's `.dbx/toolchain/manifest.json` gets a `㏈x`
+badge (the boxed dB glyph plus `x`, with a plain `d` fallback) and the
+contributed blue label color in the File Explorer. VS Code caps decoration
+badges at two characters, so the full `dbx` name cannot be shown there, and `db`
+is widely read as "database", so the compact badge is used; the tooltip still
+says "Managed by deltabox toolchain". The decoration refreshes after a sync (and
+from **Refresh files**), and can be turned off with
 `deltabox.toolchain.decorateManagedFiles`. VS Code has no contribution point
 that overrides a single file's icon inside the active file icon theme, so the
 badge plus label color is the supported marker; changing the icon itself would
@@ -157,7 +161,7 @@ with the extension.
 
 ## Providers, templates and Vite+ in the editor
 
-The **Providers** and **Templates** views read `dbx providers --json` and `dbx template:list --json`, so adding one surfaces it in the UI automatically.
+The **Providers** and **Templates** views read `dbx providers --json` and `dbx template list --json`, so adding one surfaces it in the UI automatically.
 
 ### Plugin mode
 
@@ -184,7 +188,7 @@ Provider search paths can also be added with the **Registries** view; the
 
 ### Add template...
 
-Runs `template:init --add` and asks whether to add the template to the **global** registry (yes by default), so it is available in every
+Runs `template init --add` and asks whether to add the template to the **global** registry (yes by default), so it is available in every
 project.
 
 See [Global templates](/guide/templates#global-templates).
@@ -195,7 +199,7 @@ kept in sync with the CLI config.
 
 ### Remove template source...
 
-Runs `template:list --registry` + `template:remove`.
+Runs `template list --registry` + `template remove`.
 
 The **Registries** view (below **Templates**) shows the detected provider and
 template registries as **Providers** / **Templates** roots.
@@ -215,7 +219,11 @@ Prompts for the template's inputs and actions (see
 [Templates](/guide/templates)) before running `dbx create`. Scaffolding also asks
 for a package manager (`yarn` default).
 
-The Home view links to this documentation with **Need help? Go to documentation**.
+The Home footer links to this documentation with **Need help? Go to
+documentation**, alongside **Configure extension settings** and **Check sync**,
+and shows the running extension and dbx versions. Home layout is configured with
+the `deltabox.toolchain.style.horizontal` / `deltabox.toolchain.style.breakpoints`
+settings.
 
 ## Actions
 
@@ -276,7 +284,8 @@ Each item names the config key to opt out with, and opens the existing file.
 | `deltabox.toolchain.formatManagedFilesCommand`       | `""`            | Override the managed-file formatter command (`{files}` expands to the files). Empty = auto-detect.         |
 | `deltabox.toolchain.formatManagedFilesExclude`       | `[]`            | Managed files to leave unformatted (globs; passed to `dbx sync --format-exclude`).                         |
 | `deltabox.toolchain.enableFormatImportGroupDefaults` | `true`          | Add the resolved workspace `sortImports` custom group when syncing; set `false` to manage groups yourself. |
-| `deltabox.toolchain.decorateManagedFiles`            | `true`          | Show a `dbx` badge and blue label color on files recorded in the project manifests.                        |
+| `deltabox.toolchain.quickActions`                    | default actions | Home quick actions (`{ title, command, variant }`; `command` is a command shorthand).                      |
+| `deltabox.toolchain.decorateManagedFiles`            | `true`          | Show a `㏈x` badge (with a `d` fallback) and blue label color on files recorded in the project manifests.  |
 | `deltabox.toolchain.watch`                           | `[]` (resolved) | Inputs that trigger a sync (empty = resolved from the config).                                             |
 | `deltabox.toolchain.version`                         | `""` (auto)     | Pin the `@deltabox/toolchain` version this workspace runs.                                                 |
 | `deltabox.registrySearchPaths`                       | `[]`            | Template registry search paths (dirs or `http(s)` URLs).                                                   |

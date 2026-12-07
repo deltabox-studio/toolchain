@@ -138,9 +138,10 @@ defaults (`DEFAULT_FMT_RULES` / `DEFAULT_LINT_RULES`, exported from
 `fmt: { semi: false }` keeps the shared ignores and print width and only changes
 `semi`. Shared ignore lists live in `DEFAULT_FMT_IGNORE_PATTERNS` /
 `DEFAULT_LINT_IGNORE_PATTERNS`, both layered over `DEFAULT_IGNORE_PATTERNS`.
-All three are exported (readonly) from `@deltabox/toolchain` and
-`@deltabox/toolchain/shared`, so you can compose your own list instead of
-repeating the defaults:
+All three are exported (readonly) from `@deltabox/toolchain`,
+`@deltabox/toolchain/shared` and the dedicated
+`@deltabox/toolchain/shared/defaults` subpath, so you can compose your own list
+instead of repeating the defaults:
 
 ```ts [dbx.config.ts]
 import { DEFAULT_FMT_IGNORE_PATTERNS, defineConfig } from '@deltabox/toolchain';
@@ -184,12 +185,15 @@ group.
 
 ## Oxc config files
 
-Vite+ reads `fmt`/`lint` from `vite.config.ts`, but the Oxc VS Code extension
-reads `.oxfmtrc.json` / `.oxlintrc.json`. When `vite.fmt` / `vite.lint` are
-defined, `dbx sync` writes those files as managed files so the editor picks up
-the same configuration. Only the root gets them by default; a nested
-`dbx.config.*` gets its own pair only when it defines `vite.fmt` / `vite.lint`
-itself (an inherited root config does not create per-workspace files).
+Vite+ reads `fmt`/`lint` from `vite.config.ts`, so a Vite+ project (a
+`vite-plus` dependency or an explicit `vite.fmt` / `vite.lint` block) does **not**
+get standalone `.oxfmtrc.json` / `.oxlintrc.json` files. Put the Oxc options in
+`vite.fmt` / `vite.lint` (or the top-level `fmt.oxc` / `lint.oxc`) and Vite+
+reads them directly.
+
+Plain Vite projects still get the standalone Oxc files from top-level
+`fmt.oxc` / `lint.oxc`; they are root-only unless a nested `dbx.config.*`
+defines its own `fmt.oxc` / `lint.oxc`.
 
 To adopt an existing hand-written `vite.config.ts`, fold it in with the
 migration (see [Migrations](/guide/migrations/#vite-config)):

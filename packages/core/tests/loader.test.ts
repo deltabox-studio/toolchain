@@ -265,7 +265,6 @@ describe('nested config inheritance', () => {
             },
             fmt: { oxc: { semi: false } },
             lint: { oxc: { rules: { eqeqeq: 'error' as const } } },
-            biome: { enabled: true },
             templates: { sources: [] },
             registry: { templates: { allow: ['example.com'] } },
             watch: { debounce: 100 },
@@ -290,7 +289,6 @@ describe('nested config inheritance', () => {
         expect(merged.catalogs).toBeUndefined();
         expect(merged.fmt).toBeUndefined();
         expect(merged.lint).toBeUndefined();
-        expect(merged.biome).toBeUndefined();
         expect(merged.logger).toBeUndefined();
         // Project metadata is inherited minus its identity fields.
         expect(merged.project).toEqual({ author: 'Myapp', license: 'MIT' });
@@ -299,7 +297,6 @@ describe('nested config inheritance', () => {
         const optedIn = mergeToolchainConfig(parent, {
             fmt: true,
             lint: true,
-            biome: true,
             changelog: true,
             catalogs: true,
             logger: true,
@@ -310,7 +307,6 @@ describe('nested config inheritance', () => {
         expect(sectionConfig(optedIn.lint)).toEqual({
             oxc: { rules: { eqeqeq: 'error' } },
         });
-        expect(sectionConfig(optedIn.biome)).toEqual({ enabled: true });
         expect(sectionConfig(optedIn.logger)).toEqual({ level: 'debug' });
 
         // A child's own `vite` section stays local; its `fmt` opt-in gets the
@@ -337,7 +333,7 @@ describe('nested config inheritance', () => {
                     license: 'MIT',
                 },
             },
-            { biome: true }
+            { logger: true }
         );
         // `name`/`scope`/`type` are identity; `author`/`license` flow down.
         expect(merged.project).toEqual({ author: 'Myapp', license: 'MIT' });
@@ -352,7 +348,7 @@ describe('nested config inheritance', () => {
         expect(
             mergeToolchainConfig(
                 { project: { name: 'myapp', type: 'monorepo-root' } },
-                { biome: true }
+                { logger: true }
             ).project
         ).toBeUndefined();
     });
@@ -361,19 +357,19 @@ describe('nested config inheritance', () => {
         const merged = mergeToolchainConfig(
             {
                 project: { name: 'myapp', scope: '@org', type: 'monorepo-root' },
-                biome: true,
+                logger: { level: 'debug' as const },
             },
-            { project: { inherit: false, name: 'web' }, biome: true }
+            { project: { inherit: false, name: 'web' }, logger: true }
         );
         expect(merged.project).toEqual({ inherit: false, name: 'web' });
         // An opted-in non-project section still inherits the parent's value.
-        expect(merged.biome).toBe(true);
+        expect(sectionConfig(merged.logger)).toEqual({ level: 'debug' });
     });
 
     it('does not inherit `hooks` from the parent config', () => {
         const merged = mergeToolchainConfig(
             { hooks: { afterSync: () => undefined } },
-            { biome: true }
+            { logger: true }
         );
         expect(merged.hooks).toBeUndefined();
     });
@@ -947,6 +943,39 @@ describe('dbx() plugin config', () => {
         const loaded = await loadToolchainConfig(cwd);
         expect(loaded.plugin).toBe(false);
         expect(loaded.managed).toBe(false);
+    });
+
+    it('records a matched plugin config that fails to evaluate (tolerant)', async () => {
+        const cwd = tmp();
+        const file = path.join(cwd, 'vite.config.mjs');
+        fs.writeFileSync(
+            file,
+            [
+                '// dbx( makes the source matcher treat this as a plugin config',
+                'throw new Error("broken plugin config");',
+                '',
+            ].join('\n')
+        );
+
+        const loaded = await loadToolchainConfig(cwd, { tolerant: true });
+        expect(loaded.plugin).toBe(false);
+        expect(loaded.managed).toBe(false);
+        expect(loaded.error).toContain(file);
+        expect(loaded.error).toContain('broken plugin config');
+    });
+
+    it('throws a matched plugin config failure in strict mode', async () => {
+        const cwd = tmp();
+        fs.writeFileSync(
+            path.join(cwd, 'vite.config.mjs'),
+            [
+                '// dbx( makes the source matcher treat this as a plugin config',
+                'throw new Error("broken plugin config");',
+                '',
+            ].join('\n')
+        );
+
+        await expect(loadToolchainConfig(cwd)).rejects.toThrow(/broken plugin config/);
     });
 
     it('skips the plugin probe when asked', async () => {

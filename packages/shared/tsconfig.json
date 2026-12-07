@@ -9,6 +9,15 @@
     "compilerOptions": {
         "composite": false,
         "paths": {
+            "@deltabox/toolchain/shared": [
+                "./src/index.ts"
+            ],
+            "@deltabox/toolchain/shared/*": [
+                "./src/*"
+            ],
+            "@deltabox/toolchain/shared/node": [
+                "./src/node.ts"
+            ],
             "vite-plugin-dbx/package.json": [
                 "../vite/package.json"
             ],
@@ -23,6 +32,9 @@
             ],
             "toolchain-vscode/*": [
                 "../vscode/src/*"
+            ],
+            "toolchain-vscode-dev/*": [
+                "../vscode/dev/src/*"
             ],
             "toolchain-vscode": [
                 "../vscode/src/extension.ts"
@@ -135,8 +147,17 @@
             "@deltabox/toolchain/docker": [
                 "../docker/src/index.ts"
             ],
+            "@deltabox/toolchain/core/types": [
+                "../core/src/types/index.ts"
+            ],
             "@deltabox/toolchain/core/package.json": [
                 "../core/package.json"
+            ],
+            "@deltabox/toolchain/core/lint": [
+                "../core/src/lint/index.ts"
+            ],
+            "@deltabox/toolchain/core/fmt": [
+                "../core/src/fmt/index.ts"
             ],
             "@deltabox/toolchain/core/*": [
                 "../core/src/*"
@@ -179,15 +200,6 @@
             ],
             "@deltabox/toolchain/changelog": [
                 "../changelog/src/index.ts"
-            ],
-            "@deltabox/toolchain/biome/package.json": [
-                "../biome/package.json"
-            ],
-            "@deltabox/toolchain/biome/*": [
-                "../biome/src/*"
-            ],
-            "@deltabox/toolchain/biome": [
-                "../biome/src/index.ts"
             ],
             "@deltabox/toolchain/*": [
                 "../../src/*"

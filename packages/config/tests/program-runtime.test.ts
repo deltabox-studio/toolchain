@@ -478,6 +478,74 @@ describe('global options', () => {
     });
 });
 
+describe('spaced command names', () => {
+    function program(writeOut?: (text: string) => void) {
+        const calls: string[] = [];
+        const instance = createConfigProgram(
+            [
+                {
+                    name: 'project init',
+                    description: 'Initialize a project.',
+                    options: [{ flags: '--name <name>' }],
+                    run: (values: Record<string, unknown>) =>
+                        void calls.push(`init:${String(values.name)}`),
+                },
+                {
+                    name: 'project init monorepo',
+                    description: 'Initialize a monorepo.',
+                    run: () => void calls.push('monorepo'),
+                },
+                {
+                    name: 'template list',
+                    description: 'List templates.',
+                    run: () => void calls.push('templates'),
+                },
+            ],
+            { name: 'dbx', ...(writeOut ? { writeOut } : {}) }
+        );
+        return { instance, calls };
+    }
+
+    it('routes space-separated names and the longest match', async () => {
+        const { instance, calls } = program();
+        await instance.invokeAsync(['project', 'init', '--name', 'app']);
+        await instance.invokeAsync(['project', 'init', 'monorepo']);
+        await instance.invokeAsync(['template', 'list']);
+        expect(calls).toEqual(['init:app', 'monorepo', 'templates']);
+    });
+
+    it('keeps the colon form as a hidden alias', async () => {
+        const { instance, calls } = program();
+        await instance.invokeAsync(['project:init', '--name', 'legacy']);
+        await instance.invokeAsync(['template:list']);
+        expect(calls).toEqual(['init:legacy', 'templates']);
+
+        const help = instance.formatHelp('project:init');
+        expect(help).toContain('Usage: project init');
+        expect(help).not.toContain('project:init');
+    });
+
+    it('renders the space-separated names in the program help', () => {
+        const { instance } = program();
+        const help = instance.formatHelp();
+        expect(help).toContain('project init');
+        expect(help).toContain('project init monorepo');
+        expect(help).toContain('template list');
+        expect(help).not.toContain('project:init');
+    });
+
+    it('shows namespace help for a bare parent name', async () => {
+        const out: string[] = [];
+        const { instance } = program(text => out.push(text));
+        await instance.invokeAsync(['project']);
+        const help = out.join('');
+        expect(help).toContain('Usage: dbx project');
+        expect(help).toContain('project init');
+        expect(help).toContain('project init monorepo');
+        expect(help).not.toContain('template list');
+    });
+});
+
 describe('program invocation', () => {
     it('scopes options per command and never leaks parent/sibling options', async () => {
         const seen: Record<string, unknown>[] = [];

@@ -774,7 +774,7 @@ export type ConfigProgramOptions<
     helpOnError?: boolean;
     /**
      * Group options and commands in help output. `true` (the default) derives
-     * command groups from delimited names (`vite:list` -> `vite`); `false`
+     * command groups from delimited names (`vite list` -> `vite`); `false`
      * renders flat lists. An object can disable `auto` command grouping or
      * change the delimiter(s).
      * @default `true`

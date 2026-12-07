@@ -115,6 +115,22 @@ describe('managed-file formatting', () => {
         );
     });
 
+    it('uses the configured precedence winner and skips disabled tools', () => {
+        const cwd = tmp();
+        write(
+            path.join(cwd, 'package.json'),
+            JSON.stringify({ devDependencies: { 'vite-plus': '^1', prettier: '^3' } })
+        );
+        expect(detectManagedFormatter(cwd, { fmt: { prettier: true, biome: true } })).toEqual({
+            tool: 'biome',
+            vitePlus: true,
+        });
+        expect(detectManagedFormatter(cwd, { fmt: { oxc: false } })).toEqual({
+            tool: 'prettier',
+            vitePlus: true,
+        });
+    });
+
     it('passes only the managed, non-excluded files to a built-in formatter', async () => {
         const cwd = tmp();
         const argsFile = fakeOxfmt(cwd);
@@ -161,6 +177,37 @@ describe('managed-file formatting', () => {
         expect(result.written).toEqual(['a.ts']);
         expect(result.changed).toEqual(['a.ts']);
         expect(fs.readFileSync(path.join(cwd, 'a.ts'), 'utf-8')).toBe('// formatted\na\n');
+    });
+
+    it('leaves user-owned (`track: false`) files out of the formatter', async () => {
+        const cwd = tmp();
+        const argsFile = fakeOxfmt(cwd);
+        write(path.join(cwd, 'user.ts'), 'user\n');
+        const task: SyncTask = {
+            name: 'x',
+            run: () => [
+                { path: 'managed.ts', content: 'managed\n' },
+                { path: 'user.ts', content: 'user\n', track: false },
+            ],
+        };
+        const result = await runSync({
+            tasks: [task],
+            cwd,
+            config: { fmt: { oxc: true }, sync: { format: true } },
+            tokens: {},
+            quiet: true,
+        });
+
+        // Formatting the user-owned file would bump its mtime even though the
+        // content is unchanged, and the VS Code watcher may be watching it.
+        expect(fs.readFileSync(path.join(cwd, 'user.ts'), 'utf-8')).toBe('user\n');
+        expect(fs.readFileSync(path.join(cwd, 'managed.ts'), 'utf-8')).toBe(
+            '// formatted\nmanaged\n'
+        );
+        expect(result.changed).toEqual(['managed.ts']);
+        const args = JSON.parse(fs.readFileSync(argsFile, 'utf-8')) as string[];
+        expect(args).toContain('managed.ts');
+        expect(args).not.toContain('user.ts');
     });
 
     it('leaves managed files unformatted by default', async () => {

@@ -16,13 +16,13 @@ import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 
 import { createConfigEngine, formatGenerated } from '@deltabox/toolchain/config';
-import { logger } from '@deltabox/toolchain/shared';
+import { logger } from '@deltabox/toolchain/shared/node';
 
 import { sanitizeJsonSchema } from './lib/sanitize-json-schema.js';
 
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
-const schemasDir = path.join(root, 'packages/shared/src/config-schema/schemas');
-const outDir = path.join(root, 'packages/shared/src/config-schema/generated');
+const schemasDir = path.join(root, 'packages/shared/src/config/schema/vendor');
+const outDir = path.join(root, 'packages/shared/src/types/vendor');
 
 interface WorkflowTypeSpec {
     file: string;

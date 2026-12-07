@@ -12,6 +12,26 @@ This VS Code extension provides a sidebar for managing projects.
   <img src="/vscode-screenshot.png" width="300" />
 </div>
 
+## Home
+
+The **Home** view shows the toolchain status, quick actions and project cards,
+with a footer for the documentation/settings links and the running extension and
+dbx versions. **Enable/Disable toolchain** uses the secondary button style while
+enabled and the primary style while disabled; when a project config sets
+`toolchain.enabled`, the button is disabled because the config takes precedence.
+
+Quick actions are configurable through `deltabox.toolchain.quickActions`
+(`{ title, command, variant }` entries, using command shorthands). The Home
+renders them dynamically; **More actions...** is the primary button and
+**Manage quick actions** opens that setting. Long quick-action and project lists
+use a 100px non-interactive gradient with a separate full-width
+**Show more** / **Show less** label; the label height plus 20px is reserved as
+bottom padding.
+
+The Projects, Managed Files, Providers, Registries and Templates trees show the
+view's empty state until their first load resolves, then render the data
+immediately when it is ready.
+
 ## Install
 
 Download from the [Visual Studio Code Marketplace](https://marketplace.visualstudio.com/items?itemName=deltabox.toolchain-vscode).
@@ -33,19 +53,19 @@ code --install-extension deltabox.toolchain-vscode
 | Lint project                                              | Run `dbx lint` with the linter detected/configured for the project (Oxlint/Vite+, ESLint or Biome).                                                                                                      |
 | Manage tsconfig...                                        | Auto-wire the root workspaces tsconfig paths/references (`dbx tsconfig`).                                                                                                                                |
 | Scaffold project                                          | Single project, monorepo root (with/without example), workspace, or **From template...**.                                                                                                                |
-| Generate configs / Generate config                        | Run `project:config` for missing configs (or for one project), or refresh only the project graph; picks TS/JS.                                                                                           |
+| Generate configs / Generate config                        | Run `project config` for missing configs (or for one project), or refresh only the project graph; picks TS/JS.                                                                                           |
 | Migrate tooling...                                        | Migrate Biome/Prettier/Dprint/ESLint/Oxc/vite config to the toolchain (`dbx migrate`).                                                                                                                   |
 | Run workflow                                              | Trigger generated workflows with their vendor CLI (`gh`/`glab`/`az`).                                                                                                                                    |
 | Run Vite+ command...                                      | QuickPick over the Vite+ provider commands, run in a terminal.                                                                                                                                           |
 | Create Vite+ project...                                   | `vp create` in a terminal.                                                                                                                                                                               |
-| Install MCP server + skill...                             | `dbx mcp:install` with a provider picker (Claude, Codex, VS Code, OpenCode, Pi or a custom directory).                                                                                                   |
+| Install MCP server + skill...                             | `dbx mcp install` with a provider picker (Claude, Codex, VS Code, OpenCode, Pi or a custom directory).                                                                                                   |
 | Install official skill...                                 | `dbx skills --official` with a provider picker; adds the official dbx docs skill only when missing.                                                                                                      |
-| List MCP installations                                    | `dbx mcp:list` — show where the MCP server + skill are installed.                                                                                                                                        |
+| List MCP installations                                    | `dbx mcp list` — show where the MCP server + skill are installed.                                                                                                                                        |
 | Generate changelog                                        | Run `dbx changelog` in the selected project.                                                                                                                                                             |
 | Clean build artifacts                                     | Remove `dist/` and `*.tsbuildinfo` (`dbx cleanup`).                                                                                                                                                      |
 | Add provider... / Refresh providers                       | Register a custom provider (project or global registry) and reload the provider list.                                                                                                                    |
 | Run command...                                            | Run a provider command (`dbx <command>`) in a terminal (provider tree context menu).                                                                                                                     |
-| Add template... / Remove template...                      | `template:init --add` / `template:list --registry` + `template:remove`.                                                                                                                                  |
+| Add template... / Remove template...                      | `template init --add` / `template list --registry` + `template remove`.                                                                                                                                  |
 | Add template... / Remove template source...               | Registry actions: add a template source or drop one while keeping the files; **Refresh templates** reloads the list.                                                                                     |
 | Create from template...                                   | `dbx create --template <id>` (terminal for online templates; `--online` is added automatically for online sources).                                                                                      |
 | New registry... / Remove registry... / Refresh registries | Manage the provider/template registry search paths and reload the **Registries** view.                                                                                                                   |
@@ -88,9 +108,13 @@ actions, scoped to that project:
 
 ## File Explorer decorations and project reveal
 
-Every file recorded in a project's `.dbx/toolchain/manifest.json` gets a `dbx`
-badge and the contributed blue label color in the File Explorer. The decoration
-refreshes after a sync (and from **Refresh files**), and can be turned off with
+Every file recorded in a project's `.dbx/toolchain/manifest.json` gets a `㏈x`
+badge (the boxed dB glyph plus `x`, with a plain `d` fallback) and the
+contributed blue label color in the File Explorer. VS Code caps decoration
+badges at two characters, so the full `dbx` name cannot be shown there, and `db`
+is widely read as "database", so the compact badge is used; the tooltip still
+says "Managed by deltabox toolchain". The decoration refreshes after a sync (and
+from **Refresh files**), and can be turned off with
 `deltabox.toolchain.decorateManagedFiles`. VS Code has no contribution point
 that overrides a single file's icon inside the active file icon theme, so the
 badge plus label color is the supported marker; changing the icon itself would
@@ -103,7 +127,7 @@ with the extension.
 
 ## Providers, templates and Vite+ in the editor
 
-The **Providers** and **Templates** views read `dbx providers --json` and `dbx template:list --json`, so adding one surfaces it in the UI automatically.
+The **Providers** and **Templates** views read `dbx providers --json` and `dbx template list --json`, so adding one surfaces it in the UI automatically.
 
 ### Plugin mode
 
@@ -131,7 +155,7 @@ Provider search paths can also be added with the **Registries** view; the
 
 ### Add template...
 
-Runs `template:init --add` and asks whether to add the template to the **global** registry (yes by default), so it is available in every
+Runs `template init --add` and asks whether to add the template to the **global** registry (yes by default), so it is available in every
 project.
 
 See [Global templates](/guide/templates#global-templates).
@@ -142,7 +166,7 @@ kept in sync with the CLI config.
 
 ### Remove template source...
 
-Runs `template:list --registry` + `template:remove`.
+Runs `template list --registry` + `template remove`.
 
 The **Registries** view (below **Templates**) shows the detected provider and
 template registries as **Providers** / **Templates** roots.
@@ -180,16 +204,33 @@ Code command; the palette itself never shells out.
 
 ## Auto-sync
 
-The Home view shows the current state as a clickable **Auto-sync enabled** /
-**Auto-sync paused** button (the same secondary style as the other quick
-actions). Opening it lists the global and workspace scopes independently, so a
-global value and a workspace value can disagree:
+The Home view shows a clickable **Toggle auto-sync** button. Opening it lists the
+global and workspace scopes independently, so a global value and a workspace
+value can disagree:
 
 - **Enable/Disable (global)** writes `deltabox.toolchain.enabled` at the global
   VS Code scope and mirrors the value into the CLI global store
   (`~/.dbx/toolchain/cli/config.json`, via `dbx enable/disable --global`).
 - **Enable/Disable (workspace)** writes `.vscode/settings.json` through the
   workspace configuration target (via `dbx enable/disable --workspace`).
+
+The CLI state behind those global settings is scoped too: the stable extension
+uses `~/.dbx/toolchain`, while the dev extension uses an isolated
+`~/.dbx/toolchain/scopes/<scope>` directory. Registry search paths, custom
+providers/templates and the global enabled flag therefore never leak between
+the stable and dev extensions. `dbx reset --global` clears the active scope's
+global state (a stable reset keeps the isolated scopes), and
+`--vscode-scope <scope>` targets a specific one.
+
+Only one of the stable and dev extensions can be enabled at once. The dev
+extension starts disabled (`deltabox.dev.toolchain.enabled: false`); toggling
+either extension disables the counterpart when it is installed, and restores
+the counterpart's previous setting when toggled back. The Home view's
+**Enable/Disable toolchain** button does the same. A project's
+`toolchain.enabled` config has the highest precedence: the Home button is
+disabled and the extension reports that only one of the two can be enabled. The
+dev extension's status bar item is labelled **dbx-dev** so it stays
+distinguishable from the stable extension's **dbx** item.
 
 A project's `toolchain.enabled` config takes precedence over both settings. The
 extension resolves it through the project's CLI (`dbx enabled --json`), so a
@@ -227,23 +268,26 @@ Each item names the config key to opt out with, and opens the existing file.
 
 ## Settings
 
-| Setting                                              | Default         | Description                                                                                                |
-| ---------------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------- |
-| `deltabox.toolchain.enabled`                         | `true`          | Auto sync on watched changes. A project's `toolchain.enabled` config takes precedence.                     |
-| `deltabox.toolchain.debounce`                        | `300`           | Debounce (ms) before a sync.                                                                               |
-| `deltabox.toolchain.command`                         | `sync`          | The command to run on change.                                                                              |
-| `deltabox.toolchain.manageConfigless`                | `false`         | Manage projects without their own `dbx.config.*` (passes `--configless` to sync/watch).                    |
-| `deltabox.toolchain.containerizeTemplates`           | `false`         | Generate Docker artifacts when scaffolding a new project (also prompted per create).                       |
-| `deltabox.toolchain.formatManagedFiles`              | `true`          | Format the managed files written by `dbx sync` (adds `--no-format` when disabled).                         |
-| `deltabox.toolchain.formatManagedFilesFix`           | `true`          | Rewrite managed files when formatting instead of check mode (adds `--no-format-fix` when disabled).        |
-| `deltabox.toolchain.formatManagedFilesCommand`       | `""`            | Override the managed-file formatter command (`{files}` expands to the files). Empty = auto-detect.         |
-| `deltabox.toolchain.formatManagedFilesExclude`       | `[]`            | Managed files to leave unformatted (globs; passed to `dbx sync --format-exclude`).                         |
-| `deltabox.toolchain.enableFormatImportGroupDefaults` | `true`          | Add the resolved workspace `sortImports` custom group when syncing; set `false` to manage groups yourself. |
-| `deltabox.toolchain.decorateManagedFiles`            | `true`          | Show a `dbx` badge and blue label color on files recorded in the project manifests.                        |
-| `deltabox.toolchain.watch`                           | `[]` (resolved) | Inputs that trigger a sync (empty = resolved from the config).                                             |
-| `deltabox.toolchain.version`                         | `""` (auto)     | Pin the `@deltabox/toolchain` version this workspace runs.                                                 |
-| `deltabox.registrySearchPaths`                       | `[]`            | Template registry search paths (dirs or `http(s)` URLs).                                                   |
-| `deltabox.providerRegistrySearchPaths`               | `[]`            | Provider registry search paths (JSON files/dirs/URLs).                                                     |
+| Setting                                              | Default                 | Description                                                                                                |
+| ---------------------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `deltabox.toolchain.enabled`                         | `true`                  | Auto sync on watched changes. A project's `toolchain.enabled` config takes precedence.                     |
+| `deltabox.toolchain.debounce`                        | `300`                   | Debounce (ms) before a sync.                                                                               |
+| `deltabox.toolchain.command`                         | `sync`                  | The command to run on change.                                                                              |
+| `deltabox.toolchain.manageConfigless`                | `false`                 | Manage projects without their own `dbx.config.*` (passes `--configless` to sync/watch).                    |
+| `deltabox.toolchain.containerizeTemplates`           | `false`                 | Generate Docker artifacts when scaffolding a new project (also prompted per create).                       |
+| `deltabox.toolchain.formatManagedFiles`              | `true`                  | Format the managed files written by `dbx sync` (adds `--no-format` when disabled).                         |
+| `deltabox.toolchain.formatManagedFilesFix`           | `true`                  | Rewrite managed files when formatting instead of check mode (adds `--no-format-fix` when disabled).        |
+| `deltabox.toolchain.formatManagedFilesCommand`       | `""`                    | Override the managed-file formatter command (`{files}` expands to the files). Empty = auto-detect.         |
+| `deltabox.toolchain.formatManagedFilesExclude`       | `[]`                    | Managed files to leave unformatted (globs; passed to `dbx sync --format-exclude`).                         |
+| `deltabox.toolchain.enableFormatImportGroupDefaults` | `true`                  | Add the resolved workspace `sortImports` custom group when syncing; set `false` to manage groups yourself. |
+| `deltabox.toolchain.quickActions`                    | default action list     | Home quick actions (`{ title, command, variant }`; `command` is a command shorthand).                      |
+| `deltabox.toolchain.decorateManagedFiles`            | `true`                  | Show a `㏈x` badge (with a `d` fallback) and blue label color on files recorded in the project manifests.  |
+| `deltabox.toolchain.watch`                           | `[]` (resolved)         | Inputs that trigger a sync (empty = resolved from the config).                                             |
+| `deltabox.toolchain.style.horizontal`                | `auto`                  | `auto` follows the Home view's width/orientation; `true`/`false` force horizontal/vertical.                |
+| `deltabox.toolchain.style.breakpoints`               | `[300, 450, 854, 1000]` | Four Home width breakpoints in pixels for the one/two/three/four-column card and button grids.             |
+| `deltabox.toolchain.version`                         | `""` (auto)             | Pin the `@deltabox/toolchain` version this workspace runs.                                                 |
+| `deltabox.registrySearchPaths`                       | `[]`                    | Template registry search paths (dirs or `http(s)` URLs).                                                   |
+| `deltabox.providerRegistrySearchPaths`               | `[]`                    | Provider registry search paths (JSON files/dirs/URLs).                                                     |
 
 `deltabox.toolchain.enableFormatImportGroupDefaults` (default `true`) adds the
 resolved `workspace` group to Oxfmt's `sortImports.customGroups` when the

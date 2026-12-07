@@ -21,7 +21,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
-import { readJsonFile, warningMessage } from '@deltabox/toolchain/shared';
+import { warningMessage } from '@deltabox/toolchain/shared';
+import { readJsonFile } from '@deltabox/toolchain/shared/node';
 
 import { isAppliedOverride, overrideLeaves, revertOverride } from './overrides.js';
 import { parseTsconfig } from './resolve/index.js';

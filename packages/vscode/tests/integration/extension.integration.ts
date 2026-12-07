@@ -11,15 +11,15 @@ suite('deltabox toolchain extension', () => {
         assert.ok(extension.isActive, 'the extension activates');
 
         const commands = await vscode.commands.getCommands(true);
-        for (const id of [
-            'deltabox.toolchain.sync',
-            'deltabox.toolchain.syncAll',
-            'deltabox.toolchain.scaffold',
-            'deltabox.toolchain.providers.refresh',
-            'deltabox.toolchain.templates.refresh',
-            'deltabox.toolchain.registry.refresh',
-        ]) {
-            assert.ok(commands.includes(id), `${id} is registered`);
+        const contributed = (
+            extension.packageJSON as {
+                contributes?: { commands?: Array<{ command?: string }> };
+            }
+        ).contributes?.commands;
+        assert.ok(contributed?.length, 'the extension contributes commands');
+        for (const entry of contributed) {
+            if (!entry.command) continue;
+            assert.ok(commands.includes(entry.command), `${entry.command} is registered`);
         }
     });
 

@@ -4,7 +4,8 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vite-plus/test';
 
-import { readJsoncFile, type SyncTask } from '@deltabox/toolchain/shared';
+import { type SyncContext, type SyncTask } from '@deltabox/toolchain/shared';
+import { readJsoncFile } from '@deltabox/toolchain/shared/node';
 
 import { readManifest, writeManifest } from '../src/manifest.js';
 import { runSync } from '../src/sync.js';
@@ -23,6 +24,22 @@ describe('runSync', () => {
         expect(result.written).toEqual(['a.txt']);
         expect(fs.readFileSync(path.join(cwd, 'a.txt'), 'utf-8')).toBe('hi\n');
         expect(readManifest(cwd).files).toEqual(['a.txt']);
+    });
+
+    it('does not rewrite files that already match the generated content', async () => {
+        const cwd = tmp();
+        const tasks: SyncTask[] = [{ name: 'x', run: () => [{ path: 'a.txt', content: 'hi\n' }] }];
+        await runSync({ tasks, cwd, config: {}, tokens: {}, quiet: true });
+
+        // A byte-identical rewrite would bump the mtime, which makes a watching
+        // auto-sync see its own output as a fresh change.
+        const past = new Date('2020-01-01T00:00:00.000Z');
+        fs.utimesSync(path.join(cwd, 'a.txt'), past, past);
+
+        const result = await runSync({ tasks, cwd, config: {}, tokens: {}, quiet: true });
+        expect(result.written).toEqual([]);
+        expect(result.upToDate).toBe(true);
+        expect(fs.statSync(path.join(cwd, 'a.txt')).mtime.toISOString()).toBe(past.toISOString());
     });
 
     it('prunes files that are no longer generated', async () => {
@@ -346,8 +363,7 @@ describe('runSync', () => {
     it('resolves vscodeSyncTask settings from the config', async () => {
         const cwd = tmp();
         const task = vscodeSyncTask({
-            settings: config =>
-                config.biome ? [{ 'biome.lsp.watcher.kind': 'none' }] : [{ 'x.y': true }],
+            settings: config => (config.fmt ? [{ 'x.y': true }] : [{ 'x.z': true }]),
         });
         await runSync({
             tasks: [task],
@@ -360,8 +376,8 @@ describe('runSync', () => {
         const settings = JSON.parse(
             fs.readFileSync(path.join(cwd, '.vscode/settings.json'), 'utf-8')
         ) as Record<string, unknown>;
-        expect(settings['x.y']).toBe(true);
-        expect(settings['biome.lsp.watcher.kind']).toBeUndefined();
+        expect(settings['x.z']).toBe(true);
+        expect(settings['x.y']).toBeUndefined();
     });
 
     it('rejects a task output path that escapes the project root', async () => {
@@ -472,6 +488,50 @@ describe('runSync', () => {
         )!;
         expect(settings['editor.formatOnSave']).toBe(true);
         expect(settings['x.y']).toBe(true);
+    });
+});
+
+describe('runSync error context', () => {
+    it('records a task failure on the context before re-throwing', async () => {
+        const cwd = tmp();
+        let seen: SyncContext | undefined;
+        const task: SyncTask = {
+            name: 'boom',
+            run: ctx => {
+                seen = ctx;
+                throw new Error('task failed');
+            },
+        };
+
+        await expect(
+            runSync({ tasks: [task], cwd, config: {}, tokens: {}, quiet: true })
+        ).rejects.toThrow('task failed');
+        expect(seen?.error).toBeInstanceOf(Error);
+        expect(seen?.error?.message).toBe('task failed');
+    });
+
+    it('records a beforeSync failure on the context', async () => {
+        const cwd = tmp();
+        let seen: SyncContext | undefined;
+        const task: SyncTask = { name: 'x', run: () => [] };
+
+        await expect(
+            runSync({
+                tasks: [task],
+                cwd,
+                config: {
+                    hooks: {
+                        beforeSync: ctx => {
+                            seen = ctx;
+                            throw new Error('hook failed');
+                        },
+                    },
+                },
+                tokens: {},
+                quiet: true,
+            })
+        ).rejects.toThrow('hook failed');
+        expect(seen?.error?.message).toBe('hook failed');
     });
 });
 

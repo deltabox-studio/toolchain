@@ -9,34 +9,34 @@ import {
     runSync,
     selectProjects,
 } from '@deltabox/toolchain/core';
+import type {
+    MigrationResult,
+    MigrateTarget,
+    ToolchainMigration,
+} from '@deltabox/toolchain/core/types';
 import {
     defineCliCommand,
-    logger,
     parseToolVersions,
     sectionEnabled,
     type ToolingSelection,
-    withSpinner,
 } from '@deltabox/toolchain/shared';
+import { logger, readJsonFile, withSpinner } from '@deltabox/toolchain/shared/node';
 
 import { diffFiles, hasPending } from '../check.js';
 import { listMigrations, migrations } from '../registry.js';
-import type { MigrationResult, MigrateTarget, ToolchainMigration } from '../types/index.js';
 import { findDbxConfig, viteConfigHasFmtLint } from '../vite.js';
 
 /** Whether the project (or an ancestor) declares Vite+; then fmt/lint belong in vite.config. */
 function usesVitePlus(dir: string): boolean {
     let current = path.resolve(dir);
     for (;;) {
-        try {
-            const raw = fs
-                .readFileSync(path.join(current, 'package.json'), 'utf8')
-                .replace(/^\uFEFF/, '');
-            const pkg = JSON.parse(raw) as {
-                dependencies?: Record<string, string>;
-                devDependencies?: Record<string, string>;
-                peerDependencies?: Record<string, string>;
-                optionalDependencies?: Record<string, string>;
-            };
+        const pkg = readJsonFile<{
+            dependencies?: Record<string, string>;
+            devDependencies?: Record<string, string>;
+            peerDependencies?: Record<string, string>;
+            optionalDependencies?: Record<string, string>;
+        }>(path.join(current, 'package.json'));
+        if (pkg) {
             const fields = [
                 pkg.dependencies,
                 pkg.devDependencies,
@@ -44,8 +44,6 @@ function usesVitePlus(dir: string): boolean {
                 pkg.optionalDependencies,
             ];
             if (fields.some(field => field && 'vite-plus' in field)) return true;
-        } catch {
-            // no package.json here; keep walking
         }
         const parent = path.dirname(current);
         if (parent === current) return false;
@@ -536,7 +534,7 @@ export function migrateCommands() {
             },
         }),
         defineCliCommand({
-            name: 'migrate:list',
+            name: 'migrate list',
             description: 'List the registered migrations and whether each is detected.',
             options: [
                 { flags: '--cwd <dir>', description: 'Project root (default: cwd).' },

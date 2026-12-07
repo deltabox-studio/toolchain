@@ -13,8 +13,12 @@ import { fileURLToPath } from 'node:url';
 export function workspacePackageAliases(): Record<string, string> {
     return {
         '@deltabox/toolchain/shared': '@deltabox/toolchain-shared',
+        '@deltabox/toolchain/shared/node': '@deltabox/toolchain-shared/node',
         '@deltabox/toolchain/config/cli': '@deltabox/toolchain-config/cli',
         '@deltabox/toolchain/config': '@deltabox/toolchain-config',
+        '@deltabox/toolchain/core/fmt': '@deltabox/toolchain-core/fmt',
+        '@deltabox/toolchain/core/lint': '@deltabox/toolchain-core/lint',
+        '@deltabox/toolchain/core/types': '@deltabox/toolchain-core/types',
         '@deltabox/toolchain/core': '@deltabox/toolchain-core',
         '@deltabox/toolchain/changelog/cli': '@deltabox/toolchain-changelog/cli',
         '@deltabox/toolchain/changelog': '@deltabox/toolchain-changelog',
@@ -23,7 +27,6 @@ export function workspacePackageAliases(): Record<string, string> {
         '@deltabox/toolchain/pack/cli': '@deltabox/toolchain-pack/cli',
         '@deltabox/toolchain/pack/config/node': '@deltabox/toolchain-pack/config/node',
         '@deltabox/toolchain/pack': '@deltabox/toolchain-pack',
-        '@deltabox/toolchain/biome': '@deltabox/toolchain-biome',
         '@deltabox/toolchain/docker': '@deltabox/toolchain-docker',
         '@deltabox/toolchain/project/cli': '@deltabox/toolchain-project/cli',
         '@deltabox/toolchain/project': '@deltabox/toolchain-project',
@@ -48,8 +51,12 @@ export function workspaceSourceAliases(root?: string): Record<string, string> {
 
     return {
         '@deltabox/toolchain/shared': pkg('shared'),
+        '@deltabox/toolchain/shared/node': sub('shared', 'node.ts'),
         '@deltabox/toolchain/config/cli': sub('config', 'cli/index.ts'),
         '@deltabox/toolchain/config': pkg('config'),
+        '@deltabox/toolchain/core/fmt': sub('core', 'fmt/index.ts'),
+        '@deltabox/toolchain/core/lint': sub('core', 'lint/index.ts'),
+        '@deltabox/toolchain/core/types': sub('core', 'types/index.ts'),
         '@deltabox/toolchain/core': pkg('core'),
         '@deltabox/toolchain/changelog/cli': sub('changelog', 'cli/index.ts'),
         '@deltabox/toolchain/changelog': pkg('changelog'),
@@ -58,7 +65,6 @@ export function workspaceSourceAliases(root?: string): Record<string, string> {
         '@deltabox/toolchain/pack/cli': sub('pack', 'cli/index.ts'),
         '@deltabox/toolchain/pack/config/node': sub('pack', 'config/node.ts'),
         '@deltabox/toolchain/pack': pkg('pack'),
-        '@deltabox/toolchain/biome': pkg('biome'),
         '@deltabox/toolchain/docker': pkg('docker'),
         '@deltabox/toolchain/project/cli': sub('project', 'cli/index.ts'),
         '@deltabox/toolchain/project': pkg('project'),

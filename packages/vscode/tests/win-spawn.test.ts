@@ -5,7 +5,7 @@ import {
     escapeCmdCommand,
     isCmdShim,
     windowsShimCommand,
-} from '../src/win-spawn.js';
+} from '../src/utils/win-spawn.js';
 
 /** True when a cmd metacharacter is left unescaped (not preceded by `^`). */
 function hasUnescapedMeta(value: string): boolean {

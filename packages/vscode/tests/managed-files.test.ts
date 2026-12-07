@@ -11,8 +11,9 @@ import {
     deepestProjectDir,
     isInsideDir,
     ManagedFileIndex,
-} from '../src/managed-files.js';
-import { type Project, type ProjectGroup, trackedFileNodes } from '../src/projects.js';
+} from '../src/core/managed-files.js';
+import { trackedFileNodes } from '../src/core/projects.js';
+import type { Project, ProjectGroup } from '../src/types/index.js';
 
 const dirs: string[] = [];
 

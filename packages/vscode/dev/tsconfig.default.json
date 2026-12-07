@@ -1,0 +1,11 @@
+{
+    "extends": "../tsconfig.default.json",
+    "include": [
+        "src",
+        "vite.config.ts",
+        "../src",
+        "../tests",
+        "../vite.config.ts",
+        "../../../package.json"
+    ]
+}

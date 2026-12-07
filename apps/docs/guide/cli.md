@@ -16,6 +16,7 @@ command line.
 | `--no-update-check` | Do not check for a newer `dbx` version.                        |
 | `--config <file>`   | Use a specific config file instead of discovering one.         |
 | `--no-config`       | Ignore config files and use CLI flags/env defaults only.       |
+| `--strict`          | Fail on a broken config instead of tolerating it.              |
 | `-H, --help`        | Display help for the program or subcommand.                    |
 | `-V, --version`     | Output the version number.                                     |
 
@@ -23,6 +24,13 @@ These override the [`logger` config](/guide/config/logging) and may appear
 before or after the subcommand. `--config` resolves relative to the current
 directory (absolute paths are used as-is); `--no-config` skips discovery
 entirely (including inherited parent configs).
+
+Config loading is tolerant by default: a `dbx.config.*` or a `dbx()` Vite config
+that fails to import is reported as a warning and the command continues with the
+parent/default config, so one broken workspace never takes down unrelated
+commands (or the VS Code views). Pass `--strict` to disable that behavior: the
+error is thrown and the command (or `dbx sync --recursive` walk) fails instead.
+The VS Code extension never passes `--strict`, so its views keep working.
 
 `dbx` checks the npm registry in the background (about once a day) and prints a
 short notice with a link to the release when a newer version is published. The
@@ -50,18 +58,34 @@ Colour is on by default and follows `--no-color` / the [`logger` config](/guide/
 `--no-color` also disables the program's configured help/error colours (the
 `dbx` program passes `disableColors` from the parsed global `color` flag).
 
+## Command names
+
+Nested commands use space-separated paths: `dbx project init`, `dbx template
+list`, `dbx mcp install`. The older colon forms (`dbx project:init`) remain
+available as hidden compatibility aliases; they are not shown in help or the
+generated reference. See the
+[v2 → v3 migration guide](/guide/migrations/v2-v3#command-names-use-spaces) for
+the full mapping.
+
 ## Core
 
-| Command     | Description                                                                                                            |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `projects`  | Discover projects and write `.dbx/toolchain/projects.json`.                                                            |
-| `sync`      | Regenerate every managed file (`--check`, `--recursive`, `--watch`, `--force`, `--only`, `--json`).                    |
-| `watch`     | Sync once, then watch key inputs and re-sync.                                                                          |
-| `reset`     | Remove generated files, the manifest and/or the config (`--all`, `--recursive`); reverts `tsconfig.overrides` first.   |
-| `providers` | List registered providers + their commands (`--json`).                                                                 |
-| `enable`    | Enable the toolchain (`--workspace` by default, or `--global`; `--json`).                                              |
-| `disable`   | Disable the toolchain (`--workspace` by default, or `--global`; `--json`).                                             |
-| `enabled`   | Print the resolved enabled state and scope (`--json`). A config `toolchain.enabled` wins over `.vscode/settings.json`. |
+| Command     | Description                                                                                                                      |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `projects`  | Discover projects and write `.dbx/toolchain/projects.json`.                                                                      |
+| `sync`      | Regenerate every managed file (`--check`, `--recursive`, `--watch`, `--force`, `--only`, `--json`).                              |
+| `watch`     | Sync once, then watch key inputs and re-sync.                                                                                    |
+| `reset`     | Remove generated files, the manifest and/or the config (`--all`, `--recursive`, `--global`); reverts `tsconfig.overrides` first. |
+| `providers` | List registered providers + their commands (`--json`).                                                                           |
+| `enable`    | Enable the toolchain (`--workspace` by default, or `--global`; `--json`).                                                        |
+| `disable`   | Disable the toolchain (`--workspace` by default, or `--global`; `--json`).                                                       |
+| `enabled`   | Print the resolved enabled state and scope (`--json`). A config `toolchain.enabled` wins over `.vscode/settings.json`.           |
+
+`dbx reset --global` also removes the user-level toolchain state for the active
+VS Code scope. The stable extension/CLI keeps the historical
+`~/.dbx/toolchain` directory; other scopes (eg. the dev extension's
+`deltabox.dev`) use an isolated `~/.dbx/toolchain/scopes/<scope>` subtree.
+A stable reset never deletes those scoped directories, and
+`--vscode-scope <scope>` selects one explicitly.
 
 ### Task-only sync
 
@@ -79,10 +103,10 @@ Unknown task names fail with the list of available tasks.
 
 | Command                  | Description                                                                                                      |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| `project:init`           | A single-package TypeScript project (`--package-manager`).                                                       |
-| `project:init:monorepo`  | A monorepo root (add `--example` for one example workspace).                                                     |
-| `project:init:workspace` | A workspace package into an existing monorepo root.                                                              |
-| `project:config`         | Generate `dbx.config.*` for projects missing one (TS/JS, `--skip-config` for graph only; folds `vite.config.*`). |
+| `project init`           | A single-package TypeScript project (`--package-manager`).                                                       |
+| `project init monorepo`  | A monorepo root (add `--example` for one example workspace).                                                     |
+| `project init workspace` | A workspace package into an existing monorepo root.                                                              |
+| `project config`         | Generate `dbx.config.*` for projects missing one (TS/JS, `--skip-config` for graph only; folds `vite.config.*`). |
 | `create`                 | Scaffold from a template (`--template`/`--kind`, `--name`, `--scope`, `--out`).                                  |
 
 Templates that declare inputs/actions are prompted for them (`--var key=value`,
@@ -96,13 +120,13 @@ prompts for the template, name and scope with clack; Ctrl-C cancels. See
 
 | Command             | Description                                                                          |
 | ------------------- | ------------------------------------------------------------------------------------ |
-| `template:list`     | List templates (`--kind`, `--registry`, `--online`, `--json`).                       |
-| `template:init`     | Write a `template.json` to a directory (`--kind`, `--name`, `--add`, `--no-global`). |
-| `template:add`      | Record a source (auto-inits local; `--no-global` keeps it project-only).             |
-| `template:remove`   | Remove a source by id or `type:locate`.                                              |
-| `template:registry` | List/add/remove the global template search paths (`--vscode-dir`, `--clear`).        |
+| `template list`     | List templates (`--kind`, `--registry`, `--online`, `--json`).                       |
+| `template init`     | Write a `template.json` to a directory (`--kind`, `--name`, `--add`, `--no-global`). |
+| `template add`      | Record a source (auto-inits local; `--no-global` keeps it project-only).             |
+| `template remove`   | Remove a source by id or `type:locate`.                                              |
+| `template registry` | List/add/remove the global template search paths (`--vscode-dir`, `--clear`).        |
 | `registry`          | List/add/remove/set template **or provider** registries (`--kind`, `--scope`).       |
-| `template:info`     | Show one template.                                                                   |
+| `template info`     | Show one template.                                                                   |
 
 See [Templates](/guide/templates).
 
@@ -117,7 +141,7 @@ dbx migrate --from all                     # every detected source
 dbx migrate --from vite --recursive --write  # migrate every detected project
 dbx migrate --recursive                    # interactive project picker
 dbx migrate --check                        # CI: exit 1 when stale
-dbx migrate:list
+dbx migrate list
 ```
 
 See [Migrations](/guide/migrations/).
@@ -127,7 +151,7 @@ See [Migrations](/guide/migrations/).
 | Command                     | Description                                                                        |
 | --------------------------- | ---------------------------------------------------------------------------------- |
 | `tsconfig`                  | Regenerate workspace `tsconfig.json` files (`--restore [kind]` reverts overrides). |
-| `cleanup` / `cleanup:turbo` | Remove build artifacts / the turbo cache.                                          |
+| `cleanup` / `cleanup turbo` | Remove build artifacts / the turbo cache.                                          |
 | `changelog`                 | Derive the semver bump and update CHANGELOG + versions.                            |
 | `workflow`                  | Trigger generated workflows with their vendor CLI (`gh`, `glab` or `az`).          |
 
@@ -160,7 +184,7 @@ directly and through the `vite` namespace:
 dbx fmt                 # the active formatter (vp fmt when Oxc)
 dbx run -r build        # forwards to `vp run -r build`
 dbx vite dev            # explicit namespace (always works)
-dbx vite:build          # named alias for `vp build`
+dbx vite build          # named alias for `vp build`
 ```
 
 A bare `dbx <command>` is forwarded to Vite+ when the name (or a Vite+ alias)
@@ -185,15 +209,15 @@ import {
 } from '@deltabox/toolchain/cli';
 ```
 
-| Export                                 | Description                                                            |
-| -------------------------------------- | ---------------------------------------------------------------------- |
-| `createCli(commands?, options?)`       | Build the `dbx` engine program (global flags + built-in commands).     |
-| `runCli(argv?, options?)`              | Parse and run the CLI (extracts logger flags, then defaults Vite+).    |
-| `builtinCommands()`                    | The commands built into the root CLI (config commands need an engine). |
-| `withCliContext(commands)`             | Wrap commands with dbx config loading, logging and framing.            |
-| `withDefaultVite(argv, commandNames?)` | Insert `vite` before a bare Vite+ command (built-ins win).             |
-| `extractLogOptions(argv)`              | Pull `--log-level` / `--color` / `--no-color` out of argv.             |
-| `extractConfigSelection(argv)`         | Pull `--config <file>` / `--no-config` out of argv.                    |
+| Export                                 | Description                                                                       |
+| -------------------------------------- | --------------------------------------------------------------------------------- |
+| `createCli(commands?, options?)`       | Build the `dbx` engine program (global flags + built-in commands).                |
+| `runCli(argv?, options?)`              | Parse and run the CLI (extracts logger flags, then defaults Vite+).               |
+| `builtinCommands()`                    | The commands built into the root CLI (config commands need an engine).            |
+| `withCliContext(commands)`             | Wrap commands with dbx config loading, logging and framing.                       |
+| `withDefaultVite(argv, commandNames?)` | Insert `vite` before a bare Vite+ command (built-ins win).                        |
+| `extractLogOptions(argv)`              | Pull `--log-level` / `--color` / `--no-color` out of argv.                        |
+| `extractConfigSelection(argv)`         | Pull `--config <file>` / `--no-config` / `--configless` / `--strict` out of argv. |
 
 `createCli(commands)` accepts a typed command array (for example from
 `defineCliCommand`) and keeps the command/option types on `program.commands`;
@@ -205,7 +229,7 @@ Invalid argv prints only the error message by default. Pass
 `runCli(argv, { helpOnError: true })` to also print the full help after an
 unknown option/command or a bad value.
 
-`dbx` groups options and commands by default: `vite:list` is listed under a
+`dbx` groups options and commands by default: `vite list` is listed under a
 `Vite+ commands:` heading. The built-in commands mirror the docs sidebar:
 core workspace commands stay under `Commands:`, followed by
 `Project & templates`, `Tooling`, `Automation & API`, `Agents` and `Vite+`.

@@ -2,7 +2,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import {
-    logger,
     type ManagedFile,
     type ProjectType,
     type Replacements,
@@ -11,6 +10,7 @@ import {
     type SyncTask,
     type ToolchainConfig,
 } from '@deltabox/toolchain/shared';
+import { logger } from '@deltabox/toolchain/shared/node';
 
 import {
     formatManagedFiles,
@@ -90,6 +90,11 @@ export function selectSyncTasks(tasks: SyncTask[], only: string[]): SyncTask[] {
     return only.map(name => byName.get(name)!);
 }
 
+/** Coerce a thrown value to an `Error` (hooks may throw strings). */
+function asError(value: unknown): Error {
+    return value instanceof Error ? value : new Error(String(value));
+}
+
 /**
  * Run every enabled sync task, writing the managed files and pruning files that
  * are no longer generated. With `check: true` nothing is written: drift is
@@ -135,7 +140,12 @@ export async function runSync(options: RunSyncOptions): Promise<SyncResult> {
         },
     };
     const hooks = config.hooks ?? {};
-    await hooks.beforeSync?.(ctx);
+    try {
+        await hooks.beforeSync?.(ctx);
+    } catch (error) {
+        ctx.error = asError(error);
+        throw error;
+    }
 
     const applicable = tasks.filter(
         task =>
@@ -157,11 +167,16 @@ export async function runSync(options: RunSyncOptions): Promise<SyncResult> {
     const files: ManagedFile[] = [];
     for (const task of active) {
         log(`  - ${task.name}`);
-        await hooks.beforeTask?.({ task, ctx });
-        const result = await task.run(ctx);
-        const produced = Array.isArray(result) ? result : undefined;
-        if (produced) files.push(...produced);
-        await hooks.afterTask?.({ task, ctx, ...(produced ? { files: produced } : {}) });
+        try {
+            await hooks.beforeTask?.({ task, ctx });
+            const result = await task.run(ctx);
+            const produced = Array.isArray(result) ? result : undefined;
+            if (produced) files.push(...produced);
+            await hooks.afterTask?.({ task, ctx, ...(produced ? { files: produced } : {}) });
+        } catch (error) {
+            ctx.error = asError(error);
+            throw error;
+        }
     }
 
     // A task must never write outside the project root (eg. `..` or an absolute
@@ -198,7 +213,8 @@ export async function runSync(options: RunSyncOptions): Promise<SyncResult> {
     const keep = new Set<string>();
     for (const task of options.tasks) {
         if (task.projectTypes && !task.projectTypes.includes(projectType)) continue;
-        const patterns = typeof task.keep === 'function' ? task.keep(config) : (task.keep ?? []);
+        const patterns =
+            typeof task.keep === 'function' ? task.keep(ctx.config) : (task.keep ?? []);
         for (const pattern of patterns) keep.add(pattern);
     }
     const isKept = (relative: string): boolean => {
@@ -280,7 +296,7 @@ export async function runSync(options: RunSyncOptions): Promise<SyncResult> {
     // the comparison uses the same content the user will get. In check mode the
     // original files are restored afterwards; nothing is left behind.
     let preWritten = false;
-    const formatting = resolveManagedFormatting({ setting: options.format, config });
+    const formatting = resolveManagedFormatting({ setting: options.format, config: ctx.config });
     if (formatting.enabled && desired.size > 0) {
         try {
             for (const [relative, content] of desired) {
@@ -289,8 +305,13 @@ export async function runSync(options: RunSyncOptions): Promise<SyncResult> {
                 fs.mkdirSync(path.dirname(abs), { recursive: true });
                 fs.writeFileSync(abs, content, 'utf-8');
             }
+            // User-owned (`track: false`) files are written only when their
+            // content changes and are never formatted: formatting rewrites them
+            // even when the content is stable. In plugin mode that includes the
+            // root `vite.config.*`, which the VS Code auto-sync also watches — a
+            // formatter rewrite would make every sync trigger the next one.
             const formatTargets = [...desired.keys()].filter(
-                relative => !unformatted.has(relative)
+                relative => !unformatted.has(relative) && !untracked.has(relative)
             );
             // Check mode writes the generated content temporarily and formats it
             // in fix mode, then restores the originals in `finally`. Forcing the
@@ -298,7 +319,7 @@ export async function runSync(options: RunSyncOptions): Promise<SyncResult> {
             // invisible (the unformatted output would compare equal to itself).
             const formatted = await formatManagedFiles(cwd, formatTargets, {
                 setting: options.format,
-                config,
+                config: ctx.config,
                 check: false,
             });
             if (formatted.ran && formatted.code !== 0) {
@@ -338,7 +359,7 @@ export async function runSync(options: RunSyncOptions): Promise<SyncResult> {
             log('Run `dbx sync` to regenerate them.');
         }
         const summary = { written: [], changed, removed, removedFiles, upToDate };
-        await hooks.afterSync?.({ cwd, config, result: summary });
+        await hooks.afterSync?.({ cwd, config: ctx.config, result: summary });
         return summary;
     }
 
@@ -348,6 +369,10 @@ export async function runSync(options: RunSyncOptions): Promise<SyncResult> {
     } else {
         for (const [relative, content] of desired) {
             const abs = path.resolve(cwd, relative);
+            // Never touch a file that already has the desired content. A
+            // byte-identical rewrite bumps its mtime, which makes the VS Code
+            // auto-sync watcher see its own output as a fresh change.
+            if (fs.existsSync(abs) && fs.readFileSync(abs, 'utf-8') === content) continue;
             fs.mkdirSync(path.dirname(abs), { recursive: true });
             fs.writeFileSync(abs, content, 'utf-8');
             written.push(relative);
@@ -372,6 +397,6 @@ export async function runSync(options: RunSyncOptions): Promise<SyncResult> {
         }.`
     );
     const summary = { written, changed, removed, removedFiles, upToDate };
-    await hooks.afterSync?.({ cwd, config, result: summary });
+    await hooks.afterSync?.({ cwd, config: ctx.config, result: summary });
     return summary;
 }

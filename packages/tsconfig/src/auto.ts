@@ -18,6 +18,7 @@ import {
     splitPackageName,
     type ToolchainTsconfigAliasRewrite,
 } from '@deltabox/toolchain/shared';
+import { readJsonFile } from '@deltabox/toolchain/shared/node';
 
 import { resolveTsconfigCompilerOption } from './resolve/index.js';
 import {
@@ -664,15 +665,12 @@ export function buildAutoTsconfig(
 
 /** Read/parse the auto state sidecar (`.dbx/toolchain/tsconfig-auto.json`). */
 export function readAutoState(file: string): TsconfigAutoState | undefined {
-    try {
-        const parsed = JSON.parse(fs.readFileSync(file, 'utf-8')) as Partial<TsconfigAutoState>;
-        return {
-            paths: Array.isArray(parsed.paths) ? parsed.paths : [],
-            references: Array.isArray(parsed.references) ? parsed.references : [],
-        };
-    } catch {
-        return undefined;
-    }
+    const parsed = readJsonFile<Partial<TsconfigAutoState>>(file);
+    if (!parsed) return undefined;
+    return {
+        paths: Array.isArray(parsed.paths) ? parsed.paths : [],
+        references: Array.isArray(parsed.references) ? parsed.references : [],
+    };
 }
 
 /** The sidecar path for a repo root. */

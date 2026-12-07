@@ -72,10 +72,10 @@ import { resolve } from 'node:path';
 import {
     type ChangelogBreakingSetting,
     type ChangelogConfig,
-    logger,
     resolveCommitlintEnabled,
     type ToolchainHooks,
 } from '@deltabox/toolchain/shared';
+import { logger } from '@deltabox/toolchain/shared/node';
 
 import type {
     ChangelogGroupsSetting,

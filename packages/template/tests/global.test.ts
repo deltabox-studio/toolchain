@@ -25,6 +25,7 @@ beforeEach(() => {
 afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+    delete process.env.DBX_VSCODE_SCOPE;
     fs.rmSync(home, { recursive: true, force: true });
 });
 
@@ -62,6 +63,35 @@ describe('global template registry', () => {
         const text = fs.readFileSync(settings, 'utf-8');
         expect(text).toContain('// keep me');
         expect(text).toContain('"editor.tabSize": 4');
+        expect(text).toContain('"deltabox.registrySearchPaths"');
+    });
+
+    it('reads/writes the development extension scope', () => {
+        const vscodeDir = path.join(home, 'Code', 'User');
+        fs.mkdirSync(vscodeDir, { recursive: true });
+        const paths = [path.join(home, 'dev-a')];
+
+        expect(writeVscodeSearchPaths(vscodeDir, paths, 'deltabox.dev')).toBe(true);
+        expect(readVscodeSearchPaths(vscodeDir, 'deltabox.dev')).toEqual(paths);
+        expect(readVscodeSearchPaths(vscodeDir)).toEqual([]);
+        const text = fs.readFileSync(path.join(vscodeDir, 'settings.json'), 'utf-8');
+        expect(text).toContain('"deltabox.dev.registrySearchPaths"');
+        expect(text).not.toContain('"deltabox.registrySearchPaths"');
+    });
+
+    it('keeps the CLI config isolated per VS Code scope', () => {
+        writeGlobalCliConfig({ registrySearchPaths: '/stable-templates' });
+        writeGlobalCliConfig({ registrySearchPaths: ['/dev-templates'] }, 'deltabox.dev');
+
+        expect(readGlobalCliConfig().registrySearchPaths).toBe('/stable-templates');
+        expect(readGlobalCliConfig('deltabox.dev').registrySearchPaths).toEqual(['/dev-templates']);
+        expect(
+            resolveTemplateSearchPaths(undefined, { vscodeScope: 'deltabox.dev' }).paths
+        ).toEqual(['/dev-templates']);
+
+        expect(defaultGlobalTemplatesDir('deltabox.dev')).toBe(
+            path.join(home, '.dbx', 'toolchain', 'scopes', 'deltabox.dev', '.registry', 'templates')
+        );
     });
 
     it('copies a registered template into the global dir and loads it', async () => {

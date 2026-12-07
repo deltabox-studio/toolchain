@@ -1,13 +1,8 @@
 import * as vscode from 'vscode';
 
-import { discoverProjects, type Project } from '../projects.js';
-import type { CommandDeps } from './deps.js';
+import { discoverProjects } from '../core/projects.js';
+import type { CommandDeps, GenerateCommands, Project } from '../types/index.js';
 import { pickProjects } from './helpers.js';
-
-export interface GenerateCommands {
-    generateConfigs: () => Promise<void>;
-    generateProjectConfig: (dir?: string, label?: string) => Promise<void>;
-}
 
 interface ConfigGenerationOptions {
     skipConfig: boolean;
@@ -48,9 +43,9 @@ async function pickConfigGeneration(): Promise<ConfigGenerationOptions | undefin
     return { skipConfig: false, language: language.value };
 }
 
-/** The `project:config` flags for a generation choice. */
+/** The `project config` flags for a generation choice. */
 function configArgs(options: ConfigGenerationOptions, force = false): string[] {
-    const args = ['project:config'];
+    const args = ['project', 'config'];
     if (options.skipConfig) args.push('--skip-config');
     else if (options.language) args.push('--language', options.language);
     if (force) args.push('--force');

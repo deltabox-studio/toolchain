@@ -37,7 +37,6 @@ export default {
                 'project',
                 'tsconfig',
                 'pack',
-                'biome',
                 'vite',
                 'docker',
                 'template',

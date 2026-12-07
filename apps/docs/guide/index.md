@@ -60,7 +60,7 @@ dbx migrate --recursive        # pick which projects to migrate
 
 `dbx migrate` without `--from` still detects the sources automatically; the
 prompt is only for the project selection with `--recursive`. Pass `--json`, pipe
-the command, or supply the flags to run non-interactively. `dbx template:init`
+the command, or supply the flags to run non-interactively. `dbx template init`
 also accepts flags (`--name`, `--kind`, ...) for scripted use.
 
 ## Create a config
@@ -81,13 +81,13 @@ does.
 Or, for a project that does not use Vite, scaffold a standalone config:
 
 ```sh
-dbx project:config        # detect + write dbx.config.ts
+dbx project config        # detect + write dbx.config.ts
 ```
 
 Or start from a template:
 
 ```sh
-dbx template:list
+dbx template list
 dbx create --template project --name my-app --out ./my-app
 ```
 
@@ -117,13 +117,23 @@ the manifest (it holds no absolute paths):
 `dbx sync` adds this block to an existing `.gitignore` automatically, so you only
 need to add it by hand when the repo has no `.gitignore` yet.
 
+The manifest also records the versions that last synced it (`versions.dbx` and
+`versions.vscode`). The CLI and the VS Code extension are versioned
+independently, so the extension checks the pair it actually talks to instead of
+assuming the two versions are equal. A workspace can therefore pin a different
+dbx version while still advertising the matching extension version. Use
+`dbx version --json` to print the pair for the running CLI.
+
 ## What gets managed
 
 | Area                                                                | Section in the config         |
 | ------------------------------------------------------------------- | ----------------------------- |
 | GitHub workflows, commitlint, Conventional-Commits VS Code settings | `ci`                          |
 | `biome.json` (formatter/linter)                                     | `fmt.biome` / `lint.biome`    |
-| `.oxfmtrc.json` / `.oxlintrc.json` (Oxc)                            | `fmt.oxc` / `lint.oxc`        |
+| `.prettierrc.json` + `.prettierignore`                              | `fmt.prettier`                |
+| `dprint.json`                                                       | `fmt.dprint`                  |
+| `.eslintrc.json`                                                    | `lint.eslint`                 |
+| `.oxfmtrc.json` / `.oxlintrc.json` (Oxc; not in Vite+ mode)         | `fmt.oxc` / `lint.oxc`        |
 | Workspace `tsconfig.json` files (aliases + references)              | `tsconfig`                    |
 | `vite.config.ts` (Vite+ consumers)                                  | `vite`                        |
 | Template sources / scaffolding                                      | `templates`                   |

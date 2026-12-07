@@ -6,11 +6,11 @@ import {
     type ManagedFile,
     type PackageJson,
     projectToPackageJson,
-    readJsonAt,
     regenerateEnabled,
     splitPackageName,
     type SyncTask,
 } from '@deltabox/toolchain/shared';
+import { readJsonAt } from '@deltabox/toolchain/shared/node';
 
 /** The nearest ancestor directory containing a `.git` entry (the repo root). */
 function gitRoot(cwd: string): string | undefined {

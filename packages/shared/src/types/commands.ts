@@ -1,8 +1,8 @@
 import type { Simplify } from 'type-fest';
 
-import type { ProjectType } from '../config-types.js';
-import type { Replacements } from '../template.js';
+import type { Replacements } from '../utils/template.js';
 import type { Awaitable } from './common.js';
+import type { ProjectType } from './config.js';
 import type { SyncTask } from './sync.js';
 import type { ToolchainConfig } from './toolchain.js';
 
@@ -195,7 +195,7 @@ export interface CliCommand<
     aliases?: string[];
     /**
      * Optional help group. Overrides the group derived from a delimited command
-     * name (`vite:list` -> `vite`) when command grouping is enabled.
+     * name (`vite list` -> `vite`) when command grouping is enabled.
      */
     group?: string;
     /** Human-readable description. */
@@ -213,7 +213,7 @@ export interface CliCommand<
     inherit?: boolean;
     /**
      * Forward every operand (including unknown flags) to the command instead of
-     * parsing them. Used by provider passthrough commands (eg. `vite:dev`), which
+     * parsing them. Used by provider passthrough commands (eg. `vite dev`), which
      * hand their raw argv to the wrapped binary. The raw operands arrive under
      * the `args` key of the run argument (typed `string[]`).
      */

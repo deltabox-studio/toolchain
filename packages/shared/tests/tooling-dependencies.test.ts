@@ -6,7 +6,7 @@ import {
     declaresTool,
     parseToolVersions,
     toolingDependencies,
-} from '../src/tooling-dependencies.js';
+} from '../src/tooling/tooling-dependencies.js';
 
 describe('tooling dependency defaults', () => {
     it('pins the latest stable versions', () => {

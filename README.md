@@ -149,7 +149,7 @@ export default defineConfig({
         project: { type: 'monorepo-root', name: 'myapp', scope: '@org' },
         changelog: { workflows: { ci: true, release: true } },
         tsconfig: { refs: true },
-        biome: true,
+        fmt: { biome: true },
         vite: { fmt: { semi: true, singleQuote: true } },
     },
 });
@@ -239,7 +239,7 @@ guide](https://toolchain.dbx.studio/guide/config-generator) for loading,
 overriding and validating the config.
 
 The toolchain generates its own config types this way — see
-`packages/shared/src/config-types.ts` and the [config generator
+`packages/shared/src/types/config.ts` and the [config generator
 guide](https://toolchain.dbx.studio/guide/config-generator#generated-outputs).
 
 `configCommands({ engine })` also exposes the same generators as `config:*`
@@ -299,18 +299,18 @@ See the [providers guide](https://toolchain.dbx.studio/guide/providers).
 Every public dbx capability is also available over MCP. Run the server directly:
 
 ```sh
-dbx mcp:serve
+dbx mcp serve
 ```
 
 or install it (with a `deltabox` skill) into your AI harness/editor:
 
 ```sh
-dbx mcp:install --provider claude
-dbx mcp:install --provider vscode --scope global
+dbx mcp install --provider claude
+dbx mcp install --provider vscode --scope global
 ```
 
 Builtin providers: `claude`, `codex`, `vscode`, `opencode`, `pi`, and `custom`
-(a directory you choose). `dbx mcp:list` prints the exact files. The VS Code
+(a directory you choose). `dbx mcp list` prints the exact files. The VS Code
 extension exposes the same installer from its command palette.
 
 ## CLI

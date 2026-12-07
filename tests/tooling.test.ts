@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 import {
     DEFAULT_FMT_RULES,
     DEFAULT_LINT_RULES,
+    runSync,
     sectionConfig,
     type SyncContext,
     type ToolchainConfig,
@@ -55,20 +56,22 @@ describe('normalizeToolingConfig', () => {
             { fmt: true, lint: true },
             { cwd, vscodeSettingsPath: missingSettings(cwd) }
         );
-        expect(fmtOf(config)?.prettier).toEqual({});
-        expect(fmtOf(config)?.oxc).toBeUndefined();
-        expect(lintOf(config)?.eslint).toEqual({});
+        expect(fmtOf(config)?.oxc).toEqual(DEFAULT_FMT_RULES);
+        expect(fmtOf(config)?.prettier).toBeUndefined();
+        expect(lintOf(config)?.oxc).toEqual(DEFAULT_LINT_RULES);
+        expect(lintOf(config)?.eslint).toBeUndefined();
         expect(warnings).toEqual([]);
     });
 
-    it('prefers a higher-precedence installed tool', async () => {
+    it('maps discovered non-Oxc tools to Oxc defaults', async () => {
         const cwd = tmp();
         packageJson(cwd, { '@biomejs/biome': '^2', prettier: '^3' });
         const { config } = await normalizeToolingConfig(
             { fmt: true },
             { cwd, vscodeSettingsPath: missingSettings(cwd) }
         );
-        expect(fmtOf(config)?.biome).toEqual({});
+        expect(fmtOf(config)?.oxc).toEqual(DEFAULT_FMT_RULES);
+        expect(fmtOf(config)?.biome).toBeUndefined();
         expect(fmtOf(config)?.prettier).toBeUndefined();
     });
 
@@ -106,19 +109,19 @@ describe('normalizeToolingConfig', () => {
         expect(warnings).toEqual(['fmt.no-tool', 'lint.no-tool']);
     });
 
-    it('detects Prettier from a user-owned config file', async () => {
+    it('maps a user-owned Prettier config into Oxc', async () => {
         const cwd = tmp();
         writeJson(path.join(cwd, '.prettierrc'), { singleQuote: false, printWidth: 90 });
         const { config, warnings } = await normalizeToolingConfig(
             { fmt: true },
             { cwd, vscodeSettingsPath: missingSettings(cwd) }
         );
-        expect(fmtOf(config)?.prettier).toEqual({ singleQuote: false, printWidth: 90 });
-        expect(fmtOf(config)?.oxc).toBeUndefined();
+        expect(fmtOf(config)?.oxc).toMatchObject({ singleQuote: false, printWidth: 90 });
+        expect(fmtOf(config)?.prettier).toBeUndefined();
         expect(warnings).toEqual([]);
     });
 
-    it('prefers the nearest package.json tool over a root-installed one', async () => {
+    it('keeps the nearest discovered tool mapped to Oxc', async () => {
         const root = tmp();
         packageJson(root, { 'vite-plus': '^1' });
         const cwd = path.join(root, 'packages/app');
@@ -128,11 +131,11 @@ describe('normalizeToolingConfig', () => {
             { fmt: true },
             { cwd, vscodeSettingsPath: missingSettings(cwd) }
         );
-        expect(fmtOf(config)?.prettier).toEqual({});
-        expect(fmtOf(config)?.oxc).toBeUndefined();
+        expect(fmtOf(config)?.oxc).toEqual(DEFAULT_FMT_RULES);
+        expect(fmtOf(config)?.prettier).toBeUndefined();
     });
 
-    it('uses the project .vscode/settings.json before installed tools', async () => {
+    it('maps editor-discovered tools to Oxc', async () => {
         const cwd = tmp();
         packageJson(cwd, { 'vite-plus': '^1' });
         writeJson(path.join(cwd, '.vscode/settings.json'), {
@@ -143,13 +146,13 @@ describe('normalizeToolingConfig', () => {
             { fmt: true, lint: true },
             { cwd, vscodeSettingsPath: missingSettings(cwd) }
         );
-        expect(fmtOf(config)?.prettier).toEqual({});
-        expect(lintOf(config)?.eslint).toEqual({});
-        expect(fmtOf(config)?.oxc).toBeUndefined();
-        expect(lintOf(config)?.oxc).toBeUndefined();
+        expect(fmtOf(config)?.oxc).toEqual(DEFAULT_FMT_RULES);
+        expect(lintOf(config)?.oxc).toEqual(DEFAULT_LINT_RULES);
+        expect(fmtOf(config)?.prettier).toBeUndefined();
+        expect(lintOf(config)?.eslint).toBeUndefined();
     });
 
-    it('detects a tool from an ancestor config file', async () => {
+    it('maps an ancestor config into Oxc', async () => {
         const root = tmp();
         writeJson(path.join(root, '.prettierrc'), { singleQuote: true });
         const cwd = path.join(root, 'packages/app');
@@ -158,17 +161,18 @@ describe('normalizeToolingConfig', () => {
             { fmt: true },
             { cwd, vscodeSettingsPath: missingSettings(cwd) }
         );
-        expect(fmtOf(config)?.prettier).toEqual({ singleQuote: true });
+        expect(fmtOf(config)?.oxc).toMatchObject({ singleQuote: true });
     });
 
-    it('detects a linter from a config file', async () => {
+    it('maps a linter config into Oxc', async () => {
         const cwd = tmp();
         writeJson(path.join(cwd, '.eslintrc.json'), { rules: { eqeqeq: 'warn' } });
         const { config } = await normalizeToolingConfig(
             { lint: true },
             { cwd, vscodeSettingsPath: missingSettings(cwd) }
         );
-        expect(lintOf(config)?.eslint).toEqual({ rules: { eqeqeq: 'warn' } });
+        expect(lintOf(config)?.oxc).toMatchObject({ rules: { eqeqeq: 'warn' } });
+        expect(lintOf(config)?.eslint).toBeUndefined();
     });
 
     it('folds a user-owned Oxc config into the defaults', async () => {
@@ -184,7 +188,7 @@ describe('normalizeToolingConfig', () => {
         });
     });
 
-    it('resolves a tool from the VS Code user settings language blocks', async () => {
+    it('maps a tool from the VS Code user settings language blocks into Oxc', async () => {
         const cwd = tmp();
         const settings = path.join(cwd, 'settings.json');
         writeJson(settings, {
@@ -195,8 +199,8 @@ describe('normalizeToolingConfig', () => {
             { fmt: true, lint: true },
             { cwd, vscodeSettingsPath: settings }
         );
-        expect(fmtOf(config)?.prettier).toEqual({});
-        expect(lintOf(config)?.eslint).toEqual({});
+        expect(fmtOf(config)?.oxc).toEqual(DEFAULT_FMT_RULES);
+        expect(lintOf(config)?.oxc).toEqual(DEFAULT_LINT_RULES);
         expect(warnings).toEqual([]);
     });
 });
@@ -210,6 +214,35 @@ describe('discoverTooling', () => {
         );
         expect(result.fmt).toEqual({ tool: 'biome', source: 'config' });
         expect(result.lint).toEqual({ tool: 'biome', source: 'config' });
+    });
+
+    it('keeps the full precedence for fmt/lint APIs', () => {
+        const cwd = tmp();
+        const options = { cwd, vscodeSettingsPath: missingSettings(cwd) };
+        expect(
+            discoverTooling(
+                {
+                    fmt: { dprint: true, prettier: true, biome: true, oxc: true },
+                    lint: { eslint: true, biome: true, oxc: true },
+                },
+                options
+            )
+        ).toMatchObject({
+            fmt: { tool: 'oxc' },
+            lint: { tool: 'oxc' },
+        });
+        expect(
+            discoverTooling(
+                {
+                    fmt: { dprint: true, prettier: true, biome: true },
+                    lint: { eslint: true, biome: true },
+                },
+                options
+            )
+        ).toMatchObject({
+            fmt: { tool: 'biome' },
+            lint: { tool: 'biome' },
+        });
     });
 
     it('discovers config files in precedence order', () => {
@@ -265,7 +298,7 @@ describe('discoverTooling', () => {
 });
 
 describe('toolingDefaultsTask', () => {
-    it('mutates the config and emits the shared no-tool warnings', async () => {
+    it('replaces the config and emits the shared no-tool warnings', async () => {
         const cwd = tmp();
         const config: ToolchainConfig = { fmt: true, lint: true };
         const warnings: { message: string; id?: string }[] = [];
@@ -279,9 +312,81 @@ describe('toolingDefaultsTask', () => {
             warn: (message, id) => warnings.push({ message, id }),
         };
         await toolingDefaultsTask({ vscodeSettingsPath: missingSettings(cwd) }).run(ctx);
-        expect(fmtOf(config)?.oxc).toEqual(DEFAULT_FMT_RULES);
-        expect(lintOf(config)?.oxc).toEqual(DEFAULT_LINT_RULES);
+        expect(fmtOf(ctx.config)?.oxc).toEqual(DEFAULT_FMT_RULES);
+        expect(lintOf(ctx.config)?.oxc).toEqual(DEFAULT_LINT_RULES);
+        // The caller's object stays untouched so watch mode keeps the raw config.
+        expect(fmtOf(config)?.oxc).toBeUndefined();
         expect(warnings.map(warning => warning.id)).toEqual(['fmt.no-tool', 'lint.no-tool']);
         expect(warnings[0]?.message).toContain('falling back to Oxc');
+    });
+
+    it('throws when a configured formatter has no dependency', async () => {
+        const cwd = tmp();
+        const ctx: SyncContext = {
+            cwd,
+            projectType: 'project',
+            config: { fmt: { biome: true } },
+            tokens: {},
+            log: () => {},
+            warn: () => {},
+        };
+        await expect(toolingDefaultsTask().run(ctx)).rejects.toThrow(/@biomejs\/biome/);
+    });
+
+    it('throws when a configured linter has no dependency', async () => {
+        const cwd = tmp();
+        const ctx: SyncContext = {
+            cwd,
+            projectType: 'project',
+            config: { lint: { eslint: true } },
+            tokens: {},
+            log: () => {},
+            warn: () => {},
+        };
+        await expect(toolingDefaultsTask().run(ctx)).rejects.toThrow(/eslint/);
+    });
+
+    it('accepts a configured tool whose dependency is installed', async () => {
+        const cwd = tmp();
+        packageJson(cwd, { '@biomejs/biome': '^2' });
+        const ctx: SyncContext = {
+            cwd,
+            projectType: 'project',
+            config: { fmt: { biome: true } },
+            tokens: {},
+            log: () => {},
+            warn: () => {},
+        };
+        await expect(toolingDefaultsTask().run(ctx)).resolves.toEqual([]);
+    });
+
+    it('checks an explicit Vite+ Oxc section too', async () => {
+        const cwd = tmp();
+        const config: ToolchainConfig = { vite: { fmt: true } };
+        const task = toolingDefaultsTask({ vscodeSettingsPath: missingSettings(cwd) });
+        expect(task.enabled?.(config)).toBe(true);
+        await expect(
+            task.run({
+                cwd,
+                projectType: 'project',
+                config,
+                tokens: {},
+                log: () => {},
+                warn: () => {},
+            })
+        ).rejects.toThrow(/oxfmt/);
+    });
+
+    it('propagates the missing dependency through runSync', async () => {
+        const cwd = tmp();
+        await expect(
+            runSync({
+                tasks: [toolingDefaultsTask({ vscodeSettingsPath: missingSettings(cwd) })],
+                cwd,
+                config: { fmt: { prettier: true } },
+                tokens: {},
+                quiet: true,
+            })
+        ).rejects.toThrow(/prettier/);
     });
 });
