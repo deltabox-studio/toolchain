@@ -130,7 +130,10 @@ dbx version while still advertising the matching extension version. Use
 | ------------------------------------------------------------------- | ----------------------------- |
 | GitHub workflows, commitlint, Conventional-Commits VS Code settings | `ci`                          |
 | `biome.json` (formatter/linter)                                     | `fmt.biome` / `lint.biome`    |
-| `.oxfmtrc.json` / `.oxlintrc.json` (Oxc)                            | `fmt.oxc` / `lint.oxc`        |
+| `.prettierrc.json` + `.prettierignore`                              | `fmt.prettier`                |
+| `dprint.json`                                                       | `fmt.dprint`                  |
+| `.eslintrc.json`                                                    | `lint.eslint`                 |
+| `.oxfmtrc.json` / `.oxlintrc.json` (Oxc; not in Vite+ mode)         | `fmt.oxc` / `lint.oxc`        |
 | Workspace `tsconfig.json` files (aliases + references)              | `tsconfig`                    |
 | `vite.config.ts` (Vite+ consumers)                                  | `vite`                        |
 | Template sources / scaffolding                                      | `templates`                   |

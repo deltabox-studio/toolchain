@@ -129,7 +129,10 @@ dbx version while still advertising the matching extension version. Use
 | ------------------------------------------------------------------- | ----------------------------- |
 | GitHub workflows, commitlint, Conventional-Commits VS Code settings | `ci`                          |
 | `biome.json` (formatter/linter)                                     | `fmt.biome` / `lint.biome`    |
-| `.oxfmtrc.json` / `.oxlintrc.json` (Oxc)                            | `fmt.oxc` / `lint.oxc`        |
+| `.prettierrc.json` + `.prettierignore`                              | `fmt.prettier`                |
+| `dprint.json`                                                       | `fmt.dprint`                  |
+| `.eslintrc.json`                                                    | `lint.eslint`                 |
+| `.oxfmtrc.json` / `.oxlintrc.json` (Oxc; not in Vite+ mode)         | `fmt.oxc` / `lint.oxc`        |
 | Workspace `tsconfig.json` files (aliases + references)              | `tsconfig`                    |
 | `vite.config.ts` (Vite+ consumers)                                  | `vite`                        |
 | Template sources / scaffolding                                      | `templates`                   |
@@ -3388,14 +3391,14 @@ Biome formatter options (`true` = defaults, `false` = disabled); merged into the
 * **Type**: `boolean | PrettierConfig`
 * **See**: https://prettier.io/docs/options
 
-Prettier options (`true` = defaults, `false` = disabled).
+Prettier options (`true` = defaults, `false` = disabled); merged into the generated `.prettierrc.json` / `.prettierignore`.
 
 ### `dprint`
 
 * **Type**: `boolean | DprintConfig`
 * **See**: https://dprint.dev/config/
 
-Dprint options (`true` = defaults, `false` = disabled).
+Dprint options (`true` = defaults, `false` = disabled); merged into the generated `dprint.json`.
 
 ### `enabled`
 
@@ -3452,7 +3455,7 @@ Biome linter options (`true` = defaults, `false` = disabled); merged into the ge
 * **Type**: `boolean | EslintConfig`
 * **See**: https://eslint.org/docs/latest/use/configure/configuration-files
 
-ESLint options (`true` = defaults, `false` = disabled).
+ESLint options (`true` = defaults, `false` = disabled); merged into the generated `.eslintrc.json`.
 
 ### `enabled`
 
@@ -7826,9 +7829,10 @@ defaults (`DEFAULT_FMT_RULES` / `DEFAULT_LINT_RULES`, exported from
 `fmt: { semi: false }` keeps the shared ignores and print width and only changes
 `semi`. Shared ignore lists live in `DEFAULT_FMT_IGNORE_PATTERNS` /
 `DEFAULT_LINT_IGNORE_PATTERNS`, both layered over `DEFAULT_IGNORE_PATTERNS`.
-All three are exported (readonly) from `@deltabox/toolchain` and
-`@deltabox/toolchain/shared`, so you can compose your own list instead of
-repeating the defaults:
+All three are exported (readonly) from `@deltabox/toolchain`,
+`@deltabox/toolchain/shared` and the dedicated
+`@deltabox/toolchain/shared/defaults` subpath, so you can compose your own list
+instead of repeating the defaults:
 
 ```ts [dbx.config.ts]
 import { DEFAULT_FMT_IGNORE_PATTERNS, defineConfig } from '@deltabox/toolchain';
@@ -7872,12 +7876,15 @@ group.
 
 ## Oxc config files
 
-Vite+ reads `fmt`/`lint` from `vite.config.ts`, but the Oxc VS Code extension
-reads `.oxfmtrc.json` / `.oxlintrc.json`. When `vite.fmt` / `vite.lint` are
-defined, `dbx sync` writes those files as managed files so the editor picks up
-the same configuration. Only the root gets them by default; a nested
-`dbx.config.*` gets its own pair only when it defines `vite.fmt` / `vite.lint`
-itself (an inherited root config does not create per-workspace files).
+Vite+ reads `fmt`/`lint` from `vite.config.ts`, so a Vite+ project (a
+`vite-plus` dependency or an explicit `vite.fmt` / `vite.lint` block) does **not**
+get standalone `.oxfmtrc.json` / `.oxlintrc.json` files. Put the Oxc options in
+`vite.fmt` / `vite.lint` (or the top-level `fmt.oxc` / `lint.oxc`) and Vite+
+reads them directly.
+
+Plain Vite projects still get the standalone Oxc files from top-level
+`fmt.oxc` / `lint.oxc`; they are root-only unless a nested `dbx.config.*`
+defines its own `fmt.oxc` / `lint.oxc`.
 
 To adopt an existing hand-written `vite.config.ts`, fold it in with the
 migration (see [Migrations](/guide/migrations/#vite-config)):
@@ -10533,8 +10540,9 @@ Everything else under `vite` is Vite+ config (plugins, `test`, `lint`, `fmt`,
 `DEFAULT_FMT_RULES` / `DEFAULT_LINT_RULES`; an options object is merged over
 them. Their ignore lists are exported as `DEFAULT_FMT_IGNORE_PATTERNS` /
 `DEFAULT_LINT_IGNORE_PATTERNS` (both layered over `DEFAULT_IGNORE_PATTERNS`)
-from `@deltabox/toolchain` and `@deltabox/toolchain/shared`, so you can extend
-them instead of repeating the defaults. Import sorting is part of those defaults:
+from `@deltabox/toolchain`, `@deltabox/toolchain/shared` and the dedicated
+`@deltabox/toolchain/shared/defaults` subpath, so you can extend them instead of
+repeating the defaults. Import sorting is part of those defaults:
 `sortImports` gets a `workspace` custom group resolved from every dbx project
 (see `resolveFmtCustomGroups`), so workspace packages do not need manual groups.
 Set `vite: { config: false }` to leave a hand-written
@@ -10588,9 +10596,12 @@ config so every workspace shim is covered (an `ignorePatterns` array in a
 workspace replaces the root's list). `dbx migrate --from vite` adds the ignore
 for you (see [Migrations](/guide/migrations/#vite-config)).
 
-When `fmt` / `lint` are defined, `dbx sync` also writes `.oxfmtrc.json` /
-`.oxlintrc.json` for the Oxc VS Code extension. They are root-only unless a
-workspace config defines its own `fmt` / `lint`.
+Vite+ reads `fmt` / `lint` from `vite.config.*`, so `dbx sync` does **not**
+write standalone `.oxfmtrc.json` / `.oxlintrc.json` files for a Vite+ project
+(an explicit `vite.fmt` / `vite.lint` block or a `vite-plus` dependency counts as
+Vite+ mode). Put the Oxc options in `vite.fmt` / `vite.lint` (or the top-level
+`fmt.oxc` / `lint.oxc`) and Vite+ will read them directly. Plain Vite projects
+still get the standalone Oxc files.
 
 ## Commands
 
@@ -10718,6 +10729,17 @@ dbx versions. **Enable/Disable toolchain** uses the secondary button style while
 enabled and the primary style while disabled; when a project config sets
 `toolchain.enabled`, the button is disabled because the config takes precedence.
 
+Quick actions are configurable through `deltabox.toolchain.quickActions`
+(`{ title, command, variant }` entries, using command shorthands). The Home
+renders them dynamically; **More actions...** is the primary button and
+**Manage quick actions** opens that setting. Long quick-action and project lists
+use a measured gradient **Show more** / **Show less** mask instead of a
+hardcoded inset.
+
+The Projects, Managed Files, Providers, Registries and Templates trees show
+VS Code's native loading row while their first async load resolves, so the view
+body is not a zero-height placeholder.
+
 ## Install
 
 Download from the [Visual Studio Code Marketplace](https://marketplace.visualstudio.com/items?itemName=deltabox.toolchain-vscode).
@@ -10794,12 +10816,13 @@ actions, scoped to that project:
 
 ## File Explorer decorations and project reveal
 
-Every file recorded in a project's `.dbx/toolchain/manifest.json` gets a `d`
-badge and the contributed blue label color in the File Explorer. VS Code caps
-decoration badges at two characters, so the full `dbx` name cannot be shown
-there, and `db` is widely read as "database", so the single-letter badge is
-used; the tooltip still says "Managed by deltabox toolchain". The decoration
-refreshes after a sync (and from **Refresh files**), and can be turned off with
+Every file recorded in a project's `.dbx/toolchain/manifest.json` gets a `㏈x`
+badge (the boxed dB glyph plus `x`, with a plain `d` fallback) and the
+contributed blue label color in the File Explorer. VS Code caps decoration
+badges at two characters, so the full `dbx` name cannot be shown there, and `db`
+is widely read as "database", so the compact badge is used; the tooltip still
+says "Managed by deltabox toolchain". The decoration refreshes after a sync (and
+from **Refresh files**), and can be turned off with
 `deltabox.toolchain.decorateManagedFiles`. VS Code has no contribution point
 that overrides a single file's icon inside the active file icon theme, so the
 badge plus label color is the supported marker; changing the icon itself would
@@ -10889,10 +10912,10 @@ Code command; the palette itself never shells out.
 
 ## Auto-sync
 
-The Home view shows the current state as a clickable **Auto-sync enabled** /
-**Auto-sync paused** button (the same secondary style as the other quick
-actions). Opening it lists the global and workspace scopes independently, so a
-global value and a workspace value can disagree:
+The Home view shows a clickable **Enable/disable auto-sync** button (the same
+secondary style as the other quick actions). Opening it lists the global and
+workspace scopes independently, so a global value and a workspace value can
+disagree:
 
 * **Enable/Disable (global)** writes `deltabox.toolchain.enabled` at the global
   VS Code scope and mirrors the value into the CLI global store
@@ -10964,7 +10987,8 @@ Each item names the config key to opt out with, and opens the existing file.
 | `deltabox.toolchain.formatManagedFilesCommand`       | `""`                    | Override the managed-file formatter command (`{files}` expands to the files). Empty = auto-detect.         |
 | `deltabox.toolchain.formatManagedFilesExclude`       | `[]`                    | Managed files to leave unformatted (globs; passed to `dbx sync --format-exclude`).                         |
 | `deltabox.toolchain.enableFormatImportGroupDefaults` | `true`                  | Add the resolved workspace `sortImports` custom group when syncing; set `false` to manage groups yourself. |
-| `deltabox.toolchain.decorateManagedFiles`            | `true`                  | Show a `d` badge and blue label color on files recorded in the project manifests.                          |
+| `deltabox.toolchain.quickActions`                    | default action list     | Home quick actions (`{ title, command, variant }`; `command` is a command shorthand).                      |
+| `deltabox.toolchain.decorateManagedFiles`            | `true`                  | Show a `㏈x` badge (with a `d` fallback) and blue label color on files recorded in the project manifests.  |
 | `deltabox.toolchain.watch`                           | `[]` (resolved)         | Inputs that trigger a sync (empty = resolved from the config).                                             |
 | `deltabox.toolchain.style.horizontal`                | `auto`                  | `auto` follows the Home view's width/orientation; `true`/`false` force horizontal/vertical.                |
 | `deltabox.toolchain.style.breakpoints`               | `[300, 450, 854, 1000]` | Four Home width breakpoints in pixels for the one/two/three/four-column card and button grids.             |
@@ -11324,11 +11348,13 @@ addition to its options object. The Oxfmt/Oxlint option types are generated from
 the tools' official JSON schemas (vendored in the package), so editor completion
 and the generated config reference match the tool.
 
-The shared ignore lists are exported from `@deltabox/toolchain` and
-`@deltabox/toolchain/shared`: `DEFAULT_IGNORE_PATTERNS` (build/cache dirs), and
-`DEFAULT_FMT_IGNORE_PATTERNS` / `DEFAULT_LINT_IGNORE_PATTERNS` (the Oxc defaults,
-layered over `DEFAULT_IGNORE_PATTERNS`). Import them to extend the defaults
-rather than re-listing them.
+The shared ignore lists live in `packages/shared/src/defaults` and are
+exported from `@deltabox/toolchain/shared/defaults` (also re-exported by
+`@deltabox/toolchain/shared` / `@deltabox/toolchain/shared/node`):
+`DEFAULT_IGNORE_PATTERNS` (build/cache dirs), and
+`DEFAULT_FMT_IGNORE_PATTERNS` / `DEFAULT_LINT_IGNORE_PATTERNS` (the formatter /
+linter defaults, layered over `DEFAULT_IGNORE_PATTERNS`). Import them to extend
+the defaults rather than re-listing them.
 
 Oxfmt import sorting is enabled in the defaults as well. `sortImports` includes
 a `workspace` group built from every `dbx.config.*` project's scope/name;
@@ -11372,6 +11398,11 @@ using the same mapping as [`dbx migrate`](/guide/migrations/).
 Mode flags are translated per tool (`--check`/`--write` for formatters, `--fix`
 for linters) and other operands are forwarded. Oxc keeps the full Vite+
 passthrough, so `dbx vite fmt ...` still accepts every `vp` flag.
+
+Every explicitly configured formatter/linter is validated before `dbx sync`
+writes anything. If its vendor package is not declared (for example `fmt.biome`
+without `@biomejs/biome`), sync throws an actionable error listing the package(s)
+to install; the CLI and VS Code extension surface that message directly.
 
 ## Formatting managed files
 
@@ -11453,17 +11484,42 @@ toolchain: {
 ## Generated config files
 
 * `fmt.oxc` / `lint.oxc` (+ `vite.fmt` / `vite.lint`) write managed
-  `.oxfmtrc.json` / `.oxlintrc.json`.
+  `.oxfmtrc.json` / `.oxlintrc.json` **unless** the project uses Vite+: Vite+
+  reads `fmt` / `lint` from `vite.config.*`, so the standalone Oxc files are not
+  generated there.
 * `fmt.biome` / `lint.biome` merge into the managed `biome.json`. The old
   top-level `biome` section was removed in v3; use the nested options.
+* `fmt.prettier` writes `.prettierrc.json` + `.prettierignore`.
+* `fmt.dprint` writes `dprint.json`.
+* `lint.eslint` writes `.eslintrc.json`.
+
+Every non-Oxc file starts from the shared formatter/linter defaults in
+`packages/shared/src/defaults`, then merges the matching
+`toolchain.fmt.*` / `toolchain.lint.*` options. This keeps `dbx fmt` / `dbx lint`
+and the generated files aligned even when the active tool is not Oxc.
+
+`dbx migrate` maps every source tool to `toolchain.fmt.oxc` /
+`toolchain.lint.oxc` (or `toolchain.vite.fmt` / `toolchain.vite.lint` for a
+Vite+ target). It does not persist a source tool as `toolchain.fmt.biome`,
+`toolchain.fmt.prettier`, etc.
+
+Generated config files preserve manual edits: the last generated config is
+snapshotted in the manifest, and only the user's changes are re-applied over the
+next generated output. Removing a formatter/linter removes its managed file on
+the next sync.
 
 Oxc files are root-only unless a nested `dbx.config.*` defines `fmt.oxc` /
-`lint.oxc` / `vite.fmt` / `vite.lint` itself. Biome keeps its existing
-per-project behaviour.
+`lint.oxc` / `vite.fmt` / `vite.lint` itself. The other tools keep their
+existing per-project behaviour.
 
 When more than one formatter or linter is configured, sync warns (`fmt.conflict`
 / `lint.conflict`) because the generated config files and editor defaults may
-conflict.
+conflict. The precedence (`oxc > biome > prettier > dprint` for formatters,
+`oxc > biome > eslint` for linters) still decides the active tool for
+`dbx fmt` / `dbx lint`, editor defaults, managed-file formatting and the Vite+
+formatter/linter. Vite+ only supports Oxc, so when another tool wins the
+generated Vite config sets `fmt: false` / `lint: false`; `vp fmt` / `vp lint`
+then do not fall back to Oxc.
 
 ## VS Code editor defaults
 
@@ -11536,10 +11592,12 @@ export default defineConfig({
 over the defaults. `fmt.biome` and `lint.biome` each accept `true` for the
 defaults, `false` to opt that side out, or a `BiomeConfig` object.
 
-If any other formatter/linter is also configured, sync still writes both the
-Biome and Oxc config files, but warns (`fmt.conflict` / `lint.conflict`) that the
-two tools may conflict. Silencing it is possible with
-`logger: { suppress: ['fmt.conflict'] }`; prefer one toolchain per repo.
+If any other formatter/linter is also configured, sync still writes each
+configured tool's managed config, but warns (`fmt.conflict` / `lint.conflict`)
+that the tools may conflict. (Vite+ projects keep the Oxc options in the Vite
+config instead of standalone `.oxfmtrc.json` / `.oxlintrc.json` files.)
+Silencing it is possible with `logger: { suppress: ['fmt.conflict'] }`; prefer
+one toolchain per repo.
 
 ### Options
 
@@ -11609,15 +11667,15 @@ import {
 } from '@deltabox/toolchain/core';
 ```
 
-| Export                                    | Description                                           |
-| ----------------------------------------- | ----------------------------------------------------- |
-| `biomeSyncTask()`                         | The sync task (writes `biome.json`).                  |
-| `biomeConfig`                             | The generic Biome config template.                    |
-| `renderBiomeConfig(tokens, overrides?)`   | Resolve tokens + merge overrides into an object.      |
-| `renderBiomeJson(tokens, overrides?)`     | Serialize the rendered config.                        |
-| `mergeBiomeConfig(base, patch)`           | The recursive/array-union merge used above.           |
-| `resolveBiomeArray(base, patch)`          | Resolve `$remove:`/`$reset` directives for one array. |
-| `removeBiomeEntry(entry)` / `BIOME_RESET` | Build the array-pruning / array-reset directives.     |
+| Export                                    | Description                                                         |
+| ----------------------------------------- | ------------------------------------------------------------------- |
+| `biomeSyncTask()`                         | The sync task (writes `biome.json`).                                |
+| `biomeConfig`                             | The default Biome config derived from the shared fmt/lint defaults. |
+| `renderBiomeConfig(tokens, overrides?)`   | Resolve tokens + merge overrides into an object.                    |
+| `renderBiomeJson(tokens, overrides?)`     | Serialize the rendered config.                                      |
+| `mergeBiomeConfig(base, patch)`           | The recursive/array-union merge used above.                         |
+| `resolveBiomeArray(base, patch)`          | Resolve `$remove:`/`$reset` directives for one array.               |
+| `removeBiomeEntry(entry)` / `BIOME_RESET` | Build the array-pruning / array-reset directives.                   |
 
 > Migrating **from** Biome to Oxc is a different concern — see
 > [Migrations](/guide/migrations/).
@@ -14682,7 +14740,9 @@ See the [v1 → v2 migration guide](/guide/migrations/v1-v2).
 
 ## Targets
 
-* `--target files` (default) — writes `.oxfmtrc.json` and `.oxlintrc.json`.
+* `--target files` (default) — writes `.oxfmtrc.json` and `.oxlintrc.json` for a
+  plain Oxc/VS Code setup. Use `--target vite` for a Vite+ project: Vite+ reads
+  `fmt`/`lint` from `vite.config.*` and ignores standalone Oxc files.
 * `--target vite` — folds the result into an existing `vite.config.ts`
   (inserting/replacing `fmt` and `lint`), which is what Vite+ reads.
 * The `oxc` source targets `dbx.config.*` (`toolchain.fmt.oxc` /
@@ -15116,6 +15176,9 @@ Full changelog
 * The standalone `toolchain.biome` section and `@deltabox/toolchain/biome`
   workspace/subpath being removed; use `toolchain.fmt.biome` /
   `toolchain.lint.biome`.
+* Managed formatter/linter configs being generated for every explicitly
+  configured tool, with sync failing when a configured tool's package is
+  missing.
 * Nested CLI commands using space-separated paths (`dbx project init`); the
   colon forms remain available as hidden aliases.
 
@@ -15709,6 +15772,18 @@ The v3 line also adds a large set of capabilities on top of v2, grouped by area:
   separate `tsdown` dependency.
 * `dbx fmt` / `dbx lint` route to the active formatter/linter, with better
   auto-detection of the configured tool.
+* Every configured formatter/linter now writes its managed config: `biome.json`,
+  `.prettierrc.json` (+ `.prettierignore`), `dprint.json`, `.eslintrc.json`, and
+  the standalone Oxc files (plain Vite only). Configs are derived from the
+  shared formatter/linter defaults, so they stay aligned with `dbx fmt` /
+  `dbx lint`.
+* The precedence winner still decides which tool runs (`oxc > biome > prettier >
+  dprint` for formatters, `oxc > biome > eslint` for linters). Vite+ only
+  receives Oxc `fmt` / `lint` when Oxc wins; otherwise it gets `fmt: false` /
+  `lint: false` instead of silently running Oxc.
+* Missing vendor packages for explicitly configured tools now fail `dbx sync`
+  with an actionable message instead of generating a config for a tool that
+  cannot run.
 * Oxfmt and Oxlint option types generated from the tools' vendored JSON schemas,
   and typed tool options plus changelog callbacks.
 * Nested scaffolds leave `fmt` / `lint` to the root config instead of emitting
@@ -15753,7 +15828,10 @@ The v3 line also adds a large set of capabilities on top of v2, grouped by area:
   `{{releasePrerelease}}` token.
 * Scoped versioning options and configurable breaking-change detection.
 * `versioning.skip` skips exact versions, `{ pattern }` / `{ match }` candidates
-  or callback-selected versions, globally or per target.
+  or callback-selected versions, globally or per target. A skipped bump advances
+  the constrained semver index until it finds a clear version; an impossible
+  rule throws instead of leaving a release stuck. See
+  [Versioning](/guide/changelog/versioning#skip).
 * Batched GitHub metadata lookups (commit authors, PR credit, issue titles).
 * Complete GitHub, GitLab and Azure workflow configs with autocomplete and
   dispatch through the vendor CLI.
@@ -15761,13 +15839,17 @@ The v3 line also adds a large set of capabilities on top of v2, grouped by area:
 ### VS Code extension
 
 * A scoped auto-sync mode, the action palette and the Actions view.
-* Managed-file decorations (a `d` Explorer badge plus the contributed label
-  color; VS Code caps decoration badges at two characters) and a
-  reveal-active-project action.
+* Managed-file decorations (the `㏈x` Explorer badge, with a `d` fallback, plus
+  the contributed label color; VS Code caps decoration badges at two characters)
+  and a reveal-active-project action.
 * The Home footer now shows the extension and active dbx versions, and the
   Appearance section was removed (the `style.horizontal` / `style.breakpoints`
-  settings still exist). Projects and Managed Files show VS Code's loading state
-  while their trees are discovered.
+  settings still exist). Projects, Managed Files, Providers, Registries and
+  Templates show VS Code's native loading state while their trees are
+  discovered.
+* Configurable Home quick actions (`deltabox.toolchain.quickActions`), a
+  **Manage quick actions** button, a primary **More actions...** button, and
+  measured **Show more** / **Show less** gradient masks for long lists.
 * `dbx version` prints the CLI and matching VS Code extension versions, and
   `dbx sync` records both in `.dbx/toolchain/manifest.json` (`versions`).
 * Plugin-mode projects, MCP install and improved sync UX; sync notifications,
@@ -15897,16 +15979,50 @@ are only seeded when missing; an existing file is never overwritten by the missi
  });
 ```
 
+### Formatter and linter configs
+
+`dbx sync` now generates a managed config for **every explicitly configured**
+formatter/linter, not just the precedence winner:
+
+* `fmt.biome` / `lint.biome` → `biome.json`
+* `fmt.prettier` → `.prettierrc.json` + `.prettierignore`
+* `fmt.dprint` → `dprint.json`
+* `lint.eslint` → `.eslintrc.json`
+* `fmt.oxc` / `lint.oxc` → `.oxfmtrc.json` / `.oxlintrc.json` (plain Vite only)
+
+Each non-Oxc file starts from the shared formatter/linter defaults
+(`@deltabox/toolchain/shared/defaults`) and then merges the matching
+`toolchain.fmt.*` / `toolchain.lint.*` options. Disabling a tool removes only its
+managed file on the next sync.
+
+The precedence winner still decides which tool `dbx fmt` / `dbx lint` and the
+editor defaults use. With multiple tools configured, Vite+ receives Oxc only when
+Oxc wins; otherwise `vite.config.*` gets `fmt: false` / `lint: false` so
+`vp fmt` / `vp lint` do not fall back to Oxc.
+
+Every explicitly configured tool's package must be declared. A missing package
+(e.g. `fmt.biome` without `@biomejs/biome`) now fails sync with an actionable
+error before any file is written. Install the package or disable the tool. The
+shorthand `fmt: true` / `lint: true` keeps its discovery behaviour and still
+warns (`fmt.no-tool` / `lint.no-tool`) when nothing is found.
+
+Managed JSON configs preserve manual edits: the last generated value is
+snapshotted in `.dbx/toolchain/manifest.json`, and only the user's changes are
+reapplied over the next generated output. `.prettierignore` is left as the user
+edits it once it exists.
+
 ### Changelog versioning
 
 * `versioning.skip` accepts an exact version string, `false`, `{ pattern }` /
   `{ match }` or a callback (TS/JS configs only). It advances past matching
   candidate versions and supports the same scoped/targeted form as the other
   versioning options.
-* `breaking: true` is no longer accepted. Only `false` disables breaking-change
-  detection; use `'conventional'` (the default), `'any'`, a `{ pattern }` /
-  `{ match }` matcher or a callback otherwise. The generated schema now emits
-  the literal `false` instead of a vague `boolean`.
+* `breaking: true` is no longer accepted by the `changelog.breaking` setting.
+  Only `false` disables breaking-change detection; use `'conventional'` (the
+  default), `'any'`, a `{ pattern }` / `{ match }` matcher or a callback
+  otherwise. (Bump matchers still use `{ breaking: true }`; this rule only
+  applies to the breaking-change detector.) The generated schema now emits the
+  literal `false` instead of a vague `boolean`.
 * `versioning.target: 'individual'` is idempotent. Commits already listed in a
   workspace's `CHANGELOG.md` are filtered out before deriving its bump, and a
   workspace with no new commits is skipped entirely. Re-running no longer bumps
@@ -16003,8 +16119,12 @@ If you version workspaces individually, opt excluded packages out of the glob:
 2. Import the Vite plugin from `@deltabox/toolchain/vite` (not
    `vite-plugin-dbx`, which is not published yet).
 3. If the project uses Vite+, move `tsdown.config.*`, `vitest.config.*` and
-   `turbo.json` into `vite.config.*` as `pack`, `test` and `run.tasks`.
-4. Run `dbx sync --recursive` and commit the regenerated managed files.
+   `turbo.json` into `vite.config.*` as `pack`, `test` and `run.tasks`, and fold
+   any standalone `.oxfmtrc.json` / `.oxlintrc.json` into the Vite config with
+   `dbx migrate --from oxc --write`.
+4. Install the package for every explicitly configured formatter/linter; v3
+   `dbx sync` fails fast when one is missing. Then run
+   `dbx sync --recursive` and commit the regenerated managed files.
 5. Rename generated `env.d.ts` references to `dbx-env.d.ts`, and switch custom
    runtime loaders to `parseConfig` / `parseEnvConfig` / `parseCliConfig` (or
    `loadConfigAsync` for files).

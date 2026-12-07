@@ -41,7 +41,9 @@ See the [v1 → v2 migration guide](/guide/migrations/v1-v2).
 
 ## Targets
 
-- `--target files` (default) — writes `.oxfmtrc.json` and `.oxlintrc.json`.
+- `--target files` (default) — writes `.oxfmtrc.json` and `.oxlintrc.json` for a
+  plain Oxc/VS Code setup. Use `--target vite` for a Vite+ project: Vite+ reads
+  `fmt`/`lint` from `vite.config.*` and ignores standalone Oxc files.
 - `--target vite` — folds the result into an existing `vite.config.ts`
   (inserting/replacing `fmt` and `lint`), which is what Vite+ reads.
 - The `oxc` source targets `dbx.config.*` (`toolchain.fmt.oxc` /

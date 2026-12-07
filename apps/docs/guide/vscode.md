@@ -20,6 +20,17 @@ dbx versions. **Enable/Disable toolchain** uses the secondary button style while
 enabled and the primary style while disabled; when a project config sets
 `toolchain.enabled`, the button is disabled because the config takes precedence.
 
+Quick actions are configurable through `deltabox.toolchain.quickActions`
+(`{ title, command, variant }` entries, using command shorthands). The Home
+renders them dynamically; **More actions...** is the primary button and
+**Manage quick actions** opens that setting. Long quick-action and project lists
+use a measured gradient **Show more** / **Show less** mask instead of a
+hardcoded inset.
+
+The Projects, Managed Files, Providers, Registries and Templates trees show
+VS Code's native loading row while their first async load resolves, so the view
+body is not a zero-height placeholder.
+
 ## Install
 
 Download from the [Visual Studio Code Marketplace](https://marketplace.visualstudio.com/items?itemName=deltabox.toolchain-vscode).
@@ -96,12 +107,13 @@ actions, scoped to that project:
 
 ## File Explorer decorations and project reveal
 
-Every file recorded in a project's `.dbx/toolchain/manifest.json` gets a `d`
-badge and the contributed blue label color in the File Explorer. VS Code caps
-decoration badges at two characters, so the full `dbx` name cannot be shown
-there, and `db` is widely read as "database", so the single-letter badge is
-used; the tooltip still says "Managed by deltabox toolchain". The decoration
-refreshes after a sync (and from **Refresh files**), and can be turned off with
+Every file recorded in a project's `.dbx/toolchain/manifest.json` gets a `㏈x`
+badge (the boxed dB glyph plus `x`, with a plain `d` fallback) and the
+contributed blue label color in the File Explorer. VS Code caps decoration
+badges at two characters, so the full `dbx` name cannot be shown there, and `db`
+is widely read as "database", so the compact badge is used; the tooltip still
+says "Managed by deltabox toolchain". The decoration refreshes after a sync (and
+from **Refresh files**), and can be turned off with
 `deltabox.toolchain.decorateManagedFiles`. VS Code has no contribution point
 that overrides a single file's icon inside the active file icon theme, so the
 badge plus label color is the supported marker; changing the icon itself would
@@ -191,10 +203,10 @@ Code command; the palette itself never shells out.
 
 ## Auto-sync
 
-The Home view shows the current state as a clickable **Auto-sync enabled** /
-**Auto-sync paused** button (the same secondary style as the other quick
-actions). Opening it lists the global and workspace scopes independently, so a
-global value and a workspace value can disagree:
+The Home view shows a clickable **Enable/disable auto-sync** button (the same
+secondary style as the other quick actions). Opening it lists the global and
+workspace scopes independently, so a global value and a workspace value can
+disagree:
 
 - **Enable/Disable (global)** writes `deltabox.toolchain.enabled` at the global
   VS Code scope and mirrors the value into the CLI global store
@@ -266,7 +278,8 @@ Each item names the config key to opt out with, and opens the existing file.
 | `deltabox.toolchain.formatManagedFilesCommand`       | `""`                    | Override the managed-file formatter command (`{files}` expands to the files). Empty = auto-detect.         |
 | `deltabox.toolchain.formatManagedFilesExclude`       | `[]`                    | Managed files to leave unformatted (globs; passed to `dbx sync --format-exclude`).                         |
 | `deltabox.toolchain.enableFormatImportGroupDefaults` | `true`                  | Add the resolved workspace `sortImports` custom group when syncing; set `false` to manage groups yourself. |
-| `deltabox.toolchain.decorateManagedFiles`            | `true`                  | Show a `d` badge and blue label color on files recorded in the project manifests.                          |
+| `deltabox.toolchain.quickActions`                    | default action list     | Home quick actions (`{ title, command, variant }`; `command` is a command shorthand).                      |
+| `deltabox.toolchain.decorateManagedFiles`            | `true`                  | Show a `㏈x` badge (with a `d` fallback) and blue label color on files recorded in the project manifests.  |
 | `deltabox.toolchain.watch`                           | `[]` (resolved)         | Inputs that trigger a sync (empty = resolved from the config).                                             |
 | `deltabox.toolchain.style.horizontal`                | `auto`                  | `auto` follows the Home view's width/orientation; `true`/`false` force horizontal/vertical.                |
 | `deltabox.toolchain.style.breakpoints`               | `[300, 450, 854, 1000]` | Four Home width breakpoints in pixels for the one/two/three/four-column card and button grids.             |

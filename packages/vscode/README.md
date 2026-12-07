@@ -142,12 +142,13 @@ actions, scoped to that project:
 
 ## File Explorer decorations and project reveal
 
-Every file recorded in a project's `.dbx/toolchain/manifest.json` gets a `d`
-badge and the contributed blue label color in the File Explorer. VS Code caps
-decoration badges at two characters, so the full `dbx` name cannot be shown
-there, and `db` is widely read as "database", so the single-letter badge is
-used; the tooltip still says "Managed by deltabox toolchain". The decoration
-refreshes after a sync (and from **Refresh files**), and can be turned off with
+Every file recorded in a project's `.dbx/toolchain/manifest.json` gets a `㏈x`
+badge (the boxed dB glyph plus `x`, with a plain `d` fallback) and the
+contributed blue label color in the File Explorer. VS Code caps decoration
+badges at two characters, so the full `dbx` name cannot be shown there, and `db`
+is widely read as "database", so the compact badge is used; the tooltip still
+says "Managed by deltabox toolchain". The decoration refreshes after a sync (and
+from **Refresh files**), and can be turned off with
 `deltabox.toolchain.decorateManagedFiles`. VS Code has no contribution point
 that overrides a single file's icon inside the active file icon theme, so the
 badge plus label color is the supported marker; changing the icon itself would
@@ -283,7 +284,8 @@ Each item names the config key to opt out with, and opens the existing file.
 | `deltabox.toolchain.formatManagedFilesCommand`       | `""`            | Override the managed-file formatter command (`{files}` expands to the files). Empty = auto-detect.         |
 | `deltabox.toolchain.formatManagedFilesExclude`       | `[]`            | Managed files to leave unformatted (globs; passed to `dbx sync --format-exclude`).                         |
 | `deltabox.toolchain.enableFormatImportGroupDefaults` | `true`          | Add the resolved workspace `sortImports` custom group when syncing; set `false` to manage groups yourself. |
-| `deltabox.toolchain.decorateManagedFiles`            | `true`          | Show a `d` badge and blue label color on files recorded in the project manifests.                          |
+| `deltabox.toolchain.quickActions`                    | default actions | Home quick actions (`{ title, command, variant }`; `command` is a command shorthand).                      |
+| `deltabox.toolchain.decorateManagedFiles`            | `true`          | Show a `㏈x` badge (with a `d` fallback) and blue label color on files recorded in the project manifests.  |
 | `deltabox.toolchain.watch`                           | `[]` (resolved) | Inputs that trigger a sync (empty = resolved from the config).                                             |
 | `deltabox.toolchain.version`                         | `""` (auto)     | Pin the `@deltabox/toolchain` version this workspace runs.                                                 |
 | `deltabox.registrySearchPaths`                       | `[]`            | Template registry search paths (dirs or `http(s)` URLs).                                                   |

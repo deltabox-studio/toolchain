@@ -30,8 +30,8 @@ addition to its options object. The Oxfmt/Oxlint option types are generated from
 the tools' official JSON schemas (vendored in the package), so editor completion
 and the generated config reference match the tool.
 
-The shared ignore lists live in `packages/shared/src/tooling/defaults` and are
-exported from `@deltabox/toolchain/shared/tooling/defaults` (also re-exported by
+The shared ignore lists live in `packages/shared/src/defaults` and are
+exported from `@deltabox/toolchain/shared/defaults` (also re-exported by
 `@deltabox/toolchain/shared` / `@deltabox/toolchain/shared/node`):
 `DEFAULT_IGNORE_PATTERNS` (build/cache dirs), and
 `DEFAULT_FMT_IGNORE_PATTERNS` / `DEFAULT_LINT_IGNORE_PATTERNS` (the formatter /
@@ -80,6 +80,11 @@ using the same mapping as [`dbx migrate`](/guide/migrations/).
 Mode flags are translated per tool (`--check`/`--write` for formatters, `--fix`
 for linters) and other operands are forwarded. Oxc keeps the full Vite+
 passthrough, so `dbx vite fmt ...` still accepts every `vp` flag.
+
+Every explicitly configured formatter/linter is validated before `dbx sync`
+writes anything. If its vendor package is not declared (for example `fmt.biome`
+without `@biomejs/biome`), sync throws an actionable error listing the package(s)
+to install; the CLI and VS Code extension surface that message directly.
 
 ## Formatting managed files
 
@@ -161,7 +166,9 @@ toolchain: {
 ## Generated config files
 
 - `fmt.oxc` / `lint.oxc` (+ `vite.fmt` / `vite.lint`) write managed
-  `.oxfmtrc.json` / `.oxlintrc.json`.
+  `.oxfmtrc.json` / `.oxlintrc.json` **unless** the project uses Vite+: Vite+
+  reads `fmt` / `lint` from `vite.config.*`, so the standalone Oxc files are not
+  generated there.
 - `fmt.biome` / `lint.biome` merge into the managed `biome.json`. The old
   top-level `biome` section was removed in v3; use the nested options.
 - `fmt.prettier` writes `.prettierrc.json` + `.prettierignore`.
@@ -169,9 +176,19 @@ toolchain: {
 - `lint.eslint` writes `.eslintrc.json`.
 
 Every non-Oxc file starts from the shared formatter/linter defaults in
-`packages/shared/src/tooling/defaults`, then merges the matching
+`packages/shared/src/defaults`, then merges the matching
 `toolchain.fmt.*` / `toolchain.lint.*` options. This keeps `dbx fmt` / `dbx lint`
 and the generated files aligned even when the active tool is not Oxc.
+
+`dbx migrate` maps every source tool to `toolchain.fmt.oxc` /
+`toolchain.lint.oxc` (or `toolchain.vite.fmt` / `toolchain.vite.lint` for a
+Vite+ target). It does not persist a source tool as `toolchain.fmt.biome`,
+`toolchain.fmt.prettier`, etc.
+
+Generated config files preserve manual edits: the last generated config is
+snapshotted in the manifest, and only the user's changes are re-applied over the
+next generated output. Removing a formatter/linter removes its managed file on
+the next sync.
 
 Oxc files are root-only unless a nested `dbx.config.*` defines `fmt.oxc` /
 `lint.oxc` / `vite.fmt` / `vite.lint` itself. The other tools keep their
@@ -181,7 +198,10 @@ When more than one formatter or linter is configured, sync warns (`fmt.conflict`
 / `lint.conflict`) because the generated config files and editor defaults may
 conflict. The precedence (`oxc > biome > prettier > dprint` for formatters,
 `oxc > biome > eslint` for linters) still decides the active tool for
-`dbx fmt` / `dbx lint` and editor defaults.
+`dbx fmt` / `dbx lint`, editor defaults, managed-file formatting and the Vite+
+formatter/linter. Vite+ only supports Oxc, so when another tool wins the
+generated Vite config sets `fmt: false` / `lint: false`; `vp fmt` / `vp lint`
+then do not fall back to Oxc.
 
 ## VS Code editor defaults
 
@@ -254,10 +274,12 @@ export default defineConfig({
 over the defaults. `fmt.biome` and `lint.biome` each accept `true` for the
 defaults, `false` to opt that side out, or a `BiomeConfig` object.
 
-If any other formatter/linter is also configured, sync still writes both the
-Biome and Oxc config files, but warns (`fmt.conflict` / `lint.conflict`) that the
-two tools may conflict. Silencing it is possible with
-`logger: { suppress: ['fmt.conflict'] }`; prefer one toolchain per repo.
+If any other formatter/linter is also configured, sync still writes each
+configured tool's managed config, but warns (`fmt.conflict` / `lint.conflict`)
+that the tools may conflict. (Vite+ projects keep the Oxc options in the Vite
+config instead of standalone `.oxfmtrc.json` / `.oxlintrc.json` files.)
+Silencing it is possible with `logger: { suppress: ['fmt.conflict'] }`; prefer
+one toolchain per repo.
 
 ### Options
 
