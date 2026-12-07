@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import {
+    assertToolingConfigDependencies,
     deriveBiomeOxfmt,
     deriveBiomeOxlint,
     deriveDprintOxfmt,
@@ -24,7 +25,9 @@ import {
     type FormatterTool,
     type LinterTool,
     type PackageJson,
+    resolveFmtTool,
     resolveFmtTools,
+    resolveLintTool,
     resolveLintTools,
     sectionConfig,
     sectionEnabled,
@@ -313,32 +316,6 @@ function hasUserConfig(cwd: string, kind: 'fmt' | 'lint'): boolean {
     return directoryChain(cwd).some(dir => hasUserConfigAt(dir, kind));
 }
 
-function existingConfigOptionsAt(dir: string, tool: string): Json | undefined {
-    try {
-        if (tool === 'biome') {
-            const file = findBiomeConfig(dir);
-            if (file) return withoutSchema(readJsonc(file));
-        }
-        if (tool === 'prettier') return findPrettierConfig(dir)?.config;
-        if (tool === 'dprint') return findDprintConfig(dir)?.config;
-        if (tool === 'eslint') {
-            const found = findEslintConfig(dir);
-            if (found?.json) return withoutSchema(readJsonc(found.file));
-        }
-    } catch {
-        return undefined;
-    }
-    return undefined;
-}
-
-function existingConfigOptions(cwd: string, tool: string): Json | undefined {
-    for (const dir of directoryChain(cwd)) {
-        const options = existingConfigOptionsAt(dir, tool);
-        if (options !== undefined) return options;
-    }
-    return undefined;
-}
-
 /** Where the active formatter/linter was selected from. */
 export type ToolSource = 'config' | 'project-settings' | 'workspace' | 'user-settings' | 'default';
 
@@ -372,9 +349,9 @@ function selectTool<T extends string>(
     if (section !== undefined && !sectionEnabled(section)) {
         return { tool: precedence[0] as T, source: 'default' };
     }
-    const configured = kind === 'fmt' ? resolveFmtTools(config) : resolveLintTools(config);
-    if (configured.length > 0) {
-        return { tool: configured[0] as T, source: 'config' };
+    const configured = kind === 'fmt' ? resolveFmtTool(config) : resolveLintTool(config);
+    if (configured) {
+        return { tool: configured as T, source: 'config' };
     }
     const disabled = disabledTools(section, precedence);
     const projectSettings = readJsoncAt<Json>(options.cwd, '.vscode/settings.json');
@@ -421,14 +398,10 @@ export async function normalizeToolingConfig(
         const fallback = selected.source === 'default' && !names;
         if (fallback) warnings.push('fmt.no-tool');
         const next: ToolchainFmtConfig = { ...fmt };
-        if (selected.tool === 'oxc') {
-            const migrated = await migratedFmtOptions(options.cwd);
-            const merged = mergeFmtDefaults(migrated ?? {});
-            next.oxc = merged as Record<string, ConfigJsonValue>;
-        } else {
-            (next as Record<string, unknown>)[selected.tool] =
-                existingConfigOptions(options.cwd, selected.tool) ?? {};
-        }
+        // Discovered non-Oxc configs are migrated to Oxc, never stored as
+        // `toolchain.fmt.<source>` (migration always targets Oxc).
+        const migrated = await migratedFmtOptions(options.cwd);
+        next.oxc = mergeFmtDefaults(migrated ?? {}) as Record<string, ConfigJsonValue>;
         fmt = next;
     }
     if (fmt && isPlainObject(fmt.oxc)) {
@@ -444,14 +417,8 @@ export async function normalizeToolingConfig(
         const fallback = selected.source === 'default' && !lintNames;
         if (fallback) warnings.push('lint.no-tool');
         const next: ToolchainLintConfig = { ...lint };
-        if (selected.tool === 'oxc') {
-            const migrated = await migratedLintOptions(options.cwd);
-            const merged = mergeLintDefaults(migrated ?? {});
-            next.oxc = merged as Record<string, ConfigJsonValue>;
-        } else {
-            (next as Record<string, unknown>)[selected.tool] =
-                existingConfigOptions(options.cwd, selected.tool) ?? {};
-        }
+        const migrated = await migratedLintOptions(options.cwd);
+        next.oxc = mergeLintDefaults(migrated ?? {}) as Record<string, ConfigJsonValue>;
         lint = next;
     }
 
@@ -472,21 +439,36 @@ export interface ToolingDefaultsTaskOptions {
 export function toolingDefaultsTask(options: ToolingDefaultsTaskOptions = {}): SyncTask {
     return {
         name: 'tooling-defaults',
-        enabled: config => sectionEnabled(config.fmt) || sectionEnabled(config.lint),
+        enabled: config =>
+            sectionEnabled(config.fmt) ||
+            sectionEnabled(config.lint) ||
+            resolveFmtTools(config).length > 0 ||
+            resolveLintTools(config).length > 0,
         run: async ctx => {
-            const fmtExplicit = resolveFmtTools(ctx.config).length > 0;
-            const lintExplicit = resolveLintTools(ctx.config).length > 0;
-            const result = await normalizeToolingConfig(ctx.config, {
+            // Fail before writing anything when a configured tool's package is
+            // missing. The CLI/extension surfaces this error instead of leaving
+            // a config for a tool that cannot be executed.
+            assertToolingConfigDependencies(ctx.config, ctx.cwd);
+
+            const originalConfig = ctx.config;
+            const fmtExplicit = resolveFmtTools(originalConfig).length > 0;
+            const lintExplicit = resolveLintTools(originalConfig).length > 0;
+            const result = await normalizeToolingConfig(originalConfig, {
                 cwd: ctx.cwd,
                 ...(options.vscodeSettingsPath
                     ? { vscodeSettingsPath: options.vscodeSettingsPath }
                     : {}),
             });
-            Object.assign(ctx.config, result.config);
+            // Replace rather than mutate the loaded config: watch mode reuses the
+            // caller's object, and the dependency check must keep seeing the
+            // user's original explicit tools (not the normalized Oxc fallback).
+            ctx.config = { ...originalConfig, ...result.config };
             for (const id of result.warnings) ctx.warn(warningMessage(id), id);
 
             const own = ctx.ownConfig;
-            if (own && own !== ctx.config) {
+            if (own === originalConfig) {
+                ctx.ownConfig = ctx.config;
+            } else if (own) {
                 const ownFmtShorthand =
                     sectionEnabled(own.fmt) && resolveFmtTools(own).length === 0;
                 const ownLintShorthand =
@@ -498,7 +480,7 @@ export function toolingDefaultsTask(options: ToolingDefaultsTaskOptions = {}): S
                             ? { vscodeSettingsPath: options.vscodeSettingsPath }
                             : {}),
                     });
-                    Object.assign(own, ownResult.config);
+                    ctx.ownConfig = { ...own, ...ownResult.config };
                 }
             }
             return [];

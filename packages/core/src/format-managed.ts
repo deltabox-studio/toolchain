@@ -14,7 +14,7 @@ import {
     declaredDependencies,
     type FormatterTool,
     type PackageJson,
-    resolveFmtTools,
+    resolveFmtTool,
     sectionConfig,
     type ToolchainConfig,
 } from '@deltabox/toolchain/shared';
@@ -91,12 +91,16 @@ export function detectManagedFormatter(
     config: ToolchainConfig = {}
 ): { tool: FormatterTool; vitePlus: boolean } | undefined {
     const pkg = nearestPackageJson(cwd);
-    const configured = resolveFmtTools(config)[0];
+    const configured = resolveFmtTool(config);
     const declared = declaredDependencies(pkg);
     const vitePlus = declared.has('vite-plus');
     if (configured) return { tool: configured, vitePlus };
+    const fmt = sectionConfig(config.fmt) as Record<string, unknown> | undefined;
+    const oxcDisabled = fmt?.oxc === false || sectionConfig(config.vite)?.fmt === false;
     const precedence: FormatterTool[] = ['oxc', 'biome', 'prettier', 'dprint'];
     for (const tool of precedence) {
+        if (fmt?.[tool] === false) continue;
+        if (tool === 'oxc' && oxcDisabled) continue;
         if (
             tool === 'oxc'
                 ? vitePlus || declared.has('oxfmt')

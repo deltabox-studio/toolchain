@@ -115,6 +115,22 @@ describe('managed-file formatting', () => {
         );
     });
 
+    it('uses the configured precedence winner and skips disabled tools', () => {
+        const cwd = tmp();
+        write(
+            path.join(cwd, 'package.json'),
+            JSON.stringify({ devDependencies: { 'vite-plus': '^1', prettier: '^3' } })
+        );
+        expect(detectManagedFormatter(cwd, { fmt: { prettier: true, biome: true } })).toEqual({
+            tool: 'biome',
+            vitePlus: true,
+        });
+        expect(detectManagedFormatter(cwd, { fmt: { oxc: false } })).toEqual({
+            tool: 'prettier',
+            vitePlus: true,
+        });
+    });
+
     it('passes only the managed, non-excluded files to a built-in formatter', async () => {
         const cwd = tmp();
         const argsFile = fakeOxfmt(cwd);

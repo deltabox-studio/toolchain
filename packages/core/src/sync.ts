@@ -213,7 +213,8 @@ export async function runSync(options: RunSyncOptions): Promise<SyncResult> {
     const keep = new Set<string>();
     for (const task of options.tasks) {
         if (task.projectTypes && !task.projectTypes.includes(projectType)) continue;
-        const patterns = typeof task.keep === 'function' ? task.keep(config) : (task.keep ?? []);
+        const patterns =
+            typeof task.keep === 'function' ? task.keep(ctx.config) : (task.keep ?? []);
         for (const pattern of patterns) keep.add(pattern);
     }
     const isKept = (relative: string): boolean => {
@@ -295,7 +296,7 @@ export async function runSync(options: RunSyncOptions): Promise<SyncResult> {
     // the comparison uses the same content the user will get. In check mode the
     // original files are restored afterwards; nothing is left behind.
     let preWritten = false;
-    const formatting = resolveManagedFormatting({ setting: options.format, config });
+    const formatting = resolveManagedFormatting({ setting: options.format, config: ctx.config });
     if (formatting.enabled && desired.size > 0) {
         try {
             for (const [relative, content] of desired) {
@@ -313,7 +314,7 @@ export async function runSync(options: RunSyncOptions): Promise<SyncResult> {
             // invisible (the unformatted output would compare equal to itself).
             const formatted = await formatManagedFiles(cwd, formatTargets, {
                 setting: options.format,
-                config,
+                config: ctx.config,
                 check: false,
             });
             if (formatted.ran && formatted.code !== 0) {
@@ -353,7 +354,7 @@ export async function runSync(options: RunSyncOptions): Promise<SyncResult> {
             log('Run `dbx sync` to regenerate them.');
         }
         const summary = { written: [], changed, removed, removedFiles, upToDate };
-        await hooks.afterSync?.({ cwd, config, result: summary });
+        await hooks.afterSync?.({ cwd, config: ctx.config, result: summary });
         return summary;
     }
 
@@ -387,6 +388,6 @@ export async function runSync(options: RunSyncOptions): Promise<SyncResult> {
         }.`
     );
     const summary = { written, changed, removed, removedFiles, upToDate };
-    await hooks.afterSync?.({ cwd, config, result: summary });
+    await hooks.afterSync?.({ cwd, config: ctx.config, result: summary });
     return summary;
 }
