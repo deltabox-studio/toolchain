@@ -2,7 +2,6 @@ import * as vscode from 'vscode';
 
 import { extensionManifest } from '../manifest/index.js';
 import type { PromptAction } from '../types/index.js';
-import { firstLoadDelay, loadingTreeItem } from '../utils/async.js';
 import { actionGroups, groupedActions } from './actions-catalog.js';
 import { executePromptAction, vscodePromptHost } from './prompt.js';
 
@@ -12,8 +11,6 @@ const RUN_COMMAND = extensionManifest.getCommand('actions.run').command;
 export class ActionsTreeProvider implements vscode.TreeDataProvider<vscode.TreeItem> {
     private readonly changeEmitter = new vscode.EventEmitter<void>();
     readonly onDidChangeTreeData = this.changeEmitter.event;
-    private readonly firstView = firstLoadDelay();
-    private firstViewDone = false;
 
     refresh(): void {
         this.changeEmitter.fire();
@@ -23,15 +20,8 @@ export class ActionsTreeProvider implements vscode.TreeDataProvider<vscode.TreeI
         return element;
     }
 
-    async getChildren(element?: vscode.TreeItem): Promise<vscode.TreeItem[]> {
+    getChildren(element?: vscode.TreeItem): vscode.TreeItem[] {
         if (!element) {
-            if (!this.firstViewDone) {
-                void this.firstView().finally(() => {
-                    this.firstViewDone = true;
-                    this.changeEmitter.fire();
-                });
-                return [loadingTreeItem()];
-            }
             return groupedActions().map(
                 entry =>
                     new GroupItem(

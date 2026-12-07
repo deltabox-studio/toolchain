@@ -75,22 +75,18 @@ describe('project discovery', () => {
         );
     });
 
-    it('loads the tree asynchronously so VS Code can paint its loading state', async () => {
+    it('renders the empty state first, then the discovered data', async () => {
         const root = tmp();
         writePackage(root, 'root');
         workspace.folders = [{ uri: { fsPath: root } }];
 
         const provider = new ProjectTreeProvider();
-        const pending = provider.getChildren();
-        expect(pending).toBeInstanceOf(Promise);
-        const loading = await pending;
-        expect(loading).toHaveLength(1);
-        expect(loading[0]?.label).toBe('Loading...');
+        expect(provider.getChildren()).toEqual([]);
 
-        await new Promise(resolve => setTimeout(resolve, 150));
-        const groups = await provider.getChildren();
+        await new Promise(resolve => setTimeout(resolve, 50));
+        const groups = provider.getChildren();
         expect(groups).toHaveLength(1);
         expect(groups[0]?.label).toBe('root');
-        await expect(provider.getChildren(groups[0])).resolves.toHaveLength(1);
+        expect(provider.getChildren(groups[0])).toHaveLength(1);
     });
 });

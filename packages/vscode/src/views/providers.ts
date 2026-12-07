@@ -8,7 +8,7 @@ import { captureCli } from '../cli/index.js';
 import { withBuiltinProviders } from '../core/builtins.js';
 import { extensionManifest } from '../manifest/index.js';
 import type { Provider, ProviderCommand, ProviderNode, ProviderTreeNode } from '../types/index.js';
-import { firstLoadDelay, loadingTreeItem, yieldToEventLoop } from '../utils/async.js';
+import { yieldToEventLoop } from '../utils/async.js';
 
 /**
  * Load the providers via `dbx providers --json`, always including the builtins.
@@ -202,8 +202,6 @@ export class ProviderTreeProvider implements vscode.TreeDataProvider<ProviderTre
     private roots: ProviderNode[] = [];
     private loaded = false;
     private initial?: Promise<void>;
-    private readonly firstView = firstLoadDelay();
-    private firstViewDone = false;
 
     constructor(private readonly root: () => string | undefined) {}
 
@@ -242,18 +240,12 @@ export class ProviderTreeProvider implements vscode.TreeDataProvider<ProviderTre
         return this.initial;
     }
 
-    async getChildren(element?: ProviderTreeNode): Promise<ProviderTreeNode[]> {
+    getChildren(element?: ProviderTreeNode): ProviderTreeNode[] {
         if (!element) {
-            if (!this.firstViewDone) {
-                void this.firstView()
-                    .then(() => this.ensureInitial())
-                    .finally(() => {
-                        this.firstViewDone = true;
-                        this.emitter.fire(undefined);
-                    });
-                return [loadingTreeItem() as unknown as ProviderTreeNode];
+            if (!this.loaded) {
+                void this.ensureInitial();
+                return [];
             }
-            await this.ensureInitial();
             return this.roots;
         }
         if (element.kind === 'provider') {
@@ -268,7 +260,6 @@ export class ProviderTreeProvider implements vscode.TreeDataProvider<ProviderTre
     }
 
     getTreeItem(node: ProviderTreeNode): vscode.TreeItem {
-        if (!('kind' in node)) return node as unknown as vscode.TreeItem;
         if (node.kind === 'provider') {
             const item = new vscode.TreeItem(
                 node.provider.name,

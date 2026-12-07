@@ -27,9 +27,9 @@ renders them dynamically; **More actions...** is the primary button and
 use a measured gradient **Show more** / **Show less** mask instead of a
 hardcoded inset.
 
-The Projects, Managed Files, Providers, Registries and Templates trees show
-VS Code's native loading row while their first async load resolves, so the view
-body is not a zero-height placeholder.
+The Projects, Managed Files, Providers, Registries and Templates trees show the
+view's empty state until their first load resolves, then render the data
+immediately when it is ready.
 
 ## Install
 

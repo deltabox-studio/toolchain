@@ -10736,9 +10736,9 @@ renders them dynamically; **More actions...** is the primary button and
 use a measured gradient **Show more** / **Show less** mask instead of a
 hardcoded inset.
 
-The Projects, Managed Files, Providers, Registries and Templates trees show
-VS Code's native loading row while their first async load resolves, so the view
-body is not a zero-height placeholder.
+The Projects, Managed Files, Providers, Registries and Templates trees show the
+view's empty state until their first load resolves, then render the data
+immediately when it is ready.
 
 ## Install
 
@@ -15846,8 +15846,8 @@ The v3 line also adds a large set of capabilities on top of v2, grouped by area:
 * The Home footer now shows the extension and active dbx versions, and the
   Appearance section was removed (the `style.horizontal` / `style.breakpoints`
   settings still exist). Projects, Managed Files, Providers, Registries and
-  Templates show VS Code's native loading state while their trees are
-  discovered.
+  Templates render their empty state until the first load completes, then show
+  the data immediately.
 * Configurable Home quick actions (`deltabox.toolchain.quickActions`), a
   **Manage quick actions** button, a primary **More actions...** button, and
   measured **Show more** / **Show less** gradient masks for long lists.

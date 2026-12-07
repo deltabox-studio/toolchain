@@ -11,7 +11,7 @@ import type {
     TrackedFileNode,
     TsconfigFileNames,
 } from '../types/index.js';
-import { firstLoadDelay, loadingTreeItem, yieldToEventLoop } from '../utils/async.js';
+import { yieldToEventLoop } from '../utils/async.js';
 import { readJson } from '../utils/fs.js';
 import { deepestProjectDir } from './managed-files.js';
 import { readManifest } from './manifest.js';
@@ -217,33 +217,38 @@ export class ProjectTreeProvider implements vscode.TreeDataProvider<ProjectTreeN
     readonly onDidChangeTreeData = this.emitter.event;
     private groups: ProjectGroup[] = [];
     private loading?: Promise<ProjectGroup[]>;
+    private loaded = false;
     private revision = 0;
-    private readonly firstView = firstLoadDelay();
-    private firstViewDone = false;
 
     refresh(): void {
         this.groups = [];
         this.loading = undefined;
+        this.loaded = false;
         this.revision += 1;
         this.emitter.fire(undefined);
     }
 
     /** Load (and cache) the discovered groups once per refresh. */
     private ensureGroups(): ProjectGroup[] {
-        if (this.groups.length === 0) this.groups = discoverProjectGroups();
+        if (!this.loaded) {
+            this.groups = discoverProjectGroups();
+            this.loaded = true;
+        }
         return this.groups;
     }
 
     /** The async variant used by the tree, so VS Code shows its loading state. */
     private ensureGroupsAsync(): Promise<ProjectGroup[]> {
-        if (this.groups.length > 0) return Promise.resolve(this.groups);
+        if (this.loaded) return Promise.resolve(this.groups);
         if (!this.loading) {
             const revision = this.revision;
             this.loading = yieldToEventLoop().then(() => {
                 const groups = discoverProjectGroups();
                 if (this.revision === revision) {
                     this.groups = groups;
+                    this.loaded = true;
                     this.loading = undefined;
+                    this.emitter.fire(undefined);
                 }
                 return groups;
             });
@@ -268,18 +273,13 @@ export class ProjectTreeProvider implements vscode.TreeDataProvider<ProjectTreeN
         return this.ensureGroups().flatMap(group => group.projects);
     }
 
-    async getChildren(element?: ProjectTreeNode): Promise<ProjectTreeNode[]> {
+    getChildren(element?: ProjectTreeNode): ProjectTreeNode[] {
         if (!element) {
-            if (!this.firstViewDone) {
-                void this.firstView()
-                    .then(() => this.ensureGroupsAsync())
-                    .finally(() => {
-                        this.firstViewDone = true;
-                        this.emitter.fire(undefined);
-                    });
-                return [loadingTreeItem() as unknown as ProjectTreeNode];
+            if (!this.loaded) {
+                void this.ensureGroupsAsync();
+                return [];
             }
-            return this.ensureGroupsAsync();
+            return this.groups;
         }
         return element.kind === 'group' ? element.projects : [];
     }
@@ -297,7 +297,6 @@ export class ProjectTreeProvider implements vscode.TreeDataProvider<ProjectTreeN
     }
 
     getTreeItem(node: ProjectTreeNode): vscode.TreeItem {
-        if (!('kind' in node)) return node as unknown as vscode.TreeItem;
         if (node.kind === 'group') {
             const item = new vscode.TreeItem(node.label, vscode.TreeItemCollapsibleState.Expanded);
             item.description = node.packageManager;
@@ -428,13 +427,13 @@ export class TrackedFilesTreeProvider implements vscode.TreeDataProvider<Tracked
     readonly onDidChangeTreeData = this.emitter.event;
     private roots: TrackedFileNode[] = [];
     private loading?: Promise<TrackedFileNode[]>;
+    private loaded = false;
     private revision = 0;
-    private readonly firstView = firstLoadDelay();
-    private firstViewDone = false;
 
     refresh(): void {
         this.roots = [];
         this.loading = undefined;
+        this.loaded = false;
         this.revision += 1;
         this.emitter.fire(undefined);
     }
@@ -444,14 +443,16 @@ export class TrackedFilesTreeProvider implements vscode.TreeDataProvider<Tracked
     }
 
     private ensureRootsAsync(): Promise<TrackedFileNode[]> {
-        if (this.roots.length > 0) return Promise.resolve(this.roots);
+        if (this.loaded) return Promise.resolve(this.roots);
         if (!this.loading) {
             const revision = this.revision;
             this.loading = yieldToEventLoop().then(() => {
                 const roots = this.build();
                 if (this.revision === revision) {
                     this.roots = roots;
+                    this.loaded = true;
                     this.loading = undefined;
+                    this.emitter.fire(undefined);
                 }
                 return roots;
             });
@@ -459,22 +460,16 @@ export class TrackedFilesTreeProvider implements vscode.TreeDataProvider<Tracked
         return this.loading;
     }
 
-    async getChildren(element?: TrackedFileNode): Promise<TrackedFileNode[]> {
+    getChildren(element?: TrackedFileNode): TrackedFileNode[] {
         if (element) return element.children ?? [];
-        if (!this.firstViewDone) {
-            void this.firstView()
-                .then(() => this.ensureRootsAsync())
-                .finally(() => {
-                    this.firstViewDone = true;
-                    this.emitter.fire(undefined);
-                });
-            return [loadingTreeItem() as unknown as TrackedFileNode];
+        if (!this.loaded) {
+            void this.ensureRootsAsync();
+            return [];
         }
-        return this.ensureRootsAsync();
+        return this.roots;
     }
 
     getTreeItem(node: TrackedFileNode): vscode.TreeItem {
-        if (!('kind' in node)) return node as unknown as vscode.TreeItem;
         if (node.kind === 'fileGroup') {
             const item = new vscode.TreeItem(
                 node.label,
