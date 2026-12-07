@@ -20,7 +20,7 @@ import {
     sectionEnabled,
     type ToolingSelection,
 } from '@deltabox/toolchain/shared';
-import { logger, withSpinner } from '@deltabox/toolchain/shared/node';
+import { logger, readJsonFile, withSpinner } from '@deltabox/toolchain/shared/node';
 
 import { diffFiles, hasPending } from '../check.js';
 import { listMigrations, migrations } from '../registry.js';
@@ -30,16 +30,13 @@ import { findDbxConfig, viteConfigHasFmtLint } from '../vite.js';
 function usesVitePlus(dir: string): boolean {
     let current = path.resolve(dir);
     for (;;) {
-        try {
-            const raw = fs
-                .readFileSync(path.join(current, 'package.json'), 'utf8')
-                .replace(/^\uFEFF/, '');
-            const pkg = JSON.parse(raw) as {
-                dependencies?: Record<string, string>;
-                devDependencies?: Record<string, string>;
-                peerDependencies?: Record<string, string>;
-                optionalDependencies?: Record<string, string>;
-            };
+        const pkg = readJsonFile<{
+            dependencies?: Record<string, string>;
+            devDependencies?: Record<string, string>;
+            peerDependencies?: Record<string, string>;
+            optionalDependencies?: Record<string, string>;
+        }>(path.join(current, 'package.json'));
+        if (pkg) {
             const fields = [
                 pkg.dependencies,
                 pkg.devDependencies,
@@ -47,8 +44,6 @@ function usesVitePlus(dir: string): boolean {
                 pkg.optionalDependencies,
             ];
             if (fields.some(field => field && 'vite-plus' in field)) return true;
-        } catch {
-            // no package.json here; keep walking
         }
         const parent = path.dirname(current);
         if (parent === current) return false;

@@ -3,6 +3,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { readJsonFile } from '@deltabox/toolchain/shared/node';
+
 type Json = Record<string, any>;
 
 const JSON_CONFIG_FILES = ['.eslintrc.json', '.eslintrc'] as const;
@@ -63,10 +65,8 @@ export function deriveEslintOxlint(
 ): { oxlint: Json; unmapped: { source: string; reason: string }[]; file: string } | undefined {
     const found = findEslintConfig(cwd);
     if (!found || !found.json) return undefined;
-    let raw: Json;
-    try {
-        raw = JSON.parse(fs.readFileSync(found.file, 'utf-8').replace(/^\uFEFF/, '')) as Json;
-    } catch {
+    const raw = readJsonFile<Json>(found.file);
+    if (!raw) {
         throw new Error(
             `cannot parse ${path.basename(found.file)}: only JSON ESLint configs are supported; use --online for JS/flat configs.`
         );

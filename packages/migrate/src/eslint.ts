@@ -17,7 +17,7 @@ import type {
     MigrationResult,
     ToolchainMigration,
 } from '@deltabox/toolchain/core/types';
-import { spawnCross } from '@deltabox/toolchain/shared/node';
+import { readJsonFile, spawnCross } from '@deltabox/toolchain/shared/node';
 
 import { renderViteTarget } from './vite-target.js';
 
@@ -41,11 +41,7 @@ export async function runOxlintMigrate(cwd: string): Promise<Json | undefined> {
     const target = path.join(cwd, OXC_LINT_CONFIG_FILE);
     const code = await spawnAndWait('npx', ['--yes', '@oxlint/migrate'], cwd);
     if (code !== 0 || !fs.existsSync(target)) return undefined;
-    try {
-        return JSON.parse(fs.readFileSync(target, 'utf-8').replace(/^\uFEFF/, '')) as Json;
-    } catch {
-        return undefined;
-    }
+    return readJsonFile<Json>(target);
 }
 
 export const eslintToOx: ToolchainMigration = {

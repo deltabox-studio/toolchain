@@ -6,6 +6,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { readJsonFile } from '@deltabox/toolchain/shared/node';
+
 import type { ConfigCandidate, ConfigParentSearch } from '../types/loader.js';
 import {
     acceptFile,
@@ -36,17 +38,10 @@ function readPackageJsonConfig(
 ): { value: unknown; key: string; file: string } | undefined {
     if (!keys || keys.length === 0) return undefined;
     const file = path.join(dir, 'package.json');
-    if (!fs.existsSync(file)) return undefined;
-    try {
-        const pkg = JSON.parse(fs.readFileSync(file, 'utf-8').replace(/^\uFEFF/, '')) as Record<
-            string,
-            unknown
-        >;
-        for (const key of keys) {
-            if (Object.hasOwn(pkg, key)) return { value: pkg[key], key, file };
-        }
-    } catch {
-        // A malformed package.json is not a config candidate.
+    const pkg = readJsonFile<Record<string, unknown>>(file);
+    if (!pkg) return undefined;
+    for (const key of keys) {
+        if (Object.hasOwn(pkg, key)) return { value: pkg[key], key, file };
     }
     return undefined;
 }
