@@ -38,8 +38,8 @@ import {
 } from '@deltabox/toolchain/shared';
 import {
     applyFmtCustomGroups,
-    DEFAULT_FMT_RULES,
-    DEFAULT_LINT_RULES,
+    mergeFmtDefaults,
+    mergeLintDefaults,
     readJsonAt,
     readJsonc,
     readJsoncAt,
@@ -261,14 +261,6 @@ function withoutSchema(config: Json): Json {
     return rest;
 }
 
-function mergeIgnorePatterns(base: Json, overrides: Json): void {
-    const ignored = [
-        ...(Array.isArray(base.ignorePatterns) ? base.ignorePatterns : []),
-        ...(Array.isArray(overrides.ignorePatterns) ? overrides.ignorePatterns : []),
-    ];
-    if (ignored.length > 0) base.ignorePatterns = [...new Set(ignored)];
-}
-
 async function migratedFmtOptions(cwd: string): Promise<Json | undefined> {
     for (const dir of directoryChain(cwd)) {
         const direct = findOxcConfigs(dir).fmt;
@@ -431,8 +423,7 @@ export async function normalizeToolingConfig(
         const next: ToolchainFmtConfig = { ...fmt };
         if (selected.tool === 'oxc') {
             const migrated = await migratedFmtOptions(options.cwd);
-            const merged = deepMerge<Json>(DEFAULT_FMT_RULES as Json, migrated ?? {});
-            mergeIgnorePatterns(merged, migrated ?? {});
+            const merged = mergeFmtDefaults(migrated ?? {});
             next.oxc = merged as Record<string, ConfigJsonValue>;
         } else {
             (next as Record<string, unknown>)[selected.tool] =
@@ -455,8 +446,7 @@ export async function normalizeToolingConfig(
         const next: ToolchainLintConfig = { ...lint };
         if (selected.tool === 'oxc') {
             const migrated = await migratedLintOptions(options.cwd);
-            const merged = deepMerge<Json>(DEFAULT_LINT_RULES as Json, migrated ?? {});
-            mergeIgnorePatterns(merged, migrated ?? {});
+            const merged = mergeLintDefaults(migrated ?? {});
             next.oxc = merged as Record<string, ConfigJsonValue>;
         } else {
             (next as Record<string, unknown>)[selected.tool] =

@@ -5,11 +5,13 @@ import {
     type Replacements,
     type SyncTask,
     type ToolchainConfig,
+    resolveFmtTool,
+    resolveLintTool,
     sectionConfig,
     sectionEnabled,
     regenerateEnabled,
 } from '@deltabox/toolchain/shared';
-import { readJsonc } from '@deltabox/toolchain/shared/node';
+import { DEFAULT_FMT_RULES, readJsonc } from '@deltabox/toolchain/shared/node';
 
 import {
     biomeLintConfig,
@@ -18,12 +20,88 @@ import {
     biomeLintRegenerate,
 } from '../lint/biome.js';
 import type { UnmappedItem } from '../types/index.js';
-import biomeFmtDefaultsJson from './biome-defaults.json' with { type: 'json' };
 import { findBiomeConfig } from './biome-detect.js';
 import { mapBiomeToOxfmt } from './oxfmt-map.js';
 
+type Json = Record<string, any>;
+
+/** The Biome config schema written to generated `biome.json` files. */
+export const BIOME_SCHEMA = 'https://biomejs.dev/schemas/2.5.13/schema.json';
+
+/** The default Biome import groups (resolved from the Oxfmt sort defaults). */
+function biomeSortGroups(): unknown[] {
+    return [
+        [':BUN:', ':NODE:'],
+        ':BLANK_LINE:',
+        [':PACKAGE:'],
+        ':BLANK_LINE:',
+        ['{{name}}', '{{name}}/**', '{{scope}}/**'],
+        ':BLANK_LINE:',
+        [':ALIAS:'],
+        ':BLANK_LINE:',
+        [':PATH:'],
+    ];
+}
+
+/** Project the shared Oxfmt defaults onto a Biome formatter fragment. */
+export function mapOxfmtToBiome(fmt: Json): Json {
+    const formatter: Json = { enabled: true };
+    if (typeof fmt.useTabs === 'boolean') formatter.indentStyle = fmt.useTabs ? 'tab' : 'space';
+    if (typeof fmt.tabWidth === 'number') formatter.indentWidth = fmt.tabWidth;
+    if (typeof fmt.printWidth === 'number') formatter.lineWidth = fmt.printWidth;
+    if (typeof fmt.endOfLine === 'string') formatter.lineEnding = fmt.endOfLine;
+    if (typeof fmt.bracketSpacing === 'boolean') formatter.bracketSpacing = fmt.bracketSpacing;
+    if (typeof fmt.bracketSameLine === 'boolean') formatter.bracketSameLine = fmt.bracketSameLine;
+    if (fmt.singleAttributePerLine === true) formatter.attributePosition = 'multiline';
+
+    const js: Json = {};
+    if (typeof fmt.singleQuote === 'boolean') {
+        js.quoteStyle = fmt.singleQuote ? 'single' : 'double';
+    }
+    if (typeof fmt.jsxSingleQuote === 'boolean') {
+        js.jsxQuoteStyle = fmt.jsxSingleQuote ? 'single' : 'double';
+    }
+    if (fmt.quoteProps === 'as-needed') js.quoteProperties = 'asNeeded';
+    else if (fmt.quoteProps === 'consistent' || fmt.quoteProps === 'preserve') {
+        js.quoteProperties = fmt.quoteProps;
+    }
+    if (fmt.trailingComma) js.trailingCommas = fmt.trailingComma;
+    if (typeof fmt.semi === 'boolean') js.semicolons = fmt.semi ? 'always' : 'asNeeded';
+    if (fmt.arrowParens) js.arrowParentheses = fmt.arrowParens === 'always' ? 'always' : 'asNeeded';
+    if (typeof fmt.bracketSpacing === 'boolean') js.bracketSpacing = fmt.bracketSpacing;
+    if (typeof fmt.bracketSameLine === 'boolean') js.bracketSameLine = fmt.bracketSameLine;
+
+    const out: Json = { formatter };
+    if (Object.keys(js).length > 0) out.javascript = { formatter: js };
+    if (Array.isArray(fmt.ignorePatterns) && fmt.ignorePatterns.length > 0) {
+        out.files = {
+            includes: [
+                ...new Set(
+                    fmt.ignorePatterns.map((pattern: string) =>
+                        pattern.startsWith('!') ? pattern : `!${pattern}`
+                    )
+                ),
+            ],
+        };
+    }
+    if (fmt.sortImports !== false && fmt.sortImports !== undefined) {
+        out.assist = {
+            enabled: true,
+            actions: {
+                source: {
+                    organizeImports: {
+                        level: 'on',
+                        options: { groups: biomeSortGroups() },
+                    },
+                },
+            },
+        };
+    }
+    return out;
+}
+
 /** The default Biome formatter fragment (merged into the generated `biome.json`). */
-export const biomeFmtConfig = biomeFmtDefaultsJson as BiomeConfig & { $schema: string };
+export const biomeFmtConfig = mapOxfmtToBiome(DEFAULT_FMT_RULES as Json) as BiomeConfig;
 
 /** Read a Biome config and map it to Oxfmt options. */
 export function deriveBiomeOxfmt(
@@ -120,9 +198,10 @@ export function mergeBiomeConfig(base: unknown, patch: unknown): unknown {
  * The full default Biome config. Biome uses a single `biome.json`, so the fmt
  * and lint fragments are deep-merged (arrays unioned) into one config.
  */
-export const biomeConfig = mergeBiomeConfig(biomeFmtConfig, biomeLintConfig) as BiomeConfig & {
-    $schema: string;
-};
+export const biomeConfig = {
+    $schema: BIOME_SCHEMA,
+    ...(mergeBiomeConfig(biomeFmtConfig, biomeLintConfig) as BiomeConfig),
+} as BiomeConfig & { $schema: string };
 
 /** Scope-only import groups (eg. `@org/**`) have no meaning without a scope. */
 function withoutUnscopedGroups(value: unknown, replacements: Replacements): unknown {
@@ -225,6 +304,9 @@ export function biomeSyncTask(): SyncTask {
         regenerate: config => biomeFmtRegenerate(config) || biomeLintRegenerate(config),
         run: ctx => {
             if (!enabledOptions(ctx.config)) return [];
+            if (resolveFmtTool(ctx.config) !== 'biome' && resolveLintTool(ctx.config) !== 'biome') {
+                return [];
+            }
             return [
                 {
                     path: 'biome.json',

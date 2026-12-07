@@ -51,8 +51,8 @@
             "@deltabox/toolchain/shared/tooling/vite-project": [
                 "../shared/src/tooling/vite-project.ts"
             ],
-            "@deltabox/toolchain/shared/tooling/vite-defaults": [
-                "../shared/src/tooling/vite-defaults.ts"
+            "@deltabox/toolchain/shared/tooling/defaults": [
+                "../shared/src/tooling/defaults/index.ts"
             ],
             "@deltabox/toolchain/shared/package.json": [
                 "../shared/package.json"

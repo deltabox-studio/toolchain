@@ -52,7 +52,7 @@
             "@deltabox/toolchain/shared/fs/utils",
             "@deltabox/toolchain/shared/node",
             "@deltabox/toolchain/shared/package.json",
-            "@deltabox/toolchain/shared/tooling/vite-defaults",
+            "@deltabox/toolchain/shared/tooling/defaults",
             "@deltabox/toolchain/shared/tooling/vite-project",
             "@deltabox/toolchain/template",
             "@deltabox/toolchain/template/*",

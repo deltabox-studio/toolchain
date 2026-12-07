@@ -6,16 +6,38 @@ import {
     sectionEnabled,
     type ToolchainConfig,
 } from '@deltabox/toolchain/shared';
-import { readJsonc } from '@deltabox/toolchain/shared/node';
+import { DEFAULT_LINT_RULES, readJsonc } from '@deltabox/toolchain/shared/node';
 
 import { findBiomeConfig } from '../fmt/biome-detect.js';
 import { mapBiomeToOxfmt } from '../fmt/oxfmt-map.js';
 import type { UnmappedItem } from '../types/index.js';
-import biomeLintDefaultsJson from './biome-defaults.json' with { type: 'json' };
-import { mapBiomeToOxlint } from './oxlint-map.js';
+import { mapBiomeToOxlint, oxlintRuleToBiome } from './oxlint-map.js';
+
+type Json = Record<string, any>;
+
+/** Map an Oxlint severity to Biome's level. */
+function toBiomeLevel(value: unknown): 'off' | 'warn' | 'error' {
+    if (value === 'error' || value === 2) return 'error';
+    if (value === 'warn' || value === 1) return 'warn';
+    return 'off';
+}
+
+/** Build a Biome linter fragment from the shared Oxlint defaults. */
+export function mapOxlintToBiome(lint: Json): Json {
+    const rules: Json = {};
+    for (const [name, setting] of Object.entries(lint.rules ?? {})) {
+        const path = oxlintRuleToBiome(name);
+        if (!path) continue;
+        const [group, rule] = path.split('.');
+        if (!group || !rule) continue;
+        const bucket = (rules[group] ??= {}) as Json;
+        bucket[rule] = toBiomeLevel(setting);
+    }
+    return { linter: { enabled: true, rules } };
+}
 
 /** The default Biome linter fragment (merged into the generated `biome.json`). */
-export const biomeLintConfig = biomeLintDefaultsJson as BiomeConfig & { $schema: string };
+export const biomeLintConfig = mapOxlintToBiome(DEFAULT_LINT_RULES as Json) as BiomeConfig;
 
 /** Whether `lint.biome` is opted in. */
 export function biomeLintEnabled(config: ToolchainConfig): boolean {

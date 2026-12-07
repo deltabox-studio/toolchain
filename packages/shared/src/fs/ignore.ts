@@ -2,55 +2,16 @@
  * Path ignoring for the glob-based consumers (`tsconfig`, `watch`).
  *
  * Every ignore list starts from {@link DEFAULT_IGNORE_PATTERNS} (the common
- * build/dependency dirs), the consumer's `exclude` globs are appended, and — when
- * `gitignore` is on (the default) — the repo's `.gitignore` files are folded in
- * (root **and nested**, each scoped to its own directory, like git).
+ * build/dependency dirs from `tooling/defaults`), the consumer's `exclude`
+ * globs are appended, and - when `gitignore` is on (the default) - the repo's
+ * `.gitignore` files are folded in (root **and nested**, each scoped to its own
+ * directory, like git).
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 
-/** The common paths always ignored (dependency/build/cache dirs). */
-export const DEFAULT_IGNORE_PATTERNS = [
-    '**/node_modules/**',
-    '**/.git/**',
-    '**/.dbx/**',
-    '**/dist/**',
-    '**/build/**',
-    '**/out/**',
-    '**/coverage/**',
-    '**/.turbo/**',
-    '**/.yarn/**',
-    '**/.next/**',
-    '**/.cache/**',
-    '**/.output/**',
-    '**/.vite/**',
-    '**/.vite-hooks/_/**',
-    '**/.vscode/**',
-    '**/.nyc_output/**',
-    '**/*.tsbuildinfo',
-    '**/*.lock',
-] as const;
-
-/**
- * Common paths formatters should leave alone.
- */
-export const DEFAULT_FMT_IGNORE_PATTERNS = [
-    ...DEFAULT_IGNORE_PATTERNS,
-    '**/.nuxt/**',
-    '**/.svelte-kit/**',
-    '**/*.yml',
-    '**/*.yaml',
-    '**/*.min.*',
-] as const;
-
-/** Common paths linters should leave alone. */
-export const DEFAULT_LINT_IGNORE_PATTERNS = [
-    ...DEFAULT_IGNORE_PATTERNS,
-    '**/.nuxt/**',
-    '**/.svelte-kit/**',
-    '**/*.min.*',
-] as const;
+import { DEFAULT_IGNORE_PATTERNS } from '../tooling/defaults/ignore.js';
 
 /** Directory names skipped when scanning for nested `.gitignore` files. */
 const IGNORED_DIR_NAMES = new Set([

@@ -56,6 +56,14 @@ interface RuleSetting {
     options?: unknown;
 }
 
+/** Find the Biome rule path for an Oxlint rule (first match wins). */
+export function oxlintRuleToBiome(name: string): string | undefined {
+    for (const [path, target] of Object.entries(RULE_MAP)) {
+        if (target === name) return path;
+    }
+    return undefined;
+}
+
 /** Whether a Biome rule path is present in the curated map. */
 function isMappedRule(path: string): path is keyof typeof RULE_MAP {
     return Object.hasOwn(RULE_MAP, path);

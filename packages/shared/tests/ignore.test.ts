@@ -6,12 +6,14 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import {
     collectGitignorePatterns,
-    DEFAULT_FMT_IGNORE_PATTERNS,
-    DEFAULT_IGNORE_PATTERNS,
-    DEFAULT_LINT_IGNORE_PATTERNS,
     isIgnoredPath,
     resolveIgnorePatterns,
 } from '../src/fs/ignore.js';
+import {
+    DEFAULT_FMT_IGNORE_PATTERNS,
+    DEFAULT_IGNORE_PATTERNS,
+    DEFAULT_LINT_IGNORE_PATTERNS,
+} from '../src/tooling/defaults/index.js';
 
 function tmp(): string {
     return fs.mkdtempSync(path.join(os.tmpdir(), 'dbx-ignore-'));

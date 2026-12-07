@@ -21,6 +21,7 @@ import type {
     MigrationResult,
     ToolchainMigration,
 } from '@deltabox/toolchain/core/types';
+import { mergeFmtDefaults, mergeLintDefaults } from '@deltabox/toolchain/shared/node';
 
 import { renderViteTarget } from './vite-target.js';
 
@@ -37,13 +38,15 @@ export const biomeToOx: ToolchainMigration = {
         if (!fmt || !lint) throw new Error('biome-to-oxc: no biome.json/biome.jsonc found.');
 
         const unmapped = [...fmt.unmapped, ...lint.unmapped];
+        const oxfmt = mergeFmtDefaults(fmt.oxfmt as Record<string, unknown>);
+        const oxlint = mergeLintDefaults(lint.oxlint as Record<string, unknown>);
         const baseNotes = [
             `Source: ${path.basename(fmt.file)}.`,
             'Formatter + organizeImports + linter rules mapped.',
         ];
 
         if ((ctx.target ?? 'files') === 'vite') {
-            const file = renderViteTarget(ctx.cwd, { fmt: fmt.oxfmt, lint: lint.oxlint });
+            const file = renderViteTarget(ctx.cwd, { fmt: oxfmt, lint: oxlint });
             if (ctx.write) fs.writeFileSync(file.path, file.content, 'utf-8');
             return {
                 id: biomeToOx.id,
@@ -51,16 +54,16 @@ export const biomeToOx: ToolchainMigration = {
                 to: 'oxc',
                 written: [file.path],
                 files: [file],
-                oxfmt: fmt.oxfmt,
-                oxlint: lint.oxlint,
+                oxfmt: oxfmt,
+                oxlint: oxlint,
                 unmapped,
                 notes: [...baseNotes, 'Folded into vite.config.ts (`fmt` + `lint`).'],
             };
         }
 
         const outputs: [string, unknown][] = [
-            [OXC_FMT_CONFIG_FILE, fmt.oxfmt],
-            [OXC_LINT_CONFIG_FILE, lint.oxlint],
+            [OXC_FMT_CONFIG_FILE, oxfmt],
+            [OXC_LINT_CONFIG_FILE, oxlint],
         ];
         const files: MigrationFile[] = outputs.map(([name, body]) => ({
             path: path.join(ctx.cwd, name),
@@ -74,8 +77,8 @@ export const biomeToOx: ToolchainMigration = {
             to: 'oxc',
             written: files.map(f => f.path),
             files,
-            oxfmt: fmt.oxfmt,
-            oxlint: lint.oxlint,
+            oxfmt: oxfmt,
+            oxlint: oxlint,
             unmapped,
             notes: [
                 ...baseNotes,

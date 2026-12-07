@@ -15,6 +15,7 @@ import type {
     MigrationResult,
     ToolchainMigration,
 } from '@deltabox/toolchain/core/types';
+import { mergeFmtDefaults } from '@deltabox/toolchain/shared/node';
 
 import { renderViteTarget } from './vite-target.js';
 
@@ -27,6 +28,7 @@ export const prettierToOx: ToolchainMigration = {
     run: async (ctx: MigrationContext): Promise<MigrationResult> => {
         const mapped = derivePrettierOxfmt(ctx.cwd);
         if (!mapped) throw new Error('prettier-to-oxc: no Prettier config found.');
+        const oxfmt = mergeFmtDefaults(mapped.oxfmt as Record<string, unknown>);
 
         const unmapped = mapped.unmapped.map(source => ({
             source,
@@ -34,7 +36,7 @@ export const prettierToOx: ToolchainMigration = {
         }));
 
         if ((ctx.target ?? 'files') === 'vite') {
-            const file = renderViteTarget(ctx.cwd, { fmt: mapped.oxfmt });
+            const file = renderViteTarget(ctx.cwd, { fmt: oxfmt });
             if (ctx.write) fs.writeFileSync(file.path, file.content, 'utf-8');
             return {
                 id: prettierToOx.id,
@@ -42,7 +44,7 @@ export const prettierToOx: ToolchainMigration = {
                 to: 'oxfmt',
                 written: [file.path],
                 files: [file],
-                oxfmt: mapped.oxfmt,
+                oxfmt,
                 unmapped,
                 notes: [
                     `Source: ${path.basename(mapped.file)}.`,
@@ -53,7 +55,7 @@ export const prettierToOx: ToolchainMigration = {
 
         const file: MigrationFile = {
             path: path.join(ctx.cwd, OXC_FMT_CONFIG_FILE),
-            content: `${JSON.stringify(mapped.oxfmt, null, 4)}\n`,
+            content: `${JSON.stringify(oxfmt, null, 4)}\n`,
         };
         if (ctx.write) fs.writeFileSync(file.path, file.content, 'utf-8');
 
@@ -63,7 +65,7 @@ export const prettierToOx: ToolchainMigration = {
             to: 'oxfmt',
             written: [file.path],
             files: [file],
-            oxfmt: mapped.oxfmt,
+            oxfmt,
             unmapped,
             notes: [`Source: ${path.basename(mapped.file)}.`],
         };

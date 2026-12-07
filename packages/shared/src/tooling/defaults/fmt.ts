@@ -1,20 +1,17 @@
-import type { OxfmtConfig } from '../config/schema/generated/oxfmt-config.js';
-import type { OxlintConfig } from '../config/schema/generated/oxlint-config.js';
-import { DEFAULT_FMT_IGNORE_PATTERNS, DEFAULT_LINT_IGNORE_PATTERNS } from '../fs/ignore.js';
-import { isPlainObject } from '../utils/object-utils.js';
+import type { OxfmtConfig } from '../../config/schema/generated/oxfmt-config.js';
+import { deepMerge, isPlainObject } from '../../utils/object-utils.js';
+import { DEFAULT_IGNORE_PATTERNS } from './ignore.js';
+import type { DeepReadonly, ToolchainOxfmtConfig } from './types.js';
 
-/** A deeply readonly view of a config object (for the literal default values). */
-export type DeepReadonly<T> = T extends readonly (infer U)[]
-    ? readonly DeepReadonly<U>[]
-    : T extends object
-      ? { readonly [K in keyof T]: DeepReadonly<T[K]> }
-      : T;
-
-/** The Oxfmt options accepted by Vite+ (`toolchain.vite.fmt`). */
-export type ToolchainOxfmtConfig = OxfmtConfig;
-
-/** The Oxlint options accepted by Vite+ (`toolchain.vite.lint`). */
-export type ToolchainOxlintConfig = OxlintConfig;
+/** Common paths formatters should leave alone. */
+export const DEFAULT_FMT_IGNORE_PATTERNS = [
+    ...DEFAULT_IGNORE_PATTERNS,
+    '**/.nuxt/**',
+    '**/.svelte-kit/**',
+    '**/*.yml',
+    '**/*.yaml',
+    '**/*.min.*',
+] as const;
 
 /** The object form of Oxfmt's `sortImports` option. */
 export type FmtSortImports = Exclude<NonNullable<OxfmtConfig['sortImports']>, boolean>;
@@ -188,39 +185,20 @@ export function applyFmtCustomGroups(
     return { ...input, sortImports: { ...base, groups, customGroups: existing } };
 }
 
-/**
- * The Oxlint options used when `vite.lint` is `true`, and the base an options
- * object is merged over. Framework/a11y rules are disabled by default (opt in
- * per project); the remaining rules are non-blocking warnings.
- */
-export const DEFAULT_LINT_RULES = {
-    ignorePatterns: [...DEFAULT_LINT_IGNORE_PATTERNS],
-    rules: {
-        'jsx-a11y/alt-text': 'off',
-        'jsx-a11y/aria-props': 'off',
-        'jsx-a11y/click-events-have-key-events': 'off',
-        'react/button-has-type': 'off',
-        'react/react-in-jsx-scope': 'off',
-        'react/exhaustive-deps': 'off',
-        'typescript/no-empty-object-type': 'off',
-        'typescript/no-explicit-any': 'off',
-        'typescript/no-non-null-assertion': 'off',
-        'typescript/no-useless-empty-export': 'off',
-        eqeqeq: 'warn',
-        'import/no-duplicates': 'warn',
-        'no-alert': 'warn',
-        'no-case-declarations': 'off',
-        'no-console': 'off',
-        'no-constant-condition': 'off',
-        'no-control-regex': 'off',
-        'no-debugger': 'warn',
-        'no-inner-declarations': 'off',
-        'no-return-assign': 'off',
-        'no-unused-vars': 'warn',
-        'no-useless-escape': 'off',
-        'no-var': 'warn',
-        'prefer-const': 'warn',
-        'prefer-exponentiation-operator': 'off',
-        'prefer-template': 'off',
-    },
-} as const satisfies DeepReadonly<ToolchainOxlintConfig>;
+/** Merge an Oxfmt patch over the shared defaults, unioning ignore patterns. */
+export function mergeFmtDefaults(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+    const out = deepMerge<Record<string, unknown>>(
+        DEFAULT_FMT_RULES as unknown as Record<string, unknown>,
+        overrides
+    );
+    const baseIgnores = Array.isArray(DEFAULT_FMT_RULES.ignorePatterns)
+        ? DEFAULT_FMT_RULES.ignorePatterns
+        : [];
+    const overrideIgnores = Array.isArray(overrides.ignorePatterns)
+        ? (overrides.ignorePatterns as string[])
+        : [];
+    if (baseIgnores.length > 0 || overrideIgnores.length > 0) {
+        out.ignorePatterns = [...new Set([...baseIgnores, ...overrideIgnores])];
+    }
+    return out;
+}

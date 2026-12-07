@@ -15,7 +15,6 @@ describe('biome templates', () => {
         expect(biomeConfig.$schema).toContain('biomejs.dev');
         expect(biomeConfig.formatter).toBeDefined();
         expect(biomeConfig.linter).toBeDefined();
-        expect(biomeConfig.vcs).toBeDefined();
     });
 
     it('resolves replacement tokens', () => {
@@ -109,7 +108,7 @@ describe('biome templates', () => {
         const includes = (rendered.files as any).includes as string[];
         expect(includes).toContain('!packages/x/gen.ts');
         // default includes are preserved (union, not replace)
-        expect(includes).toContain('!**/.generated');
+        expect(includes).toContain('!**/node_modules/**');
         expect((rendered.linter as any).rules.suspicious.noExplicitAny).toBe('error');
         // untouched default rule survives the deep merge
         expect((rendered.linter as any).rules.suspicious.noDoubleEquals).toBe('warn');
@@ -118,13 +117,13 @@ describe('biome templates', () => {
     it('removes default array entries with the $remove directive', () => {
         const rendered = renderBiomeConfig(
             { name: 'myapp', scope: '@org' },
-            { files: { includes: [removeBiomeEntry('!**/.generated'), '!**/gen/**'] } }
+            { files: { includes: [removeBiomeEntry('!**/node_modules/**'), '!**/gen/**'] } }
         );
         const includes = (rendered.files as any).includes as string[];
-        expect(includes).not.toContain('!**/.generated');
+        expect(includes).not.toContain('!**/node_modules/**');
         expect(includes).toContain('!**/gen/**');
         // unrelated defaults survive
-        expect(includes).toContain('!*.json');
+        expect(includes).toContain('!**/dist/**');
     });
 
     it('replaces an array with the $reset directive', () => {
@@ -144,7 +143,7 @@ describe('biome templates', () => {
                         source: {
                             organizeImports: {
                                 options: {
-                                    groups: [removeBiomeEntry(['@/lib/**', '@/utils/**'])],
+                                    groups: [removeBiomeEntry([':BUN:', ':NODE:'])],
                                 },
                             },
                         },
@@ -154,8 +153,8 @@ describe('biome templates', () => {
         );
         const groups = (rendered.assist as any).actions.source.organizeImports.options
             .groups as string[][];
-        expect(groups).not.toContainEqual(['@/lib/**', '@/utils/**']);
-        expect(groups).toContainEqual(['@/pages/**']);
+        expect(groups).not.toContainEqual([':BUN:', ':NODE:']);
+        expect(groups).toContainEqual([':ALIAS:']);
     });
 
     it('resolves fmt/lint override sources in order', async () => {
@@ -182,7 +181,7 @@ describe('biome templates', () => {
         const includes = JSON.parse(files?.[0]?.content ?? '{}').files.includes as string[];
         expect(includes).not.toContain('!packages/x/**');
         expect(includes).toContain('!packages/y/**');
-        expect(includes).toContain('!**/.generated');
+        expect(includes).toContain('!**/node_modules/**');
     });
 
     it('resolveBiomeArray applies reset, removals and additions', () => {
@@ -191,4 +190,17 @@ describe('biome templates', () => {
         // raw (non-JSON) removal values also work
         expect(resolveBiomeArray(['a', 'b'], ['$remove:a'])).toEqual(['b']);
     });
+});
+
+it('yields to a higher-precedence formatter', async () => {
+    const task = biomeSyncTask();
+    const files = await task.run({
+        cwd: '/repo',
+        projectType: 'project',
+        config: { fmt: { biome: true, oxc: true } },
+        tokens: { name: 'myapp' },
+        log: () => {},
+        warn: () => {},
+    });
+    expect(files).toEqual([]);
 });

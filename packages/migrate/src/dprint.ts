@@ -15,6 +15,7 @@ import type {
     MigrationResult,
     ToolchainMigration,
 } from '@deltabox/toolchain/core/types';
+import { mergeFmtDefaults } from '@deltabox/toolchain/shared/node';
 
 import { renderViteTarget } from './vite-target.js';
 
@@ -27,11 +28,12 @@ export const dprintToOx: ToolchainMigration = {
     run: async (ctx: MigrationContext): Promise<MigrationResult> => {
         const mapped = deriveDprintOxfmt(ctx.cwd);
         if (!mapped) throw new Error('dprint-to-oxc: no dprint.json found.');
+        const oxfmt = mergeFmtDefaults(mapped.oxfmt as Record<string, unknown>);
         const unmapped = mapped.unmapped.map(source => ({ source, reason: 'no Oxfmt equivalent' }));
         const notes = [`Source: ${path.basename(mapped.file)}.`];
 
         if ((ctx.target ?? 'files') === 'vite') {
-            const file = renderViteTarget(ctx.cwd, { fmt: mapped.oxfmt });
+            const file = renderViteTarget(ctx.cwd, { fmt: oxfmt });
             if (ctx.write) fs.writeFileSync(file.path, file.content, 'utf-8');
             return {
                 id: 'dprint-to-oxc',
@@ -39,7 +41,7 @@ export const dprintToOx: ToolchainMigration = {
                 to: 'oxfmt',
                 written: [file.path],
                 files: [file],
-                oxfmt: mapped.oxfmt,
+                oxfmt,
                 unmapped,
                 notes: [...notes, 'Folded into vite.config.ts (`fmt`).'],
             };
@@ -47,7 +49,7 @@ export const dprintToOx: ToolchainMigration = {
 
         const file: MigrationFile = {
             path: path.join(ctx.cwd, OXC_FMT_CONFIG_FILE),
-            content: `${JSON.stringify(mapped.oxfmt, null, 4)}\n`,
+            content: `${JSON.stringify(oxfmt, null, 4)}\n`,
         };
         if (ctx.write) fs.writeFileSync(file.path, file.content, 'utf-8');
         return {
@@ -56,7 +58,7 @@ export const dprintToOx: ToolchainMigration = {
             to: 'oxfmt',
             written: [file.path],
             files: [file],
-            oxfmt: mapped.oxfmt,
+            oxfmt,
             unmapped,
             notes,
         };

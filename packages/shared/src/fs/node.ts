@@ -1,9 +1,2 @@
 export * from './utils.js';
-export {
-    collectGitignorePatterns,
-    DEFAULT_FMT_IGNORE_PATTERNS,
-    DEFAULT_IGNORE_PATTERNS,
-    DEFAULT_LINT_IGNORE_PATTERNS,
-    isIgnoredPath,
-    resolveIgnorePatterns,
-} from './ignore.js';
+export { collectGitignorePatterns, isIgnoredPath, resolveIgnorePatterns } from './ignore.js';

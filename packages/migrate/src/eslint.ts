@@ -17,7 +17,7 @@ import type {
     MigrationResult,
     ToolchainMigration,
 } from '@deltabox/toolchain/core/types';
-import { readJsonFile, spawnCross } from '@deltabox/toolchain/shared/node';
+import { mergeLintDefaults, readJsonFile, spawnCross } from '@deltabox/toolchain/shared/node';
 
 import { renderViteTarget } from './vite-target.js';
 
@@ -85,7 +85,10 @@ export const eslintToOx: ToolchainMigration = {
             );
         }
 
-        const oxlint: Json = { $schema: './node_modules/oxlint/configuration_schema.json', rules };
+        const oxlint: Json = {
+            $schema: './node_modules/oxlint/configuration_schema.json',
+            ...mergeLintDefaults({ rules }),
+        };
 
         if ((ctx.target ?? 'files') === 'vite') {
             const file = renderViteTarget(ctx.cwd, { lint: oxlint });
