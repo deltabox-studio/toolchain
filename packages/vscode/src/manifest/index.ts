@@ -1,4 +1,5 @@
 import pkg from '../../package.json' with { type: 'json' };
+import { DEFAULT_HOME_QUICK_ACTIONS } from '../constants/index.js';
 import type {
     CreateExtensionManifestOverridesHandler,
     IExtensionManifestBase,
@@ -106,7 +107,7 @@ function _createExtensionManifest<TOverrides extends CreateExtensionManifestOver
     })
         .setColor(ctx => ({
             id: `${ctx.constants.EXTENSION_SCOPE}.managedFileForeground`,
-            description: `Foreground color (and \`d\` badge) for files managed by the ${ctx.constants.EXTENSION_DISPLAY_NAME}.`,
+            description: `Foreground color (and \`㏈x\` badge) for files managed by the ${ctx.constants.EXTENSION_DISPLAY_NAME}.`,
             defaults: {
                 dark: '#1897D6CC',
                 light: '#174D9FCC',
@@ -842,6 +843,28 @@ function _createExtensionManifest<TOverrides extends CreateExtensionManifestOver
                     description:
                         "Auto sync/generate on watched file changes. A project's `toolchain.enabled` config takes precedence over this setting. Only one of the stable and dev extensions can be enabled at once.",
                 },
+                [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.quickActions` as const]: {
+                    type: 'array',
+                    description:
+                        'Home quick actions, in display order. Commands use their shorthand ids so the stable and dev extensions resolve the correct full command ids.',
+                    items: {
+                        type: 'object',
+                        required: ['title', 'command'],
+                        properties: {
+                            title: { type: 'string' },
+                            command: {
+                                type: 'string',
+                                enum: Object.keys(ctx.meta.commandMappedIds),
+                            },
+                            variant: {
+                                type: 'string',
+                                enum: ['primary', 'secondary'],
+                                default: 'secondary',
+                            },
+                        },
+                    },
+                    default: DEFAULT_HOME_QUICK_ACTIONS.map(action => ({ ...action })),
+                },
                 [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.debounce` as const]: {
                     type: 'number',
                     default: 300,
@@ -867,7 +890,7 @@ function _createExtensionManifest<TOverrides extends CreateExtensionManifestOver
                 [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.decorateManagedFiles` as const]: {
                     type: 'boolean',
                     default: true,
-                    description: `Show a \`d\` badge and the \`${ctx.constants.EXTENSION_SCOPE}.managedFileForeground\` color on files recorded in the project manifests.`,
+                    description: `Show a \`㏈x\` badge and the \`${ctx.constants.EXTENSION_SCOPE}.managedFileForeground\` color on files recorded in the project manifests.`,
                 },
                 [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.formatManagedFiles` as const]: {
                     type: 'boolean',

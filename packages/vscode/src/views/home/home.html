@@ -34,7 +34,7 @@
                                 class="dbx-button dbx-button--secondary"
                                 data-menu="autoSync"
                             >
-                                Auto-sync enabled
+                                Enable/disable auto-sync
                             </button>
                             <div class="dbx-menu" hidden>
                                 <button
@@ -72,68 +72,7 @@
                                 </button>
                             </div>
                             <div id="quickActionsWrap" class="dbx-quick-actions">
-                                <div id="quickActions" class="dbx-actions">
-                                    <button
-                                        class="dbx-button dbx-button--secondary"
-                                        data-action="addProvider"
-                                    >
-                                        Add provider&hellip;
-                                    </button>
-                                    <button
-                                        class="dbx-button dbx-button--secondary"
-                                        data-action="templateAdd"
-                                    >
-                                        Add template&hellip;
-                                    </button>
-                                    <button
-                                        class="dbx-button dbx-button--secondary"
-                                        data-action="syncCheck"
-                                    >
-                                        Check sync
-                                    </button>
-                                    <button
-                                        class="dbx-button dbx-button--secondary"
-                                        data-action="syncTsconfig"
-                                    >
-                                        Sync tsconfig
-                                    </button>
-                                    <button
-                                        class="dbx-button dbx-button--secondary"
-                                        data-action="fmt"
-                                    >
-                                        Format project
-                                    </button>
-                                    <button
-                                        class="dbx-button dbx-button--secondary"
-                                        data-action="lint"
-                                    >
-                                        Lint project
-                                    </button>
-                                    <button
-                                        class="dbx-button dbx-button--secondary"
-                                        data-action="refresh"
-                                    >
-                                        Refresh projects
-                                    </button>
-                                    <button
-                                        class="dbx-button dbx-button--secondary"
-                                        data-action="migrate"
-                                    >
-                                        Migrate tooling&hellip;
-                                    </button>
-                                    <button
-                                        class="dbx-button dbx-button--secondary"
-                                        data-action="installMcp"
-                                    >
-                                        Install MCP&hellip;
-                                    </button>
-                                    <button
-                                        class="dbx-button dbx-button--secondary"
-                                        data-action="installSkills"
-                                    >
-                                        Install skill&hellip;
-                                    </button>
-                                </div>
+                                <div id="quickActions" class="dbx-actions"></div>
                                 <button id="quickMore" class="dbx-button dbx-show-more" hidden>
                                     Show more
                                 </button>
@@ -142,10 +81,17 @@
                         <section class="dbx-section">
                             <button
                                 id="moreActions"
-                                class="dbx-button dbx-button--secondary dbx-button--block"
+                                class="dbx-button dbx-button--primary dbx-button--block"
                                 data-action="actions"
                             >
-                                More actions&hellip;
+                                More actions...
+                            </button>
+                            <button
+                                id="manageQuickActions"
+                                class="dbx-button dbx-button--secondary dbx-button--block"
+                                data-action="manageQuickActions"
+                            >
+                                Manage quick actions
                             </button>
                         </section>
                     </div>
@@ -205,6 +151,7 @@
             let maxColumns = 1;
             let breakpoints = [300, 450, 854, 1000];
             let clipHeight = 150;
+            const OVERFLOW_INDICATOR = 100;
             let horizontalMode = 'auto';
 
             function applyColumns() {
@@ -243,24 +190,37 @@
                 if (panels) panels.classList.toggle('dbx-panels--horizontal', horizontal);
             }
 
+            function syncMask(wrap, mask, expanded) {
+                if (!wrap || !mask) return;
+                if (!expanded) {
+                    wrap.style.removeProperty('--dbx-mask-height');
+                    return;
+                }
+                mask.hidden = false;
+                mask.textContent = 'Show less';
+                wrap.style.setProperty(
+                    '--dbx-mask-height',
+                    mask.getBoundingClientRect().height + 'px'
+                );
+            }
+
             function refreshProjectsOverflow() {
-                if (!projectListWrap || !showMore) return;
+                if (!projectListWrap || !list || !showMore) return;
                 const expanded = projectListWrap.classList.contains(
                     'dbx-project-list-wrap--expanded'
                 );
-                if (expanded) {
-                    showMore.hidden = false;
-                    showMore.textContent = 'Show less';
-                    return;
-                }
-                showMore.hidden = list.scrollHeight <= clipHeight + 1;
+                syncMask(projectListWrap, showMore, expanded);
+                if (expanded) return;
+                showMore.hidden = list.scrollHeight <= clipHeight + OVERFLOW_INDICATOR;
                 showMore.textContent = 'Show more';
             }
 
             function refreshQuickActionsOverflow() {
                 if (!quickActionsWrap || !quickActions || !quickMore) return;
                 const expanded = quickActionsWrap.classList.contains('dbx-quick-actions--expanded');
-                quickMore.hidden = expanded || quickActions.scrollHeight <= clipHeight + 1;
+                syncMask(quickActionsWrap, quickMore, expanded);
+                if (expanded) return;
+                quickMore.hidden = quickActions.scrollHeight <= clipHeight + 1;
                 quickMore.textContent = 'Show more';
             }
 
@@ -285,7 +245,7 @@
                 refreshProjectsOverflow();
             });
             quickMore?.addEventListener('click', () => {
-                quickActionsWrap?.classList.add('dbx-quick-actions--expanded');
+                quickActionsWrap?.classList.toggle('dbx-quick-actions--expanded');
                 refreshQuickActionsOverflow();
             });
 
@@ -294,17 +254,9 @@
             }
 
             // Actions that need a project with a dbx.config.* to be meaningful.
-            const SYNC_ACTIONS = [
-                'syncAll',
-                'syncActive',
-                'syncSelected',
-                'syncCheck',
-                'syncTsconfig',
-                'syncProject',
-                'checkProject',
-            ];
+            const SYNC_ACTIONS = DBX_HOME_SYNC_ACTIONS;
             // Actions that need the Vite+ provider to be available.
-            const VITE_ACTIONS = ['runVite', 'runProjectVite'];
+            const VITE_ACTIONS = DBX_HOME_VITE_ACTIONS;
             function applyEnablement(model) {
                 for (const button of document.querySelectorAll('button[data-action]')) {
                     const action = button.dataset.action;
@@ -342,10 +294,23 @@
                     return;
                 }
                 const button = event.target.closest('[data-action]');
+                if (button) {
+                    closeMenus();
+                    setLoading(button);
+                    vscode.postMessage({ type: button.dataset.action, dir: button.dataset.dir });
+                    return;
+                }
+                const commandButton = event.target.closest('[data-command]');
+                if (commandButton) {
+                    closeMenus();
+                    setLoading(commandButton);
+                    vscode.postMessage({
+                        type: 'runCommand',
+                        command: commandButton.dataset.command,
+                    });
+                    return;
+                }
                 closeMenus();
-                if (!button) return;
-                setLoading(button);
-                vscode.postMessage({ type: button.dataset.action, dir: button.dataset.dir });
             });
 
             function relativeTime(iso) {
@@ -367,18 +332,9 @@
                 const menu = document.createElement('div');
                 menu.className = 'dbx-menu';
                 menu.hidden = true;
-                const items = [
-                    ['syncProject', 'Sync'],
-                    ['checkProject', 'Check sync'],
-                    ['generateProjectConfig', 'Generate config'],
-                    ['runProjectWorkflow', 'Run workflow\u2026'],
-                    ['runProjectVite', 'Run Vite+\u2026'],
-                    ['sep'],
-                    ['resetProject', 'Reset tooling\u2026'],
-                    ['goToProject', 'Go to project'],
-                ];
+                const items = DBX_HOME_PROJECT_MENU_ITEMS;
                 for (const item of items) {
-                    if (item[0] === 'sep') {
+                    if (item.separator) {
                         const sep = document.createElement('div');
                         sep.className = 'dbx-menu__separator';
                         menu.append(sep);
@@ -386,8 +342,8 @@
                     }
                     const button = document.createElement('button');
                     button.className = 'dbx-button dbx-button--menu';
-                    button.textContent = item[1];
-                    button.dataset.action = item[0];
+                    button.textContent = item.title;
+                    button.dataset.action = item.action;
                     button.dataset.dir = dir;
                     menu.append(button);
                 }
@@ -438,7 +394,7 @@
                     .getElementById('statusDot')
                     .classList.toggle('dbx-status__dot--off', !model.enabled);
                 const autoSync = document.getElementById('autoSync');
-                autoSync.textContent = model.enabled ? 'Auto-sync enabled' : 'Auto-sync paused';
+                autoSync.textContent = 'Enable/disable auto-sync';
                 autoSync.title = 'Change auto-sync for the global or workspace scope';
                 const globalOn = model.globalEnabled !== false;
                 const workspaceOn = model.workspaceEnabled !== false;
@@ -461,12 +417,33 @@
                 }
 
                 const versions = model.versions || {};
-                const versionParts = [];
-                if (versions.extension) versionParts.push('Extension v' + versions.extension);
-                if (versions.dbx) versionParts.push('dbx v' + versions.dbx);
-                document.getElementById('versions').textContent = versionParts.join(' \u00B7 ');
+                const versionBadges = document.getElementById('versions');
+                versionBadges.replaceChildren();
+                if (versions.extension) {
+                    const badge = document.createElement('span');
+                    badge.className = 'dbx-version-badge';
+                    badge.textContent = 'Extension v' + versions.extension;
+                    versionBadges.append(badge);
+                }
+                if (versions.dbx) {
+                    const badge = document.createElement('span');
+                    badge.className = 'dbx-version-badge';
+                    badge.textContent = 'dBx v' + versions.dbx;
+                    versionBadges.append(badge);
+                }
 
                 list.replaceChildren();
+                quickActions.replaceChildren();
+                for (const action of model.quickActions || []) {
+                    const button = document.createElement('button');
+                    button.className =
+                        'dbx-button dbx-button--' +
+                        (action.variant === 'primary' ? 'primary' : 'secondary');
+                    button.textContent = action.title;
+                    button.dataset.command = action.command;
+                    if (action.action) button.dataset.action = action.action;
+                    quickActions.append(button);
+                }
                 empty.hidden = projects.length > 0;
                 projectListWrap.classList.remove('dbx-project-list-wrap--expanded');
                 quickActionsWrap.classList.remove('dbx-quick-actions--expanded');
@@ -507,7 +484,7 @@
                         const sync = document.createElement('button');
                         sync.className = 'dbx-button dbx-button--secondary';
                         sync.textContent = 'Sync';
-                        sync.dataset.action = 'syncProject';
+                        sync.dataset.action = DBX_HOME_SYNC_PROJECT_ACTION;
                         sync.dataset.dir = project.dir;
                         main.append(sync);
                     } else {

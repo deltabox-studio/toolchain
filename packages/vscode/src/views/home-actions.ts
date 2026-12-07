@@ -4,18 +4,79 @@ import * as vscode from 'vscode';
 
 import { workspaceRoots } from '../cli/index.js';
 import { homeStyleSettings } from '../config/index.js';
-import { DOCS_URL } from '../constants/index.js';
+import { DEFAULT_HOME_QUICK_ACTIONS, DOCS_URL } from '../constants/index.js';
 import { deepestProjectDir } from '../core/managed-files.js';
 import { discoverProjectGroups, discoverProjects, readProjectGraph } from '../core/projects.js';
 import { extensionManifest } from '../manifest/index.js';
 import type {
+    ExtensionCommandIdShort,
     HomeAction,
     HomeActionDeps,
     HomeModel,
     HomeModelDeps,
+    HomeQuickAction,
     Project,
 } from '../types/index.js';
 import { BUNDLED_DBX_VERSION, EXTENSION_VERSION } from '../versions.js';
+
+/** Commands whose Home handler has extra work beyond executing the command. */
+const QUICK_ACTION_TYPES: Partial<Record<ExtensionCommandIdShort, HomeAction['type']>> = {
+    'providers.add': 'addProvider',
+    templateAdd: 'templateAdd',
+    syncCheck: 'syncCheck',
+    syncTsconfig: 'syncTsconfig',
+    fmt: 'fmt',
+    lint: 'lint',
+    refresh: 'refresh',
+    migrate: 'migrate',
+    installMcp: 'installMcp',
+    installSkills: 'installSkills',
+};
+
+type DefaultHomeQuickAction = {
+    title: string;
+    command: ExtensionCommandIdShort;
+    variant: HomeQuickAction['variant'];
+};
+
+/** Compile-time check that every default quick action names a real command. */
+const DEFAULT_QUICK_ACTIONS: readonly DefaultHomeQuickAction[] = DEFAULT_HOME_QUICK_ACTIONS;
+
+/** Whether a configured value is a known command shorthand. */
+function isCommandShorthand(value: string): value is ExtensionCommandIdShort {
+    return Object.prototype.hasOwnProperty.call(extensionManifest.ctx.meta.commandMappedIds, value);
+}
+
+/** Read and resolve the configurable quick actions against the active manifest. */
+function resolveQuickActions(): HomeQuickAction[] {
+    const section = extensionManifest.ctx.constants.EXTENSION_CONFIGURATION_SECTION;
+    const configured =
+        typeof vscode.workspace?.getConfiguration === 'function'
+            ? vscode.workspace
+                  .getConfiguration(section)
+                  .get<Array<{ title?: unknown; command?: unknown; variant?: unknown }>>(
+                      'quickActions'
+                  )
+            : undefined;
+    const entries = configured === undefined ? DEFAULT_QUICK_ACTIONS : configured;
+    const mapped = extensionManifest.ctx.meta.commandMappedIds;
+    const out: HomeQuickAction[] = [];
+    for (const entry of entries) {
+        if (!entry || typeof entry.title !== 'string' || typeof entry.command !== 'string')
+            continue;
+        if (!isCommandShorthand(entry.command)) continue;
+        const command = mapped[entry.command];
+        if (!command) continue;
+        const action = QUICK_ACTION_TYPES[entry.command];
+        out.push({
+            title: entry.title,
+            command,
+            variant: entry.variant === 'primary' ? 'primary' : 'secondary',
+            ...(action ? { action } : {}),
+        });
+    }
+    return out;
+}
 
 /** Build the Home view's model from the discovered project graph. */
 export function buildHomeModel({
@@ -82,6 +143,7 @@ export function buildHomeModel({
         },
         style: homeStyleSettings(),
         versions,
+        quickActions: resolveQuickActions(),
     };
 }
 
@@ -261,6 +323,15 @@ export function createHomeActionHandler(
                     'workbench.action.openSettings',
                     `@ext:${deps.extensionId}`
                 );
+                break;
+            case 'manageQuickActions':
+                await vscode.commands.executeCommand(
+                    'workbench.action.openSettings',
+                    `${extensionManifest.ctx.constants.EXTENSION_CONFIGURATION_SECTION}.quickActions`
+                );
+                break;
+            case 'runCommand':
+                await vscode.commands.executeCommand(action.command);
                 break;
         }
     };

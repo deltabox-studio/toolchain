@@ -11,10 +11,11 @@ export type PathHead<
     Leaf extends string = string,
 > = Source extends `${infer H}.${Leaf}` ? H : never;
 
-export type PathLeaf<
-    Source extends string,
-    Head extends string = string,
-> = Source extends `${Head}.${infer L}` ? L : never;
+export type PathLeaf<Source extends string, Head extends string = string> = Source extends Head
+    ? Source
+    : Source extends `${Head}.${infer L}`
+      ? L
+      : never;
 
 export type MappedShorthandPath<
     Source extends string,
@@ -22,10 +23,10 @@ export type MappedShorthandPath<
     TSimplify extends boolean = true,
 > = TSimplify extends true
     ? Simplify<{
-          [K in PathLeaf<Source, Head>]: `${Head}.${K}`;
+          [K in PathLeaf<Source, Head>]: K extends Source ? K : `${Head}.${K}`;
       }>
     : {
-          [K in PathLeaf<Source, Head>]: `${Head}.${K}`;
+          [K in PathLeaf<Source, Head>]: K extends Source ? K : `${Head}.${K}`;
       };
 
 /** Options for `sanitizePathForDisplay`; useful for deterministic tests. */

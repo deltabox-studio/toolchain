@@ -4,7 +4,7 @@ import { basename, dirname, resolve, isAbsolute } from 'node:path';
 import type { MergeDeep } from 'type-fest';
 
 import { getExtensionBaseConstants } from '../../../constants/index.js';
-import type { IRelaxedExtensionPackageJson, WriteJsonOptions } from '../../../types/index.js';
+import type { IExtensionPackageJson, WriteJsonOptions } from '../../../types/index.js';
 import {
     type ExtensionManifestBuilderConfig,
     type ExtensionManifestBuilderOptions,
@@ -60,6 +60,9 @@ export abstract class ExtensionManifestBuilderBase<
                 viewContainerIds: [],
                 viewIds: [],
                 commandIds: [],
+                viewContainerMappedIds: {},
+                viewMappedIds: {},
+                commandMappedIds: {},
             },
         } as unknown as Context;
 
@@ -169,7 +172,7 @@ export abstract class ExtensionManifestBuilderBase<
         }) as R;
     }
 
-    getJSON<T extends Record<string, any> = IRelaxedExtensionPackageJson>(
+    getJSON<T extends Record<string, any> = IExtensionPackageJson>(
         options?: ExtensionManifestContextGetPackageJsonOptions
     ) {
         return getJson<T>(
@@ -198,7 +201,7 @@ export abstract class ExtensionManifestBuilderBase<
               })
             : {
                   indent: writeOptions?.indent || 2,
-                  data: {} as IRelaxedExtensionPackageJson,
+                  data: {} as IExtensionPackageJson,
                   content: '',
               };
 

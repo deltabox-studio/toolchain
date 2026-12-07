@@ -20,9 +20,12 @@ import {
     type ExtensionManifestBuilderSetOptions,
     type ExtensionManifestContext,
     type ExtensionManifestContextMeta,
-    type PopulateContextMetaArray,
+    type WithCommandIds,
+    type WithViewContainerIds,
+    type WithViewIds,
 } from '../../../types/manifest/builder.js';
 import type { MappedShorthandPath } from '../../../types/utility.js';
+import { createMappedShorthandPath } from '../../../utils/objects.js';
 import { ExtensionManifestBuilderBase } from './base.js';
 
 export abstract class ExtensionManifestBuilderInstance<
@@ -115,12 +118,20 @@ export abstract class ExtensionManifestBuilderInstance<
         const value = { commands: options };
 
         this.ctx.meta.commandIds = [...this.ctx.meta.commandIds, ...options.map(x => x.command)];
+        this.ctx.meta.commandMappedIds = createMappedShorthandPath(
+            this.ctx.meta.commandIds,
+            this.ctx.constants.EXTENSION_COMMAND_PREFIX
+        );
 
         const k = 'contributes' as const;
         const instance = this.extendWithExtraNestedOptions<
             typeof value,
             typeof k,
-            PopulateContextMetaArray<ContextMeta, 'commandIds', readonly CommandId[]>
+            WithCommandIds<
+                ContextMeta,
+                readonly CommandId[],
+                Context['constants']['EXTENSION_COMMAND_PREFIX']
+            >
         >(value, k);
 
         const instanceWithOptions = this.extendWithFunction(
@@ -175,12 +186,16 @@ export abstract class ExtensionManifestBuilderInstance<
                 return container.map(c => c.id);
             }),
         ];
+        this.ctx.meta.viewContainerMappedIds = createMappedShorthandPath(
+            this.ctx.meta.viewContainerIds,
+            this.ctx.constants.EXTENSION_VIEW_CONTAINER_ID as string
+        );
 
         const k = 'contributes' as const;
         const instance = this.extendWithExtraNestedOptions<
             typeof value,
             typeof k,
-            PopulateContextMetaArray<ContextMeta, 'viewContainerIds', readonly ContainerId[]>
+            WithViewContainerIds<ContextMeta, readonly ContainerId[]>
         >(value, k);
 
         const instanceWithOptions = this.extendWithFunction(
@@ -231,12 +246,16 @@ export abstract class ExtensionManifestBuilderInstance<
                 return viewContainer.map(c => c.id);
             }),
         ];
+        this.ctx.meta.viewMappedIds = createMappedShorthandPath(
+            this.ctx.meta.viewIds,
+            this.ctx.constants.EXTENSION_VIEW_CONTAINER_ID as string
+        );
 
         const k = 'contributes' as const;
         const instance = this.extendWithExtraNestedOptions<
             typeof value,
             typeof k,
-            PopulateContextMetaArray<ContextMeta, 'viewIds', readonly ViewId[]>
+            WithViewIds<ContextMeta, readonly ViewId[]>
         >(value, k);
 
         const instanceWithOptions = this.extendWithFunction(

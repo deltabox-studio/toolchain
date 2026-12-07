@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { replaceStringTokens } from '../src/utils/strings.js';
+import {
+    pathHead,
+    pathLeaf,
+    replaceStringTokens,
+    shorthandPath,
+    splitPathSegments,
+} from '../src/utils/strings.js';
 
 describe('replaceStringTokens', () => {
     it('replaces every occurrence of the given tokens', () => {
@@ -38,5 +44,26 @@ describe('replaceStringTokens', () => {
                 DBX_NULL: null,
             })
         ).toBe('0 false null');
+    });
+});
+
+describe('shorthand paths', () => {
+    it('splits dotted ids into head and leaf', () => {
+        expect(pathHead('deltabox.toolchain.sync')).toBe('deltabox.toolchain');
+        expect(pathLeaf('deltabox.toolchain.sync', 'deltabox.toolchain')).toBe('sync');
+        expect(splitPathSegments('deltabox.toolchain.sync', 'deltabox.toolchain')).toEqual([
+            'deltabox.toolchain',
+            'sync',
+        ]);
+    });
+
+    it('maps a shorthand leaf back to the full id', () => {
+        expect(shorthandPath('deltabox.toolchain.sync', 'deltabox.toolchain')).toEqual({
+            sync: 'deltabox.toolchain.sync',
+        });
+    });
+
+    it('keeps a non-dotted id unchanged when the head is the id itself', () => {
+        expect(shorthandPath('deltabox', 'deltabox')).toEqual({ deltabox: 'deltabox' });
     });
 });

@@ -5,7 +5,6 @@ import type {
     ExtensionPublisher,
 } from './base.js';
 
-export type ExtensionCommandPrefix = ExtensionConstants['EXTENSION_COMMAND_PREFIX'];
 export type ExtensionCommandId = ExtensionCommand['command'];
 export type ExtensionCommandIdShort<Prefix extends string = ExtensionCommandPrefix> =
     keyof ExtensionCommandIdMap<Prefix>;
@@ -16,6 +15,7 @@ export type ExtensionCommandTitle<T extends ExtensionCommandId = ExtensionComman
 export type ExtensionCommand = ExtensionCommands[number];
 export type ExtensionCommands = ExtensionManifestContributesOptions['commands'];
 
+export type ExtensionCommandPrefix = ExtensionConstants['EXTENSION_COMMAND_PREFIX'];
 export type ExtensionCommandEnablement = ExtensionConstants['EXTENSION_COMMAND_ENABLEMENT'];
 export type ExtensionCommandEnablementId = ExtensionConstants['EXTENSION_COMMAND_ENABLEMENT_ID'];
 

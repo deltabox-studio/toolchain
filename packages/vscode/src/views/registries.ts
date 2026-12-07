@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 import { captureCli } from '../cli/index.js';
 import { extensionManifest } from '../manifest/index.js';
 import type { RegistryEntry, RegistryRootNode, RegistryTreeNode } from '../types/index.js';
+import { yieldToEventLoop } from '../utils/async.js';
 import { sanitizePathForDisplay } from '../utils/paths.js';
 
 /** The tree behind the Registries view (Providers + Templates roots). */
@@ -11,6 +12,7 @@ export class RegistryTreeProvider implements vscode.TreeDataProvider<RegistryTre
     readonly onDidChangeTreeData = this.emitter.event;
     private roots: RegistryRootNode[] = [];
     private loaded = false;
+    private initial?: Promise<void>;
 
     constructor(private readonly root: () => string | undefined) {}
 
@@ -45,9 +47,22 @@ export class RegistryTreeProvider implements vscode.TreeDataProvider<RegistryTre
         this.emitter.fire(undefined);
     }
 
-    getChildren(element?: RegistryTreeNode): RegistryTreeNode[] {
+    /** Show VS Code's native loading state until the first refresh completes. */
+    private ensureInitial(): Promise<void> {
+        if (this.loaded) return Promise.resolve();
+        if (!this.initial) {
+            this.initial = yieldToEventLoop()
+                .then(() => this.refresh())
+                .finally(() => {
+                    this.initial = undefined;
+                });
+        }
+        return this.initial;
+    }
+
+    async getChildren(element?: RegistryTreeNode): Promise<RegistryTreeNode[]> {
         if (!element) {
-            if (!this.loaded) void this.refresh();
+            await this.ensureInitial();
             return this.roots;
         }
         if (element.kind === 'root') {

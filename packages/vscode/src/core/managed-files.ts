@@ -44,6 +44,15 @@ export class ManagedFileIndex {
         return this.files.has(ManagedFileIndex.key(file));
     }
 
+    /** Whether any managed file lives under `dir`. */
+    hasDescendant(dir: string): boolean {
+        const prefix = `${ManagedFileIndex.key(dir)}${path.sep}`;
+        for (const file of this.files) {
+            if (file.startsWith(prefix)) return true;
+        }
+        return false;
+    }
+
     /** Number of managed files (used by tests and diagnostics). */
     get size(): number {
         return this.files.size;

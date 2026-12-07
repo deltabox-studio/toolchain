@@ -2,8 +2,15 @@ import { randomBytes } from 'node:crypto';
 
 import type * as vscode from 'vscode';
 
-import type { HomeAction, HomeModel } from '../../types/index.js';
+import { extensionManifest } from '../../manifest/index.js';
+import type { ExtensionCommandId, HomeAction, HomeModel } from '../../types/index.js';
 import { replaceStringTokens } from '../../utils/strings.js';
+import {
+    HOME_PROJECT_MENU_ITEMS,
+    HOME_SYNC_ACTIONS,
+    HOME_SYNC_PROJECT_ACTION,
+    HOME_VITE_ACTIONS,
+} from './actions.js';
 import homeHtml from './home.html';
 
 /** Actions that carry a project directory. */
@@ -55,6 +62,7 @@ const SIMPLE_ACTIONS = new Set<HomeAction['type']>([
     'templateRemove',
     'openDocs',
     'openSettings',
+    'manageQuickActions',
 ]);
 
 /** The stylesheets every view links, in cascade order. */
@@ -87,6 +95,10 @@ export function renderHomeHtml({ nonce, cspSource, styleUri }: HomeHtmlOptions):
     const replacements: Record<string, string> = {
         DBX_NONCE: nonce,
         DBX_CSP: csp,
+        DBX_HOME_SYNC_ACTIONS: JSON.stringify(HOME_SYNC_ACTIONS),
+        DBX_HOME_VITE_ACTIONS: JSON.stringify(HOME_VITE_ACTIONS),
+        DBX_HOME_PROJECT_MENU_ITEMS: JSON.stringify(HOME_PROJECT_MENU_ITEMS),
+        DBX_HOME_SYNC_PROJECT_ACTION: JSON.stringify(HOME_SYNC_PROJECT_ACTION),
     };
     for (const [placeholder, file] of STYLE_PLACEHOLDERS) {
         replacements[placeholder] = styleUri(file);
@@ -108,6 +120,9 @@ export function parseHomeAction(value: unknown): HomeAction | undefined {
         if (typeof dir !== 'string' || !dir) return undefined;
         return { type, dir } as HomeAction;
     }
+    if (type === 'runCommand' && isCommandId(record.command)) {
+        return { type, command: record.command };
+    }
     if (
         type === 'setHorizontal' &&
         (typeof record.value === 'boolean' || record.value === 'auto')
@@ -115,6 +130,12 @@ export function parseHomeAction(value: unknown): HomeAction | undefined {
         return { type, value: record.value };
     }
     return undefined;
+}
+
+/** Whether a webview-provided value is a full command id from the manifest. */
+function isCommandId(value: unknown): value is ExtensionCommandId {
+    const commandIds: readonly string[] = extensionManifest.ctx.meta.commandIds;
+    return typeof value === 'string' && commandIds.includes(value);
 }
 
 /** A compact, theme-aware Home dashboard shown above the Projects tree. */

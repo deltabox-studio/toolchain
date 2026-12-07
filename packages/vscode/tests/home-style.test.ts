@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 const mocks = vi.hoisted(() => ({
@@ -25,6 +27,13 @@ beforeEach(() => {
 });
 
 describe('homeStyleSettings', () => {
+    it('measures the expanded mask instead of hardcoding its inset', () => {
+        const css = fs.readFileSync(new URL('../src/styles/home.css', import.meta.url), 'utf-8');
+        expect(css).not.toMatch(/padding-bottom:\s*100px/);
+        expect(css).toContain('--dbx-mask-height');
+        expect(css).toMatch(/\.dbx-quick-actions--expanded \.dbx-actions[\s\S]*padding-bottom/);
+    });
+
     it('reads the horizontal and breakpoint settings', () => {
         expect(homeStyleSettings()).toEqual({
             horizontal: 'auto',

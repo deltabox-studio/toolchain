@@ -35,6 +35,7 @@
 .dbx-quick-actions--expanded .dbx-actions {
     max-height: none;
     overflow: visible;
+    padding-bottom: var(--dbx-mask-height, 0px);
 }
 
 .dbx-project-list-wrap {
@@ -57,17 +58,10 @@
 .dbx-project-list-wrap--expanded .dbx-projects {
     max-height: none;
     overflow: visible;
+    padding-bottom: var(--dbx-mask-height, 0px);
 }
 
-.dbx-project-list-wrap--expanded .dbx-show-more {
-    opacity: 0;
-    pointer-events: none;
-}
-
-.dbx-project-list-wrap--expanded:hover .dbx-show-more {
-    opacity: 1;
-    pointer-events: auto;
-}
+/* The same gradient mask/button is used for "Show more" and "Show less". */
 
 .dbx-project {
     position: relative;
@@ -179,6 +173,10 @@
     flex-direction: column;
     gap: 6px;
     margin-top: 7px;
+}
+
+#manageQuickActions {
+    margin-top: 6px;
 }
 
 .dbx-more-actions .dbx-button {

@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
 import * as vscode from 'vscode';
 
 import { ManagedFileIndex } from '../core/managed-files.js';
@@ -9,11 +12,14 @@ import type { ManagedFileDecorationProviderOptions } from '../types/index.js';
 export const MANAGED_FILE_COLOR_ID = extensionManifest.getColor('managedFileForeground').id;
 /**
  * The explorer badge shown on managed files. VS Code caps a file decoration
- * badge at two grapheme clusters, so the three-letter `dbx` is rejected, and
- * `db` is widely read as "database", so the single-letter `d` (deltabox) is the
- * clearest short badge.
+ * badge at two grapheme clusters, so the three-letter `dbx` is rejected.
+ *
+ * `㏈x` is the boxed CJK compatibility glyph for dB plus `x` (dBx); keep
+ * {@link MANAGED_FILE_BADGE_D} as the plain fallback.
  */
-export const MANAGED_FILE_BADGE = 'd';
+export const MANAGED_FILE_BADGE = '\u33C8x';
+/** The plain single-letter fallback badge (deltabox). */
+export const MANAGED_FILE_BADGE_D = 'd';
 /** The hover text for a managed file. */
 export const MANAGED_FILE_TOOLTIP = 'Managed by deltabox toolchain';
 
@@ -52,7 +58,16 @@ export class ManagedFileDecorationProvider
     provideFileDecoration(uri: vscode.Uri): vscode.FileDecoration | undefined {
         if (!this.enabled()) return undefined;
         if (uri.scheme !== 'file') return undefined;
-        return this.index.has(uri.fsPath) ? this.decoration : undefined;
+        if (this.index.has(uri.fsPath)) return this.decoration;
+        const base = uri.fsPath
+            .replace(/[\\/]+$/, '')
+            .split(/[\\/]/)
+            .pop();
+        if (base === '.dbx' && this.index.hasDescendant(uri.fsPath)) return this.decoration;
+        if (base === '.dbx' && fs.existsSync(path.join(uri.fsPath, 'toolchain', 'manifest.json'))) {
+            return this.decoration;
+        }
+        return undefined;
     }
 
     dispose(): void {

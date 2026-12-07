@@ -11,6 +11,7 @@ import type {
     TrackedFileNode,
     TsconfigFileNames,
 } from '../types/index.js';
+import { yieldToEventLoop } from '../utils/async.js';
 import { readJson } from '../utils/fs.js';
 import { deepestProjectDir } from './managed-files.js';
 import { readManifest } from './manifest.js';
@@ -209,14 +210,8 @@ export function discoverProjects(): Project[] {
 }
 
 /**
- * Yield once before doing the synchronous filesystem discovery, so VS Code can
- * paint the tree's built-in loading spinner before the extension host blocks.
+ * The tree data provider backing the Projects view.
  */
-function yieldToEventLoop(): Promise<void> {
-    return new Promise(resolve => setImmediate(resolve));
-}
-
-/** The tree data provider backing the Projects view. */
 export class ProjectTreeProvider implements vscode.TreeDataProvider<ProjectTreeNode> {
     private readonly emitter = new vscode.EventEmitter<ProjectTreeNode | undefined>();
     readonly onDidChangeTreeData = this.emitter.event;

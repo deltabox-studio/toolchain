@@ -422,12 +422,11 @@ export interface IRelaxedExtensionManifest {
     capabilities?: IExtensionCapabilities;
 }
 
-export type IRelaxedExtensionPackageJson = Simplify<IRelaxedExtensionManifest> & {
+export type IExtensionPackageJson = Simplify<IRelaxedExtensionManifest> & {
     [K in keyof PackageJson as keyof PackageJson & {}]: PackageJson[K];
 };
 
 export type IExtensionManifest = Readonly<IRelaxedExtensionManifest>;
-export type IExtensionPackageJson = Readonly<IRelaxedExtensionPackageJson>;
 
 export const enum ExtensionType {
     System,

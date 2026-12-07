@@ -8,6 +8,7 @@ import { captureCli } from '../cli/index.js';
 import { withBuiltinProviders } from '../core/builtins.js';
 import { extensionManifest } from '../manifest/index.js';
 import type { Provider, ProviderCommand, ProviderNode, ProviderTreeNode } from '../types/index.js';
+import { yieldToEventLoop } from '../utils/async.js';
 
 /**
  * Load the providers via `dbx providers --json`, always including the builtins.
@@ -200,6 +201,7 @@ export class ProviderTreeProvider implements vscode.TreeDataProvider<ProviderTre
     readonly onDidChangeTreeData = this.emitter.event;
     private roots: ProviderNode[] = [];
     private loaded = false;
+    private initial?: Promise<void>;
 
     constructor(private readonly root: () => string | undefined) {}
 
@@ -225,9 +227,22 @@ export class ProviderTreeProvider implements vscode.TreeDataProvider<ProviderTre
         this.emitter.fire(undefined);
     }
 
-    getChildren(element?: ProviderTreeNode): ProviderTreeNode[] {
+    /** Show VS Code's native loading state until the first refresh completes. */
+    private ensureInitial(): Promise<void> {
+        if (this.loaded) return Promise.resolve();
+        if (!this.initial) {
+            this.initial = yieldToEventLoop()
+                .then(() => this.refresh())
+                .finally(() => {
+                    this.initial = undefined;
+                });
+        }
+        return this.initial;
+    }
+
+    async getChildren(element?: ProviderTreeNode): Promise<ProviderTreeNode[]> {
         if (!element) {
-            if (!this.loaded) void this.refresh();
+            await this.ensureInitial();
             return this.roots;
         }
         if (element.kind === 'provider') {

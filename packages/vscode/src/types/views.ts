@@ -1,7 +1,7 @@
 import type { GenerateCommands, SyncCommands } from './commands.js';
 import type { EnabledState, EnabledToggle, HomeBreakpoints } from './config.js';
 import type { Project } from './core.js';
-import type { ExtensionCommandIdShort } from './manifest/commands.js';
+import type { ExtensionCommandId, ExtensionCommandIdShort } from './manifest/commands.js';
 import type { CommandId } from './manifest/commands.namespace.js';
 
 /* -------------------------------------------------------------------------- */
@@ -23,6 +23,16 @@ export interface HomeProject {
     trackedFiles: number;
     /** Whether this is the deepest project owning the active editor file. */
     active?: boolean;
+}
+
+/** One configurable Home quick action (command shorthand resolved by the model). */
+export interface HomeQuickAction {
+    title: string;
+    /** Full command id resolved from the setting's shorthand. */
+    command: ExtensionCommandId;
+    variant: 'primary' | 'secondary';
+    /** The Home action type, when the command has special post-run behaviour. */
+    action?: HomeAction['type'];
 }
 
 export interface HomeModel {
@@ -49,6 +59,8 @@ export interface HomeModel {
     style: { horizontal: boolean | 'auto'; breakpoints: HomeBreakpoints };
     /** The running extension and active dbx versions, shown in the footer. */
     versions: { extension?: string; dbx?: string };
+    /** The configured Home quick actions, already resolved to full command ids. */
+    quickActions: HomeQuickAction[];
 }
 
 /**
@@ -131,7 +143,9 @@ export type HomeLocalAction =
     | { type: 'toggleToolchain' }
     | { type: 'setHorizontal'; value: boolean | 'auto' }
     | { type: 'openDocs' }
-    | { type: 'openSettings' };
+    | { type: 'openSettings' }
+    | { type: 'manageQuickActions' }
+    | { type: 'runCommand'; command: ExtensionCommandId };
 
 export type HomeAction = HomeCommandAction | HomeDirCommandAction | HomeLocalAction;
 

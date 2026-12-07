@@ -1,3 +1,6 @@
+import type { MappedShorthandPath } from '../types/utility.js';
+import { shorthandPath } from './strings.js';
+
 /** Whether a value is a non-null, non-array object. */
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -27,4 +30,18 @@ export function deepMerge<T extends Record<string, any>>(
         }
     }
     return out as T;
+}
+
+/** Build a shorthand -> full-path map for one or more dotted IDs. */
+export function createMappedShorthandPath<
+    Source extends string,
+    Head extends string,
+    TSimplify extends boolean = true,
+>(sources: Source | readonly Source[], head: Head): MappedShorthandPath<Source, Head, TSimplify> {
+    const entries = typeof sources === 'string' ? [sources] : sources;
+    const out: Record<string, string> = {};
+    for (const source of entries) {
+        Object.assign(out, shorthandPath(source as Source, head));
+    }
+    return out as MappedShorthandPath<Source, Head, TSimplify>;
 }

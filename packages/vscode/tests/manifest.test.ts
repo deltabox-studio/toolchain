@@ -59,6 +59,32 @@ describe('extension manifest', () => {
             ]
         ).toMatchObject({ type: 'boolean', default: true });
     });
+
+    it('keeps the mapped meta ids in sync', () => {
+        expect(extensionManifest.ctx.meta.commandMappedIds.sync).toBe(
+            `${constants.EXTENSION_COMMAND_PREFIX}.sync`
+        );
+        expect(extensionManifest.ctx.meta.viewMappedIds.projects).toBe(
+            constants.EXTENSION_VIEW_ID.projects
+        );
+        expect(
+            extensionManifest.ctx.meta.viewContainerMappedIds[constants.EXTENSION_VIEW_CONTAINER_ID]
+        ).toBe(constants.EXTENSION_VIEW_CONTAINER_ID);
+    });
+
+    it('contributes the quickActions setting with command shorthands', () => {
+        expect(
+            manifest.contributes?.configuration?.properties?.[
+                `${constants.EXTENSION_COMMAND_PREFIX}.quickActions`
+            ]
+        ).toMatchObject({
+            type: 'array',
+            items: {
+                type: 'object',
+                required: ['title', 'command'],
+            },
+        });
+    });
 });
 
 const devManifest = createExtensionManifest({

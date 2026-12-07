@@ -49,8 +49,9 @@ describe('RegistryTreeProvider', () => {
     it('sanitizes system paths in the Registries view', async () => {
         const provider = new RegistryTreeProvider(() => process.cwd());
         await provider.refresh();
-        const templatesRoot = provider.getChildren()[1]!;
-        const entry = provider.getChildren(templatesRoot)[0]!;
+        const roots = await provider.getChildren();
+        const templatesRoot = roots[1]!;
+        const entry = (await provider.getChildren(templatesRoot))[0]!;
         const item = provider.getTreeItem(entry);
         expect(item.label).toBe('~/shared-templates');
         expect(String(item.label)).not.toContain(os.homedir());

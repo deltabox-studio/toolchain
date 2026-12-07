@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { renderHomeHtml } from '../src/views/home/index.js';
+import { renderHomeHtml, parseHomeAction } from '../src/views/home/index.js';
 
 describe('Home HTML template', () => {
     const html = renderHomeHtml({
@@ -44,5 +44,32 @@ describe('Home HTML template', () => {
 
     it('uses the secondary style for the enabled/disabled toggle by default', () => {
         expect(html).toMatch(/id="toggleToolchain"[^>]*dbx-button--secondary/);
+    });
+
+    it('reserves the measured mask height when a list expands', () => {
+        expect(html).toContain('getBoundingClientRect().height');
+        expect(html).toContain('--dbx-mask-height');
+        expect(html).toContain('syncMask');
+    });
+
+    it('keeps More actions primary and lets quick actions collapse again', () => {
+        expect(html).toMatch(/id="moreActions"[^>]*dbx-button--primary/);
+        expect(html).toContain("classList.toggle('dbx-quick-actions--expanded')");
+    });
+
+    it('injects the typed Home action lists with ASCII ellipses', () => {
+        expect(html).not.toContain('\\u2026');
+        expect(html).not.toContain(String.fromCharCode(0x2026));
+        expect(html).toContain('const SYNC_ACTIONS = ["syncAll","syncActive"');
+        expect(html).toContain('"title":"Run workflow..."');
+        expect(html).toContain('"action":"syncProject"');
+    });
+
+    it('only uses valid Home action ids in the markup', () => {
+        const actions = [...html.matchAll(/data-action="([^"]+)"/g)].map(match => match[1]);
+        expect(actions.length).toBeGreaterThan(0);
+        for (const action of actions) {
+            expect(parseHomeAction({ type: action })).toBeDefined();
+        }
     });
 });

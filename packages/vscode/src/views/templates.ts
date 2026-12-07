@@ -4,6 +4,7 @@ import { captureCli } from '../cli/index.js';
 import { withBuiltinTemplates } from '../core/builtins.js';
 import { extensionManifest } from '../manifest/index.js';
 import type { Template } from '../types/index.js';
+import { yieldToEventLoop } from '../utils/async.js';
 
 /**
  * Load the templates via `dbx template list --json`, always including the
@@ -34,6 +35,7 @@ export class TemplateTreeProvider implements vscode.TreeDataProvider<Template> {
     readonly onDidChangeTreeData = this.emitter.event;
     private templates: Template[] = [];
     private loaded = false;
+    private initial?: Promise<void>;
 
     constructor(private readonly root: () => string | undefined) {}
 
@@ -45,9 +47,22 @@ export class TemplateTreeProvider implements vscode.TreeDataProvider<Template> {
         this.emitter.fire(undefined);
     }
 
-    getChildren(element?: Template): Template[] {
+    /** Show VS Code's native loading state until the first refresh completes. */
+    private ensureInitial(): Promise<void> {
+        if (this.loaded) return Promise.resolve();
+        if (!this.initial) {
+            this.initial = yieldToEventLoop()
+                .then(() => this.refresh())
+                .finally(() => {
+                    this.initial = undefined;
+                });
+        }
+        return this.initial;
+    }
+
+    async getChildren(element?: Template): Promise<Template[]> {
         if (element) return [];
-        if (!this.loaded) void this.refresh();
+        await this.ensureInitial();
         return this.templates;
     }
 

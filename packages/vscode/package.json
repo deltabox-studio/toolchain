@@ -83,7 +83,7 @@
         "colors": [
             {
                 "id": "deltabox.managedFileForeground",
-                "description": "Foreground color (and `d` badge) for files managed by the deltabox toolchain.",
+                "description": "Foreground color (and `㏈x` badge) for files managed by the deltabox toolchain.",
                 "defaults": {
                     "dark": "#1897D6CC",
                     "light": "#174D9FCC",
@@ -819,6 +819,157 @@
                     "default": true,
                     "description": "Auto sync/generate on watched file changes. A project's `toolchain.enabled` config takes precedence over this setting. Only one of the stable and dev extensions can be enabled at once."
                 },
+                "deltabox.toolchain.quickActions": {
+                    "type": "array",
+                    "description": "Home quick actions, in display order. Commands use their shorthand ids so the stable and dev extensions resolve the correct full command ids.",
+                    "items": {
+                        "type": "object",
+                        "required": [
+                            "title",
+                            "command"
+                        ],
+                        "properties": {
+                            "title": {
+                                "type": "string"
+                            },
+                            "command": {
+                                "type": "string",
+                                "enum": [
+                                    "sync",
+                                    "syncSelected",
+                                    "syncAll",
+                                    "syncCheck",
+                                    "chooseDbxSource",
+                                    "selectVersion",
+                                    "syncProject",
+                                    "checkProject",
+                                    "tsconfig",
+                                    "syncTsconfig",
+                                    "scaffold",
+                                    "generateConfigs",
+                                    "installMcp",
+                                    "installSkills",
+                                    "migrate",
+                                    "generateConfig",
+                                    "runWorkflow",
+                                    "resetToolchain",
+                                    "goToProject",
+                                    "refresh",
+                                    "toggle",
+                                    "actions",
+                                    "changelog",
+                                    "cleanup",
+                                    "mcpList",
+                                    "refreshFiles",
+                                    "runVite",
+                                    "runProjectVite",
+                                    "createVite",
+                                    "templateAdd",
+                                    "templateRemove",
+                                    "providers.add",
+                                    "providers.refresh",
+                                    "providers.remove",
+                                    "providers.runCommand",
+                                    "providers.openHomepage",
+                                    "providers.copyId",
+                                    "templates.add",
+                                    "templates.refresh",
+                                    "templates.removeSource",
+                                    "templates.create",
+                                    "templates.info",
+                                    "templates.copyId",
+                                    "registry.new",
+                                    "registry.remove",
+                                    "registry.refresh",
+                                    "registry.open",
+                                    "registry.addItem",
+                                    "registry.removeOne",
+                                    "fmt",
+                                    "lint",
+                                    "projectInit",
+                                    "projectInitWorkspace",
+                                    "projectInitMonorepo",
+                                    "actions.run",
+                                    "changelogDryRun",
+                                    "changelogFormat",
+                                    "changelogReleaseNotes",
+                                    "mcpServe",
+                                    "migrateList",
+                                    "projectConfig",
+                                    "projects",
+                                    "providersList",
+                                    "watch",
+                                    "enable",
+                                    "disable",
+                                    "state",
+                                    "templates.list",
+                                    "templates.registry",
+                                    "templates.source"
+                                ]
+                            },
+                            "variant": {
+                                "type": "string",
+                                "enum": [
+                                    "primary",
+                                    "secondary"
+                                ],
+                                "default": "secondary"
+                            }
+                        }
+                    },
+                    "default": [
+                        {
+                            "title": "Add provider...",
+                            "command": "providers.add",
+                            "variant": "secondary"
+                        },
+                        {
+                            "title": "Add template...",
+                            "command": "templateAdd",
+                            "variant": "secondary"
+                        },
+                        {
+                            "title": "Check sync",
+                            "command": "syncCheck",
+                            "variant": "secondary"
+                        },
+                        {
+                            "title": "Sync tsconfig",
+                            "command": "syncTsconfig",
+                            "variant": "secondary"
+                        },
+                        {
+                            "title": "Format project",
+                            "command": "fmt",
+                            "variant": "secondary"
+                        },
+                        {
+                            "title": "Lint project",
+                            "command": "lint",
+                            "variant": "secondary"
+                        },
+                        {
+                            "title": "Refresh projects",
+                            "command": "refresh",
+                            "variant": "secondary"
+                        },
+                        {
+                            "title": "Migrate tooling...",
+                            "command": "migrate",
+                            "variant": "secondary"
+                        },
+                        {
+                            "title": "Install MCP...",
+                            "command": "installMcp",
+                            "variant": "secondary"
+                        },
+                        {
+                            "title": "Install skill...",
+                            "command": "installSkills",
+                            "variant": "secondary"
+                        }
+                    ]
+                },
                 "deltabox.toolchain.debounce": {
                     "type": "number",
                     "default": 300,
@@ -842,7 +993,7 @@
                 "deltabox.toolchain.decorateManagedFiles": {
                     "type": "boolean",
                     "default": true,
-                    "description": "Show a `d` badge and the `deltabox.managedFileForeground` color on files recorded in the project manifests."
+                    "description": "Show a `㏈x` badge and the `deltabox.managedFileForeground` color on files recorded in the project manifests."
                 },
                 "deltabox.toolchain.formatManagedFiles": {
                     "type": "boolean",

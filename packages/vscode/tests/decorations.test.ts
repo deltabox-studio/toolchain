@@ -74,6 +74,20 @@ describe('managed file decorations', () => {
         provider.dispose();
     });
 
+    it('decorates the .dbx directory that contains managed files', () => {
+        const root = tmp();
+        writeManifest(root, ['biome.json']);
+        const provider = new ManagedFileDecorationProvider({ sources: () => [{ dir: root }] });
+
+        const dbx = provider.provideFileDecoration({
+            scheme: 'file',
+            fsPath: path.join(root, '.dbx'),
+        } as never);
+
+        expect(dbx?.badge).toBe(MANAGED_FILE_BADGE);
+        provider.dispose();
+    });
+
     it('honours the decorateManagedFiles setting', () => {
         const root = tmp();
         writeManifest(root, ['biome.json']);
