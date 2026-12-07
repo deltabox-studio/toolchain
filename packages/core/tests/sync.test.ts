@@ -26,6 +26,22 @@ describe('runSync', () => {
         expect(readManifest(cwd).files).toEqual(['a.txt']);
     });
 
+    it('does not rewrite files that already match the generated content', async () => {
+        const cwd = tmp();
+        const tasks: SyncTask[] = [{ name: 'x', run: () => [{ path: 'a.txt', content: 'hi\n' }] }];
+        await runSync({ tasks, cwd, config: {}, tokens: {}, quiet: true });
+
+        // A byte-identical rewrite would bump the mtime, which makes a watching
+        // auto-sync see its own output as a fresh change.
+        const past = new Date('2020-01-01T00:00:00.000Z');
+        fs.utimesSync(path.join(cwd, 'a.txt'), past, past);
+
+        const result = await runSync({ tasks, cwd, config: {}, tokens: {}, quiet: true });
+        expect(result.written).toEqual([]);
+        expect(result.upToDate).toBe(true);
+        expect(fs.statSync(path.join(cwd, 'a.txt')).mtime.toISOString()).toBe(past.toISOString());
+    });
+
     it('prunes files that are no longer generated', async () => {
         const cwd = tmp();
         await runSync({

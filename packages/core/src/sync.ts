@@ -305,8 +305,13 @@ export async function runSync(options: RunSyncOptions): Promise<SyncResult> {
                 fs.mkdirSync(path.dirname(abs), { recursive: true });
                 fs.writeFileSync(abs, content, 'utf-8');
             }
+            // User-owned (`track: false`) files are written only when their
+            // content changes and are never formatted: formatting rewrites them
+            // even when the content is stable. In plugin mode that includes the
+            // root `vite.config.*`, which the VS Code auto-sync also watches — a
+            // formatter rewrite would make every sync trigger the next one.
             const formatTargets = [...desired.keys()].filter(
-                relative => !unformatted.has(relative)
+                relative => !unformatted.has(relative) && !untracked.has(relative)
             );
             // Check mode writes the generated content temporarily and formats it
             // in fix mode, then restores the originals in `finally`. Forcing the
@@ -364,6 +369,10 @@ export async function runSync(options: RunSyncOptions): Promise<SyncResult> {
     } else {
         for (const [relative, content] of desired) {
             const abs = path.resolve(cwd, relative);
+            // Never touch a file that already has the desired content. A
+            // byte-identical rewrite bumps its mtime, which makes the VS Code
+            // auto-sync watcher see its own output as a fresh change.
+            if (fs.existsSync(abs) && fs.readFileSync(abs, 'utf-8') === content) continue;
             fs.mkdirSync(path.dirname(abs), { recursive: true });
             fs.writeFileSync(abs, content, 'utf-8');
             written.push(relative);
