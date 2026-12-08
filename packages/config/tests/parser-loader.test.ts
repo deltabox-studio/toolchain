@@ -549,6 +549,28 @@ describe('session 9 hunt 2 regressions', () => {
         );
     });
 
+    it('removes process signal listeners added by an imported config', async () => {
+        const cwd = tempDir();
+        fs.writeFileSync(
+            path.join(cwd, 'dbx.config.mjs'),
+            [
+                'process.on("SIGINT", () => {});',
+                'process.on("SIGTERM", () => {});',
+                'process.on("SIGHUP", () => {});',
+                'export default { a: 1 };',
+            ].join('\n')
+        );
+        const before = {
+            SIGINT: process.listenerCount('SIGINT'),
+            SIGTERM: process.listenerCount('SIGTERM'),
+            SIGHUP: process.listenerCount('SIGHUP'),
+        };
+        await loadConfigAsync({ cwd, names: ['dbx.config.mjs'] });
+        expect(process.listenerCount('SIGINT')).toBe(before.SIGINT);
+        expect(process.listenerCount('SIGTERM')).toBe(before.SIGTERM);
+        expect(process.listenerCount('SIGHUP')).toBe(before.SIGHUP);
+    });
+
     it('busts the CJS require cache with fresh', async () => {
         const cwd = tempDir();
         fs.writeFileSync(
