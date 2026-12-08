@@ -5,10 +5,16 @@ import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 const mocks = vi.hoisted(() => ({
     activeProject: undefined as string | undefined,
     projects: [] as Array<Record<string, unknown>>,
+    packageManager: undefined as string | undefined,
+    root: undefined as string | undefined,
 }));
 
 vi.mock('vscode', () => ({
-    workspace: { workspaceFolders: [] },
+    workspace: {
+        get workspaceFolders() {
+            return mocks.root ? [{ uri: { fsPath: mocks.root } }] : [];
+        },
+    },
     window: {
         get activeTextEditor() {
             return mocks.activeProject
@@ -29,6 +35,7 @@ vi.mock('../src/core/projects.js', () => ({
     discoverProjectGroups: () => [{ projects: mocks.projects }],
     discoverProjects: () => mocks.projects,
     readProjectGraph: () => undefined,
+    detectPackageManager: () => mocks.packageManager,
 }));
 
 vi.mock('../src/core/managed-files.js', () => ({
@@ -77,6 +84,20 @@ beforeEach(() => {
         project(path.join(path.sep, 'repo', 'c')),
     ];
     mocks.activeProject = undefined;
+    mocks.packageManager = undefined;
+    mocks.root = path.join(path.sep, 'repo');
+});
+
+describe('buildHomeModel package manager', () => {
+    it('shows the detected package manager in the Ready card model', () => {
+        mocks.packageManager = 'pnpm';
+        const model = buildHomeModel({
+            providers: { list: () => [] },
+            enabled,
+            companion: { counterpartLabel: 'stable', available: () => true },
+        });
+        expect(model.packageManager).toBe('pnpm');
+    });
 });
 
 describe('buildHomeModel active project', () => {

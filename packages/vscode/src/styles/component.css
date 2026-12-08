@@ -181,8 +181,10 @@
 }
 
 .dbx-status__meta {
+    flex: none;
     color: var(--dbx-color-muted);
     font-size: var(--dbx-font-size-sm);
+    white-space: nowrap;
 }
 
 /* -------------------------------------------------------------------------- */
