@@ -23,6 +23,7 @@ import {
     groupItems,
     parseCcSubject,
     renderGroups,
+    renderParagraphs,
 } from './format.js';
 import {
     prefetchGitHubMetadata,
@@ -132,13 +133,7 @@ function commitItem(
 
 function renderItem(item: GroupedItem, details?: ResolvedDetails): string[] {
     if (item.bodyParagraphs.length === 0) return [item.text];
-    const body: string[] = [];
-    for (const paragraph of item.bodyParagraphs) {
-        const [first, ...rest] = paragraph;
-        if (!first) continue;
-        body.push(`  - ${first}`);
-        body.push(...rest.map(line => `    ${line}`));
-    }
+    const body = renderParagraphs(item.bodyParagraphs);
     if (
         details?.enabled &&
         details.descriptions.enabled &&

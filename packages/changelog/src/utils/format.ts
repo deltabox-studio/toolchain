@@ -293,12 +293,33 @@ function renderItemEntry(item: GroupedItem, details?: ResolvedDetails): string[]
     return [item.text, ...body];
 }
 
-/** Render description paragraphs as nested bullets (continuations indented under the bullet). */
-function renderParagraphs(paragraphs: string[][]): string[] {
+/** Whether a paragraph is a Markdown table (header, delimiter and rows). */
+export function isMarkdownTable(paragraph: string[]): boolean {
+    return paragraph.length >= 2 && paragraph.every(line => line.trimStart().startsWith('|'));
+}
+
+/**
+ * Render description paragraphs as nested bullets (continuations indented under
+ * the bullet). Markdown tables stay standalone blocks instead of being flattened
+ * into one long bullet; two leading spaces keep them attached to the commit's
+ * list item while still letting Markdown parse them as a table.
+ */
+export function renderParagraphs(paragraphs: string[][]): string[] {
     const lines: string[] = [];
+    let afterTable = false;
     for (const paragraph of paragraphs) {
         const [first, ...rest] = paragraph;
         if (!first) continue;
+        if (isMarkdownTable(paragraph)) {
+            if (lines.length > 0) lines.push('');
+            lines.push(...paragraph.map(line => `  ${line}`));
+            afterTable = true;
+            continue;
+        }
+        if (afterTable) {
+            lines.push('');
+            afterTable = false;
+        }
         lines.push(`  - ${first}`);
         lines.push(...rest.map(line => `    ${line}`));
     }
@@ -334,6 +355,15 @@ export function splitInlineDescription(rest: string): { main: string; inline: st
 
 const LIST_ITEM = /^(?:[-*+]|\d+[.)])\s+(.*)$/;
 const FENCE = /^(```|~~~)/;
+/** A Markdown table delimiter row (`| --- | :---: |`). */
+const TABLE_DELIMITER = /^\|?(?:\s*:?-{2,}:?\s*\|)+\s*$/;
+
+/** Whether the line at `index` starts a Markdown table (header + delimiter). */
+function isTableStart(lines: string[], index: number): boolean {
+    const header = lines[index]?.trim() ?? '';
+    const delimiter = lines[index + 1]?.trim() ?? '';
+    return header.startsWith('|') && TABLE_DELIMITER.test(delimiter);
+}
 
 /** Tag-like sequences outside inline code spans. */
 const TAG_LIKE = /<\/?([A-Za-z][A-Za-z0-9-]*)(?:\s[^<>]*)?\/?>/g;
@@ -384,7 +414,9 @@ export function formatBody(body: string): string[][] {
         current = [];
     };
 
-    for (const raw of body.split('\n')) {
+    const lines = body.split('\n');
+    for (let index = 0; index < lines.length; index += 1) {
+        const raw = lines[index]!;
         const trimmed = sanitizeText(raw.trim());
 
         if (fence) {
@@ -404,6 +436,23 @@ export function formatBody(body: string): string[][] {
             flush();
             inFooter = false;
             fence = [raw.replace(/\s+$/, '')];
+            continue;
+        }
+        // A Markdown table is kept as one multi-line paragraph: joining the rows
+        // with spaces (the normal hard-wrap behavior) would destroy the table.
+        if (isTableStart(lines, index)) {
+            flush();
+            inFooter = false;
+            const table: string[] = [];
+            while (index < lines.length) {
+                const row = sanitizeText(lines[index]!.trim());
+                if (!row.startsWith('|')) break;
+                table.push(escapeMarkdownHtml(row));
+                index += 1;
+            }
+            index -= 1;
+            if (table.length >= 2) paragraphs.push(table);
+            else current.push(...table);
             continue;
         }
         // Issue-only lines (already captured in the commit's "(fixes ...)" suffix).

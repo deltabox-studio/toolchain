@@ -232,33 +232,110 @@ function escapeHtml(value: string): string {
 }
 
 /**
- * Render inline Markdown in a `<summary>` as HTML. Markdown is not parsed inside
- * `<summary>`, so links, code, emphasis and strikethrough are converted
- * explicitly (raw HTML is escaped).
+ * Find the delimiter that closes the one opened at `start`, honoring nesting and
+ * backslash escapes. Used for link labels (`[dependabot[bot]]`) and URLs that
+ * contain parentheses.
  */
-function summaryHtml(title: string): string {
-    const code: string[] = [];
-    let output = escapeHtml(title.trim());
-    output = output.replace(/`([^`]+)`/g, (_, value: string) => {
-        const token = `\u0000${code.length}\u0000`;
-        code.push(`<code>${value}</code>`);
-        return token;
-    });
-    output = output.replace(
-        /!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;.*?&quot;)?\)/g,
-        '<img src="$2" alt="$1">'
-    );
-    output = output.replace(
-        /\[([^\]]+)\]\(([^)\s]+)(?:\s+&quot;.*?&quot;)?\)/g,
-        '<a href="$2">$1</a>'
-    );
-    output = output
+function matchingDelimiter(text: string, start: number, open: string, close: string): number {
+    let depth = 0;
+    for (let index = start; index < text.length; index += 1) {
+        const char = text[index]!;
+        if (char === '\\') {
+            index += 1;
+            continue;
+        }
+        if (char === open) depth += 1;
+        else if (char === close) {
+            depth -= 1;
+            if (depth === 0) return index;
+        }
+    }
+    return -1;
+}
+
+/** Convert inline emphasis/strikethrough Markdown to HTML. */
+function emphasize(text: string): string {
+    return text
         .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
         .replace(/__([^_]+)__/g, '<strong>$1</strong>')
         .replace(/(^|[^*])\*([^*]+)\*(?!\*)/g, '$1<em>$2</em>')
         .replace(/(^|[^_])_([^_]+)_(?!_)/g, '$1<em>$2</em>')
         .replace(/~~([^~]+)~~/g, '<del>$1</del>');
-    return output.replace(/\u0000(\d+)\u0000/g, (_, index: string) => code[Number(index)]!);
+}
+
+/**
+ * Convert Markdown links and images to HTML. Unlike the previous regex, labels
+ * may contain balanced brackets (`[dependabot[bot]](...)`) and destinations may
+ * contain balanced parentheses. The generated tags are stored as tokens so the
+ * emphasis pass cannot rewrite underscores/stars inside a URL.
+ */
+function replaceLinks(text: string, store: (html: string) => string): string {
+    let output = '';
+    let index = 0;
+    while (index < text.length) {
+        const image = text[index] === '!' && text[index + 1] === '[';
+        const open = image ? index + 1 : index;
+        if (text[open] !== '[') {
+            output += text[index]!;
+            index += 1;
+            continue;
+        }
+        const labelEnd = matchingDelimiter(text, open, '[', ']');
+        if (labelEnd === -1 || text[labelEnd + 1] !== '(') {
+            output += text[index]!;
+            index += 1;
+            continue;
+        }
+        const destinationEnd = matchingDelimiter(text, labelEnd + 1, '(', ')');
+        if (destinationEnd === -1) {
+            output += text[index]!;
+            index += 1;
+            continue;
+        }
+        const label = text.slice(open + 1, labelEnd);
+        const raw = text.slice(labelEnd + 2, destinationEnd).trim();
+        // An optional title was escaped by `escapeHtml`, so it reads `&quot;...&quot;`.
+        const title = /\s+&quot;[\s\S]*&quot;$/.exec(raw);
+        const url = (title ? raw.slice(0, title.index) : raw).trim();
+        if (!url || /\s/.test(url)) {
+            output += text[index]!;
+            index += 1;
+            continue;
+        }
+        output += store(
+            image ? `<img src="${url}" alt="${label}">` : `<a href="${url}">${emphasize(label)}</a>`
+        );
+        index = destinationEnd + 1;
+    }
+    return output;
+}
+
+/**
+ * Render inline Markdown in a `<summary>` as HTML. Markdown is not parsed inside
+ * `<summary>`, so links, code, emphasis and strikethrough are converted
+ * explicitly (raw HTML is escaped).
+ */
+function summaryHtml(title: string): string {
+    const tokens: string[] = [];
+    const store = (html: string): string => {
+        const token = `\u0000${tokens.length}\u0000`;
+        tokens.push(html);
+        return token;
+    };
+    let output = escapeHtml(title.trim());
+    output = output.replace(/`([^`]+)`/g, (_, value: string) => store(`<code>${value}</code>`));
+    output = replaceLinks(output, store);
+    output = emphasize(output);
+    // A link label may contain inline-code tokens, so expand nested tokens too.
+    let previous: string;
+    do {
+        previous = output;
+        output = output.replace(
+            /\u0000(\d+)\u0000/g,
+            (_, index: string) => tokens[Number(index)] ?? ''
+        );
+    } while (output !== previous);
+    return output;
 }
 
 /** Render a markdown `<details>` collapsible. */
@@ -410,7 +487,23 @@ function wrapDescriptions(lines: string[], toggle: DetailsToggle): string[] {
             continue;
         }
         let end = index + 1;
-        while (end < lines.length && /^\s{2,}\S/.test(lines[end]!)) end += 1;
+        while (end < lines.length) {
+            if (/^\s{2,}\S/.test(lines[end]!)) {
+                end += 1;
+                continue;
+            }
+            // Keep blank lines inside the description when indented content
+            // (another paragraph or a table block) follows.
+            if (
+                !lines[end]!.trim() &&
+                end + 1 < lines.length &&
+                /^\s{2,}\S/.test(lines[end + 1]!)
+            ) {
+                end += 1;
+                continue;
+            }
+            break;
+        }
         const body = lines.slice(index + 1, end);
         if (body.length === 0) {
             out.push(line);
