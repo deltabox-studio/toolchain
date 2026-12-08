@@ -179,13 +179,11 @@ describe('action groups', () => {
         const general = groupedActions().find(entry => entry.group === 'General');
         expect(general?.actions.map(action => action.label)).toEqual([
             'Show CLI help message',
-            'Show CLI version',
-            'Show VS Code Extension version',
+            'Show version',
         ]);
         expect(general?.actions.map(action => action.command)).toEqual([
             extensionManifest.getCommand('cliHelp').command,
-            extensionManifest.getCommand('cliVersion').command,
-            extensionManifest.getCommand('extensionVersion').command,
+            extensionManifest.getCommand('version').command,
         ]);
     });
 

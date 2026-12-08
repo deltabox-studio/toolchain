@@ -13,18 +13,11 @@ export function actionGroups(): PromptAction[] {
             'Run `dbx -H`.'
         ),
         action(
-            'general.cliVersion',
-            'Show CLI version',
+            'general.version',
+            'Show version',
             'General',
-            extensionManifest.getCommand('cliVersion').command,
-            'Run `dbx --version`.'
-        ),
-        action(
-            'general.extensionVersion',
-            'Show VS Code Extension version',
-            'General',
-            extensionManifest.getCommand('extensionVersion').command,
-            'Run `dbx version --json`.'
+            extensionManifest.getCommand('version').command,
+            'Run `dbx version`.'
         ),
 
         // Changelog

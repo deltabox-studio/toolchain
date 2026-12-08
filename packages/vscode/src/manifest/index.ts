@@ -526,16 +526,10 @@ function _createExtensionManifest<TOverrides extends CreateExtensionManifestOver
                 icon: '$(question)',
             },
             {
-                command: `${ctx.constants.EXTENSION_COMMAND_PREFIX}.cliVersion`,
-                title: 'Show CLI version',
+                command: `${ctx.constants.EXTENSION_COMMAND_PREFIX}.version`,
+                title: 'Show version',
                 category: `${ctx.constants.EXTENSION_SCOPE}`,
                 icon: '$(versions)',
-            },
-            {
-                command: `${ctx.constants.EXTENSION_COMMAND_PREFIX}.extensionVersion`,
-                title: 'Show VS Code Extension version',
-                category: `${ctx.constants.EXTENSION_SCOPE}`,
-                icon: '$(extensions)',
             },
             {
                 command: `${ctx.constants.EXTENSION_COMMAND_PREFIX}.templates.list`,
