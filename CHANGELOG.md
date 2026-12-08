@@ -1,8 +1,230 @@
 # Changelog
 
-## 3.0.0-beta.24 (December 2026)
+## 3.0.0-beta.25 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Build system</summary>
+
+#### Deps
+<ul>
+<li>
+<details>
+<summary>Bump the minor-and-patch group across 1 directory with 44 updates (<a href="https://github.com/deltabox-studio/toolchain/commit/9170a69e7873a4726aa7f30a90bda8a830946d7e">#9170a69</a> by [dependabot[bot]](https://github.com/dependabot[bot]))</summary>
+
+- Bumps the minor-and-patch group with 44 updates in the / directory:
+- | Package | From | To | | --- | --- | --- | | [@commitlint/cli](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/cli) | `21.2.4` | `21.3.0` | | [@commitlint/config-conventional](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/config-conventional) | `21.2.4` | `21.3.0` | | [@commitlint/config-validator](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/config-validator) | `21.2.3` | `21.3.0` | | [@commitlint/ensure](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/ensure) | `21.2.4` | `21.3.0` | | [@commitlint/format](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/format) | `21.2.3` | `21.3.0` | | [@commitlint/is-ignored](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/is-ignored) | `21.2.3` | `21.3.0` | | [@commitlint/lint](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/lint) | `21.2.4` | `21.3.0` | | [@commitlint/load](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/load) | `21.2.4` | `21.3.0` | | [@commitlint/parse](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/parse) | `21.2.3` | `21.3.0` | | [@commitlint/read](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/read) | `21.2.3` | `21.3.0` | | [@commitlint/resolve-extends](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/resolve-extends) | `21.2.3` | `21.3.0` | | [@commitlint/rules](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/rules) | `21.2.4` | `21.3.0` | | [@commitlint/types](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/types) | `21.2.3` | `21.3.0` | | [@eslint-community/regexpp](https://github.com/eslint-community/regexpp) | `4.12.3` | `4.12.4` | | [@eslint/config-array](https://github.com/eslint/rewrite/tree/HEAD/packages/config-array) | `0.23.6` | `0.23.7` | | [@fastify/ajv-compiler](https://github.com/fastify/ajv-compiler) | `4.0.7` | `4.0.8` | | [@fastify/error](https://github.com/fastify/fastify-error) | `4.2.1` | `4.3.0` | | [@iconify-json/logos](https://github.com/iconify/icon-sets) | `1.2.20` | `1.2.21` | | [@iconify-json/simple-icons](https://github.com/iconify/icon-sets) | `1.2.100` | `1.2.105` | | [@types/lodash](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/HEAD/types/lodash) | `4.17.27` | `4.17.28` | | [@types/node](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/HEAD/types/node) | `22.20.5` | `22.20.7` | | [@vue/compiler-dom](https://github.com/vuejs/core/tree/HEAD/packages/compiler-dom) | `3.5.44` | `3.5.45` | | [@vue/shared](https://github.com/vuejs/core/tree/HEAD/packages/shared) | `3.5.44` | `3.5.45` | | [argue-cli](https://github.com/TrigenSoftware/Argue) | `3.2.0` | `3.2.1` | | [cross-spawn](https://github.com/moxystudio/node-cross-spawn) | `7.0.6` | `7.1.2` | | [csstype](https://github.com/frenic/csstype) | `3.2.3` | `3.2.4` | | [find-my-way](https://github.com/delvedor/find-my-way) | `9.10.1` | `9.10.2` | | [hast-util-to-html](https://github.com/syntax-tree/hast-util-to-html) | `9.0.5` | `9.0.7` | | [mdast-util-to-markdown](https://github.com/syntax-tree/mdast-util-to-markdown) | `2.2.3` | `2.2.5` | | [object-inspect](https://github.com/inspect-js/object-inspect) | `1.13.4` | `1.14.0` | | [package-manager-detector](https://github.com/made-in-common/package-manager-detector) | `1.9.0` | `1.10.0` | | [postcss](https://github.com/postcss/postcss) | `8.5.33` | `8.5.34` | | [set-cookie-parser](https://github.com/nfriedly/set-cookie-parser) | `3.1.3` | `3.2.3` | | [source-map-js](https://github.com/7rulnik/source-map-js) | `1.2.2` | `1.3.0` | | [stringify-entities](https://github.com/wooorm/stringify-entities) | `4.0.4` | `4.0.5` | | [superjson](https://github.com/blitz-js/superjson) | `2.2.6` | `2.2.7` | | [tar](https://github.com/isaacs/node-tar) | `7.5.23` | `7.5.24` | | [tinybench](https://github.com/tinylibs/tinybench) | `6.2.2` | `6.2.5` | | [tinyexec](https://github.com/tinylibs/tinyexec) | `1.3.1` | `1.4.0` | | [typescript-eslint](https://github.com/typescript-eslint/typescript-eslint/tree/HEAD/packages/typescript-eslint) | `8.72.1` | `8.74.0` | | [undici](https://github.com/nodejs/undici) | `8.12.4` | `8.14.0` | | [vscode-languageserver-protocol](https://github.com/Microsoft/vscode-languageserver-node/tree/HEAD/protocol) | `3.18.5` | `3.18.7` | | [vscode-languageserver-types](https://github.com/Microsoft/vscode-languageserver-node/tree/HEAD/types) | `3.18.5` | `3.18.6` | | [ws](https://github.com/websockets/ws) | `8.23.0` | `8.23.1` |
+- Updates `@commitlint/cli` from 21.2.4 to 21.3.0
+- [Release notes](https://github.com/conventional-changelog/commitlint/releases)
+- [Changelog](https://github.com/conventional-changelog/commitlint/blob/master/@commitlint/cli/CHANGELOG.md)
+- [Commits](https://github.com/conventional-changelog/commitlint/commits/v21.3.0/@commitlint/cli)
+- Updates `@commitlint/config-conventional` from 21.2.4 to 21.3.0
+- [Release notes](https://github.com/conventional-changelog/commitlint/releases)
+- [Changelog](https://github.com/conventional-changelog/commitlint/blob/master/@commitlint/config-conventional/CHANGELOG.md)
+- [Commits](https://github.com/conventional-changelog/commitlint/commits/v21.3.0/@commitlint/config-conventional)
+- Updates `@commitlint/config-validator` from 21.2.3 to 21.3.0
+- [Release notes](https://github.com/conventional-changelog/commitlint/releases)
+- [Changelog](https://github.com/conventional-changelog/commitlint/blob/master/@commitlint/config-validator/CHANGELOG.md)
+- [Commits](https://github.com/conventional-changelog/commitlint/commits/v21.3.0/@commitlint/config-validator)
+- Updates `@commitlint/ensure` from 21.2.4 to 21.3.0
+- [Release notes](https://github.com/conventional-changelog/commitlint/releases)
+- [Changelog](https://github.com/conventional-changelog/commitlint/blob/master/@commitlint/ensure/CHANGELOG.md)
+- [Commits](https://github.com/conventional-changelog/commitlint/commits/v21.3.0/@commitlint/ensure)
+- Updates `@commitlint/format` from 21.2.3 to 21.3.0
+- [Release notes](https://github.com/conventional-changelog/commitlint/releases)
+- [Changelog](https://github.com/conventional-changelog/commitlint/blob/master/@commitlint/format/CHANGELOG.md)
+- [Commits](https://github.com/conventional-changelog/commitlint/commits/v21.3.0/@commitlint/format)
+- Updates `@commitlint/is-ignored` from 21.2.3 to 21.3.0
+- [Release notes](https://github.com/conventional-changelog/commitlint/releases)
+- [Changelog](https://github.com/conventional-changelog/commitlint/blob/master/@commitlint/is-ignored/CHANGELOG.md)
+- [Commits](https://github.com/conventional-changelog/commitlint/commits/v21.3.0/@commitlint/is-ignored)
+- Updates `@commitlint/lint` from 21.2.4 to 21.3.0
+- [Release notes](https://github.com/conventional-changelog/commitlint/releases)
+- [Changelog](https://github.com/conventional-changelog/commitlint/blob/master/@commitlint/lint/CHANGELOG.md)
+- [Commits](https://github.com/conventional-changelog/commitlint/commits/v21.3.0/@commitlint/lint)
+- Updates `@commitlint/load` from 21.2.4 to 21.3.0
+- [Release notes](https://github.com/conventional-changelog/commitlint/releases)
+- [Changelog](https://github.com/conventional-changelog/commitlint/blob/master/@commitlint/load/CHANGELOG.md)
+- [Commits](https://github.com/conventional-changelog/commitlint/commits/v21.3.0/@commitlint/load)
+- Updates `@commitlint/parse` from 21.2.3 to 21.3.0
+- [Release notes](https://github.com/conventional-changelog/commitlint/releases)
+- [Changelog](https://github.com/conventional-changelog/commitlint/blob/master/@commitlint/parse/CHANGELOG.md)
+- [Commits](https://github.com/conventional-changelog/commitlint/commits/v21.3.0/@commitlint/parse)
+- Updates `@commitlint/read` from 21.2.3 to 21.3.0
+- [Release notes](https://github.com/conventional-changelog/commitlint/releases)
+- [Changelog](https://github.com/conventional-changelog/commitlint/blob/master/@commitlint/read/CHANGELOG.md)
+- [Commits](https://github.com/conventional-changelog/commitlint/commits/v21.3.0/@commitlint/read)
+- Updates `@commitlint/resolve-extends` from 21.2.3 to 21.3.0
+- [Release notes](https://github.com/conventional-changelog/commitlint/releases)
+- [Changelog](https://github.com/conventional-changelog/commitlint/blob/master/@commitlint/resolve-extends/CHANGELOG.md)
+- [Commits](https://github.com/conventional-changelog/commitlint/commits/v21.3.0/@commitlint/resolve-extends)
+- Updates `@commitlint/rules` from 21.2.4 to 21.3.0
+- [Release notes](https://github.com/conventional-changelog/commitlint/releases)
+- [Changelog](https://github.com/conventional-changelog/commitlint/blob/master/@commitlint/rules/CHANGELOG.md)
+- [Commits](https://github.com/conventional-changelog/commitlint/commits/v21.3.0/@commitlint/rules)
+- Updates `@commitlint/types` from 21.2.3 to 21.3.0
+- [Release notes](https://github.com/conventional-changelog/commitlint/releases)
+- [Changelog](https://github.com/conventional-changelog/commitlint/blob/master/@commitlint/types/CHANGELOG.md)
+- [Commits](https://github.com/conventional-changelog/commitlint/commits/v21.3.0/@commitlint/types)
+- Updates `@eslint-community/regexpp` from 4.12.3 to 4.12.4
+- [Release notes](https://github.com/eslint-community/regexpp/releases)
+- [Commits](https://github.com/eslint-community/regexpp/compare/v4.12.3...v4.12.4)
+- Updates `@eslint/config-array` from 0.23.6 to 0.23.7
+- [Release notes](https://github.com/eslint/rewrite/releases)
+- [Changelog](https://github.com/eslint/rewrite/blob/main/packages/config-array/CHANGELOG.md)
+- [Commits](https://github.com/eslint/rewrite/commits/config-array-v0.23.7/packages/config-array)
+- Updates `@fastify/ajv-compiler` from 4.0.7 to 4.0.8
+- [Release notes](https://github.com/fastify/ajv-compiler/releases)
+- [Commits](https://github.com/fastify/ajv-compiler/compare/v4.0.7...v4.0.8)
+- Updates `@fastify/error` from 4.2.1 to 4.3.0
+- [Release notes](https://github.com/fastify/fastify-error/releases)
+- [Commits](https://github.com/fastify/fastify-error/compare/v4.2.1...v4.3.0)
+- Updates `@iconify-json/logos` from 1.2.20 to 1.2.21
+- [Commits](https://github.com/iconify/icon-sets/commits)
+- Updates `@iconify-json/simple-icons` from 1.2.100 to 1.2.105
+- [Commits](https://github.com/iconify/icon-sets/commits)
+- Updates `@types/lodash` from 4.17.27 to 4.17.28
+- [Release notes](https://github.com/DefinitelyTyped/DefinitelyTyped/releases)
+- [Commits](https://github.com/DefinitelyTyped/DefinitelyTyped/commits/HEAD/types/lodash)
+- Updates `@types/node` from 22.20.5 to 22.20.7
+- [Release notes](https://github.com/DefinitelyTyped/DefinitelyTyped/releases)
+- [Commits](https://github.com/DefinitelyTyped/DefinitelyTyped/commits/HEAD/types/node)
+- Updates `@vue/compiler-dom` from 3.5.44 to 3.5.45
+- [Release notes](https://github.com/vuejs/core/releases)
+- [Changelog](https://github.com/vuejs/core/blob/main/CHANGELOG.md)
+- [Commits](https://github.com/vuejs/core/commits/v3.5.45/packages/compiler-dom)
+- Updates `@vue/shared` from 3.5.44 to 3.5.45
+- [Release notes](https://github.com/vuejs/core/releases)
+- [Changelog](https://github.com/vuejs/core/blob/main/CHANGELOG.md)
+- [Commits](https://github.com/vuejs/core/commits/v3.5.45/packages/shared)
+- Updates `argue-cli` from 3.2.0 to 3.2.1
+- [Release notes](https://github.com/TrigenSoftware/Argue/releases)
+- [Changelog](https://github.com/TrigenSoftware/Argue/blob/master/CHANGELOG.md)
+- [Commits](https://github.com/TrigenSoftware/Argue/compare/v3.2.0...v3.2.1)
+- Updates `cross-spawn` from 7.0.6 to 7.1.2
+- [Release notes](https://github.com/moxystudio/node-cross-spawn/releases)
+- [Changelog](https://github.com/moxystudio/node-cross-spawn/blob/master/CHANGELOG.md)
+- [Commits](https://github.com/moxystudio/node-cross-spawn/compare/v7.0.6...v7.1.2)
+- Updates `csstype` from 3.2.3 to 3.2.4
+- [Release notes](https://github.com/frenic/csstype/releases)
+- [Commits](https://github.com/frenic/csstype/compare/v3.2.3...v3.2.4)
+- Updates `find-my-way` from 9.10.1 to 9.10.2
+- [Release notes](https://github.com/delvedor/find-my-way/releases)
+- [Commits](https://github.com/delvedor/find-my-way/compare/v9.10.1...v9.10.2)
+- Updates `hast-util-to-html` from 9.0.5 to 9.0.7
+- [Release notes](https://github.com/syntax-tree/hast-util-to-html/releases)
+- [Commits](https://github.com/syntax-tree/hast-util-to-html/compare/9.0.5...9.0.7)
+- Updates `mdast-util-to-markdown` from 2.2.3 to 2.2.5
+- [Release notes](https://github.com/syntax-tree/mdast-util-to-markdown/releases)
+- [Commits](https://github.com/syntax-tree/mdast-util-to-markdown/compare/2.2.3...2.2.5)
+- Updates `object-inspect` from 1.13.4 to 1.14.0
+- [Release notes](https://github.com/inspect-js/object-inspect/releases)
+- [Changelog](https://github.com/inspect-js/object-inspect/blob/main/CHANGELOG.md)
+- [Commits](https://github.com/inspect-js/object-inspect/compare/v1.13.4...v1.14.0)
+- Updates `package-manager-detector` from 1.9.0 to 1.10.0
+- [Release notes](https://github.com/made-in-common/package-manager-detector/releases)
+- [Commits](https://github.com/made-in-common/package-manager-detector/compare/v1.9.0...v1.10.0)
+- Updates `postcss` from 8.5.33 to 8.5.34
+- [Release notes](https://github.com/postcss/postcss/releases)
+- [Changelog](https://github.com/postcss/postcss/blob/main/CHANGELOG.md)
+- [Commits](https://github.com/postcss/postcss/compare/8.5.33...8.5.34)
+- Updates `set-cookie-parser` from 3.1.3 to 3.2.3
+- [Changelog](https://github.com/nfriedly/set-cookie-parser/blob/master/CHANGELOG.md)
+- [Commits](https://github.com/nfriedly/set-cookie-parser/compare/v3.1.3...v3.2.3)
+- Updates `source-map-js` from 1.2.2 to 1.3.0
+- [Release notes](https://github.com/7rulnik/source-map-js/releases)
+- [Changelog](https://github.com/7rulnik/source-map-js/blob/main/CHANGELOG.md)
+- [Commits](https://github.com/7rulnik/source-map-js/compare/v1.2.2...v1.3.0)
+- Updates `stringify-entities` from 4.0.4 to 4.0.5
+- [Release notes](https://github.com/wooorm/stringify-entities/releases)
+- [Commits](https://github.com/wooorm/stringify-entities/compare/4.0.4...4.0.5)
+- Updates `superjson` from 2.2.6 to 2.2.7
+- [Release notes](https://github.com/blitz-js/superjson/releases)
+- [Commits](https://github.com/blitz-js/superjson/commits)
+- Updates `tar` from 7.5.23 to 7.5.24
+- [Release notes](https://github.com/isaacs/node-tar/releases)
+- [Changelog](https://github.com/isaacs/node-tar/blob/main/CHANGELOG.md)
+- [Commits](https://github.com/isaacs/node-tar/compare/v7.5.23...v7.5.24)
+- Updates `tinybench` from 6.2.2 to 6.2.5
+- [Release notes](https://github.com/tinylibs/tinybench/releases)
+- [Commits](https://github.com/tinylibs/tinybench/compare/v6.2.2...v6.2.5)
+- Updates `tinyexec` from 1.3.1 to 1.4.0
+- [Release notes](https://github.com/tinylibs/tinyexec/releases)
+- [Commits](https://github.com/tinylibs/tinyexec/compare/1.3.1...1.4.0)
+- Updates `typescript-eslint` from 8.72.1 to 8.74.0
+- [Release notes](https://github.com/typescript-eslint/typescript-eslint/releases)
+- [Changelog](https://github.com/typescript-eslint/typescript-eslint/blob/main/packages/typescript-eslint/CHANGELOG.md)
+- [Commits](https://github.com/typescript-eslint/typescript-eslint/commits/v8.74.0/packages/typescript-eslint)
+- Updates `undici` from 8.12.4 to 8.14.0
+- [Release notes](https://github.com/nodejs/undici/releases)
+- [Commits](https://github.com/nodejs/undici/compare/v8.12.4...v8.14.0)
+- Updates `vscode-languageserver-protocol` from 3.18.5 to 3.18.7
+- [Release notes](https://github.com/Microsoft/vscode-languageserver-node/releases)
+- [Commits](https://github.com/Microsoft/vscode-languageserver-node/commits/release/protocol/3.18.7/protocol)
+- Updates `vscode-languageserver-types` from 3.18.5 to 3.18.6
+- [Release notes](https://github.com/Microsoft/vscode-languageserver-node/releases)
+- [Commits](https://github.com/Microsoft/vscode-languageserver-node/commits/release/types/3.18.6/types)
+- Updates `ws` from 8.23.0 to 8.23.1
+- [Release notes](https://github.com/websockets/ws/releases)
+- [Commits](https://github.com/websockets/ws/compare/8.23.0...8.23.1)
+- --- updated-dependencies:
+- dependency-name: "@commitlint/cli" dependency-version: 21.3.0 dependency-type: direct:development update-type: version-update:semver-minor dependency-group: minor-and-patch
+- dependency-name: "@commitlint/config-conventional" dependency-version: 21.3.0 dependency-type: direct:development update-type: version-update:semver-minor dependency-group: minor-and-patch
+- dependency-name: "@commitlint/config-validator" dependency-version: 21.3.0 dependency-type: indirect update-type: version-update:semver-minor dependency-group: minor-and-patch
+- dependency-name: "@commitlint/ensure" dependency-version: 21.3.0 dependency-type: indirect update-type: version-update:semver-minor dependency-group: minor-and-patch
+- dependency-name: "@commitlint/format" dependency-version: 21.3.0 dependency-type: indirect update-type: version-update:semver-minor dependency-group: minor-and-patch
+- dependency-name: "@commitlint/is-ignored" dependency-version: 21.3.0 dependency-type: indirect update-type: version-update:semver-minor dependency-group: minor-and-patch
+- dependency-name: "@commitlint/lint" dependency-version: 21.3.0 dependency-type: indirect update-type: version-update:semver-minor dependency-group: minor-and-patch
+- dependency-name: "@commitlint/load" dependency-version: 21.3.0 dependency-type: indirect update-type: version-update:semver-minor dependency-group: minor-and-patch
+- dependency-name: "@commitlint/parse" dependency-version: 21.3.0 dependency-type: indirect update-type: version-update:semver-minor dependency-group: minor-and-patch
+- dependency-name: "@commitlint/read" dependency-version: 21.3.0 dependency-type: indirect update-type: version-update:semver-minor dependency-group: minor-and-patch
+- dependency-name: "@commitlint/resolve-extends" dependency-version: 21.3.0 dependency-type: indirect update-type: version-update:semver-minor dependency-group: minor-and-patch
+- dependency-name: "@commitlint/rules" dependency-version: 21.3.0 dependency-type: indirect update-type: version-update:semver-minor dependency-group: minor-and-patch
+- dependency-name: "@commitlint/types" dependency-version: 21.3.0 dependency-type: indirect update-type: version-update:semver-minor dependency-group: minor-and-patch
+- dependency-name: "@eslint-community/regexpp" dependency-version: 4.12.4 dependency-type: indirect update-type: version-update:semver-patch dependency-group: minor-and-patch
+- dependency-name: "@eslint/config-array" dependency-version: 0.23.7 dependency-type: indirect update-type: version-update:semver-patch dependency-group: minor-and-patch
+- dependency-name: "@fastify/ajv-compiler" dependency-version: 4.0.8 dependency-type: indirect update-type: version-update:semver-patch dependency-group: minor-and-patch
+- dependency-name: "@fastify/error" dependency-version: 4.3.0 dependency-type: indirect update-type: version-update:semver-minor dependency-group: minor-and-patch
+- dependency-name: "@iconify-json/logos" dependency-version: 1.2.21 dependency-type: indirect update-type: version-update:semver-patch dependency-group: minor-and-patch
+- dependency-name: "@iconify-json/simple-icons" dependency-version: 1.2.105 dependency-type: indirect update-type: version-update:semver-patch dependency-group: minor-and-patch
+- dependency-name: "@types/lodash" dependency-version: 4.17.28 dependency-type: indirect update-type: version-update:semver-patch dependency-group: minor-and-patch
+- dependency-name: "@types/node" dependency-version: 22.20.7 dependency-type: indirect update-type: version-update:semver-patch dependency-group: minor-and-patch
+- dependency-name: "@vue/compiler-dom" dependency-version: 3.5.45 dependency-type: indirect update-type: version-update:semver-patch dependency-group: minor-and-patch
+- dependency-name: "@vue/shared" dependency-version: 3.5.45 dependency-type: indirect update-type: version-update:semver-patch dependency-group: minor-and-patch
+- dependency-name: argue-cli dependency-version: 3.2.1 dependency-type: indirect update-type: version-update:semver-patch dependency-group: minor-and-patch
+- dependency-name: cross-spawn dependency-version: 7.1.2 dependency-type: indirect update-type: version-update:semver-minor dependency-group: minor-and-patch
+- dependency-name: csstype dependency-version: 3.2.4 dependency-type: indirect update-type: version-update:semver-patch dependency-group: minor-and-patch
+- dependency-name: find-my-way dependency-version: 9.10.2 dependency-type: indirect update-type: version-update:semver-patch dependency-group: minor-and-patch
+- dependency-name: hast-util-to-html dependency-version: 9.0.7 dependency-type: indirect update-type: version-update:semver-patch dependency-group: minor-and-patch
+- dependency-name: mdast-util-to-markdown dependency-version: 2.2.5 dependency-type: indirect update-type: version-update:semver-patch dependency-group: minor-and-patch
+- dependency-name: object-inspect dependency-version: 1.14.0 dependency-type: indirect update-type: version-update:semver-minor dependency-group: minor-and-patch
+- dependency-name: package-manager-detector dependency-version: 1.10.0 dependency-type: indirect update-type: version-update:semver-minor dependency-group: minor-and-patch
+- dependency-name: postcss dependency-version: 8.5.34 dependency-type: indirect update-type: version-update:semver-patch dependency-group: minor-and-patch
+- dependency-name: set-cookie-parser dependency-version: 3.2.3 dependency-type: indirect update-type: version-update:semver-minor dependency-group: minor-and-patch
+- dependency-name: source-map-js dependency-version: 1.3.0 dependency-type: indirect update-type: version-update:semver-minor dependency-group: minor-and-patch
+- dependency-name: stringify-entities dependency-version: 4.0.5 dependency-type: indirect update-type: version-update:semver-patch dependency-group: minor-and-patch
+- dependency-name: superjson dependency-version: 2.2.7 dependency-type: indirect update-type: version-update:semver-patch dependency-group: minor-and-patch
+- dependency-name: tar dependency-version: 7.5.24 dependency-type: indirect update-type: version-update:semver-patch dependency-group: minor-and-patch
+- dependency-name: tinybench dependency-version: 6.2.5 dependency-type: indirect update-type: version-update:semver-patch dependency-group: minor-and-patch
+- dependency-name: tinyexec dependency-version: 1.4.0 dependency-type: indirect update-type: version-update:semver-minor dependency-group: minor-and-patch
+- dependency-name: typescript-eslint dependency-version: 8.74.0 dependency-type: indirect update-type: version-update:semver-minor dependency-group: minor-and-patch
+- dependency-name: undici dependency-version: 8.14.0 dependency-type: indirect update-type: version-update:semver-minor dependency-group: minor-and-patch
+- dependency-name: vscode-languageserver-protocol dependency-version: 3.18.7 dependency-type: indirect update-type: version-update:semver-patch dependency-group: minor-and-patch
+- dependency-name: vscode-languageserver-types dependency-version: 3.18.6 dependency-type: indirect update-type: version-update:semver-patch dependency-group: minor-and-patch
+- dependency-name: ws dependency-version: 8.23.1 dependency-type: indirect update-type: version-update:semver-patch dependency-group: minor-and-patch ...
+- **Signed-off-by:** dependabot[bot] <support@github.com>
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.0.0-beta.24 (December 2026)
 
 <details>
 <summary>New features</summary>
@@ -118,9 +340,6 @@
 </ul>
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.0.0-beta.23 (December 2026)
 
