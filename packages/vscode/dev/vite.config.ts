@@ -44,7 +44,14 @@ export default defineConfig(async (env: ConfigEnv): Promise<ViteUserConfig> => {
                                       try {
                                           execSync(
                                               `yarn apply:manifest:dev:sync${ctx.check ? ' --check' : ''}`,
-                                              { cwd: ctx.cwd, stdio: 'inherit' }
+                                              {
+                                                  cwd: ctx.cwd,
+                                                  stdio: 'inherit',
+                                                  // The CLI runs inside the VS Code extension host
+                                                  // (a GUI process) when sync is triggered from
+                                                  // the extension; do not flash a console window.
+                                                  windowsHide: true,
+                                              }
                                           );
                                       } catch {
                                           throw new Error(

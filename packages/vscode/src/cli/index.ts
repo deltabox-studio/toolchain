@@ -437,9 +437,18 @@ export function spawnCli(cwd: string, args: string[], options: SpawnOptions = {}
             env,
             shell: false,
             windowsVerbatimArguments: true,
+            // Never create a visible console window when the extension host (a
+            // GUI process) spawns the CLI or a `.cmd` shim.
+            windowsHide: true,
         });
     }
-    return spawn(resolved.exe, fullArgs, { cwd, ...options, env, shell: false });
+    return spawn(resolved.exe, fullArgs, {
+        cwd,
+        ...options,
+        env,
+        shell: false,
+        windowsHide: true,
+    });
 }
 
 /**
