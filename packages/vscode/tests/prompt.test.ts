@@ -175,6 +175,20 @@ describe('executing actions', () => {
 });
 
 describe('action groups', () => {
+    it('includes the general CLI info actions', () => {
+        const general = groupedActions().find(entry => entry.group === 'General');
+        expect(general?.actions.map(action => action.label)).toEqual([
+            'Show CLI help message',
+            'Show CLI version',
+            'Show VS Code Extension version',
+        ]);
+        expect(general?.actions.map(action => action.command)).toEqual([
+            extensionManifest.getCommand('cliHelp').command,
+            extensionManifest.getCommand('cliVersion').command,
+            extensionManifest.getCommand('extensionVersion').command,
+        ]);
+    });
+
     it('sorts groups and actions ascending', () => {
         const groups = groupedActions();
         const names = groups.map(group => group.group);

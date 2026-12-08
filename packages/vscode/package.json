@@ -497,6 +497,24 @@
                 "icon": "$(info)"
             },
             {
+                "command": "deltabox.toolchain.cliHelp",
+                "title": "Show CLI help message",
+                "category": "deltabox",
+                "icon": "$(question)"
+            },
+            {
+                "command": "deltabox.toolchain.cliVersion",
+                "title": "Show CLI version",
+                "category": "deltabox",
+                "icon": "$(versions)"
+            },
+            {
+                "command": "deltabox.toolchain.extensionVersion",
+                "title": "Show VS Code Extension version",
+                "category": "deltabox",
+                "icon": "$(extensions)"
+            },
+            {
                 "command": "deltabox.toolchain.templates.list",
                 "title": "List templates",
                 "category": "deltabox",
@@ -902,6 +920,9 @@
                                     "enable",
                                     "disable",
                                     "state",
+                                    "cliHelp",
+                                    "cliVersion",
+                                    "extensionVersion",
                                     "templates.list",
                                     "templates.registry",
                                     "templates.source"
