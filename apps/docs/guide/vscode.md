@@ -209,6 +209,12 @@ the notification with `deltabox.toolchain.showActionNotifications` (default
 `true`). Only one action runs at a time; starting another while one is active is
 rejected until the first finishes or is cancelled.
 
+Manual actions and commands run their CLI in a reusable **deltabox toolchain**
+terminal instead of writing only to the output channel. The terminal shows the
+exact resolved command (including the flags derived from the extension's
+prompts) and the CLI output. Background auto-sync keeps using the output channel
+so it does not interrupt the terminal.
+
 ## Auto-sync
 
 The Home view shows a clickable **Toggle auto-sync** button. Opening it lists the

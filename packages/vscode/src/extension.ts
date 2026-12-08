@@ -155,14 +155,14 @@ export function activate(context: vscode.ExtensionContext): void {
         registries,
         updateContextKeys: () => contextKeys.update(),
         rebuildWatchers,
-        runRoots: runner.runRoots,
+        runRoots: args => runner.runRoots(args, { terminal: false }),
     });
 
     const sync = createSyncService({
         output,
         isEnabled: () => enabled.get(),
         onStateChange: state => status.set(state),
-        runCli: runner.runCli,
+        runCli: (cwd, args) => runner.runCli(cwd, args, { terminal: false }),
         afterSync: refresher.afterSync,
         onResolvedInputs: () => tree.refresh(),
     });

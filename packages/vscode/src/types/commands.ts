@@ -66,7 +66,7 @@ export interface ProviderRegistryDeps extends CommandDeps {
     updateContextKeys: () => void;
     createViteProject: (cwd?: string) => Promise<void>;
     addTemplate: () => Promise<void>;
-    openTerminalCommand: (root: string, command: string, name: string) => void;
+    openTerminalCommand: (root: string, command: string) => void;
 }
 
 export interface ProviderRegistryCommands {

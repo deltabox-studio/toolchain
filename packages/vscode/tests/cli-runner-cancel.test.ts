@@ -71,14 +71,16 @@ describe('cancellable actions', () => {
     it('kills the running CLI child and prevents follow-up spawns', async () => {
         const runner = createRunner();
         const action = runner.beginAction()!;
-        const pending = runner.runCli('/repo', ['changelog', '--dry-run']);
+        const pending = runner.runCli('/repo', ['changelog', '--dry-run'], { terminal: false });
 
         expect(mocks.spawn).toHaveBeenCalledTimes(1);
         action.cancel();
         await expect(pending).resolves.toBe(1);
         expect(mocks.kill).toHaveBeenCalledTimes(1);
 
-        await expect(runner.runCli('/repo', ['changelog', '--format-only'])).resolves.toBe(1);
+        await expect(
+            runner.runCli('/repo', ['changelog', '--format-only'], { terminal: false })
+        ).resolves.toBe(1);
         expect(mocks.spawn).toHaveBeenCalledTimes(1);
         runner.endAction(action);
     });

@@ -328,7 +328,7 @@ export function createProviderRegistryCommands(
                 await deps.runCli(root, [picked.command.name === 'vite fmt' ? 'fmt' : 'lint']);
                 return;
             }
-            deps.openTerminalCommand(root, picked.command.name, `dbx ${picked.command.name}`);
+            deps.openTerminalCommand(root, picked.command.name);
             return;
         }
         if (!node.root) {
@@ -366,7 +366,7 @@ export function createProviderRegistryCommands(
             await deps.runCli(node.root, [command.name === 'vite fmt' ? 'fmt' : 'lint']);
             return;
         }
-        deps.openTerminalCommand(node.root, command.name, command.name);
+        deps.openTerminalCommand(node.root, command.name);
     };
 
     const openProviderHomepage = (node?: ProviderNode): void => {

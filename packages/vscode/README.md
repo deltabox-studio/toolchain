@@ -244,6 +244,10 @@ values. Its **Cancel** button aborts the action's CLI process. Disable it with
 `deltabox.toolchain.showActionNotifications` (default `true`). Only one action
 runs at a time.
 
+Manual actions and commands run their CLI in a reusable **deltabox toolchain**
+terminal, showing the resolved command (including prompt-derived flags) and its
+output. Background auto-sync keeps using the output channel.
+
 ## Auto-sync
 
 Auto-sync watches input files only. The extension asks the CLI

@@ -43,6 +43,16 @@ export interface ActionCancellation {
     cancel(): void;
 }
 
+/** Options for a streaming CLI run. */
+export interface RunCliOptions {
+    /**
+     * Print the command/output in the reusable dbx terminal. Manual actions use
+     * this; background auto-sync passes `false`.
+     * @default true
+     */
+    terminal?: boolean;
+}
+
 /** Dependencies for {@link createCliRunner}. */
 export interface CliRunnerOptions {
     output: vscode.OutputChannel;
@@ -55,12 +65,12 @@ export interface CliRunnerOptions {
 
 /** The streaming CLI runner shared by every command handler. */
 export interface CliRunner {
-    /** Run `dbx <args>` in `cwd`, streaming output to the channel. */
-    runCli(cwd: string, args: string[]): Promise<number>;
-    runRoots(args: string[]): Promise<number[]>;
-    runProjects(projects: Project[], args: string[]): Promise<number[]>;
+    /** Run `dbx <args>` in `cwd`, streaming output to the channel/terminal. */
+    runCli(cwd: string, args: string[], options?: RunCliOptions): Promise<number>;
+    runRoots(args: string[], options?: RunCliOptions): Promise<number[]>;
+    runProjects(projects: Project[], args: string[], options?: RunCliOptions): Promise<number[]>;
     /** Run a CLI command in the first workspace root and report failures. */
-    runRootCli(args: string[]): Promise<number>;
+    runRootCli(args: string[], options?: RunCliOptions): Promise<number>;
     /** Prompt for a project name/output directory and run a `project init*` command. */
     initProject(command: string): Promise<void>;
     /** Begin a cancellable action (undefined when another action is running). */
