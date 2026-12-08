@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import * as vscode from 'vscode';
 
-import { captureCli, workspaceRoots } from '../cli/index.js';
+import { captureCli, projectRoot } from '../cli/index.js';
 import { extensionManifest } from '../manifest/index.js';
 import type { CompanionCache, CompanionDeps, CompanionState } from '../types/index.js';
 
@@ -49,7 +49,7 @@ export function createCompanionState({
         explicitSetting(scope) ?? scope === EXTENSION_PUBLISHER;
 
     const readCliGlobal = async (scope: string): Promise<boolean | undefined> => {
-        const root = workspaceRoots()[0];
+        const root = projectRoot();
         if (!root) return undefined;
         const result = await captureCli(root, ['enabled', '--json'], undefined, {
             [SCOPE_ENV]: scope,
@@ -64,7 +64,7 @@ export function createCompanionState({
     };
 
     const setCliGlobal = async (scope: string, value: boolean): Promise<void> => {
-        const root = workspaceRoots()[0];
+        const root = projectRoot();
         if (!root) return;
         await captureCli(root, [value ? 'enable' : 'disable', '--global'], undefined, {
             [SCOPE_ENV]: scope,

@@ -60,6 +60,7 @@ vi.mock('vscode', () => ({
 
 vi.mock('../src/cli/index.js', () => ({
     captureCli: mocks.capture,
+    projectRoot: () => mocks.root || process.cwd(),
     workspaceRoots: () => (mocks.root ? [mocks.root] : []),
 }));
 

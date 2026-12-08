@@ -10,7 +10,7 @@ import { loadTemplates } from '../views/templates.js';
 export function createScaffoldCommands(deps: CommandDeps): ScaffoldCommands {
     /** Turn a folder into a local template and register it (via the CLI). */
     const addTemplate = async (): Promise<void> => {
-        const base = deps.workspaceRoots()[0];
+        const base = deps.projectRoot();
         if (!base) {
             vscode.window.showWarningMessage('deltabox: open a workspace folder first.');
             return;
@@ -76,7 +76,7 @@ export function createScaffoldCommands(deps: CommandDeps): ScaffoldCommands {
 
     /** Remove a source from the template registry (via the CLI). */
     const removeTemplate = async (): Promise<void> => {
-        const base = deps.workspaceRoots()[0];
+        const base = deps.projectRoot();
         if (!base) {
             vscode.window.showWarningMessage('deltabox: open a workspace folder first.');
             return;
@@ -152,7 +152,7 @@ export function createScaffoldCommands(deps: CommandDeps): ScaffoldCommands {
      * instead of dropping the user into the interactive `vp create` menu.
      */
     const createViteProject = async (cwd?: string): Promise<void> => {
-        let root = cwd ?? deps.workspaceRoots()[0];
+        let root: string | undefined = cwd ?? deps.projectRoot();
         if (!root) {
             const picked = await vscode.window.showOpenDialog({
                 canSelectFolders: true,
@@ -187,7 +187,7 @@ export function createScaffoldCommands(deps: CommandDeps): ScaffoldCommands {
 
     /** Scaffold from a template (optionally preselected from the Templates view). */
     const createFromTemplate = async (preselected?: Template, root?: string): Promise<void> => {
-        const base = root ?? deps.workspaceRoots()[0];
+        const base = root ?? deps.projectRoot();
         if (!base) {
             vscode.window.showWarningMessage('deltabox: open a workspace folder first.');
             return;
@@ -319,7 +319,7 @@ export function createScaffoldCommands(deps: CommandDeps): ScaffoldCommands {
     };
 
     const scaffold = async (): Promise<void> => {
-        const workspace = deps.workspaceRoots()[0];
+        const workspace = deps.projectRoot();
         // Offer *every* template (builtin, local, npm/git, Vite+) directly. The
         // first four entries are the curated dbx flows (the workspace one has its
         // own root/dir prompts), so those builtins are not repeated.
@@ -410,7 +410,7 @@ export function createScaffoldCommands(deps: CommandDeps): ScaffoldCommands {
             { placeHolder: 'Include a dbx.config.ts? (recommended)' }
         );
         if (!includeConfig) return;
-        const base = deps.workspaceRoots()[0];
+        const base = deps.projectRoot();
 
         // A workspace is scaffolded *into* an existing monorepo root at a
         // relative directory; a project/root is scaffolded into a chosen dir.

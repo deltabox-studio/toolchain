@@ -1,13 +1,16 @@
 import * as vscode from 'vscode';
 
-import { captureCli, workspaceRoots } from '../cli/index.js';
+import { captureCli } from '../cli/index.js';
 import type { Template, TemplateCommandDeps, TemplateCommands } from '../types/index.js';
 import { pickPaged, vscodePromptHost } from '../views/prompt.js';
 import { loadTemplates } from '../views/templates.js';
 
-export function createTemplateCommands({ output }: TemplateCommandDeps): TemplateCommands {
+export function createTemplateCommands({
+    output,
+    projectRoot,
+}: TemplateCommandDeps): TemplateCommands {
     const showTemplateInfo = async (node?: Template): Promise<void> => {
-        const root = workspaceRoots()[0];
+        const root = projectRoot();
         if (!root) {
             vscode.window.showWarningMessage('deltabox: open a workspace folder first.');
             return;

@@ -10,6 +10,8 @@ export interface CommandDeps {
     runCli: (cwd: string, args: string[]) => Promise<number>;
     captureCli: (cwd: string, args: string[], timeoutMs?: number) => Promise<CapturedResult>;
     workspaceRoots: () => string[];
+    /** The root of the project the user is working in. */
+    projectRoot: () => string | undefined;
     refreshGraph: () => Promise<void>;
     refreshViews: () => void;
     /** Shared post-sync hook (rebuild watchers + repaint every view). */
@@ -47,6 +49,7 @@ export interface ScaffoldCommands {
 
 export interface TemplateCommandDeps {
     output: vscode.OutputChannel;
+    projectRoot: () => string | undefined;
 }
 
 export interface TemplateCommands {
@@ -85,6 +88,8 @@ export interface ProviderRegistryCommands {
 export interface CommandServices {
     context: vscode.ExtensionContext;
     output: vscode.OutputChannel;
+    /** The root of the project the user is working in. */
+    projectRoot: () => string | undefined;
     syncCommands: SyncCommands;
     generateCommands: GenerateCommands;
     manageTsconfig: () => Promise<void>;

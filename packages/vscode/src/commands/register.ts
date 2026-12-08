@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 
-import { chooseDbxSource, selectVersion, workspaceRoots } from '../cli/index.js';
+import { chooseDbxSource, selectVersion } from '../cli/index.js';
 import { extensionManifest } from '../manifest/index.js';
 import type {
     CommandServices,
@@ -30,10 +30,10 @@ export function registerCommands(deps: CommandServices): vscode.Disposable[] {
             deps.syncCommands.syncTsconfig
         ),
         vscode.commands.registerCommand(extensionManifest.getCommand('fmt').command, () =>
-            deps.runRoots(['fmt'])
+            deps.runRootCli(['fmt'])
         ),
         vscode.commands.registerCommand(extensionManifest.getCommand('lint').command, () =>
-            deps.runRoots(['lint'])
+            deps.runRootCli(['lint'])
         ),
         vscode.commands.registerCommand(
             extensionManifest.getCommand('syncSelected').command,
@@ -103,7 +103,7 @@ export function registerCommands(deps: CommandServices): vscode.Disposable[] {
         vscode.commands.registerCommand(
             extensionManifest.getCommand('runWorkflow').command,
             async (node?: Project) => {
-                await deps.runWorkflow(node?.dir ?? workspaceRoots()[0] ?? process.cwd());
+                await deps.runWorkflow(node?.dir ?? deps.projectRoot() ?? process.cwd());
             }
         ),
         vscode.commands.registerCommand(extensionManifest.getCommand('runVite').command, () =>

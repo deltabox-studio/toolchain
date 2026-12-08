@@ -25,7 +25,7 @@ export function createProviderRegistryCommands(
 ): ProviderRegistryCommands {
     /** Register a custom provider in `.dbx/toolchain/providers.json`. */
     const addProvider = async (): Promise<void> => {
-        const root = deps.workspaceRoots()[0];
+        const root = deps.projectRoot();
         if (!root) {
             vscode.window.showWarningMessage('deltabox: open a workspace folder first.');
             return;
@@ -148,7 +148,7 @@ export function createProviderRegistryCommands(
 
     /** Add a new registry search path (global or project). */
     const newRegistry = async (): Promise<void> => {
-        const root = deps.workspaceRoots()[0];
+        const root = deps.projectRoot();
         if (!root) {
             vscode.window.showWarningMessage('deltabox: open a workspace folder first.');
             return;
@@ -203,7 +203,7 @@ export function createProviderRegistryCommands(
 
     /** Remove one or more template registry paths (keeps the files). */
     const removeRegistry = async (): Promise<void> => {
-        const root = deps.workspaceRoots()[0];
+        const root = deps.projectRoot();
         if (!root) {
             vscode.window.showWarningMessage('deltabox: open a workspace folder first.');
             return;
@@ -259,7 +259,7 @@ export function createProviderRegistryCommands(
     /** Remove one registry item from the view (template registries only). */
     const removeRegistryEntry = async (node?: RegistryItemNode): Promise<void> => {
         if (!node || node.category !== 'templates') return;
-        const root = deps.workspaceRoots()[0];
+        const root = deps.projectRoot();
         if (!root) return;
         const confirm = await vscode.window.showWarningMessage(
             `Remove registry "${sanitizePathForDisplay(node.entry.path)}"? The files are kept.`,
@@ -295,7 +295,7 @@ export function createProviderRegistryCommands(
     /** Run a provider command (`dbx <command.name>`) in a terminal. */
     const runProviderCommand = async (node?: ProviderNode | ProviderCommandNode): Promise<void> => {
         if (!node) {
-            const root = deps.workspaceRoots()[0];
+            const root = deps.projectRoot();
             if (!root) {
                 vscode.window.showWarningMessage('deltabox: open a workspace folder first.');
                 return;

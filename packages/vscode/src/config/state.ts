@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 
-import { captureCli, workspaceRoots } from '../cli/index.js';
+import { captureCli, projectRoot } from '../cli/index.js';
 import type {
     EnabledConfigValue,
     EnabledScope,
@@ -38,7 +38,7 @@ export function createEnabledState(): EnabledState {
     };
 
     const refresh = async (): Promise<void> => {
-        const root = workspaceRoots()[0];
+        const root = projectRoot();
         if (!root) {
             enabledConfig = undefined;
             return;
@@ -86,7 +86,7 @@ export function createEnabledToggle({
                 ? vscode.ConfigurationTarget.Global
                 : vscode.ConfigurationTarget.Workspace;
         await config().update('enabled', value, target);
-        const root = workspaceRoots()[0];
+        const root = projectRoot();
         if (root) {
             await runCli(root, [value ? 'enable' : 'disable', `--${scope}`]);
         }

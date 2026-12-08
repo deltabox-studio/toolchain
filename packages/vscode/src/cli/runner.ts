@@ -19,6 +19,7 @@ import {
     cliInvocation,
     exitCodeOf,
     killCliProcess,
+    projectRoot,
     spawnCli,
     workspaceRoots,
 } from './index.js';
@@ -239,7 +240,7 @@ export function createCliRunner({
     };
 
     const runRootCli = async (args: string[], options?: RunCliOptions): Promise<number> => {
-        const root = workspaceRoots()[0] ?? process.cwd();
+        const root = projectRoot() ?? process.cwd();
         const code = await runCli(root, args, options);
         if (code !== 0 && !isActionCancelled()) {
             vscode.window.showWarningMessage(
@@ -256,7 +257,7 @@ export function createCliRunner({
             placeHolder: 'my-app',
         });
         if (!name) return;
-        const base = workspaceRoots()[0] ?? process.cwd();
+        const base = projectRoot() ?? process.cwd();
         const out = await vscode.window.showInputBox({
             prompt: 'Output directory',
             value: path.join(base, name),

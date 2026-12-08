@@ -18,6 +18,7 @@ vi.mock('../src/cli/index.js', () => ({
     exitCodeOf: (code: number | null | undefined, signal: string | null | undefined) =>
         code ?? (signal ? 1 : 0),
     killCliProcess: mocks.kill,
+    projectRoot: () => '/repo',
     spawnCli: mocks.spawn,
     workspaceRoots: () => ['/repo'],
 }));

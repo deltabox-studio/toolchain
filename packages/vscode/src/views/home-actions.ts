@@ -2,7 +2,7 @@ import path from 'node:path';
 
 import * as vscode from 'vscode';
 
-import { workspaceRoots } from '../cli/index.js';
+import { projectRoot, workspaceRoots } from '../cli/index.js';
 import { homeStyleSettings } from '../config/index.js';
 import { DEFAULT_HOME_QUICK_ACTIONS, DOCS_URL } from '../constants/index.js';
 import { deepestProjectDir } from '../core/managed-files.js';
@@ -196,7 +196,7 @@ export function createHomeActionHandler(
                 await deps.generateCommands.generateConfigs();
                 break;
             case 'runWorkflow':
-                await deps.runWorkflow(workspaceRoots()[0] ?? process.cwd());
+                await deps.runWorkflow(projectRoot() ?? process.cwd());
                 break;
             case 'migrate':
                 await deps.migrateTooling();

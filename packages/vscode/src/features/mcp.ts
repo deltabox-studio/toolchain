@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 
-import { captureCli, workspaceRoots } from '../cli/index.js';
+import { captureCli, projectRoot } from '../cli/index.js';
 import type { McpCommands, McpCommandsDeps } from '../types/index.js';
 
 interface McpAgent {
@@ -43,7 +43,7 @@ async function pickScope(): Promise<'project' | 'global' | undefined> {
 
 export function createMcpCommands({ runCli }: McpCommandsDeps): McpCommands {
     const installMcp = async (cwd?: string): Promise<void> => {
-        const root = cwd ?? workspaceRoots()[0];
+        const root = cwd ?? projectRoot();
         if (!root) {
             vscode.window.showWarningMessage('deltabox: open a workspace folder first.');
             return;
@@ -77,7 +77,7 @@ export function createMcpCommands({ runCli }: McpCommandsDeps): McpCommands {
     };
 
     const installSkills = async (cwd?: string): Promise<void> => {
-        const root = cwd ?? workspaceRoots()[0];
+        const root = cwd ?? projectRoot();
         if (!root) {
             vscode.window.showWarningMessage('deltabox: open a workspace folder first.');
             return;

@@ -2,7 +2,7 @@ import path from 'node:path';
 
 import * as vscode from 'vscode';
 
-import { captureCli, workspaceRoots } from '../cli/index.js';
+import { captureCli, projectRoot } from '../cli/index.js';
 import { extensionManifest } from '../manifest/index.js';
 import type { GlobalSettings, GlobalSettingsDeps } from '../types/index.js';
 
@@ -12,7 +12,7 @@ import type { GlobalSettings, GlobalSettingsDeps } from '../types/index.js';
  * the CLI can find the global `settings.json`.
  */
 export function createGlobalSettings({ globalStorageUri }: GlobalSettingsDeps): GlobalSettings {
-    const root = (): string => workspaceRoots()[0] ?? process.cwd();
+    const root = (): string => projectRoot() ?? process.cwd();
 
     const syncTemplatePaths = async (initial = false): Promise<void> => {
         const vscodeDir = path.dirname(path.dirname(globalStorageUri.fsPath));

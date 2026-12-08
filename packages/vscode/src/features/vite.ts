@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 
-import { workspaceRoots } from '../cli/index.js';
+import { projectRoot } from '../cli/index.js';
 import { openTerminalCommand } from '../runtime/navigation.js';
 import type { ViteCommandsDeps } from '../types/index.js';
 import { loadProviders } from '../views/providers.js';
@@ -10,7 +10,7 @@ export function createViteRunner({ createViteProject }: ViteCommandsDeps): {
     runVite(cwd?: string): Promise<void>;
 } {
     const runVite = async (cwd?: string): Promise<void> => {
-        const root = cwd ?? workspaceRoots()[0];
+        const root = cwd ?? projectRoot();
         if (!root) {
             vscode.window.showWarningMessage('deltabox: no workspace folder open.');
             return;
