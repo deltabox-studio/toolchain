@@ -2,7 +2,7 @@
     "name": "toolchain-vscode",
     "displayName": "deltabox toolchain",
     "description": "VS Code extension for deltabox toolchain and Vite/Vite+ with rich extras: project synchronization, a config generator, tsconfig management, MCP server, CI/changelog automation, providers, catalogs and managed files.",
-    "version": "3.0.0-beta.12",
+    "version": "3.0.0-beta.13",
     "author": "Victor Sango <victor@dbx.studio>",
     "publisher": "deltabox",
     "license": "MPL-2.0",
@@ -497,6 +497,24 @@
                 "icon": "$(info)"
             },
             {
+                "command": "deltabox.toolchain.cliHelp",
+                "title": "Show CLI help message",
+                "category": "deltabox",
+                "icon": "$(question)"
+            },
+            {
+                "command": "deltabox.toolchain.cliVersion",
+                "title": "Show CLI version",
+                "category": "deltabox",
+                "icon": "$(versions)"
+            },
+            {
+                "command": "deltabox.toolchain.extensionVersion",
+                "title": "Show VS Code Extension version",
+                "category": "deltabox",
+                "icon": "$(extensions)"
+            },
+            {
                 "command": "deltabox.toolchain.templates.list",
                 "title": "List templates",
                 "category": "deltabox",
@@ -902,6 +920,9 @@
                                     "enable",
                                     "disable",
                                     "state",
+                                    "cliHelp",
+                                    "cliVersion",
+                                    "extensionVersion",
                                     "templates.list",
                                     "templates.registry",
                                     "templates.source"
@@ -984,6 +1005,11 @@
                     "type": "boolean",
                     "default": false,
                     "description": "Manage projects without their own dbx.config.* by inheriting the nearest ancestor config. Disabled by default so configless projects are left untouched."
+                },
+                "deltabox.toolchain.showActionNotifications": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Show notification when running actions: the action name, resolved options and a Cancel button while the CLI runs."
                 },
                 "deltabox.toolchain.containerizeTemplates": {
                     "type": "boolean",

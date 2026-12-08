@@ -67,6 +67,14 @@ describe('Home HTML template', () => {
         expect(html).toContain('lastQuickActionsKey');
     });
 
+    it('renders the project menu as a body-level portal', () => {
+        expect(html).toContain('dbx-menu--portal');
+        expect(html).toContain('document.body.append(projectMenuEl)');
+        expect(html).toContain('showProjectMenu');
+        expect(html).toContain('getBoundingClientRect()');
+        expect(html).not.toContain('main.append(menuBtn, projectMenu(project.dir))');
+    });
+
     it('labels the auto-sync menu as a toggle', () => {
         expect(html).toContain('Toggle auto-sync');
         expect(html).not.toContain('Disable auto-sync');

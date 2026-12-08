@@ -164,6 +164,7 @@
             let lastActiveProjectDir;
             let projectSwitchTimer;
             let lastQuickActionsKey;
+            let projectMenuEl;
 
             function applyColumns() {
                 const width = projectListWrap ? projectListWrap.clientWidth : window.innerWidth;
@@ -257,9 +258,11 @@
                 }).observe(panels || projectListWrap);
             }
             window.addEventListener('resize', () => {
+                closeMenus();
                 applyLayout();
                 refreshOverflow();
             });
+            window.addEventListener('scroll', () => closeMenus(), true);
 
             showMore?.addEventListener('click', () => {
                 projectListWrap?.classList.toggle('dbx-project-list-wrap--expanded');
@@ -301,10 +304,19 @@
             document.addEventListener('click', event => {
                 const menuBtn = event.target.closest('[data-menu]');
                 if (menuBtn) {
-                    const menu = menuBtn.parentElement.querySelector('.dbx-menu');
-                    const open = !menu.hidden;
-                    closeMenus();
-                    menu.hidden = open;
+                    if (menuBtn.dataset.menu === 'autoSync') {
+                        const menu = menuBtn.parentElement.querySelector('.dbx-menu');
+                        const open = !menu.hidden;
+                        closeMenus();
+                        menu.hidden = open;
+                    } else {
+                        const open =
+                            projectMenuEl &&
+                            !projectMenuEl.hidden &&
+                            projectMenuEl.dataset.dir === menuBtn.dataset.menu;
+                        closeMenus();
+                        if (!open) showProjectMenu(menuBtn);
+                    }
                     return;
                 }
                 const toggle = event.target.closest('[data-toggle]');
@@ -349,10 +361,9 @@
                 return new Date(iso).toLocaleDateString();
             }
 
-            function projectMenu(dir) {
-                const menu = document.createElement('div');
-                menu.className = 'dbx-menu';
-                menu.hidden = true;
+            function fillProjectMenu(menu, dir) {
+                menu.replaceChildren();
+                menu.dataset.dir = dir;
                 const items = DBX_HOME_PROJECT_MENU_ITEMS;
                 for (const item of items) {
                     if (item.separator) {
@@ -368,7 +379,37 @@
                     button.dataset.dir = dir;
                     menu.append(button);
                 }
-                return menu;
+            }
+
+            function ensureProjectMenu() {
+                if (projectMenuEl) return projectMenuEl;
+                projectMenuEl = document.createElement('div');
+                projectMenuEl.className = 'dbx-menu dbx-menu--portal';
+                projectMenuEl.hidden = true;
+                document.body.append(projectMenuEl);
+                return projectMenuEl;
+            }
+
+            function showProjectMenu(button) {
+                const dir = button.dataset.menu;
+                if (!dir) return;
+                const menu = ensureProjectMenu();
+                fillProjectMenu(menu, dir);
+                menu.hidden = false;
+                const rect = button.getBoundingClientRect();
+                const width = menu.offsetWidth;
+                const height = menu.offsetHeight;
+                const gap = 4;
+                const margin = 6;
+                let left = rect.right - width;
+                let top = rect.bottom + gap;
+                if (top + height > window.innerHeight - margin) {
+                    top = rect.top - height - gap;
+                }
+                left = Math.min(Math.max(margin, left), window.innerWidth - width - margin);
+                top = Math.max(margin, top);
+                menu.style.left = left + 'px';
+                menu.style.top = top + 'px';
             }
 
             function renderProjects(projects) {
@@ -426,7 +467,7 @@
                     menuBtn.textContent = '\u22EE';
                     menuBtn.dataset.menu = project.dir;
                     menuBtn.title = 'More actions';
-                    main.append(menuBtn, projectMenu(project.dir));
+                    main.append(menuBtn);
                     row.append(main);
                     if (project.active) {
                         const footer = document.createElement('div');
@@ -474,6 +515,7 @@
                 }
                 if (message.type !== 'model') return;
                 clearLoading();
+                closeMenus();
                 const model = message.model;
                 const projects = model.projects || [];
 

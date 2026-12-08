@@ -1,75 +1,106 @@
 # Changelog
 
-## 3.0.0-beta.8 (December 2026)
+## 3.0.0-beta.9 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Documentation</summary>
+
+#### Changelog
+<ul>
+<li>
+<details>
+<summary>Reformat existing changelogs (<a href="https://github.com/deltabox-studio/toolchain/commit/774df20122d105534ce09f6de7d0e90d180a08ae">#774df20</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Apply the commit-item details format to every existing CHANGELOG.md with the new --format-only formatter.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.0.0-beta.8 (December 2026)
 
 <details>
 <summary><strong>BREAKING CHANGES</strong></summary>
 
 #### Shared
-- Regroup vendor types and formatter defaults ([#ba76899](https://github.com/deltabox-studio/toolchain/commit/ba76899) by [T0chi](https://github.com/T0chi))
+<ul>
+<li>
+<details>
+<summary>Regroup vendor types and formatter defaults (<a href="https://github.com/deltabox-studio/toolchain/commit/ba76899">#ba76899</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
-  <details>
-  <summary><strong>See more...</strong></summary>
+- Move generated vendor/plugin/provider/registry/workflow types under src/types, move the formatter/linter defaults to src/defaults and expose them via the shared/defaults subpath, and minify the vendored JSON schemas. Update the generated tsconfig aliases, manifest and CI artifact paths.
 
-  - Move generated vendor/plugin/provider/registry/workflow types under src/types, move the formatter/linter defaults to src/defaults and expose them via the shared/defaults subpath, and minify the vendored JSON schemas. Update the generated tsconfig aliases, manifest and CI artifact paths.
+</details>
+</li>
+</ul>
+<ul>
+<li>
+<details>
+<summary>Split the tooling defaults (<a href="https://github.com/deltabox-studio/toolchain/commit/cc74c1f">#cc74c1f</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
-  </details>
+- Move the Oxfmt/Oxlint defaults into shared/src/tooling/defaults (fmt, lint, ignore, types, index) and move DEFAULT_IGNORE_PATTERNS / DEFAULT_FMT_IGNORE_PATTERNS / DEFAULT_LINT_IGNORE_PATTERNS out of fs/ignore. mergeFmtDefaults/mergeLintDefaults merge a patch over the defaults and union ignore patterns. Biome no longer ships biome-defaults.json: its generated config is derived from the shared fmt/lint defaults, and every migration merges the same defaults into its Oxc output. Regenerate the tsconfig aliases for the new subpath.
+- **BREAKING CHANGE:** @deltabox/toolchain/shared/tooling/vite-defaults was replaced by @deltabox/toolchain/shared/tooling/defaults; the default ignore patterns moved from fs/ignore to the tooling defaults. Biome defaults are now derived from the shared fmt/lint defaults rather than the removed biome-defaults.json files.
 
-- Split the tooling defaults ([#cc74c1f](https://github.com/deltabox-studio/toolchain/commit/cc74c1f) by [T0chi](https://github.com/T0chi))
-
-  <details>
-  <summary><strong>See more...</strong></summary>
-
-  - Move the Oxfmt/Oxlint defaults into shared/src/tooling/defaults (fmt, lint, ignore, types, index) and move DEFAULT_IGNORE_PATTERNS / DEFAULT_FMT_IGNORE_PATTERNS / DEFAULT_LINT_IGNORE_PATTERNS out of fs/ignore. mergeFmtDefaults/mergeLintDefaults merge a patch over the defaults and union ignore patterns. Biome no longer ships biome-defaults.json: its generated config is derived from the shared fmt/lint defaults, and every migration merges the same defaults into its Oxc output. Regenerate the tsconfig aliases for the new subpath.
-    - **BREAKING CHANGE:** @deltabox/toolchain/shared/tooling/vite-defaults was replaced by @deltabox/toolchain/shared/tooling/defaults; the default ignore patterns moved from fs/ignore to the tooling defaults. Biome defaults are now derived from the shared fmt/lint defaults rather than the removed biome-defaults.json files.
-
-  </details>
+</details>
+</li>
+</ul>
 
 #### Core
-- Generate every configured formatter/linter config ([#7c7e7a9](https://github.com/deltabox-studio/toolchain/commit/7c7e7a9) by [T0chi](https://github.com/T0chi))
+<ul>
+<li>
+<details>
+<summary>Generate every configured formatter/linter config (<a href="https://github.com/deltabox-studio/toolchain/commit/7c7e7a9">#7c7e7a9</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
-  <details>
-  <summary><strong>See more...</strong></summary>
+- Add Prettier (.prettierrc.json + .prettierignore), dprint (dprint.json) and ESLint (.eslintrc.json) sync tasks, each built from the shared fmt/lint defaults and the matching toolchain.fmt/lint options. Biome keeps its single biome.json, now derived from the shared defaults. Config generation respects formatter/linter precedence: only the winning tool writes its managed file, and managed configs are ignored by the source-tool detection. Vite/Vite+ only receives Oxc fmt/lint when Oxc is actually active, not when another formatter or linter is configured.
+- **BREAKING CHANGE:** when several formatters/linters are configured, only the precedence winner generates its config file; Vite+ no longer receives Oxc fmt/lint defaults for a project that selects a non-Oxc tool.
 
-  - Add Prettier (.prettierrc.json + .prettierignore), dprint (dprint.json) and ESLint (.eslintrc.json) sync tasks, each built from the shared fmt/lint defaults and the matching toolchain.fmt/lint options. Biome keeps its single biome.json, now derived from the shared defaults. Config generation respects formatter/linter precedence: only the winning tool writes its managed file, and managed configs are ignored by the source-tool detection. Vite/Vite+ only receives Oxc fmt/lint when Oxc is actually active, not when another formatter or linter is configured.
-    - **BREAKING CHANGE:** when several formatters/linters are configured, only the precedence winner generates its config file; Vite+ no longer receives Oxc fmt/lint defaults for a project that selects a non-Oxc tool.
+</details>
+</li>
+</ul>
+<ul>
+<li>
+<details>
+<summary>Move migration tooling into migrate (<a href="https://github.com/deltabox-studio/toolchain/commit/76c1802">#76c1802</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
-  </details>
+- Move the Biome/ESLint/Prettier/dprint/Oxc migration implementations and the migration Vite renderer/target back into packages/migrate/src. Core keeps only the managed Biome config in fmt/lint plus the shared migration types in core/types; the now-empty core/migrate subpath was removed. The migrate package re-exports the implementations, check/registry and types, so @deltabox/toolchain/migrate keeps its public API.
+- **BREAKING CHANGE:** @deltabox/toolchain/core/migrate and the core fmt/lint migration implementations were removed; use @deltabox/toolchain/migrate or @deltabox/toolchain/core/types.
 
-- Move migration tooling into migrate ([#76c1802](https://github.com/deltabox-studio/toolchain/commit/76c1802) by [T0chi](https://github.com/T0chi))
+</details>
+</li>
+</ul>
+<ul>
+<li>
+<details>
+<summary>Move migration orchestration back to migrate (<a href="https://github.com/deltabox-studio/toolchain/commit/279efed">#279efed</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
-  <details>
-  <summary><strong>See more...</strong></summary>
+- Move the migration check/registry orchestration back to packages/migrate/src, and flatten the migration types into packages/core/src/types. The cycle-causing Vite renderer/target stays in core/src/migrate so the core formatter/linter implementations keep working.
+- Add a core ./types subpath, update the migration registry/CLI imports, and re-export the types from @deltabox/toolchain/migrate.
+- **BREAKING CHANGE:** @deltabox/toolchain/core/migrate no longer exports the check/registry helpers or the migration types; use @deltabox/toolchain/migrate or @deltabox/toolchain/core/types.
 
-  - Move the Biome/ESLint/Prettier/dprint/Oxc migration implementations and the migration Vite renderer/target back into packages/migrate/src. Core keeps only the managed Biome config in fmt/lint plus the shared migration types in core/types; the now-empty core/migrate subpath was removed. The migrate package re-exports the implementations, check/registry and types, so @deltabox/toolchain/migrate keeps its public API.
-    - **BREAKING CHANGE:** @deltabox/toolchain/core/migrate and the core fmt/lint migration implementations were removed; use @deltabox/toolchain/migrate or @deltabox/toolchain/core/types.
-
-  </details>
-
-- Move migration orchestration back to migrate ([#279efed](https://github.com/deltabox-studio/toolchain/commit/279efed) by [T0chi](https://github.com/T0chi))
-
-  <details>
-  <summary><strong>See more...</strong></summary>
-
-  - Move the migration check/registry orchestration back to packages/migrate/src, and flatten the migration types into packages/core/src/types. The cycle-causing Vite renderer/target stays in core/src/migrate so the core formatter/linter implementations keep working.
-    - Add a core ./types subpath, update the migration registry/CLI imports, and re-export the types from @deltabox/toolchain/migrate.
-    - **BREAKING CHANGE:** @deltabox/toolchain/core/migrate no longer exports the check/registry helpers or the migration types; use @deltabox/toolchain/migrate or @deltabox/toolchain/core/types.
-
-  </details>
+</details>
+</li>
+</ul>
 
 #### Config
-- Remove the standalone biome config section ([#2c9613a](https://github.com/deltabox-studio/toolchain/commit/2c9613a) by [T0chi](https://github.com/T0chi))
+<ul>
+<li>
+<details>
+<summary>Remove the standalone biome config section (<a href="https://github.com/deltabox-studio/toolchain/commit/2c9613a">#2c9613a</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
-  <details>
-  <summary><strong>See more...</strong></summary>
+- Move the still-useful Biome config generation into @deltabox/toolchain/core (biomeSyncTask, biomeConfig and the render/merge helpers) and delete the packages/biome workspace, its subpath export and workspace aliases.
+- The top-level toolchain.biome section is gone; configure the managed biome.json through toolchain.fmt.biome / toolchain.lint.biome. Biome remains a detected formatter/linter for dbx fmt / dbx lint and a dbx migrate --from biome source. Legacy Biome VS Code settings and the deprecated-section warning were removed.
+- **BREAKING CHANGE:** toolchain.biome, @deltabox/toolchain/biome and @deltabox/toolchain-biome were removed.
 
-  - Move the still-useful Biome config generation into @deltabox/toolchain/core (biomeSyncTask, biomeConfig and the render/merge helpers) and delete the packages/biome workspace, its subpath export and workspace aliases.
-    - The top-level toolchain.biome section is gone; configure the managed biome.json through toolchain.fmt.biome / toolchain.lint.biome. Biome remains a detected formatter/linter for dbx fmt / dbx lint and a dbx migrate --from biome source. Legacy Biome VS Code settings and the deprecated-section warning were removed.
-    - **BREAKING CHANGE:** toolchain.biome, @deltabox/toolchain/biome and @deltabox/toolchain-biome were removed.
-
-  </details>
+</details>
+</li>
+</ul>
 
 </details>
 
@@ -77,14 +108,16 @@
 <summary>New features</summary>
 
 #### Vscode
-- Add version tracking and rework the Home dashboard ([#b2be12e](https://github.com/deltabox-studio/toolchain/commit/b2be12e) by [T0chi](https://github.com/T0chi))
+<ul>
+<li>
+<details>
+<summary>Add version tracking and rework the Home dashboard (<a href="https://github.com/deltabox-studio/toolchain/commit/b2be12e">#b2be12e</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
-  <details>
-  <summary><strong>See more...</strong></summary>
+- Extract the Home webview into HTML/CSS modules with a responsive action/project grid (170px minimum), async tree loading, the new action palette and footer links. Track the dbx and extension versions in the extension, project manifests and dbx version. Shorten the managed-file Explorer badge to d (VS Code rejects three-letter badges) and refresh the contributed decoration color.
 
-  - Extract the Home webview into HTML/CSS modules with a responsive action/project grid (170px minimum), async tree loading, the new action palette and footer links. Track the dbx and extension versions in the extension, project manifests and dbx version. Shorten the managed-file Explorer badge to d (VS Code rejects three-letter badges) and refresh the contributed decoration color.
-
-  </details>
+</details>
+</li>
+</ul>
 
 </details>
 
@@ -92,14 +125,16 @@
 <summary>Bug fixes</summary>
 
 #### Vite
-- Only apply Vite+ fmt/lint when Oxc is active ([#de76c2d](https://github.com/deltabox-studio/toolchain/commit/de76c2d) by [T0chi](https://github.com/T0chi))
+<ul>
+<li>
+<details>
+<summary>Only apply Vite+ fmt/lint when Oxc is active (<a href="https://github.com/deltabox-studio/toolchain/commit/de76c2d">#de76c2d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
-  <details>
-  <summary><strong>See more...</strong></summary>
+- Add shared Oxc-active guards and derive the Vite+ fmt/lint values in one place. Another configured formatter/linter now disables Vite+ fmt/lint instead of silently running Oxc; Vite+ projects no longer get standalone .oxfmtrc.json/.oxlintrc.json files, and plain-Vite Oxc files preserve manual edits.
 
-  - Add shared Oxc-active guards and derive the Vite+ fmt/lint values in one place. Another configured formatter/linter now disables Vite+ fmt/lint instead of silently running Oxc; Vite+ projects no longer get standalone .oxfmtrc.json/.oxlintrc.json files, and plain-Vite Oxc files preserve manual edits.
-
-  </details>
+</details>
+</li>
+</ul>
 
 </details>
 
@@ -107,34 +142,40 @@
 <summary>Refactors</summary>
 
 #### Core
-- Centralize fmt and lint tool discovery ([#4412671](https://github.com/deltabox-studio/toolchain/commit/4412671) by [T0chi](https://github.com/T0chi))
+<ul>
+<li>
+<details>
+<summary>Centralize fmt and lint tool discovery (<a href="https://github.com/deltabox-studio/toolchain/commit/4412671">#4412671</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
-  <details>
-  <summary><strong>See more...</strong></summary>
+- Move the Prettier, dprint, ESLint and Oxc config discovery + mapping into core/src/fmt and core/src/lint, so sync and migration share the same readers. packages/migrate keeps only the migration orchestration (result building, file writes and Vite targets); src/tooling.ts now reads configs through core instead of running migrations. The Oxc managed-file names and renderer also live in core, and the Vite sync task reuses them.
 
-  - Move the Prettier, dprint, ESLint and Oxc config discovery + mapping into core/src/fmt and core/src/lint, so sync and migration share the same readers. packages/migrate keeps only the migration orchestration (result building, file writes and Vite targets); src/tooling.ts now reads configs through core instead of running migrations. The Oxc managed-file names and renderer also live in core, and the Vite sync task reuses them.
-
-  </details>
+</details>
+</li>
+</ul>
 
 #### Shared
-- Organize source into domain folders ([#4e56ecd](https://github.com/deltabox-studio/toolchain/commit/4e56ecd) by [T0chi](https://github.com/T0chi))
+<ul>
+<li>
+<details>
+<summary>Organize source into domain folders (<a href="https://github.com/deltabox-studio/toolchain/commit/4e56ecd">#4e56ecd</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
-  <details>
-  <summary><strong>See more...</strong></summary>
+- Split the flat shared source into changelog/, cli/, config/, fs/, tooling/ and utils/ modules. Each directory barrel only exports browser-safe files; Node-only helpers live behind the node.ts barrels and are exposed as subpaths (plus the aggregate node entry) for Node consumers. The root barrel now re-exports the directory barrels only, and the build entry list covers the main barrel plus each non-safe subpath.
 
-  - Split the flat shared source into changelog/, cli/, config/, fs/, tooling/ and utils/ modules. Each directory barrel only exports browser-safe files; Node-only helpers live behind the node.ts barrels and are exposed as subpaths (plus the aggregate node entry) for Node consumers. The root barrel now re-exports the directory barrels only, and the build entry list covers the main barrel plus each non-safe subpath.
-
-  </details>
+</details>
+</li>
+</ul>
 
 #### Cli
-- Use space-separated nested command names ([#362c950](https://github.com/deltabox-studio/toolchain/commit/362c950) by [T0chi](https://github.com/T0chi))
+<ul>
+<li>
+<details>
+<summary>Use space-separated nested command names (<a href="https://github.com/deltabox-studio/toolchain/commit/362c950">#362c950</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
-  <details>
-  <summary><strong>See more...</strong></summary>
+- Rename project, template, migrate, cleanup, mcp, config and Vite+ commands to space-separated paths across the CLI, provider descriptors, VS Code extension, MCP tools and tests. Colon forms stay as hidden compatibility aliases.
 
-  - Rename project, template, migrate, cleanup, mcp, config and Vite+ commands to space-separated paths across the CLI, provider descriptors, VS Code extension, MCP tools and tests. Colon forms stay as hidden compatibility aliases.
-
-  </details>
+</details>
+</li>
+</ul>
 
 </details>
 
@@ -142,20 +183,19 @@
 <summary>Chores</summary>
 
 #### Deps
-- Sync workspace metadata and generated config ([#2a8a810](https://github.com/deltabox-studio/toolchain/commit/2a8a810) by [T0chi](https://github.com/T0chi))
+<ul>
+<li>
+<details>
+<summary>Sync workspace metadata and generated config (<a href="https://github.com/deltabox-studio/toolchain/commit/2a8a810">#2a8a810</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
-  <details>
-  <summary><strong>See more...</strong></summary>
-
-  - Propagate the author/export metadata, add the vscode/dev workspace alias to generated tsconfigs, and refresh the managed manifest and lockfile.
-    - Align remaining relative import specifiers with the .js emit convention.
-
-  </details>
+- Propagate the author/export metadata, add the vscode/dev workspace alias to generated tsconfigs, and refresh the managed manifest and lockfile.
+- Align remaining relative import specifiers with the .js emit convention.
 
 </details>
+</li>
+</ul>
 
-<!-- release:end -->
-
+</details>
 
 ## 3.0.0-beta.7 (November 2026)
 
@@ -207,14 +247,16 @@
 <summary>New features</summary>
 
 #### Shared
-- Add typed CLI command descriptors ([#afbb10b](https://github.com/deltabox-studio/toolchain/commit/afbb10b) by [T0chi](https://github.com/T0chi))
+<ul>
+<li>
+<details>
+<summary>Add typed CLI command descriptors (<a href="https://github.com/deltabox-studio/toolchain/commit/afbb10b">#afbb10b</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
-  <details>
-  <summary><strong>See more...</strong></summary>
+- Replace the loose ToolchainCommand interfaces with generic CliCommand types that infer option values from the flags list, and add defineCliCommand for literal inference. Migrate the package command factories and tests, and rename the reset options type accordingly.
 
-  - Replace the loose ToolchainCommand interfaces with generic CliCommand types that infer option values from the flags list, and add defineCliCommand for literal inference. Migrate the package command factories and tests, and rename the reset options type accordingly.
-
-  </details>
+</details>
+</li>
+</ul>
 
 </details>
 
@@ -335,16 +377,18 @@
 <summary>Bug fixes</summary>
 
 #### Changelog
-- Scope package changes by package name ([#0ee9b9e](https://github.com/deltabox-studio/toolchain/commit/0ee9b9e) by [T0chi](https://github.com/T0chi))
+<ul>
+<li>
+<details>
+<summary>Scope package changes by package name (<a href="https://github.com/deltabox-studio/toolchain/commit/0ee9b9e">#0ee9b9e</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
-  <details>
-  <summary><strong>See more...</strong></summary>
+- key dependency changes by the declaring package.json name so workspace-specific pins (eg. the docs site's Vite 5) are reported under that workspace
+- scope the catalog to the root package name; keep workspace catalog: refs unresolved so a catalog bump is reported once
+- add regression tests and regenerate every CHANGELOG.md with the scoped footer
 
-  - key dependency changes by the declaring package.json name so workspace-specific pins (eg. the docs site's Vite 5) are reported under that workspace
-    - scope the catalog to the root package name; keep workspace catalog: refs unresolved so a catalog bump is reported once
-    - add regression tests and regenerate every CHANGELOG.md with the scoped footer
-
-  </details>
+</details>
+</li>
+</ul>
 
 </details>
 
@@ -353,16 +397,18 @@
 <details>
 <summary>New features</summary>
 
-- Route fmt/lint to the active tool and opt scaffolds into catalogs ([#76df575](https://github.com/deltabox-studio/toolchain/commit/76df575) by [T0chi](https://github.com/T0chi))
+<ul>
+<li>
+<details>
+<summary>Route fmt/lint to the active tool and opt scaffolds into catalogs (<a href="https://github.com/deltabox-studio/toolchain/commit/76df575">#76df575</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
-  <details>
-  <summary><strong>See more...</strong></summary>
+- dbx fmt/lint resolve the configured/discovered formatter or linter (oxc > biome > prettier > dprint; oxc > biome > eslint) and run it, falling back to the vp/Oxc passthrough
+- project:init/create scaffolds add the catalogs section for the catalog file they write, so dbx sync owns it instead of leaving the managed file orphaned
+- document the active-tool routing and add the dedicated package catalogs guide
 
-  - dbx fmt/lint resolve the configured/discovered formatter or linter (oxc > biome > prettier > dprint; oxc > biome > eslint) and run it, falling back to the vp/Oxc passthrough
-    - project:init/create scaffolds add the catalogs section for the catalog file they write, so dbx sync owns it instead of leaving the managed file orphaned
-    - document the active-tool routing and add the dedicated package catalogs guide
-
-  </details>
+</details>
+</li>
+</ul>
 
 </details>
 
@@ -389,28 +435,32 @@
 <summary>New features</summary>
 
 #### Core
-- Add import sorting defaults and workspace groups ([#1c5f5a3](https://github.com/deltabox-studio/toolchain/commit/1c5f5a3) by [T0chi](https://github.com/T0chi))
+<ul>
+<li>
+<details>
+<summary>Add import sorting defaults and workspace groups (<a href="https://github.com/deltabox-studio/toolchain/commit/1c5f5a3">#1c5f5a3</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
-  <details>
-  <summary><strong>See more...</strong></summary>
+- Enable sortImports by default, resolve a workspace custom group from the project graph, and inject it into resolveVite, vite sync and tooling normalization.
 
-  - Enable sortImports by default, resolve a workspace custom group from the project graph, and inject it into resolveVite, vite sync and tooling normalization.
-
-  </details>
+</details>
+</li>
+</ul>
 
 </details>
 
 <details>
 <summary>Chores</summary>
 
-- Regenerate managed configs for import sorting ([#ce7a2e6](https://github.com/deltabox-studio/toolchain/commit/ce7a2e6) by [T0chi](https://github.com/T0chi))
+<ul>
+<li>
+<details>
+<summary>Regenerate managed configs for import sorting (<a href="https://github.com/deltabox-studio/toolchain/commit/ce7a2e6">#ce7a2e6</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
-  <details>
-  <summary><strong>See more...</strong></summary>
+- Regenerate .oxfmtrc.json and every workspace vite.config.ts with the resolved sortImports workspace group.
 
-  - Regenerate .oxfmtrc.json and every workspace vite.config.ts with the resolved sortImports workspace group.
-
-  </details>
+</details>
+</li>
+</ul>
 
 </details>
 
@@ -420,24 +470,28 @@
 <summary>Bug fixes</summary>
 
 #### Vite
-- Use the Oxlint rule name react/exhaustive-deps ([#ea02ef7](https://github.com/deltabox-studio/toolchain/commit/ea02ef7) by [T0chi](https://github.com/T0chi))
+<ul>
+<li>
+<details>
+<summary>Use the Oxlint rule name react/exhaustive-deps (<a href="https://github.com/deltabox-studio/toolchain/commit/ea02ef7">#ea02ef7</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
-  <details>
-  <summary><strong>See more...</strong></summary>
+- The dogfood config used the legacy ESLint name, so the generated Oxc configs carried both spellings. Rename it to the name in the vendored Oxlint schema and add a guard that every default rule exists there.
 
-  - The dogfood config used the legacy ESLint name, so the generated Oxc configs carried both spellings. Rename it to the name in the vendored Oxlint schema and add a guard that every default rule exists there.
-
-  </details>
+</details>
+</li>
+</ul>
 
 #### Ci
-- Check and regenerate nested workspace configs recursively ([#711c7b4](https://github.com/deltabox-studio/toolchain/commit/711c7b4) by [T0chi](https://github.com/T0chi))
+<ul>
+<li>
+<details>
+<summary>Check and regenerate nested workspace configs recursively (<a href="https://github.com/deltabox-studio/toolchain/commit/711c7b4">#711c7b4</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
-  <details>
-  <summary><strong>See more...</strong></summary>
+- The generated schema types are formatted at printWidth 300 and excluded from the formatter, but the ignore patterns were repo-root-relative. Per-workspace vp fmt resolves them from each package directory, so yarn format reformatted biome-config.ts and failed the artifact check. Use **/ globs and make the generated CI/sync workflows run dbx sync --check --recursive so stale workspace configs are caught and regenerated.
 
-  - The generated schema types are formatted at printWidth 300 and excluded from the formatter, but the ignore patterns were repo-root-relative. Per-workspace vp fmt resolves them from each package directory, so yarn format reformatted biome-config.ts and failed the artifact check. Use **/ globs and make the generated CI/sync workflows run dbx sync --check --recursive so stale workspace configs are caught and regenerated.
-
-  </details>
+</details>
+</li>
+</ul>
 
 </details>
 

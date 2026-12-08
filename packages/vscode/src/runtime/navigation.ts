@@ -9,9 +9,19 @@ export function goToProject(dir: string): void {
     void vscode.commands.executeCommand('revealInExplorer', vscode.Uri.file(dir));
 }
 
-/** Open an integrated terminal at `root` and run a `dbx` command. */
-export function openTerminalCommand(root: string, command: string, name: string): void {
-    const terminal = vscode.window.createTerminal({ name: `dbx: ${name}`, cwd: root });
+/** The reusable terminal used for shell commands opened by the extension. */
+const terminals = new Map<string, vscode.Terminal>();
+
+/** Open (or reuse) the dbx terminal at `root` and run a CLI command. */
+export function openTerminalCommand(root: string, command: string): void {
+    let terminal = terminals.get(root);
+    if (!terminal || terminal.exitStatus) {
+        terminal = vscode.window.createTerminal({
+            name: 'deltabox toolchain (shell)',
+            cwd: root,
+        });
+        terminals.set(root, terminal);
+    }
     terminal.show();
     terminal.sendText(`${cliInvocation(root)} ${command}`);
 }

@@ -134,6 +134,31 @@ async function loadJiti(): Promise<JitiApi | undefined> {
 
 let importNonce = 0;
 
+const PROCESS_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
+
+/**
+ * Remove signal listeners a config import added. Vite's config loader registers
+ * SIGINT/SIGTERM/SIGHUP listeners per imported module instance (notably through
+ * `tsx`'s per-import namespace), so loading one config per project in a recursive
+ * sync would trip Node's max-listeners warning. Config evaluation is one-shot;
+ * the listeners are not needed after the module is loaded.
+ */
+async function withoutProcessSignalListeners<T>(load: () => Promise<T>): Promise<T> {
+    const before = new Map(
+        PROCESS_SIGNALS.map(signal => [signal, new Set(process.listeners(signal))] as const)
+    );
+    try {
+        return await load();
+    } finally {
+        for (const signal of PROCESS_SIGNALS) {
+            const known = before.get(signal)!;
+            for (const listener of process.listeners(signal)) {
+                if (!known.has(listener)) process.off(signal, listener);
+            }
+        }
+    }
+}
+
 /**
  * Import a config module with the best available strategy.
  *
@@ -159,7 +184,7 @@ export async function importModule(
     const url = fresh ? `${base}?dbx=${Date.now()}-${++importNonce}` : base;
     let mod: { default?: unknown };
     try {
-        mod = (await import(url)) as { default?: unknown };
+        mod = (await withoutProcessSignalListeners(() => import(url))) as { default?: unknown };
     } catch (error) {
         // Node can import TS directly in recent versions; only reach for a
         // transpiler when it genuinely cannot (see `shouldFallbackToTsx`) or a
@@ -170,11 +195,17 @@ export async function importModule(
         if (tsx?.tsImport) {
             const tsxOptions =
                 tsconfig === undefined ? import.meta.url : { parentURL: import.meta.url, tsconfig };
-            return unwrapDefault(await tsx.tsImport(url, tsxOptions));
+            return unwrapDefault(
+                await withoutProcessSignalListeners(() => tsx.tsImport!(url, tsxOptions))
+            );
         }
         const jiti = await loadJiti();
         if (jiti?.createJiti) {
-            return unwrapDefault(await jiti.createJiti(import.meta.url).import(file));
+            return unwrapDefault(
+                await withoutProcessSignalListeners(() =>
+                    jiti.createJiti!(import.meta.url).import(file)
+                )
+            );
         }
         throw error;
     }

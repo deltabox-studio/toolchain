@@ -179,6 +179,16 @@ export function registerCommands(deps: CommandServices): vscode.Disposable[] {
         vscode.commands.registerCommand(extensionManifest.getCommand('state').command, () =>
             deps.runRootCli(['enabled', '--json'])
         ),
+        vscode.commands.registerCommand(extensionManifest.getCommand('cliHelp').command, () =>
+            deps.runRootCli(['-H'])
+        ),
+        vscode.commands.registerCommand(extensionManifest.getCommand('cliVersion').command, () =>
+            deps.runRootCli(['--version'])
+        ),
+        vscode.commands.registerCommand(
+            extensionManifest.getCommand('extensionVersion').command,
+            () => deps.runRootCli(['version', '--json'])
+        ),
         vscode.commands.registerCommand(
             extensionManifest.getCommand('templates.list').command,
             () => deps.runRootCli(['template', 'list'])

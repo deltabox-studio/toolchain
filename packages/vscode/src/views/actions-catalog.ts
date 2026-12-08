@@ -4,6 +4,29 @@ import type { CommandId, PromptAction } from '../types/index.js';
 /** Every VS Code action, grouped by the CLI area it covers. */
 export function actionGroups(): PromptAction[] {
     return [
+        // General
+        action(
+            'general.cliHelp',
+            'Show CLI help message',
+            'General',
+            extensionManifest.getCommand('cliHelp').command,
+            'Run `dbx -H`.'
+        ),
+        action(
+            'general.cliVersion',
+            'Show CLI version',
+            'General',
+            extensionManifest.getCommand('cliVersion').command,
+            'Run `dbx --version`.'
+        ),
+        action(
+            'general.extensionVersion',
+            'Show VS Code Extension version',
+            'General',
+            extensionManifest.getCommand('extensionVersion').command,
+            'Run `dbx version --json`.'
+        ),
+
         // Changelog
         action(
             'changelog.generate',

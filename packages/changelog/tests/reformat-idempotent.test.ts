@@ -79,11 +79,11 @@ describe('--format-only details idempotency', () => {
         expect(first).toContain('<summary>New features</summary>');
         expect(first).toContain('<summary>Bug fixes</summary>');
         expect(first).not.toContain('<summary>Chores</summary>');
-        // Exactly one description collapsible per commit, not one per run.
-        expect(first.match(/<summary><strong>See more\.\.\.<\/strong><\/summary>/g)).toHaveLength(
-            records.length
-        );
-        expect(first.match(/^- /gm)).toHaveLength(records.length);
+        // Exactly one commit collapsible per commit, not one per run.
+        expect(first.match(/^<ul>$/gm)).toHaveLength(records.length);
+        expect(first.match(/^<li>$/gm)).toHaveLength(records.length);
+        expect(first).toContain('<summary>Add a thing');
+        expect(first).toContain('<summary>Fix another thing');
     });
 });
 

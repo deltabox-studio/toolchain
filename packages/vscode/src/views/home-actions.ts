@@ -6,7 +6,12 @@ import { workspaceRoots } from '../cli/index.js';
 import { homeStyleSettings } from '../config/index.js';
 import { DEFAULT_HOME_QUICK_ACTIONS, DOCS_URL } from '../constants/index.js';
 import { deepestProjectDir } from '../core/managed-files.js';
-import { discoverProjectGroups, discoverProjects, readProjectGraph } from '../core/projects.js';
+import {
+    detectPackageManager,
+    discoverProjectGroups,
+    discoverProjects,
+    readProjectGraph,
+} from '../core/projects.js';
 import { extensionManifest } from '../manifest/index.js';
 import type {
     ExtensionCommandIdShort,
@@ -89,6 +94,7 @@ export function buildHomeModel({
     const projects = groups.flatMap(group => group.projects);
     const root = workspaceRoots()[0];
     const graph = root ? readProjectGraph(root) : undefined;
+    const packageManager = graph?.packageManager ?? (root ? detectPackageManager(root) : undefined);
     const syncTimes = projects
         .map(project => project.syncedAt)
         .filter((value): value is string => Boolean(value))
@@ -135,7 +141,7 @@ export function buildHomeModel({
             ...(project === activeProject ? { active: true } : {}),
             trackedFiles: project.trackedFiles,
         })),
-        ...(graph?.packageManager ? { packageManager: graph.packageManager } : {}),
+        ...(packageManager ? { packageManager } : {}),
         ...(syncTimes.length ? { lastSync: syncTimes[syncTimes.length - 1] } : {}),
         companion: {
             label: companion.counterpartLabel,

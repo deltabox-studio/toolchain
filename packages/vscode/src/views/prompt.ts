@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 
 import type {
     PromptAction,
+    PromptActionRunner,
     PromptArgument,
     PromptHost,
     PromptItem,
@@ -140,24 +141,31 @@ export async function promptArguments(
 /** Prompt and execute one action. Returns false when the user cancelled. */
 export async function executePromptAction(
     host: PromptHost,
-    action: PromptAction
+    action: PromptAction,
+    runner?: PromptActionRunner
 ): Promise<boolean> {
     const declared = action.arguments ?? [];
     const values = declared.length > 0 ? await promptArguments(host, declared) : undefined;
     if (declared.length > 0 && values === undefined) return false;
-    if (action.run) {
-        await action.run(values ?? {}, host);
-        return true;
-    }
-    if (action.command) {
-        // Only forward the values object when the action declares arguments.
-        // Handlers use their first parameter as a project node / cwd, so a bare
-        // `{}` would be treated as a (truthy) value and break argument-less
-        // commands such as `installMcp` and `resetToolchain`.
-        if (values === undefined) await vscode.commands.executeCommand(action.command);
-        else await vscode.commands.executeCommand(action.command, values);
-        return true;
-    }
-    await vscode.window.showWarningMessage(`deltabox: action "${action.label}" has no command.`);
-    return false;
+    const execute = async (): Promise<void> => {
+        if (action.run) {
+            await action.run(values ?? {}, host);
+            return;
+        }
+        if (action.command) {
+            // Only forward the values object when the action declares arguments.
+            // Handlers use their first parameter as a project node / cwd, so a bare
+            // `{}` would be treated as a (truthy) value and break argument-less
+            // commands such as `installMcp` and `resetToolchain`.
+            if (values === undefined) await vscode.commands.executeCommand(action.command);
+            else await vscode.commands.executeCommand(action.command, values);
+            return;
+        }
+        await vscode.window.showWarningMessage(
+            `deltabox: action "${action.label}" has no command.`
+        );
+    };
+    if (runner) await runner(action, values, execute);
+    else await execute();
+    return true;
 }

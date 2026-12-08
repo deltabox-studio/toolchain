@@ -48,6 +48,36 @@ export function readProjectGraph(root: string): ProjectGraphFile | undefined {
     }
 }
 
+/**
+ * Detect the package manager from the root manifest/lockfiles. Used as a
+ * fallback when the generated project graph is missing or predates its
+ * `packageManager` field.
+ */
+export function detectPackageManager(root: string): string | undefined {
+    try {
+        const pkg = readJson<{ packageManager?: unknown }, true>(path.join(root, 'package.json'), {
+            parse: true,
+        });
+        const declared = typeof pkg?.packageManager === 'string' ? pkg.packageManager : '';
+        const name = declared.split('@')[0]?.trim();
+        if (name) return name;
+    } catch {
+        // missing/invalid package.json: fall back to the lockfiles
+    }
+    const has = (file: string): boolean => {
+        try {
+            return fs.existsSync(path.join(root, file));
+        } catch {
+            return false;
+        }
+    };
+    if (has('yarn.lock') || has('.yarnrc.yml')) return 'yarn';
+    if (has('pnpm-lock.yaml') || has('pnpm-workspace.yaml')) return 'pnpm';
+    if (has('bun.lock') || has('bun.lockb')) return 'bun';
+    if (has('package-lock.json') || has('npm-shrinkwrap.json')) return 'npm';
+    return undefined;
+}
+
 function hasToolchainConfig(dir: string): boolean {
     try {
         return fs.readdirSync(dir).some(name => name.startsWith(CONFIG_PREFIX));

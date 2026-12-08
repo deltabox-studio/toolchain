@@ -520,6 +520,24 @@ function _createExtensionManifest<TOverrides extends CreateExtensionManifestOver
                 icon: '$(info)',
             },
             {
+                command: `${ctx.constants.EXTENSION_COMMAND_PREFIX}.cliHelp`,
+                title: 'Show CLI help message',
+                category: `${ctx.constants.EXTENSION_SCOPE}`,
+                icon: '$(question)',
+            },
+            {
+                command: `${ctx.constants.EXTENSION_COMMAND_PREFIX}.cliVersion`,
+                title: 'Show CLI version',
+                category: `${ctx.constants.EXTENSION_SCOPE}`,
+                icon: '$(versions)',
+            },
+            {
+                command: `${ctx.constants.EXTENSION_COMMAND_PREFIX}.extensionVersion`,
+                title: 'Show VS Code Extension version',
+                category: `${ctx.constants.EXTENSION_SCOPE}`,
+                icon: '$(extensions)',
+            },
+            {
                 command: `${ctx.constants.EXTENSION_COMMAND_PREFIX}.templates.list`,
                 title: 'List templates',
                 category: `${ctx.constants.EXTENSION_SCOPE}`,
@@ -880,6 +898,12 @@ function _createExtensionManifest<TOverrides extends CreateExtensionManifestOver
                     default: false,
                     description:
                         'Manage projects without their own dbx.config.* by inheriting the nearest ancestor config. Disabled by default so configless projects are left untouched.',
+                },
+                [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.showActionNotifications` as const]: {
+                    type: 'boolean',
+                    default: true,
+                    description:
+                        'Show notification when running actions: the action name, resolved options and a Cancel button while the CLI runs.',
                 },
                 [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.containerizeTemplates` as const]: {
                     type: 'boolean',

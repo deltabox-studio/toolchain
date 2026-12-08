@@ -140,9 +140,55 @@ describe('executing actions', () => {
             }
         );
     });
+
+    it('wraps execution with the action runner and resolved values', async () => {
+        mocks.executeCommand.mockClear();
+        const runner = vi.fn(
+            async (
+                _action: unknown,
+                values: Record<string, unknown> | undefined,
+                execute: () => Promise<void>
+            ) => {
+                expect(values).toEqual({ name: 'my-app' });
+                await execute();
+            }
+        );
+
+        await executePromptAction(
+            host(['my-app']),
+            {
+                id: 'project.init',
+                label: 'Initialize project',
+                group: 'Project',
+                command: extensionManifest.getCommand('projectInit').command,
+                arguments: [{ name: 'name', description: 'Name', type: 'string', required: true }],
+            },
+            runner
+        );
+
+        expect(runner).toHaveBeenCalledTimes(1);
+        expect(mocks.executeCommand).toHaveBeenCalledWith(
+            extensionManifest.getCommand('projectInit').command,
+            { name: 'my-app' }
+        );
+    });
 });
 
 describe('action groups', () => {
+    it('includes the general CLI info actions', () => {
+        const general = groupedActions().find(entry => entry.group === 'General');
+        expect(general?.actions.map(action => action.label)).toEqual([
+            'Show CLI help message',
+            'Show CLI version',
+            'Show VS Code Extension version',
+        ]);
+        expect(general?.actions.map(action => action.command)).toEqual([
+            extensionManifest.getCommand('cliHelp').command,
+            extensionManifest.getCommand('cliVersion').command,
+            extensionManifest.getCommand('extensionVersion').command,
+        ]);
+    });
+
     it('sorts groups and actions ascending', () => {
         const groups = groupedActions();
         const names = groups.map(group => group.group);

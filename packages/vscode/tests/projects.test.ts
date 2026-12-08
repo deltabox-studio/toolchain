@@ -37,6 +37,7 @@ vi.mock('vscode', () => ({
 }));
 
 import {
+    detectPackageManager,
     discoverProjectGroups,
     discoverProjects,
     ProjectTreeProvider,
@@ -58,6 +59,35 @@ function writePackage(dir: string, name: string): void {
 afterEach(() => {
     workspace.folders = [];
     for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
+});
+
+describe('package manager detection', () => {
+    it('prefers the package.json packageManager field', () => {
+        const root = tmp();
+        fs.writeFileSync(
+            path.join(root, 'package.json'),
+            JSON.stringify({ name: 'root', packageManager: 'pnpm@9.0.0' })
+        );
+        expect(detectPackageManager(root)).toBe('pnpm');
+    });
+
+    it('falls back to the lockfiles', () => {
+        const yarn = tmp();
+        fs.writeFileSync(path.join(yarn, 'yarn.lock'), '');
+        expect(detectPackageManager(yarn)).toBe('yarn');
+
+        const npm = tmp();
+        fs.writeFileSync(path.join(npm, 'package-lock.json'), '{}');
+        expect(detectPackageManager(npm)).toBe('npm');
+
+        const bun = tmp();
+        fs.writeFileSync(path.join(bun, 'bun.lockb'), '');
+        expect(detectPackageManager(bun)).toBe('bun');
+    });
+
+    it('returns undefined without a manifest or lockfile', () => {
+        expect(detectPackageManager(tmp())).toBeUndefined();
+    });
 });
 
 describe('project discovery', () => {

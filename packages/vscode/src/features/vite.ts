@@ -39,7 +39,7 @@ export function createViteRunner({ createViteProject }: ViteCommandsDeps): {
             await createViteProject(root);
             return;
         }
-        openTerminalCommand(root, choice.command.name, `vp ${choice.command.subcommand}`);
+        openTerminalCommand(root, choice.command.name);
     };
 
     return { runVite };

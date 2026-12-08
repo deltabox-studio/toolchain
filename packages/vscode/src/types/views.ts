@@ -246,6 +246,16 @@ export interface PromptAction {
     run?: (values: Record<string, unknown>, host: PromptHost) => Promise<void>;
 }
 
+/**
+ * Wraps an action's execution (for a running notification, cancellation, ...).
+ * `execute` resolves when the action's command/runner completes.
+ */
+export type PromptActionRunner = (
+    action: PromptAction,
+    values: Record<string, unknown> | undefined,
+    execute: () => Promise<void>
+) => Promise<void>;
+
 /* -------------------------------------------------------------------------- */
 /* Providers                                                                  */
 /* -------------------------------------------------------------------------- */

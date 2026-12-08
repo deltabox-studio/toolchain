@@ -437,9 +437,18 @@ export function spawnCli(cwd: string, args: string[], options: SpawnOptions = {}
             env,
             shell: false,
             windowsVerbatimArguments: true,
+            // Never create a visible console window when the extension host (a
+            // GUI process) spawns the CLI or a `.cmd` shim.
+            windowsHide: true,
         });
     }
-    return spawn(resolved.exe, fullArgs, { cwd, ...options, env, shell: false });
+    return spawn(resolved.exe, fullArgs, {
+        cwd,
+        ...options,
+        env,
+        shell: false,
+        windowsHide: true,
+    });
 }
 
 /**
@@ -497,7 +506,7 @@ export function exitCodeOf(
 }
 
 /** Kill the child and its descendants (a Windows `cmd.exe` wrapper needs `taskkill /t`). */
-function killTree(child: ChildProcess): void {
+export function killCliProcess(child: ChildProcess): void {
     const pid = child.pid;
     if (pid === undefined) return;
     if (IS_WINDOWS) {
@@ -520,9 +529,14 @@ export function captureCli(
     cwd: string,
     args: string[],
     timeoutMs: number = CLI_TIMEOUT_MS,
-    env?: NodeJS.ProcessEnv
+    env?: NodeJS.ProcessEnv,
+    signal?: AbortSignal
 ): Promise<CapturedResult> {
     return new Promise<CapturedResult>(resolve => {
+        if (signal?.aborted) {
+            resolve({ code: 1, stdout: '', stderr: 'dbx action cancelled' });
+            return;
+        }
         let stdout = '';
         let stderr = '';
         let child: ChildProcess;
@@ -534,8 +548,11 @@ export function captureCli(
         }
 
         let timer: NodeJS.Timeout | undefined;
+        const onAbort = (): void => killCliProcess(child);
+        signal?.addEventListener('abort', onAbort, { once: true });
         const done = (result: CapturedResult): void => {
             if (timer) clearTimeout(timer);
+            signal?.removeEventListener('abort', onAbort);
             resolve(result);
         };
 
@@ -557,7 +574,7 @@ export function captureCli(
         if (timeoutMs > 0) {
             timer = setTimeout(() => {
                 stderr += `\ndbx timed out after ${timeoutMs}ms`;
-                killTree(child);
+                killCliProcess(child);
             }, timeoutMs);
             timer.unref?.();
         }

@@ -43,6 +43,15 @@ describe('homeStyleSettings', () => {
         expect(css).not.toMatch(/\.dbx-projects\s*\{[\s\S]*transition:\s*opacity/);
     });
 
+    it('positions the project menu as a fixed portal', () => {
+        const css = fs.readFileSync(
+            new URL('../src/styles/component.css', import.meta.url),
+            'utf-8'
+        );
+        expect(css).toMatch(/\.dbx-menu--portal\s*\{[\s\S]*position:\s*fixed/);
+        expect(css).toMatch(/\.dbx-menu--portal\s*\{[\s\S]*z-index:\s*1000/);
+    });
+
     it('gives quick-action buttons a 170px minimum width', () => {
         const css = fs.readFileSync(new URL('../src/styles/home.css', import.meta.url), 'utf-8');
         expect(css).toMatch(

@@ -32,9 +32,8 @@ export interface ResolvedDetails {
     custom: DetailsCustomMatcher[];
 }
 
-const DEFAULT_TITLES = {
+export const DEFAULT_TITLES = {
     releaseNotes: '**Release notes**',
-    descriptions: '**See more...**',
     intro: '**Intro**',
     outro: '**Outro**',
     footer: '**Footer**',
@@ -120,12 +119,25 @@ export function detailsEnabled(toggle: DetailsToggle, count: number): boolean {
     return toggle.enabled && (toggle.minCommits === undefined || count >= toggle.minCommits);
 }
 
-/** Count top-level commit bullets in a body/section (footers are excluded). */
+/** Count commit entries in a body/section (footers are excluded). */
 export function countCommitEntries(text: string): number {
+    const lines = text.split('\n');
     let count = 0;
-    for (const line of text.split('\n')) {
+    for (let index = 0; index < lines.length; index += 1) {
+        const line = lines[index]!;
         if (/^###\s+(?:Package changes|New contributors)\s*$/.test(line)) break;
-        if (/^[-*+]\s+/.test(line)) count += 1;
+        if (/^[-*+]\s+/.test(line)) {
+            count += 1;
+            continue;
+        }
+        // A collapsed commit is rendered as `<ul><li><details>...`.
+        if (!/^<ul(?:\s[^>]*)?>$/.test(line.trim())) continue;
+        let cursor = index + 1;
+        while (cursor < lines.length && !lines[cursor]!.trim()) cursor += 1;
+        if (!/^<li\b/i.test(lines[cursor]?.trim() ?? '')) continue;
+        cursor += 1;
+        while (cursor < lines.length && !lines[cursor]!.trim()) cursor += 1;
+        if (/^<details\b/i.test(lines[cursor]?.trim() ?? '')) count += 1;
     }
     return count;
 }
@@ -151,7 +163,7 @@ export function resolveDetails(value: unknown, release = false): ResolvedDetails
         return {
             enabled: true,
             lifecycle: 'after',
-            descriptions: { enabled: true, title: DEFAULT_TITLES.descriptions },
+            descriptions: { enabled: true },
             body: { enabled: release, title: DEFAULT_TITLES.releaseNotes, minCommits: 10 },
             releaseNotes: {
                 enabled: release,
@@ -188,7 +200,7 @@ export function resolveDetails(value: unknown, release = false): ResolvedDetails
     return {
         enabled: true,
         lifecycle: record.lifecycle === 'before' ? 'before' : 'after',
-        descriptions: toggle(record.descriptions, DEFAULT_TITLES.descriptions, false, configMin),
+        descriptions: toggle(record.descriptions, undefined, false, configMin),
         body:
             record.body === undefined
                 ? { enabled: release, title: DEFAULT_TITLES.releaseNotes, minCommits: bodyMin }
@@ -207,11 +219,16 @@ export function resolveDetails(value: unknown, release = false): ResolvedDetails
 }
 
 function escapeHtml(value: string): string {
-    return value
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+    return (
+        value
+            // Keep entities that were already escaped (eg. `escapeMarkdownHtml`
+            // turns `<Group>` into `&lt;Group&gt;`) so a commit summary is not
+            // double-escaped into `&amp;lt;`.
+            .replace(/&(?!(?:[a-zA-Z]+|#\d+|#x[0-9a-fA-F]+);)/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+    );
 }
 
 /**
@@ -255,6 +272,32 @@ export function renderDetails(title: string, content: string, expanded = false):
         '',
         '</details>',
     ].join('\n');
+}
+
+/** Remove the two-space nesting from a commit's description lines. */
+function dedentDescription(body: string): string {
+    return body
+        .split('\n')
+        .map(line => line.replace(/^  /, ''))
+        .join('\n')
+        .trim();
+}
+
+/**
+ * Render a commit as an HTML list item whose `<summary>` is the commit line and
+ * whose body is the description. Markdown is not parsed inside `<summary>`, so
+ * the title is converted to inline HTML. The wrapper is HTML too: a markdown
+ * list item containing a block-level `<details>` does not render reliably.
+ */
+export function renderCommitDetails(title: string, body: string, expanded = false): string[] {
+    const summary = title.replace(/^[-*+]\s+/, '').trim();
+    return [
+        '<ul>',
+        '<li>',
+        ...renderDetails(summary, dedentDescription(body), expanded).split('\n'),
+        '</li>',
+        '</ul>',
+    ];
 }
 
 function escapeRegExp(value: string): string {
@@ -380,10 +423,8 @@ function wrapDescriptions(lines: string[], toggle: DetailsToggle): string[] {
             index = end - 1;
             continue;
         }
-        const title = toggle.title ?? DEFAULT_TITLES.descriptions;
-        const block = renderDetails(title, body.join('\n'), toggle.expanded === true).split('\n');
-        // Keep the collapsible inside the commit's list item.
-        out.push(line, ...block.map(detailLine => (detailLine ? `  ${detailLine}` : detailLine)));
+        const title = line.replace(/^[-*+]\s+/, '');
+        out.push(...renderCommitDetails(title, body.join('\n'), toggle.expanded === true));
         index = end - 1;
     }
     return out;
@@ -514,14 +555,25 @@ function normalizeDetailsSpacing(text: string): string {
     for (let index = 0; index < lines.length; index += 1) {
         const line = lines[index]!;
         const previous = out[out.length - 1];
-        if (/^<details\b/i.test(line.trim()) && previous !== undefined && previous.trim() !== '') {
+        const next = lines[index + 1];
+        const previousTrim = previous?.trim();
+        const nextTrim = next?.trim();
+        if (
+            /^<details\b/i.test(line.trim()) &&
+            previous !== undefined &&
+            previous.trim() !== '' &&
+            // A commit's `<details>` is already the first child of its `<li>`;
+            // inserting a blank line there would break the compact HTML item.
+            !/^<li\b/i.test(previousTrim ?? '')
+        ) {
             out.push('');
         }
         out.push(line);
         if (
             /^<\/details>/i.test(line.trim()) &&
             index + 1 < lines.length &&
-            lines[index + 1]!.trim() !== ''
+            lines[index + 1]!.trim() !== '' &&
+            !/^<\/li>/i.test(nextTrim ?? '')
         ) {
             out.push('');
         }

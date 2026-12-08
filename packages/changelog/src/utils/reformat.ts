@@ -41,6 +41,101 @@ function hasUnsupportedHeading(content: string): boolean {
     return false;
 }
 
+/** Decode the HTML entities used by the generated summaries. */
+function decodeHtml(value: string): string {
+    return value
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'")
+        .replace(/&amp;/g, '&');
+}
+
+/**
+ * Convert the inline HTML produced by `summaryHtml` back to Markdown. Only the
+ * tags that renderer emits are handled; anything else is stripped.
+ */
+function htmlSummaryToMarkdown(html: string): string {
+    let text = html;
+    text = text.replace(
+        /<img\b[^>]*\bsrc="([^"]*)"[^>]*\balt="([^"]*)"[^>]*>/gi,
+        (_match, src: string, alt: string) => `![${decodeHtml(alt)}](${decodeHtml(src)})`
+    );
+    text = text.replace(
+        /<a\b[^>]*\bhref="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi,
+        (_match, href: string, label: string) =>
+            `[${htmlSummaryToMarkdown(label)}](${decodeHtml(href)})`
+    );
+    // Protect code spans from the emphasis passes.
+    const code: string[] = [];
+    text = text.replace(/<code>([\s\S]*?)<\/code>/gi, (_match, value: string) => {
+        const token = `\u0000${code.length}\u0000`;
+        code.push(`\`${decodeHtml(value)}\``);
+        return token;
+    });
+    text = text.replace(/<(?:strong|b)>([\s\S]*?)<\/(?:strong|b)>/gi, '**$1**');
+    text = text.replace(/<(?:em|i)>([\s\S]*?)<\/(?:em|i)>/gi, '*$1*');
+    text = text.replace(/<del>([\s\S]*?)<\/del>/gi, '~~$1~~');
+    text = text.replace(/<[^>]+>/g, '');
+    text = text.replace(/\u0000(\d+)\u0000/g, (_match, index: string) => code[Number(index)]!);
+    return decodeHtml(text);
+}
+
+/**
+ * Convert the HTML commit collapsibles back into the markdown bullet + nested
+ * description lines the parser understands. Section/body/release `<details>`
+ * blocks are deliberately left alone.
+ */
+function normalizeHtmlCommitItems(content: string): string {
+    const lines = content.split('\n');
+    const out: string[] = [];
+    for (let index = 0; index < lines.length; index += 1) {
+        const line = lines[index]!;
+        if (!/^<ul(?:\s[^>]*)?>$/.test(line.trim())) {
+            out.push(line);
+            continue;
+        }
+        let cursor = index + 1;
+        const skipBlank = (): void => {
+            while (cursor < lines.length && !lines[cursor]!.trim()) cursor += 1;
+        };
+        skipBlank();
+        if (!/^<li\b/i.test(lines[cursor]?.trim() ?? '')) {
+            out.push(line);
+            continue;
+        }
+        cursor += 1;
+        skipBlank();
+        if (!/^<details\b/i.test(lines[cursor]?.trim() ?? '')) {
+            out.push(line);
+            continue;
+        }
+        cursor += 1;
+        skipBlank();
+        const summary = /^<summary>([\s\S]*)<\/summary>$/i.exec(lines[cursor]?.trim() ?? '');
+        if (!summary) {
+            out.push(line);
+            continue;
+        }
+        cursor += 1;
+        const bodyStart = cursor;
+        while (cursor < lines.length && !/^<\/details>/i.test(lines[cursor]!.trim())) cursor += 1;
+        if (cursor >= lines.length) {
+            out.push(line);
+            continue;
+        }
+        const title = htmlSummaryToMarkdown(summary[1]!);
+        out.push(`- ${title}`);
+        for (const bodyLine of lines.slice(bodyStart, cursor)) {
+            if (!bodyLine.trim()) continue;
+            out.push(`  ${bodyLine.replace(/^\s+/, '')}`);
+        }
+        while (cursor < lines.length && !/^<\/ul>/i.test(lines[cursor]!.trim())) cursor += 1;
+        index = cursor;
+    }
+    return out.join('\n');
+}
+
 /**
  * Split a changelog into `## <version>` sections with their commit bullets and
  * nested description lines. The bodies are kept so a re-format can preserve a
@@ -57,7 +152,7 @@ export function parseExistingChangelog(content: string): ExistingEntry[] {
     let phase: 'intro' | 'body' | 'outro' = 'intro';
     const intro: string[] = [];
     const outro: string[] = [];
-    for (const line of content.split('\n')) {
+    for (const line of normalizeHtmlCommitItems(content).split('\n')) {
         const heading = VERSION_SUMMARY.exec(line) ?? VERSION_HEADING.exec(line);
         if (heading) {
             if (current) {
@@ -177,9 +272,10 @@ function parseExistingBody(lines: string[]): string[][] {
             .trimEnd();
         if (/^<\/?(?:details|summary)\b/i.test(raw.trim())) continue;
         if (!line.trim()) continue;
-        if (line.startsWith('  - ') || line.startsWith('- ')) {
+        const bullet = /^\s*[-*+]\s+(.*)$/.exec(line);
+        if (bullet) {
             if (current.length > 0) paragraphs.push([current.join(' ')]);
-            current = [line.replace(/^\s*-\s+/, '')];
+            current = [bullet[1]!];
         } else if (line.startsWith('    ')) {
             current.push(line.slice(4).trim());
         } else if (line.startsWith('  ')) {

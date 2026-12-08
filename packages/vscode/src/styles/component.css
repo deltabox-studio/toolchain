@@ -181,8 +181,10 @@
 }
 
 .dbx-status__meta {
+    flex: none;
     color: var(--dbx-color-muted);
     font-size: var(--dbx-font-size-sm);
+    white-space: nowrap;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -209,6 +211,14 @@
     height: 1px;
     margin: 3px 2px;
     background: var(--vscode-menu-separatorBackground, var(--dbx-color-border));
+}
+
+/* Attached to <body> so a card/list overflow container cannot clip it. */
+.dbx-menu--portal {
+    position: fixed;
+    top: auto;
+    right: auto;
+    z-index: 1000;
 }
 
 /* -------------------------------------------------------------------------- */

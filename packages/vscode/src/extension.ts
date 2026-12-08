@@ -31,6 +31,7 @@ import { ProjectTreeProvider, TrackedFilesTreeProvider } from './core/projects.j
 import { createMcpCommands } from './features/mcp.js';
 import { createViteRunner } from './features/vite.js';
 import { extensionManifest } from './manifest/index.js';
+import { createActionRunner } from './runtime/action-notification.js';
 import { createContextKeys } from './runtime/context-keys.js';
 import { registerListeners } from './runtime/listeners.js';
 import { createProjectReveal, goToProject, openTerminalCommand } from './runtime/navigation.js';
@@ -131,6 +132,13 @@ export function activate(context: vscode.ExtensionContext): void {
         onProjectInit: () => void actions.refresh(),
     });
 
+    const actionRunner = createActionRunner({
+        cli: runner,
+        isEnabled: () => config().get<boolean>('showActionNotifications', true),
+    });
+    const showActionPaletteWithNotice = (): Promise<void> => showActionPalette(actionRunner);
+    const runActionByIdWithNotice = (id: string): Promise<void> => runActionById(id, actionRunner);
+
     const syncRef: { current?: SyncService } = {};
     const rebuildWatchers = async (): Promise<void> => {
         await syncRef.current?.rebuild();
@@ -147,14 +155,14 @@ export function activate(context: vscode.ExtensionContext): void {
         registries,
         updateContextKeys: () => contextKeys.update(),
         rebuildWatchers,
-        runRoots: runner.runRoots,
+        runRoots: args => runner.runRoots(args, { terminal: false }),
     });
 
     const sync = createSyncService({
         output,
         isEnabled: () => enabled.get(),
         onStateChange: state => status.set(state),
-        runCli: runner.runCli,
+        runCli: (cwd, args) => runner.runCli(cwd, args, { terminal: false }),
         afterSync: refresher.afterSync,
         onResolvedInputs: () => tree.refresh(),
     });
@@ -276,7 +284,7 @@ export function activate(context: vscode.ExtensionContext): void {
             installMcp: mcp.installMcp,
             installSkills: mcp.installSkills,
             runVite,
-            showActionPalette,
+            showActionPalette: showActionPaletteWithNotice,
             addProvider,
             newRegistry,
             removeRegistry,
@@ -352,8 +360,8 @@ export function activate(context: vscode.ExtensionContext): void {
             files,
             decorations,
             showTemplateInfo,
-            showActionPalette,
-            runActionById,
+            showActionPalette: showActionPaletteWithNotice,
+            runActionById: runActionByIdWithNotice,
             runVite,
             installMcp: mcp.installMcp,
             installSkills: mcp.installSkills,

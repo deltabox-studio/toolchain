@@ -10,6 +10,7 @@ import type {
 import { isBreakingCommit } from './breaking.js';
 import {
     detailsEnabled,
+    renderCommitDetails,
     renderDetails,
     resolveDetails,
     wrapCustomDetails,
@@ -130,8 +131,7 @@ function commitItem(
 }
 
 function renderItem(item: GroupedItem, details?: ResolvedDetails): string[] {
-    const lines = [item.text];
-    if (item.bodyParagraphs.length === 0) return lines;
+    if (item.bodyParagraphs.length === 0) return [item.text];
     const body: string[] = [];
     for (const paragraph of item.bodyParagraphs) {
         const [first, ...rest] = paragraph;
@@ -144,16 +144,13 @@ function renderItem(item: GroupedItem, details?: ResolvedDetails): string[] {
         details.descriptions.enabled &&
         detailsEnabled(details.descriptions, item.bodyParagraphs.length)
     ) {
-        const title = details.descriptions.title ?? '**See more...**';
-        lines.push(
-            ...renderDetails(title, body.join('\n'), details.descriptions.expanded === true)
-                .split('\n')
-                .map(line => (line ? `  ${line}` : line))
+        return renderCommitDetails(
+            item.text,
+            body.join('\n'),
+            details.descriptions.expanded === true
         );
-    } else {
-        lines.push(...body);
     }
-    return lines;
+    return [item.text, ...body];
 }
 
 /** The coarse fallback summary used when commitlint is disabled. */

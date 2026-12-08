@@ -60,6 +60,14 @@ describe('extension manifest', () => {
         ).toMatchObject({ type: 'boolean', default: true });
     });
 
+    it('shows action notifications by default', () => {
+        expect(
+            manifest.contributes?.configuration?.properties?.[
+                `${constants.EXTENSION_COMMAND_PREFIX}.showActionNotifications`
+            ]
+        ).toMatchObject({ type: 'boolean', default: true });
+    });
+
     it('keeps the mapped meta ids in sync', () => {
         expect(extensionManifest.ctx.meta.commandMappedIds.sync).toBe(
             `${constants.EXTENSION_COMMAND_PREFIX}.sync`
