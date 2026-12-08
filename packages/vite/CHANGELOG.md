@@ -1,8 +1,30 @@
 # Changelog
 
-## 3.0.0-beta.8 (December 2026)
+## 3.0.0-beta.9 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Documentation</summary>
+
+#### Changelog
+<ul>
+<li>
+<details>
+<summary>Reformat existing changelogs (<a href="https://github.com/deltabox-studio/toolchain/commit/774df20122d105534ce09f6de7d0e90d180a08ae">#774df20</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Apply the commit-item details format to every existing CHANGELOG.md with the new --format-only formatter.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.0.0-beta.8 (December 2026)
 
 <details>
 <summary><strong>BREAKING CHANGES</strong></summary>
@@ -175,9 +197,6 @@
 
 </details>
 
-<!-- release:end -->
-
-
 ## 3.0.0-beta.7 (November 2026)
 
 <details>
@@ -186,7 +205,6 @@
 - Update domain `toolchain.deltabox.studio` to `toolchain.dbx.studio` ([#966f975](https://github.com/deltabox-studio/toolchain/commit/966f975) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.6 (November 2026)
 
@@ -214,7 +232,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.5 (November 2026)
 
 <details>
@@ -223,7 +240,6 @@
 - Align hooks and monorepo guidance with Vite+ ([#0aadd01](https://github.com/deltabox-studio/toolchain/commit/0aadd01) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.4 (November 2026)
 
@@ -251,7 +267,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.3 (November 2026)
 
 <details>
@@ -271,7 +286,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.2 (November 2026)
 
 <details>
@@ -281,7 +295,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.1 (November 2026)
 
 <details>
@@ -290,7 +303,6 @@
 - Add the codegen keyword to the package manifests ([#5e608fe](https://github.com/deltabox-studio/toolchain/commit/5e608fe) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.0 (November 2026)
 
@@ -359,7 +371,6 @@
 
 </details>
 
-
 ## 2.6.1 (November 2026)
 
 <details>
@@ -381,7 +392,6 @@
 
 </details>
 
-
 ## 2.6.0 (November 2026)
 
 <details>
@@ -402,7 +412,6 @@
 
 </details>
 
-
 ## 2.5.0 (November 2026)
 
 <details>
@@ -419,7 +428,6 @@
 - Use `@deltabox/toolchain/<name>` import subpaths and workspace-aware tsdown aliases ([#691445a](https://github.com/deltabox-studio/toolchain/commit/691445a) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 2.4.0 (November 2026)
 
@@ -456,7 +464,6 @@
 
 </details>
 
-
 ## 2.3.1 (November 2026)
 
 <details>
@@ -487,7 +494,6 @@
 </ul>
 
 </details>
-
 
 ## 2.3.0 (November 2026)
 

@@ -1,8 +1,69 @@
 # Changelog
 
-## 3.0.0-beta.16 (December 2026)
+## 3.0.0-beta.17 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>New features</summary>
+
+#### Vscode
+<ul>
+<li>
+<details>
+<summary>Run manual actions in a reusable terminal (<a href="https://github.com/deltabox-studio/toolchain/commit/3cfc2f6e99cafd6979817cf5b9a51629f00dc67f">#3cfc2f6</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Run manual CLI actions in a reusable deltabox toolchain terminal so the resolved command (including prompt-derived flags) and its output are visible immediately, while preserving exit codes and the action notification's cancellation. Keep background auto-sync and internal graph refreshes on the quiet output-channel path.
+
+</details>
+</li>
+</ul>
+<ul>
+<li>
+<details>
+<summary>Show cancellable notifications for actions (<a href="https://github.com/deltabox-studio/toolchain/commit/2d7540331688d0caccc456a68e30dd5687d11b6b">#2d75403</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Show a cancellable notification with the action name, description and resolved prompt values while an Actions tree/palette action runs. Cancel aborts the CLI child, stops follow-up commands, suppresses the cancellation failure, and only one action runs at a time. Add deltabox.toolchain.showActionNotifications (default true).
+
+</details>
+</li>
+</ul>
+
+#### Changelog
+<ul>
+<li>
+<details>
+<summary>Fold descriptions into commit collapsibles (<a href="https://github.com/deltabox-studio/toolchain/commit/45481bb39a35de3e69c9c39672d18ccc6376751a">#45481bb</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Render a commit with a description as an HTML list item whose summary is the commit line and whose body is the description. This removes the separate See more/See description accordion, keeps inline Markdown/links in the summary, and round-trips the new HTML items through --format-only.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<details>
+<summary>Documentation</summary>
+
+#### Changelog
+<ul>
+<li>
+<details>
+<summary>Reformat existing changelogs (<a href="https://github.com/deltabox-studio/toolchain/commit/774df20122d105534ce09f6de7d0e90d180a08ae">#774df20</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Apply the commit-item details format to every existing CHANGELOG.md with the new --format-only formatter.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.0.0-beta.16 (December 2026)
 
 <details>
 <summary><strong>BREAKING CHANGES</strong></summary>
@@ -276,9 +337,6 @@
 
 </details>
 
-<!-- release:end -->
-
-
 ## 3.0.0-beta.15 (November 2026)
 
 <details>
@@ -287,7 +345,6 @@
 - Update domain `toolchain.deltabox.studio` to `toolchain.dbx.studio` ([#966f975](https://github.com/deltabox-studio/toolchain/commit/966f975) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.14 (November 2026)
 
@@ -307,7 +364,6 @@
 </ul>
 
 </details>
-
 
 ## 3.0.0-beta.13 (November 2026)
 
@@ -466,7 +522,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.12 (November 2026)
 
 <details>
@@ -502,7 +557,6 @@
 - Add a release bodies guide under the changelog section ([#e00a44b](https://github.com/deltabox-studio/toolchain/commit/e00a44b) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.11 (November 2026)
 
@@ -546,7 +600,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.10 (November 2026)
 
 <details>
@@ -556,7 +609,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.9 (November 2026)
 
 <details>
@@ -565,7 +617,6 @@
 - Clarify vite-plus is a dev dependency ([#b7d5ce6](https://github.com/deltabox-studio/toolchain/commit/b7d5ce6) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.8 (November 2026)
 
@@ -609,7 +660,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.7 (November 2026)
 
 <details>
@@ -620,7 +670,6 @@
 - Update migration guide links ([#b58b9fb](https://github.com/deltabox-studio/toolchain/commit/b58b9fb) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.6 (November 2026)
 
@@ -639,7 +688,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.5 (November 2026)
 
 <details>
@@ -649,7 +697,6 @@
 - Bump setup-vp to v1.22.0 ([#9c32cae](https://github.com/deltabox-studio/toolchain/commit/9c32cae) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.4 (November 2026)
 
@@ -937,7 +984,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.3 (November 2026)
 
 <details>
@@ -989,7 +1035,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.2 (November 2026)
 
 <details>
@@ -1007,7 +1052,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.1 (November 2026)
 
 <details>
@@ -1018,7 +1062,6 @@
 - Add the afterVersion lifecycle hook ([#c927eee](https://github.com/deltabox-studio/toolchain/commit/c927eee) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.0 (November 2026)
 
@@ -1151,7 +1194,6 @@
 
 </details>
 
-
 ## 2.6.1 (November 2026)
 
 <details>
@@ -1173,7 +1215,6 @@
 
 </details>
 
-
 ## 2.6.0 (November 2026)
 
 <details>
@@ -1193,7 +1234,6 @@
 </ul>
 
 </details>
-
 
 ## 2.5.0 (November 2026)
 
@@ -1330,7 +1370,6 @@
 
 </details>
 
-
 ## 2.4.0 (November 2026)
 
 <details>
@@ -1412,7 +1451,6 @@
 </ul>
 
 </details>
-
 
 ## 2.3.0 (November 2026)
 

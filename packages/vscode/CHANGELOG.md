@@ -1,8 +1,104 @@
 # Changelog
 
-## 3.0.0-beta.12 (December 2026)
+## 3.0.0-beta.13 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>New features</summary>
+
+#### Vscode
+<ul>
+<li>
+<details>
+<summary>Add general CLI info actions (<a href="https://github.com/deltabox-studio/toolchain/commit/f8931aed1b2e6af886375a92779af8a1d0d0a2e0">#f8931ae</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Add Show CLI help message (dbx -H), Show CLI version (dbx --version) and Show VS Code Extension version (dbx version --json) to the command palette and the Actions view's General group.
+
+</details>
+</li>
+</ul>
+<ul>
+<li>
+<details>
+<summary>Run manual actions in a reusable terminal (<a href="https://github.com/deltabox-studio/toolchain/commit/3cfc2f6e99cafd6979817cf5b9a51629f00dc67f">#3cfc2f6</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Run manual CLI actions in a reusable deltabox toolchain terminal so the resolved command (including prompt-derived flags) and its output are visible immediately, while preserving exit codes and the action notification's cancellation. Keep background auto-sync and internal graph refreshes on the quiet output-channel path.
+
+</details>
+</li>
+</ul>
+<ul>
+<li>
+<details>
+<summary>Show the detected package manager in the Home status (<a href="https://github.com/deltabox-studio/toolchain/commit/e3edd837b0921f022288651ba995f1b83a9aca60">#e3edd83</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Use the project graph value when present and fall back to the root package.json packageManager field or lockfiles, so the Ready card still shows the detected manager when the graph is missing or stale. Keep the value visible with a non-wrapping status meta.
+
+</details>
+</li>
+</ul>
+<ul>
+<li>
+<details>
+<summary>Show cancellable notifications for actions (<a href="https://github.com/deltabox-studio/toolchain/commit/2d7540331688d0caccc456a68e30dd5687d11b6b">#2d75403</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Show a cancellable notification with the action name, description and resolved prompt values while an Actions tree/palette action runs. Cancel aborts the CLI child, stops follow-up commands, suppresses the cancellation failure, and only one action runs at a time. Add deltabox.toolchain.showActionNotifications (default true).
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Vscode
+<ul>
+<li>
+<details>
+<summary>Hide spawned console windows (<a href="https://github.com/deltabox-studio/toolchain/commit/72c218926cc2aa15ee1ea5f6ad1916c1565827c4">#72c2189</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- The dev-manifest beforeSync hook shells out to yarn while the extension host runs the CLI. With inherited stdio and no windowsHide, Windows could create a console window for that helper, which looked like a random terminal popping up when the Dev extension manifest message appeared. Hide both the helper's and every spawned CLI child's console window.
+
+</details>
+</li>
+</ul>
+<ul>
+<li>
+<details>
+<summary>Render the project menu as a portal (<a href="https://github.com/deltabox-studio/toolchain/commit/c5bed8c289266d4c59bdecb973e37878f4250fba">#c5bed8c</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- The project card has overflow hidden (and the collapsed list clips too), so the per-card menu was cut off at the card boundary. Use one fixed-position menu attached to the document body, placed from the trigger button and flipped above when it would overflow the viewport.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<details>
+<summary>Documentation</summary>
+
+#### Changelog
+<ul>
+<li>
+<details>
+<summary>Reformat existing changelogs (<a href="https://github.com/deltabox-studio/toolchain/commit/774df20122d105534ce09f6de7d0e90d180a08ae">#774df20</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Apply the commit-item details format to every existing CHANGELOG.md with the new --format-only formatter.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.0.0-beta.12 (December 2026)
 
 <details>
 <summary><strong>BREAKING CHANGES</strong></summary>
@@ -373,9 +469,6 @@
 
 </details>
 
-<!-- release:end -->
-
-
 ## 3.0.0-beta.11 (November 2026)
 
 <details>
@@ -384,7 +477,6 @@
 - Update domain `toolchain.deltabox.studio` to `toolchain.dbx.studio` ([#966f975](https://github.com/deltabox-studio/toolchain/commit/966f975) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.10 (November 2026)
 
@@ -417,7 +509,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.9 (November 2026)
 
 <details>
@@ -427,7 +518,6 @@
 - Resolve the workspace dbx plugin without an ESM require race ([#26803a6](https://github.com/deltabox-studio/toolchain/commit/26803a6) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.8 (November 2026)
 
@@ -446,7 +536,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.7 (November 2026)
 
 <details>
@@ -455,7 +544,6 @@
 - Align hooks and monorepo guidance with Vite+ ([#0aadd01](https://github.com/deltabox-studio/toolchain/commit/0aadd01) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.6 (November 2026)
 
@@ -491,7 +579,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.5 (November 2026)
 
 <details>
@@ -504,7 +591,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.4 (November 2026)
 
 <details>
@@ -514,7 +600,6 @@
 - Sync the extension reference ([#9824034](https://github.com/deltabox-studio/toolchain/commit/9824034) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.3 (November 2026)
 
@@ -526,7 +611,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.2 (November 2026)
 
 <details>
@@ -537,7 +621,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.1 (November 2026)
 
 <details>
@@ -547,7 +630,6 @@
 - Load build configs on a clean checkout ([#22812b8](https://github.com/deltabox-studio/toolchain/commit/22812b8) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.0 (November 2026)
 
@@ -612,7 +694,6 @@
 
 </details>
 
-
 ## 2.6.1 (November 2026)
 
 <details>
@@ -633,7 +714,6 @@
 </ul>
 
 </details>
-
 
 ## 2.5.0 (November 2026)
 
@@ -741,7 +821,6 @@
 
 </details>
 
-
 ## 2.4.0 (November 2026)
 
 <details>
@@ -777,7 +856,6 @@
 
 </details>
 
-
 ## 2.3.2 (November 2026)
 
 <details>
@@ -796,7 +874,6 @@
 </ul>
 
 </details>
-
 
 ## 2.3.1 (November 2026)
 
@@ -840,7 +917,6 @@
 </ul>
 
 </details>
-
 
 ## 2.3.0 (November 2026)
 

@@ -1,8 +1,47 @@
 # Changelog
 
-## 3.0.0-beta.8 (December 2026)
+## 3.0.0-beta.9 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Config
+<ul>
+<li>
+<details>
+<summary>Drop signal listeners added by config imports (<a href="https://github.com/deltabox-studio/toolchain/commit/28a0e3c6266fd05eed75c56ff6da0e66d1f863a0">#28a0e3c</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Vite's config loader registers SIGINT/SIGTERM/SIGHUP handlers per imported module instance, and tsx gives every config import a fresh namespace. A recursive sync/check loads one config per project, tripping Node's max-listeners warning. Remove only the listeners added during each config import; the process keeps its own handlers.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<details>
+<summary>Documentation</summary>
+
+#### Changelog
+<ul>
+<li>
+<details>
+<summary>Reformat existing changelogs (<a href="https://github.com/deltabox-studio/toolchain/commit/774df20122d105534ce09f6de7d0e90d180a08ae">#774df20</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Apply the commit-item details format to every existing CHANGELOG.md with the new --format-only formatter.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.0.0-beta.8 (December 2026)
 
 <details>
 <summary><strong>BREAKING CHANGES</strong></summary>
@@ -158,9 +197,6 @@
 
 </details>
 
-<!-- release:end -->
-
-
 ## 3.0.0-beta.7 (November 2026)
 
 <details>
@@ -169,7 +205,6 @@
 - Update domain `toolchain.deltabox.studio` to `toolchain.dbx.studio` ([#966f975](https://github.com/deltabox-studio/toolchain/commit/966f975) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.6 (November 2026)
 
@@ -300,7 +335,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.5 (November 2026)
 
 <details>
@@ -325,7 +359,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.4 (November 2026)
 
 <details>
@@ -335,7 +368,6 @@
 - Preserve markdown key narrowing with typed options ([#0cd420a](https://github.com/deltabox-studio/toolchain/commit/0cd420a) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.3 (November 2026)
 
@@ -385,7 +417,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.2 (November 2026)
 
 <details>
@@ -395,7 +426,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.1 (November 2026)
 
 <details>
@@ -404,7 +434,6 @@
 - Align the READMEs and guides with v3 ([#c6487b8](https://github.com/deltabox-studio/toolchain/commit/c6487b8) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.0 (November 2026)
 
@@ -490,7 +519,6 @@
 
 </details>
 
-
 ## 2.6.1 (November 2026)
 
 <details>
@@ -511,7 +539,6 @@
 </ul>
 
 </details>
-
 
 ## 2.5.0 (November 2026)
 
@@ -574,7 +601,6 @@
 
 </details>
 
-
 ## 2.4.0 (November 2026)
 
 <details>
@@ -592,7 +618,6 @@
 </ul>
 
 </details>
-
 
 ## 2.3.1 (November 2026)
 
@@ -636,7 +661,6 @@
 </ul>
 
 </details>
-
 
 ## 2.3.0 (November 2026)
 

@@ -1,8 +1,128 @@
 # Changelog
 
-## 3.0.0-beta.23 (December 2026)
+## 3.0.0-beta.24 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>New features</summary>
+
+#### Vscode
+<ul>
+<li>
+<details>
+<summary>Add general CLI info actions (<a href="https://github.com/deltabox-studio/toolchain/commit/f8931aed1b2e6af886375a92779af8a1d0d0a2e0">#f8931ae</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Add Show CLI help message (dbx -H), Show CLI version (dbx --version) and Show VS Code Extension version (dbx version --json) to the command palette and the Actions view's General group.
+
+</details>
+</li>
+</ul>
+<ul>
+<li>
+<details>
+<summary>Run manual actions in a reusable terminal (<a href="https://github.com/deltabox-studio/toolchain/commit/3cfc2f6e99cafd6979817cf5b9a51629f00dc67f">#3cfc2f6</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Run manual CLI actions in a reusable deltabox toolchain terminal so the resolved command (including prompt-derived flags) and its output are visible immediately, while preserving exit codes and the action notification's cancellation. Keep background auto-sync and internal graph refreshes on the quiet output-channel path.
+
+</details>
+</li>
+</ul>
+<ul>
+<li>
+<details>
+<summary>Show the detected package manager in the Home status (<a href="https://github.com/deltabox-studio/toolchain/commit/e3edd837b0921f022288651ba995f1b83a9aca60">#e3edd83</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Use the project graph value when present and fall back to the root package.json packageManager field or lockfiles, so the Ready card still shows the detected manager when the graph is missing or stale. Keep the value visible with a non-wrapping status meta.
+
+</details>
+</li>
+</ul>
+<ul>
+<li>
+<details>
+<summary>Show cancellable notifications for actions (<a href="https://github.com/deltabox-studio/toolchain/commit/2d7540331688d0caccc456a68e30dd5687d11b6b">#2d75403</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Show a cancellable notification with the action name, description and resolved prompt values while an Actions tree/palette action runs. Cancel aborts the CLI child, stops follow-up commands, suppresses the cancellation failure, and only one action runs at a time. Add deltabox.toolchain.showActionNotifications (default true).
+
+</details>
+</li>
+</ul>
+
+#### Changelog
+<ul>
+<li>
+<details>
+<summary>Fold descriptions into commit collapsibles (<a href="https://github.com/deltabox-studio/toolchain/commit/45481bb39a35de3e69c9c39672d18ccc6376751a">#45481bb</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Render a commit with a description as an HTML list item whose summary is the commit line and whose body is the description. This removes the separate See more/See description accordion, keeps inline Markdown/links in the summary, and round-trips the new HTML items through --format-only.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Vscode
+<ul>
+<li>
+<details>
+<summary>Hide spawned console windows (<a href="https://github.com/deltabox-studio/toolchain/commit/72c218926cc2aa15ee1ea5f6ad1916c1565827c4">#72c2189</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- The dev-manifest beforeSync hook shells out to yarn while the extension host runs the CLI. With inherited stdio and no windowsHide, Windows could create a console window for that helper, which looked like a random terminal popping up when the Dev extension manifest message appeared. Hide both the helper's and every spawned CLI child's console window.
+
+</details>
+</li>
+</ul>
+<ul>
+<li>
+<details>
+<summary>Render the project menu as a portal (<a href="https://github.com/deltabox-studio/toolchain/commit/c5bed8c289266d4c59bdecb973e37878f4250fba">#c5bed8c</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- The project card has overflow hidden (and the collapsed list clips too), so the per-card menu was cut off at the card boundary. Use one fixed-position menu attached to the document body, placed from the trigger button and flipped above when it would overflow the viewport.
+
+</details>
+</li>
+</ul>
+
+#### Config
+<ul>
+<li>
+<details>
+<summary>Drop signal listeners added by config imports (<a href="https://github.com/deltabox-studio/toolchain/commit/28a0e3c6266fd05eed75c56ff6da0e66d1f863a0">#28a0e3c</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Vite's config loader registers SIGINT/SIGTERM/SIGHUP handlers per imported module instance, and tsx gives every config import a fresh namespace. A recursive sync/check loads one config per project, tripping Node's max-listeners warning. Remove only the listeners added during each config import; the process keeps its own handlers.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<details>
+<summary>Documentation</summary>
+
+#### Changelog
+<ul>
+<li>
+<details>
+<summary>Reformat existing changelogs (<a href="https://github.com/deltabox-studio/toolchain/commit/774df20122d105534ce09f6de7d0e90d180a08ae">#774df20</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Apply the commit-item details format to every existing CHANGELOG.md with the new --format-only formatter.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.0.0-beta.23 (December 2026)
 
 <details>
 <summary><strong>BREAKING CHANGES</strong></summary>
@@ -738,9 +858,6 @@
 - `@deltabox/toolchain-migrate`
   - `glob` `catalog:`
 
-<!-- release:end -->
-
-
 ## 3.0.0-beta.22 (November 2026)
 
 <details>
@@ -749,7 +866,6 @@
 - Update domain `toolchain.deltabox.studio` to `toolchain.dbx.studio` ([#966f975](https://github.com/deltabox-studio/toolchain/commit/966f975) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.21 (November 2026)
 
@@ -769,7 +885,6 @@
 </ul>
 
 </details>
-
 
 ## 3.0.0-beta.20 (November 2026)
 
@@ -792,7 +907,6 @@
 - Update skill name ([#004bbf9](https://github.com/deltabox-studio/toolchain/commit/004bbf9) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.19 (November 2026)
 
@@ -1038,7 +1152,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.18 (November 2026)
 
 <details>
@@ -1077,7 +1190,6 @@
 - Add a release bodies guide under the changelog section ([#e00a44b](https://github.com/deltabox-studio/toolchain/commit/e00a44b) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.17 (November 2026)
 
@@ -1133,7 +1245,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.16 (November 2026)
 
 <details>
@@ -1157,7 +1268,6 @@
 - `@deltabox/toolchain-docs`
   - `vite` `^6.4.5`
 
-
 ## 3.0.0-beta.15 (November 2026)
 
 <details>
@@ -1172,7 +1282,6 @@
 #### Updated
 - `@deltabox/toolchain`
   - `vite-plugin-dbx` `^3.0.0-beta.14` → `^3.0.0-beta.15`
-
 
 ## 3.0.0-beta.14 (November 2026)
 
@@ -1189,7 +1298,6 @@
 #### Updated
 - `@deltabox/toolchain`
   - `vite-plugin-dbx` `^3.0.0-beta.13` → `^3.0.0-beta.14`
-
 
 ## 3.0.0-beta.13 (November 2026)
 
@@ -1353,7 +1461,6 @@
 - `@deltabox/toolchain`
   - `commander` `^14.0.0`
 
-
 ## 3.0.0-beta.12 (November 2026)
 
 <details>
@@ -1379,7 +1486,6 @@
 #### Updated
 - `@deltabox/toolchain`
   - `vite-plugin-dbx` `^3.0.0-beta.11` → `^3.0.0-beta.12`
-
 
 ## 3.0.0-beta.11 (November 2026)
 
@@ -1429,7 +1535,6 @@
 - `@deltabox/toolchain`
   - `vite-plugin-dbx` `^3.0.0-beta.10` → `^3.0.0-beta.11`
 
-
 ## 3.0.0-beta.10 (November 2026)
 
 <details>
@@ -1455,7 +1560,6 @@
 - `@deltabox/toolchain`
   - `vite-plugin-dbx` `^3.0.0-beta.9` → `^3.0.0-beta.10`
 
-
 ## 3.0.0-beta.9 (November 2026)
 
 <details>
@@ -1478,7 +1582,6 @@
 #### Updated
 - `@deltabox/toolchain`
   - `vite-plugin-dbx` `^3.0.0-beta.8` → `^3.0.0-beta.9`
-
 
 ## 3.0.0-beta.8 (November 2026)
 
@@ -1777,7 +1880,6 @@
   - `vitepress-plugin-group-icons` `^1.8.1` → `^1.8.2`
   - `vitepress-plugin-llms` `^1.14.0` → `^1.15.0`
 
-
 ## 3.0.0-beta.7 (November 2026)
 
 <details>
@@ -1837,7 +1939,6 @@
 - `@deltabox/toolchain-docs`
   - `vite` `^5.4.14` → `^6.4.5`
 
-
 ## 3.0.0-beta.6 (November 2026)
 
 <details>
@@ -1852,7 +1953,6 @@
 #### Updated
 - `@deltabox/toolchain`
   - `vite-plugin-dbx` `^3.0.0-beta.5` → `^3.0.0-beta.6`
-
 
 ## 3.0.0-beta.5 (November 2026)
 
@@ -1869,7 +1969,6 @@
 #### Updated
 - `@deltabox/toolchain`
   - `vite-plugin-dbx` `^3.0.0-beta.4` → `^3.0.0-beta.5`
-
 
 ## 3.0.0-beta.4 (November 2026)
 
@@ -1909,7 +2008,6 @@
 - `@deltabox/toolchain`
   - `vite-plugin-dbx` `^3.0.0-beta.3` → `^3.0.0-beta.4`
 
-
 ## 3.0.0-beta.3 (November 2026)
 
 <details>
@@ -1935,7 +2033,6 @@
 - `@deltabox/toolchain`
   - `vite-plugin-dbx` `^3.0.0-beta.1` → `^3.0.0-beta.3`
 
-
 ## 3.0.0-beta.2 (November 2026)
 
 <details>
@@ -1952,7 +2049,6 @@
 - `@deltabox/toolchain`
   - `vite-plugin-dbx` `^2.6.1` → `^3.0.0-beta.1`
 
-
 ## 3.0.0-beta.1 (November 2026)
 
 <details>
@@ -1962,7 +2058,6 @@
 - Load build configs on a clean checkout ([#22812b8](https://github.com/deltabox-studio/toolchain/commit/22812b8) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.0 (November 2026)
 
@@ -2448,7 +2543,6 @@
   - `vite` `catalog:`
   - `vitest` `catalog:`
 
-
 ## 2.6.1 (November 2026)
 
 <details>
@@ -2470,7 +2564,6 @@
 
 </details>
 
-
 ## 2.6.0 (November 2026)
 
 <details>
@@ -2490,7 +2583,6 @@
 </ul>
 
 </details>
-
 
 ## 2.5.0 (November 2026)
 
@@ -2785,7 +2877,6 @@
 - `toolchain-vscode`
   - `vite` `catalog:`
 
-
 ## 2.4.0 (November 2026)
 
 <details>
@@ -2918,7 +3009,6 @@
 - `@deltabox/toolchain-project`
   - `@clack/prompts` `catalog:`
 
-
 ## 2.3.4 (November 2026)
 
 <details>
@@ -2937,7 +3027,6 @@
 </ul>
 
 </details>
-
 
 ## 2.3.3 (November 2026)
 
@@ -2975,7 +3064,6 @@
 
 </details>
 
-
 ## 2.3.2 (November 2026)
 
 <details>
@@ -2994,7 +3082,6 @@
 </ul>
 
 </details>
-
 
 ## 2.3.1 (November 2026)
 
@@ -3084,7 +3171,6 @@
 </ul>
 
 </details>
-
 
 ## 2.3.0 (November 2026)
 
@@ -3207,7 +3293,6 @@
   - `eslint` `catalog:`
   - `prettier` `catalog:`
 
-
 ## 2.2.0 (November 2026)
 
 <details>
@@ -3252,7 +3337,6 @@
   - `@vscode/test-cli` `^0.0.15`
   - `@vscode/test-electron` `^3.1.0`
 
-
 ## 2.1.3 (November 2026)
 
 <details>
@@ -3272,7 +3356,6 @@
 
 </details>
 
-
 ## 2.1.2 (November 2026)
 
 <details>
@@ -3282,7 +3365,6 @@
 - Align Home action icons with provider commands ([#05fd6c8](https://github.com/deltabox-studio/toolchain/commit/05fd6c8) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 2.1.1 (October 2026)
 
@@ -3303,7 +3385,6 @@
 
 </details>
 
-
 ## 2.1.0 (October 2026)
 
 <details>
@@ -3322,7 +3403,6 @@
 </ul>
 
 </details>
-
 
 ## 2.0.1 (October 2026)
 
@@ -3388,7 +3468,6 @@
 #### Added
 - `@deltabox/toolchain-docs`
   - `vite-plugin-vitepress-auto-sidebar` `^1.7.1`
-
 
 ## 2.0.0 (October 2026)
 
@@ -4171,7 +4250,6 @@
 - `@deltabox/toolchain-project`
   - `@deltabox/toolchain-biome` `workspace:*`
 
-
 ## 1.11.4 (October 2026)
 
 <details>
@@ -4188,7 +4266,6 @@
 - Rearranged views order ([#0620097](https://github.com/deltabox-studio/toolchain/commit/0620097) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.11.3 (October 2026)
 
@@ -4225,7 +4302,6 @@
 
 </details>
 
-
 ## 1.11.2 (October 2026)
 
 <details>
@@ -4234,7 +4310,6 @@
 - Update `README.md` ([#3e7f4e1](https://github.com/deltabox-studio/toolchain/commit/3e7f4e1) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.11.1 (October 2026)
 
@@ -4335,7 +4410,6 @@
   - `vitepress-carbon` `^1.7.0`
   - `vitepress-plugin-group-icons` `^1.8.1`
 
-
 ## 1.11.0 (October 2026)
 
 <details>
@@ -4422,7 +4496,6 @@
 
 </details>
 
-
 ## 1.10.4 (October 2026)
 
 <details>
@@ -4431,7 +4504,6 @@
 - Removed video preview dimensions ([#322b4b1](https://github.com/deltabox-studio/toolchain/commit/322b4b1) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.10.3 (October 2026)
 
@@ -4475,7 +4547,6 @@
 
 </details>
 
-
 ## 1.10.2 (October 2026)
 
 <details>
@@ -4485,7 +4556,6 @@
 - Updated extension description & more ([#48993f0](https://github.com/deltabox-studio/toolchain/commit/48993f0) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.10.1 (October 2026)
 
@@ -4508,7 +4578,6 @@
 </ul>
 
 </details>
-
 
 ## 1.10.0 (October 2026)
 
@@ -4606,7 +4675,6 @@
 
 </details>
 
-
 ## 1.9.2 (October 2026)
 
 <details>
@@ -4615,7 +4683,6 @@
 - Added `llms` entry to the sidebar ([#098cc7e](https://github.com/deltabox-studio/toolchain/commit/098cc7e) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.9.1 (October 2026)
 
@@ -4635,7 +4702,6 @@
 </ul>
 
 </details>
-
 
 ## 1.9.0 (October 2026)
 
@@ -4690,7 +4756,6 @@
 </ul>
 
 </details>
-
 
 ## 1.8.0 (October 2026)
 
@@ -4912,7 +4977,6 @@
   - `@deltabox/toolchain-core` `workspace:*`
   - `glob` `catalog:`
 
-
 ## 1.7.8 (October 2026)
 
 <details>
@@ -4943,7 +5007,6 @@
   - `typescript` `catalog:`
   - `vitest` `catalog:`
 
-
 ## 1.7.7 (October 2026)
 
 <details>
@@ -4953,7 +5016,6 @@
 - Upload `release-vscode.yml` pipeline ([#3080357](https://github.com/deltabox-studio/toolchain/commit/3080357) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.7.6 (October 2026)
 
@@ -4974,7 +5036,6 @@
 
 </details>
 
-
 ## 1.7.5 (October 2026)
 
 <details>
@@ -4983,7 +5044,6 @@
 - Revert `extend` value to `tsconfig.base.json` for vscode workspace's `tsconfig.default.json` ([#96e021e](https://github.com/deltabox-studio/toolchain/commit/96e021e) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.7.4 (October 2026)
 
@@ -4994,7 +5054,6 @@
 - Extending root `tsconfig.json` instead of root `tsconfig.base.json` ([#9aa9669](https://github.com/deltabox-studio/toolchain/commit/9aa9669) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.7.3 (October 2026)
 
@@ -5023,7 +5082,6 @@
 
 </details>
 
-
 ## 1.7.2 (October 2026)
 
 <details>
@@ -5049,7 +5107,6 @@
 - Remove `azure-pipelines.yml` ([#7965965](https://github.com/deltabox-studio/toolchain/commit/7965965) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.7.1 (October 2026)
 
@@ -5080,7 +5137,6 @@
   - `tsdown` `catalog:`
   - `typescript` `catalog:`
   - `vitest` `catalog:`
-
 
 ## 1.7.0 (October 2026)
 
@@ -5130,7 +5186,6 @@
 
 </details>
 
-
 ## 1.6.1 (October 2026)
 
 <details>
@@ -5149,7 +5204,6 @@
 </ul>
 
 </details>
-
 
 ## 1.6.0 (October 2026)
 
@@ -5253,7 +5307,6 @@
 
 </details>
 
-
 ## 1.5.0 (October 2026)
 
 <details>
@@ -5272,7 +5325,6 @@
 </ul>
 
 </details>
-
 
 ## 1.4.1 (October 2026)
 
@@ -5304,7 +5356,6 @@
 </ul>
 
 </details>
-
 
 ## 1.4.0 (October 2026)
 
@@ -5479,7 +5530,6 @@
 - `@deltabox/toolchain`
   - `vite-plus` `^1.2.0` → `>=1`
 
-
 ## 1.3.1 (October 2026)
 
 <details>
@@ -5490,7 +5540,6 @@
 - Update features descriptions ([#e9c0a6d](https://github.com/deltabox-studio/toolchain/commit/e9c0a6d) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.3.0 (October 2026)
 
@@ -5669,7 +5718,6 @@
 - `@deltabox/toolchain-shared`
   - `picocolors` `catalog:`
 
-
 ## 1.2.8 (October 2026)
 
 <details>
@@ -5688,7 +5736,6 @@
 
 </details>
 
-
 ## 1.2.7 (October 2026)
 
 <details>
@@ -5706,7 +5753,6 @@
 </ul>
 
 </details>
-
 
 ## 1.2.6 (October 2026)
 
@@ -5744,7 +5790,6 @@
 
 </details>
 
-
 ## 1.2.5 (October 2026)
 
 <details>
@@ -5764,7 +5809,6 @@
 
 </details>
 
-
 ## 1.2.4 (October 2026)
 
 <details>
@@ -5773,7 +5817,6 @@
 - Update documentation ([#3880aaa](https://github.com/deltabox-studio/toolchain/commit/3880aaa) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.2.3 (October 2026)
 
@@ -5784,7 +5827,6 @@
 
 </details>
 
-
 ## 1.2.2 (October 2026)
 
 <details>
@@ -5793,7 +5835,6 @@
 - Update config generator documentation ([#8305ef8](https://github.com/deltabox-studio/toolchain/commit/8305ef8) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.2.1 (October 2026)
 
@@ -5813,7 +5854,6 @@
 - Update description and tags ([#64b64aa](https://github.com/deltabox-studio/toolchain/commit/64b64aa) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.2.0 (October 2026)
 
@@ -5869,7 +5909,6 @@
 
 </details>
 
-
 ## 1.1.24 (October 2026)
 
 <details>
@@ -5879,7 +5918,6 @@
 
 </details>
 
-
 ## 1.1.23 (October 2026)
 
 <details>
@@ -5888,7 +5926,6 @@
 - Using different logo for the hero ([#552172d](https://github.com/deltabox-studio/toolchain/commit/552172d) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.1.22 (October 2026)
 
@@ -5909,7 +5946,6 @@
 </ul>
 
 </details>
-
 
 ## 1.1.21 (October 2026)
 
@@ -5946,7 +5982,6 @@
 
 </details>
 
-
 ## 1.1.20 (October 2026)
 
 <details>
@@ -5966,7 +6001,6 @@
 
 </details>
 
-
 ## 1.1.19 (October 2026)
 
 <details>
@@ -5985,7 +6019,6 @@
 </ul>
 
 </details>
-
 
 ## 1.1.18 (October 2026)
 
@@ -6020,7 +6053,6 @@
 
 </details>
 
-
 ## 1.1.17 (October 2026)
 
 <details>
@@ -6040,7 +6072,6 @@
 
 </details>
 
-
 ## 1.1.16 (October 2026)
 
 <details>
@@ -6051,7 +6082,6 @@
 
 </details>
 
-
 ## 1.1.15 (October 2026)
 
 <details>
@@ -6060,7 +6090,6 @@
 - Formatted `README.md` ([#4485c48](https://github.com/deltabox-studio/toolchain/commit/4485c48) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.1.14 (October 2026)
 
@@ -6071,7 +6100,6 @@
 
 </details>
 
-
 ## 1.1.13 (October 2026)
 
 <details>
@@ -6081,7 +6109,6 @@
 
 </details>
 
-
 ## 1.1.12 (October 2026)
 
 <details>
@@ -6090,7 +6117,6 @@
 - Disable npm provenance (unsupported from a private repo) ([#f118193](https://github.com/deltabox-studio/toolchain/commit/f118193) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.1.11 (October 2026)
 
@@ -6111,7 +6137,6 @@
 
 </details>
 
-
 ## 1.1.10 (October 2026)
 
 <details>
@@ -6120,7 +6145,6 @@
 - Removed unnecessary shields ([#1efbe68](https://github.com/deltabox-studio/toolchain/commit/1efbe68) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.1.9 (October 2026)
 
@@ -6139,7 +6163,6 @@
 
 </details>
 
-
 ## 1.1.8 (October 2026)
 
 <details>
@@ -6148,7 +6171,6 @@
 - Hide the site title next to the navbar logo ([#c7935ec](https://github.com/deltabox-studio/toolchain/commit/c7935ec) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.1.7 (October 2026)
 
@@ -6159,7 +6181,6 @@
 
 </details>
 
-
 ## 1.1.6 (October 2026)
 
 <details>
@@ -6168,7 +6189,6 @@
 - Use `box2d.svg` for the navbar/hero logo and `box2d_bg.svg` for the favicon ([#2c7a094](https://github.com/deltabox-studio/toolchain/commit/2c7a094) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.1.5 (October 2026)
 
@@ -6179,7 +6199,6 @@
 - Bump only the version field and stage only owned files ([#8b14cc9](https://github.com/deltabox-studio/toolchain/commit/8b14cc9) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.1.4 (October 2026)
 
@@ -6197,7 +6216,6 @@
 
 </details>
 
-
 ## 1.1.3 (October 2026)
 
 <details>
@@ -6208,7 +6226,6 @@
 
 </details>
 
-
 ## 1.1.2 (October 2026)
 
 <details>
@@ -6218,7 +6235,6 @@
 - Fix `CHANGELOG.md` mojibake and add backticks to code refs ([#6b721eb](https://github.com/deltabox-studio/toolchain/commit/6b721eb) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.1.1 (October 2026)
 
@@ -6255,7 +6271,6 @@
 
 </details>
 
-
 ## 1.1.0 (October 2026)
 
 <details>
@@ -6288,7 +6303,6 @@
 - `@deltabox/toolchain-vite`
   - `vite` `>=5`
 
-
 ## 1.0.8 (October 2026)
 
 <details>
@@ -6307,7 +6321,6 @@
 </ul>
 
 </details>
-
 
 ## 1.0.7 (October 2026)
 
@@ -6336,7 +6349,6 @@
 
 </details>
 
-
 ## 1.0.6 (October 2026)
 
 <details>
@@ -6353,7 +6365,6 @@
 
 </details>
 
-
 ## 1.0.5 (October 2026)
 
 <details>
@@ -6362,7 +6373,6 @@
 - Update tagline ([#e1fa86e](https://github.com/deltabox-studio/toolchain/commit/e1fa86e) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.0.4 (October 2026)
 
@@ -6379,7 +6389,6 @@
 - Fix grammar in the package description ([#8a199b8](https://github.com/deltabox-studio/toolchain/commit/8a199b8) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.0.3 (October 2026)
 
@@ -6398,7 +6407,6 @@
 
 </details>
 
-
 ## 1.0.2 (October 2026)
 
 <details>
@@ -6408,7 +6416,6 @@
 - Update the release workflow reference fixture ([#e7efe0a](https://github.com/deltabox-studio/toolchain/commit/e7efe0a) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.0.1 (October 2026)
 
