@@ -1,8 +1,40 @@
 # Changelog
 
-## 3.0.0-beta.33 (December 2026)
+## 3.0.0 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Vscode
+- Add the stable Marketplace VSIX build script ([#3b00e76](https://github.com/deltabox-studio/toolchain/commit/3b00e76) by [T0chi](https://github.com/T0chi))
+- Apply the Marketplace version mapping to stable releases ([#6701387](https://github.com/deltabox-studio/toolchain/commit/6701387) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<details>
+<summary>Documentation</summary>
+
+- Add the VS Code Marketplace badge ([#9fad573](https://github.com/deltabox-studio/toolchain/commit/9fad573) by [T0chi](https://github.com/T0chi))
+
+#### Config
+- Document the cleanup --json flag ([#2d31cd3](https://github.com/deltabox-studio/toolchain/commit/2d31cd3) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<details>
+<summary>CI</summary>
+
+#### Release
+- Publish the VS Code extension from the release workflow ([#1de28e6](https://github.com/deltabox-studio/toolchain/commit/1de28e6) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.0.0-beta.33 (December 2026)
 
 <details>
 <summary>New features</summary>
@@ -23,9 +55,6 @@
 </ul>
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.0.0-beta.32 (December 2026)
 
