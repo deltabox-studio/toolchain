@@ -1,3 +1,5 @@
+import { execSync } from 'node:child_process';
+
 import { defineConfig } from 'vite-plus';
 
 import { dbx } from '@deltabox/toolchain/vite';
@@ -37,6 +39,20 @@ export default defineConfig({
                     nodeVersion: '22',
                     packageManager: 'yarn',
                     packageManagerVersion: '4.17.1',
+                },
+                hooks: {
+                    // The dev shell is generated from the stable extension
+                    // manifest, including its version. Regenerate it after a
+                    // changelog bump so the version commit includes the dev
+                    // package.json instead of leaving `sync --check` to fail on
+                    // the next CI run.
+                    afterVersion: ({ cwd }) => {
+                        execSync('yarn apply:manifest:dev:sync', {
+                            cwd,
+                            stdio: 'inherit',
+                            windowsHide: true,
+                        });
+                    },
                 },
                 // Generate each workspace `tsconfig.json` from its
                 // `tsconfig.default.json`, wiring the shared `paths` from
