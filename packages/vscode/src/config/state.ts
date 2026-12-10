@@ -88,7 +88,11 @@ export function createEnabledToggle({
         await config().update('enabled', value, target);
         const root = projectRoot();
         if (root) {
-            await runCli(root, [value ? 'enable' : 'disable', `--${scope}`]);
+            // Enabling/toggling is a setting change, not a long-running action:
+            // keep it out of the reusable terminal.
+            await runCli(root, [value ? 'enable' : 'disable', `--${scope}`], {
+                terminal: false,
+            });
         }
         // Re-resolve from the CLI/config so the project config keeps precedence.
         await state.refresh();

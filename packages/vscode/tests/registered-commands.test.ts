@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
 
-const register = vi.hoisted(() => vi.fn((_command: string) => ({ dispose() {} })));
+const register = vi.hoisted(() =>
+    vi.fn((_command: string, _handler?: (...args: unknown[]) => unknown) => ({ dispose() {} }))
+);
 
 vi.mock('vscode', () => ({
     commands: { registerCommand: register },
@@ -44,5 +46,22 @@ describe('registered commands', () => {
             .sort();
 
         expect(registered).toEqual(contributed);
+    });
+
+    it('keeps enable/disable/state out of the terminal', async () => {
+        const runRootCli = vi.fn(async () => 0);
+        registerCommands({ ...services(), runRootCli } as unknown as CommandServices);
+
+        for (const [short, args] of [
+            ['enable', ['enable']],
+            ['disable', ['disable']],
+            ['state', ['enabled', '--json']],
+        ] as const) {
+            const command = extensionManifest.getCommand(short).command;
+            const handler = register.mock.calls.find(([id]) => id === command)?.[1];
+            expect(handler).toBeTypeOf('function');
+            await handler?.();
+            expect(runRootCli).toHaveBeenLastCalledWith(args, { terminal: false });
+        }
     });
 });

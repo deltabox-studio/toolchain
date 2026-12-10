@@ -171,13 +171,13 @@ export function registerCommands(deps: CommandServices): vscode.Disposable[] {
             deps.runRootCli(['watch'])
         ),
         vscode.commands.registerCommand(extensionManifest.getCommand('enable').command, () =>
-            deps.runRootCli(['enable'])
+            deps.runRootCli(['enable'], { terminal: false })
         ),
         vscode.commands.registerCommand(extensionManifest.getCommand('disable').command, () =>
-            deps.runRootCli(['disable'])
+            deps.runRootCli(['disable'], { terminal: false })
         ),
         vscode.commands.registerCommand(extensionManifest.getCommand('state').command, () =>
-            deps.runRootCli(['enabled', '--json'])
+            deps.runRootCli(['enabled', '--json'], { terminal: false })
         ),
         vscode.commands.registerCommand(extensionManifest.getCommand('cliHelp').command, () =>
             deps.runRootCli(['-H'])

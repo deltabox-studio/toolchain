@@ -1,13 +1,13 @@
 import type * as vscode from 'vscode';
 
-import type { CapturedResult } from './cli.js';
+import type { CapturedResult, RunCliOptions } from './cli.js';
 import type { Project } from './core.js';
 import type { ProviderCommandNode, ProviderNode, RegistryItemNode, Template } from './views.js';
 
 /** Shared dependencies for the extracted extension command handlers. */
 export interface CommandDeps {
     output: vscode.OutputChannel;
-    runCli: (cwd: string, args: string[]) => Promise<number>;
+    runCli: (cwd: string, args: string[], options?: RunCliOptions) => Promise<number>;
     captureCli: (cwd: string, args: string[], timeoutMs?: number) => Promise<CapturedResult>;
     workspaceRoots: () => string[];
     /** The root of the project the user is working in. */
@@ -124,7 +124,7 @@ export interface CommandServices {
     installSkills: (cwd?: string) => Promise<void>;
     initProject: (command: string) => Promise<void>;
     runRoots: (args: string[]) => Promise<number[]>;
-    runRootCli: (args: string[]) => Promise<number>;
+    runRootCli: (args: string[], options?: RunCliOptions) => Promise<number>;
     refreshGraph: () => Promise<void>;
     goToProject: (dir: string) => void;
     toggleWorkspace: () => Promise<void>;
