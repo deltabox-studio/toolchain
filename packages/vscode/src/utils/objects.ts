@@ -1,5 +1,7 @@
+import type { InvertRecord } from 'type-fest';
+
 import type { MappedShorthandPath } from '../types/utility.js';
-import { shorthandPath } from './strings.js';
+import { shorthandPath } from './paths.js';
 
 /** Whether a value is a non-null, non-array object. */
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -44,4 +46,8 @@ export function createMappedShorthandPath<
         Object.assign(out, shorthandPath(source as Source, head));
     }
     return out as MappedShorthandPath<Source, Head, TSimplify>;
+}
+
+export function invertObject<T extends object>(obj: T): InvertRecord<T> {
+    return Object.fromEntries(Object.entries(obj).map(([k, v]) => [v, k]));
 }

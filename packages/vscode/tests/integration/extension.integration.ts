@@ -2,9 +2,13 @@ import * as assert from 'node:assert/strict';
 
 import * as vscode from 'vscode';
 
+import pkg from '../../package.json' with { type: 'json' };
+
+const extensionId = `${pkg.publisher}.${pkg.name}`;
+
 suite('deltabox toolchain extension', () => {
     test('activates and registers its commands', async () => {
-        const extension = vscode.extensions.getExtension('deltabox.toolchain-vscode');
+        const extension = vscode.extensions.getExtension(extensionId);
         assert.ok(extension, 'the extension is installed in the test host');
 
         await extension.activate();
@@ -24,7 +28,7 @@ suite('deltabox toolchain extension', () => {
     });
 
     test('ships the bundled dbx CLI', async () => {
-        const extension = vscode.extensions.getExtension('deltabox.toolchain-vscode');
+        const extension = vscode.extensions.getExtension(extensionId);
         assert.ok(extension, 'the extension is installed in the test host');
 
         const cli = vscode.Uri.joinPath(extension.extensionUri, 'dist', 'dbx.cjs');

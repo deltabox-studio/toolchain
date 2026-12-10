@@ -7,7 +7,6 @@ import type {
 
 export * from './base.js';
 export * from './keywords.js';
-export * from './quick-actions.js';
 
 export function getExtensionBaseConstants<
     T extends Partial<ExtensionBaseConstantsOptions>,

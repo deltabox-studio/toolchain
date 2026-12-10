@@ -1,5 +1,8 @@
 import type { Simplify } from 'type-fest';
 
+/** A literal template token-to-value map (eg. `DBX_NONCE` -> the nonce). */
+export type StringTokenValues = Record<string, string | number | boolean | null | undefined>;
+
 export type SplitPathSegments<
     Source extends string,
     Head extends string = string,

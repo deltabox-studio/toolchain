@@ -1,5 +1,4 @@
 import pkg from '../../package.json' with { type: 'json' };
-import { DEFAULT_HOME_QUICK_ACTIONS } from '../constants/index.js';
 import type {
     CreateExtensionManifestOverridesHandler,
     IExtensionManifestBase,
@@ -105,7 +104,7 @@ function _createExtensionManifest<TOverrides extends CreateExtensionManifestOver
         ],
         ..._overrides,
     })
-        .setColor(ctx => ({
+        .setColor(({ ctx }) => ({
             id: `${ctx.constants.EXTENSION_SCOPE}.managedFileForeground`,
             description: `Foreground color (and \`㏈x\` badge) for files managed by the ${ctx.constants.EXTENSION_DISPLAY_NAME}.`,
             defaults: {
@@ -115,7 +114,7 @@ function _createExtensionManifest<TOverrides extends CreateExtensionManifestOver
                 highContrastLight: '#174D9FCC',
             },
         }))
-        .setCommands(ctx => [
+        .setCommands(({ ctx }) => [
             {
                 command: `${ctx.constants.EXTENSION_COMMAND_PREFIX}.sync`,
                 title: 'Sync active project',
@@ -550,7 +549,7 @@ function _createExtensionManifest<TOverrides extends CreateExtensionManifestOver
                 icon: '$(folder-library)',
             },
         ])
-        .setViewsContainer(ctx => ({
+        .setViewsContainer(({ ctx }) => ({
             activitybar: [
                 {
                     id: ctx.constants.EXTENSION_VIEW_CONTAINER_ID,
@@ -559,7 +558,7 @@ function _createExtensionManifest<TOverrides extends CreateExtensionManifestOver
                 },
             ],
         }))
-        .setViews(ctx => ({
+        .setViews(({ ctx }) => ({
             [ctx.constants.EXTENSION_VIEW_CONTAINER_ID]: [
                 {
                     id: ctx.constants.EXTENSION_VIEW_ID.home,
@@ -601,7 +600,7 @@ function _createExtensionManifest<TOverrides extends CreateExtensionManifestOver
                 },
             ],
         }))
-        .setViewsWelcome(ctx => [
+        .setViewsWelcome(({ ctx }) => [
             {
                 view: ctx.constants.EXTENSION_VIEW_ID.providers,
                 contents: `No providers available. [Add provider](command:${ctx.constants.EXTENSION_COMMAND_PREFIX}.providers.add)`,
@@ -623,7 +622,7 @@ function _createExtensionManifest<TOverrides extends CreateExtensionManifestOver
                 contents: `No managed files yet. Run [Sync active project](command:${ctx.constants.EXTENSION_COMMAND_PREFIX}.sync).`,
             },
         ])
-        .setMenus(ctx => ({
+        .setMenus(({ ctx }) => ({
             'view/title': [
                 {
                     command: `${ctx.constants.EXTENSION_COMMAND_PREFIX}.syncSelected`,
@@ -846,157 +845,240 @@ function _createExtensionManifest<TOverrides extends CreateExtensionManifestOver
                 },
             ],
         }))
-        .setConfiguration(ctx => ({
-            title: ctx.constants.EXTENSION_DISPLAY_NAME,
-            properties: {
-                [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.enabled` as const]: {
-                    type: 'boolean',
-                    default: ctx.constants.EXTENSION_SCOPE === ctx.constants.EXTENSION_PUBLISHER,
-                    description:
-                        "Auto sync/generate on watched file changes. A project's `toolchain.enabled` config takes precedence over this setting. Only one of the stable and dev extensions can be enabled at once.",
-                },
-                [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.quickActions` as const]: {
-                    type: 'array',
-                    description:
-                        'Home quick actions, in display order. Commands use their shorthand ids so the stable and dev extensions resolve the correct full command ids.',
-                    items: {
-                        type: 'object',
-                        required: ['title', 'command'],
-                        properties: {
-                            title: { type: 'string' },
-                            command: {
-                                type: 'string',
-                                enum: Object.keys(ctx.meta.commandMappedIds),
-                            },
-                            variant: {
-                                type: 'string',
-                                enum: ['primary', 'secondary'],
-                                default: 'secondary',
+        .setConfiguration(({ ctx, getCommandsOptions }) => {
+            const nonTerminalActionIds = new Set<(typeof ctx.meta.commandIdsShort)[number]>([
+                'actions',
+                'actions.run',
+                'chooseDbxSource',
+                'disable',
+                'enable',
+                'goToProject',
+                'installMcp',
+                'installSkills',
+                'providers.add',
+                'providers.copyId',
+                'providers.openHomepage',
+                'providers.refresh',
+                'providers.remove',
+                'refresh',
+                'refreshFiles',
+                'registry.addItem',
+                'registry.new',
+                'registry.open',
+                'registry.refresh',
+                'registry.remove',
+                'registry.removeOne',
+                'selectVersion',
+                'templateAdd',
+                'templateRemove',
+                'templates.add',
+                'templates.copyId',
+                'templates.refresh',
+                'templates.removeSource',
+                'templates.source',
+                'toggle',
+                'version',
+            ]);
+
+            const defaultQuickActions = getCommandsOptions()
+                .filter(cmd => {
+                    switch (cmd.command) {
+                        case `${ctx.constants.EXTENSION_COMMAND_PREFIX}.providers.add`:
+                        case `${ctx.constants.EXTENSION_COMMAND_PREFIX}.templateAdd`:
+                        case `${ctx.constants.EXTENSION_COMMAND_PREFIX}.syncCheck`:
+                        case `${ctx.constants.EXTENSION_COMMAND_PREFIX}.syncTsconfig`:
+                        case `${ctx.constants.EXTENSION_COMMAND_PREFIX}.fmt`:
+                        case `${ctx.constants.EXTENSION_COMMAND_PREFIX}.lint`:
+                        case `${ctx.constants.EXTENSION_COMMAND_PREFIX}.refresh`:
+                        case `${ctx.constants.EXTENSION_COMMAND_PREFIX}.migrate`:
+                        case `${ctx.constants.EXTENSION_COMMAND_PREFIX}.installMcp`:
+                        case `${ctx.constants.EXTENSION_COMMAND_PREFIX}.installSkills`:
+                            return true;
+                        default:
+                            return false;
+                    }
+                })
+                .map(cmd => ({
+                    title: cmd.title,
+                    command: ctx.meta.commandMappedIdsInverted[cmd.command],
+                    variant: 'secondary',
+                }));
+
+            return {
+                title: ctx.constants.EXTENSION_DISPLAY_NAME,
+                properties: {
+                    [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.enabled` as const]: {
+                        type: 'boolean',
+                        default:
+                            ctx.constants.EXTENSION_SCOPE === ctx.constants.EXTENSION_PUBLISHER,
+                        description:
+                            "Auto sync/generate on watched file changes. A project's `toolchain.enabled` config takes precedence over this setting. Only one of the stable and dev extensions can be enabled at once.",
+                    },
+                    [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.quickActions` as const]: {
+                        type: 'array',
+                        description:
+                            'Home quick actions, in display order. Commands use their shorthand ids so the stable and dev extensions resolve the correct full command ids.',
+                        items: {
+                            type: 'object',
+                            required: ['title', 'command'],
+                            properties: {
+                                title: { type: 'string' },
+                                command: {
+                                    type: 'string',
+                                    enum: ctx.meta.commandIdsShort,
+                                },
+                                variant: {
+                                    type: 'string',
+                                    enum: ['primary', 'secondary'],
+                                    default: 'secondary',
+                                },
                             },
                         },
+                        default: defaultQuickActions,
                     },
-                    default: DEFAULT_HOME_QUICK_ACTIONS.map(action => ({ ...action })),
-                },
-                [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.debounce` as const]: {
-                    type: 'number',
-                    default: 300,
-                    description: 'Debounce (ms) before running a sync.',
-                },
-                [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.command` as const]: {
-                    type: 'string',
-                    default: 'sync',
-                    description: 'The dbx command to run on change.',
-                },
-                [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.manageConfigless` as const]: {
-                    type: 'boolean',
-                    default: false,
-                    description:
-                        'Manage projects without their own dbx.config.* by inheriting the nearest ancestor config. Disabled by default so configless projects are left untouched.',
-                },
-                [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.showActionNotifications` as const]: {
-                    type: 'boolean',
-                    default: true,
-                    description:
-                        'Show notification when running actions: the action name, resolved options and a Cancel button while the CLI runs.',
-                },
-                [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.containerizeTemplates` as const]: {
-                    type: 'boolean',
-                    default: false,
-                    description:
-                        'Generate Docker artifacts when scaffolding a new project (also prompted per create). Disabled by default.',
-                },
-                [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.decorateManagedFiles` as const]: {
-                    type: 'boolean',
-                    default: true,
-                    description: `Show a \`㏈x\` badge and the \`${ctx.constants.EXTENSION_SCOPE}.managedFileForeground\` color on files recorded in the project manifests.`,
-                },
-                [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.formatManagedFiles` as const]: {
-                    type: 'boolean',
-                    default: true,
-                    description:
-                        'Format the managed files written by `dbx sync` (adds `--no-format` when disabled).',
-                },
-                [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.formatManagedFilesFix` as const]: {
-                    type: 'boolean',
-                    default: true,
-                    description:
-                        'Rewrite managed files when formatting instead of running the formatter in check mode (adds `--no-format-fix` when disabled).',
-                },
-                [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.formatManagedFilesCommand` as const]: {
-                    type: 'string',
-                    default: '',
-                    description:
-                        'Override the managed-file formatter command (`{files}` expands to the files). Empty uses the formatter the CLI detects.',
-                },
-                [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.formatManagedFilesExclude` as const]: {
-                    type: 'array',
-                    items: {
+                    [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.debounce` as const]: {
+                        type: 'number',
+                        default: 300,
+                        description: 'Debounce (ms) before running a sync.',
+                    },
+                    [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.command` as const]: {
                         type: 'string',
+                        default: 'sync',
+                        description: 'The dbx command to run on change.',
                     },
-                    default: [],
-                    description:
-                        'Managed files to leave unformatted (globs; passed to `dbx sync --format-exclude`).',
-                },
-                [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.enableFormatImportGroupDefaults` as const]:
-                    {
+                    [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.manageConfigless` as const]: {
+                        type: 'boolean',
+                        default: false,
+                        description:
+                            'Manage projects without their own dbx.config.* by inheriting the nearest ancestor config. Disabled by default so configless projects are left untouched.',
+                    },
+                    [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.showActionNotifications` as const]:
+                        {
+                            type: 'boolean',
+                            default: true,
+                            description:
+                                'Show notifications when running actions: the action name, resolved options and a Cancel button while the CLI runs, and the result of short commands after success.',
+                        },
+                    [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.openTerminalOnAction` as const]: {
                         type: 'boolean',
                         default: true,
                         description:
-                            'Add the resolved workspace custom group to Oxfmt `sortImports` when syncing or generating configs. Set to false to manage import groups yourself.',
+                            'Open the reusable dbx terminal when running an action. When disabled, action output stays in the output channel.',
                     },
-                [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.version` as const]: {
-                    type: 'string',
-                    default: '',
-                    description:
-                        "Pin the @deltabox/toolchain version this workspace runs (empty = auto: the project's install or the extension's bundled CLI).",
-                },
-                [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.style.horizontal` as const]: {
-                    type: ['boolean', 'string'],
-                    enum: [true, false, 'auto'],
-                    default: 'auto',
-                    description:
-                        "Lay out the Home dashboard columns horizontally (side by side). 'auto' follows the Home view's width/orientation and the breakpoints; true/false force the mode.",
-                },
-                [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.style.breakpoints` as const]: {
-                    type: 'array',
-                    items: {
-                        type: 'number',
+                    [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.openTerminalOnSelectedActions` as const]:
+                        {
+                            type: 'array',
+                            description:
+                                'Actions that open the dbx terminal. Commands use their shorthand ids so the stable and dev extensions resolve the correct full command ids. Actions not listed show their result as a notification instead.',
+                            items: {
+                                type: 'string',
+                                enum: ctx.meta.commandIdsShort,
+                            },
+                            default: ctx.meta.commandIdsShort.filter(
+                                id => !nonTerminalActionIds.has(id)
+                            ),
+                        },
+                    [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.containerizeTemplates` as const]: {
+                        type: 'boolean',
+                        default: false,
+                        description:
+                            'Generate Docker artifacts when scaffolding a new project (also prompted per create). Disabled by default.',
                     },
-                    minItems: 4,
-                    maxItems: 4,
-                    default: [300, 450, 854, 1000],
-                    description:
-                        'Home dashboard width breakpoints in pixels (exactly four values). They control when the cards/buttons switch between one, two, three and four columns.',
-                },
-                [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.watch` as const]: {
-                    type: 'array',
-                    items: {
+                    [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.decorateManagedFiles` as const]: {
+                        type: 'boolean',
+                        default: true,
+                        description: `Show a \`㏈x\` badge and the \`${ctx.constants.EXTENSION_SCOPE}.managedFileForeground\` color on files recorded in the project manifests.`,
+                    },
+                    [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.formatManagedFiles` as const]: {
+                        type: 'boolean',
+                        default: true,
+                        description:
+                            'Format the managed files written by `dbx sync` (adds `--no-format` when disabled).',
+                    },
+                    [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.formatManagedFilesFix` as const]: {
+                        type: 'boolean',
+                        default: true,
+                        description:
+                            'Rewrite managed files when formatting instead of running the formatter in check mode (adds `--no-format-fix` when disabled).',
+                    },
+                    [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.formatManagedFilesCommand` as const]:
+                        {
+                            type: 'string',
+                            default: '',
+                            description:
+                                'Override the managed-file formatter command (`{files}` expands to the files). Empty uses the formatter the CLI detects.',
+                        },
+                    [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.formatManagedFilesExclude` as const]:
+                        {
+                            type: 'array',
+                            items: {
+                                type: 'string',
+                            },
+                            default: [],
+                            description:
+                                'Managed files to leave unformatted (globs; passed to `dbx sync --format-exclude`).',
+                        },
+                    [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.enableFormatImportGroupDefaults` as const]:
+                        {
+                            type: 'boolean',
+                            default: true,
+                            description:
+                                'Add the resolved workspace custom group to Oxfmt `sortImports` when syncing or generating configs. Set to false to manage import groups yourself.',
+                        },
+                    [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.version` as const]: {
                         type: 'string',
+                        default: '',
+                        description:
+                            "Pin the @deltabox/toolchain version this workspace runs (empty = auto: the project's install or the extension's bundled CLI).",
                     },
-                    default: [],
-                    description:
-                        "Input globs that trigger a sync. Leave empty (the default) to watch the inputs resolved from each project's dbx.config (the config file plus the tsconfig inputs, honouring custom `tsconfig.rootFile`/`defaultFile` names). Any explicitly set value, even an empty list, replaces them. Generated outputs are never watched (prevents sync loops).",
-                },
-                [`${ctx.constants.EXTENSION_SCOPE}.registrySearchPaths` as const]: {
-                    type: 'array',
-                    items: {
-                        type: 'string',
+                    [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.style.horizontal` as const]: {
+                        type: ['boolean', 'string'],
+                        enum: [true, false, 'auto'],
+                        default: 'auto',
+                        description:
+                            "Lay out the Home dashboard columns horizontally (side by side). 'auto' follows the Home view's width/orientation and the breakpoints; true/false force the mode.",
                     },
-                    default: [],
-                    description:
-                        'Global template search paths (directories or http(s) registry URLs). Synced with the ~/.dbx/toolchain/cli/config.json registry.',
-                },
-                [`${ctx.constants.EXTENSION_SCOPE}.providerRegistrySearchPaths` as const]: {
-                    type: 'array',
-                    items: {
-                        type: 'string',
+                    [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.style.breakpoints` as const]: {
+                        type: 'array',
+                        items: {
+                            type: 'number',
+                        },
+                        minItems: 4,
+                        maxItems: 4,
+                        default: [300, 450, 854, 1000],
+                        description:
+                            'Home dashboard width breakpoints in pixels (exactly four values). They control when the cards/buttons switch between one, two, three and four columns.',
                     },
-                    default: [],
-                    description:
-                        'Global provider search paths (JSON files/directories or http(s) registry URLs). Synced with the ~/.dbx/toolchain/cli/config.json registry.',
+                    [`${ctx.constants.EXTENSION_COMMAND_PREFIX}.watch` as const]: {
+                        type: 'array',
+                        items: {
+                            type: 'string',
+                        },
+                        default: [],
+                        description:
+                            "Input globs that trigger a sync. Leave empty (the default) to watch the inputs resolved from each project's dbx.config (the config file plus the tsconfig inputs, honouring custom `tsconfig.rootFile`/`defaultFile` names). Any explicitly set value, even an empty list, replaces them. Generated outputs are never watched (prevents sync loops).",
+                    },
+                    [`${ctx.constants.EXTENSION_SCOPE}.registrySearchPaths` as const]: {
+                        type: 'array',
+                        items: {
+                            type: 'string',
+                        },
+                        default: [],
+                        description:
+                            'Global template search paths (directories or http(s) registry URLs). Synced with the ~/.dbx/toolchain/cli/config.json registry.',
+                    },
+                    [`${ctx.constants.EXTENSION_SCOPE}.providerRegistrySearchPaths` as const]: {
+                        type: 'array',
+                        items: {
+                            type: 'string',
+                        },
+                        default: [],
+                        description:
+                            'Global provider search paths (JSON files/directories or http(s) registry URLs). Synced with the ~/.dbx/toolchain/cli/config.json registry.',
+                    },
                 },
-            },
-        }));
+            };
+        });
 
     if (!instance) instance = manifest;
     return manifest;

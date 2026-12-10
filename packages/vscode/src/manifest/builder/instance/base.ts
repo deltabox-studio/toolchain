@@ -60,9 +60,15 @@ export abstract class ExtensionManifestBuilderBase<
                 viewContainerIds: [],
                 viewIds: [],
                 commandIds: [],
+                viewContainerIdsShort: [],
+                viewIdsShort: [],
+                commandIdsShort: [],
                 viewContainerMappedIds: {},
                 viewMappedIds: {},
                 commandMappedIds: {},
+                viewContainerMappedIdsInverted: {},
+                viewMappedIdsInverted: {},
+                commandMappedIdsInverted: {},
             },
         } as unknown as Context;
 
@@ -83,9 +89,9 @@ export abstract class ExtensionManifestBuilderBase<
 
     protected resolveOptions<T extends Record<string, any>>(
         this: this,
-        options: ExtensionManifestBuilderSetOptions<this['ctx'], T>
+        options: ExtensionManifestBuilderSetOptions<this, T>
     ): T {
-        return typeof options === 'function' ? options(this.ctx) : options;
+        return typeof options === 'function' ? options(this) : options;
     }
 
     protected extendWithExtraOptions<

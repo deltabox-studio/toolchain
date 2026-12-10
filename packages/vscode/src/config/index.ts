@@ -16,6 +16,65 @@ export function config(): vscode.WorkspaceConfiguration {
     );
 }
 
+/** Read a setting, falling back when the extension host has no workspace. */
+function setting<T>(key: string, fallback: T): T {
+    try {
+        return config().get<T>(key, fallback) ?? fallback;
+    } catch {
+        return fallback;
+    }
+}
+
+/** The action shorthands whose output should open the terminal. */
+function selectedTerminalActions(): string[] {
+    try {
+        const value = vscode.workspace
+            .getConfiguration(extensionManifest.ctx.constants.EXTENSION_CONFIGURATION_SECTION)
+            .get<string[]>('openTerminalOnSelectedActions');
+        return Array.isArray(value)
+            ? value.filter((item): item is string => typeof item === 'string')
+            : [];
+    } catch {
+        return [];
+    }
+}
+
+/** The shorthand a full command id maps to (eg. `version` for `...toolchain.version`). */
+function commandShorthand(commandId: string): string | undefined {
+    for (const [short, full] of Object.entries(extensionManifest.ctx.meta.commandMappedIds)) {
+        if (full === commandId) return short;
+    }
+    return undefined;
+}
+
+/**
+ * Whether an action's CLI output should be shown in the terminal. `openTerminalOnAction`
+ * is the master switch; otherwise only actions listed in
+ * `openTerminalOnSelectedActions` use the terminal. Calls without a command id
+ * (background work or command-palette commands) follow the master switch.
+ */
+export function shouldOpenTerminal(commandId?: string): boolean {
+    if (!setting<boolean>('openTerminalOnAction', true)) return false;
+    if (!commandId) return true;
+    const selected = selectedTerminalActions();
+    if (selected.includes(commandId)) return true;
+    const short = commandShorthand(commandId);
+    return short !== undefined && selected.includes(short);
+}
+
+/**
+ * Whether a successful action should show its captured output as a notification.
+ * Only actions that do not use the terminal are eligible (the short-output
+ * actions by default).
+ */
+export function shouldNotifyResult(commandId?: string): boolean {
+    if (!commandId) return false;
+    const selected = selectedTerminalActions();
+    if (selected.includes(commandId)) return false;
+    const short = commandShorthand(commandId);
+    return short === undefined || !selected.includes(short);
+}
+
 /** Read the Home layout settings, tolerating malformed breakpoint values. */
 export function homeStyleSettings(): HomeStyleSettings {
     const value = config().get<boolean | string>('style.horizontal', 'auto');

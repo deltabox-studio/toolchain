@@ -246,7 +246,12 @@ runs at a time.
 
 Manual actions and commands run their CLI in a reusable **deltabox toolchain**
 terminal, showing the resolved command (including prompt-derived flags) and its
-output. Background auto-sync keeps using the output channel.
+output. Background auto-sync keeps using the output channel. Actions whose
+result is short (`dbx version`, enable/disable, installs, registry/template
+writes) skip the terminal and show their result as a notification after success
+when `showActionNotifications` is enabled. Change the terminal actions with
+`openTerminalOnSelectedActions`, or disable automatic terminals with
+`openTerminalOnAction`.
 
 ## Auto-sync
 
@@ -288,7 +293,9 @@ Each item names the config key to opt out with, and opens the existing file.
 | `deltabox.toolchain.debounce`                        | `300`           | Debounce (ms) before a sync.                                                                               |
 | `deltabox.toolchain.command`                         | `sync`          | The command to run on change.                                                                              |
 | `deltabox.toolchain.manageConfigless`                | `false`         | Manage projects without their own `dbx.config.*` (passes `--configless` to sync/watch).                    |
-| `deltabox.toolchain.showActionNotifications`         | `true`          | Show a notification with the action name, resolved options and a Cancel button while an action runs.       |
+| `deltabox.toolchain.showActionNotifications`         | `true`          | Show the running/cancellable action notification and the result notification for short actions.            |
+| `deltabox.toolchain.openTerminalOnAction`            | `true`          | Open the dbx terminal when running actions. Disable to keep output in the output channel.                  |
+| `deltabox.toolchain.openTerminalOnSelectedActions`   | long actions    | Actions that open the terminal (command shorthands); unlisted actions show their result as a notification. |
 | `deltabox.toolchain.containerizeTemplates`           | `false`         | Generate Docker artifacts when scaffolding a new project (also prompted per create).                       |
 | `deltabox.toolchain.formatManagedFiles`              | `true`          | Format the managed files written by `dbx sync` (adds `--no-format` when disabled).                         |
 | `deltabox.toolchain.formatManagedFilesFix`           | `true`          | Rewrite managed files when formatting instead of check mode (adds `--no-format-fix` when disabled).        |

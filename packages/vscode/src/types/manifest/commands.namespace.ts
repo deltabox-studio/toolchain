@@ -1,5 +1,9 @@
-import type { ExtensionCommandId, ExtensionCommandTitle } from './commands.js';
-import type { ExtensionMenuCommandId } from './menus.js';
+import type {
+    ExtensionCommandId,
+    ExtensionCommandIdShort,
+    ExtensionCommandTitle,
+} from './commands.js';
+import type { ExtensionMenuCommandId, ExtensionMenuCommandIdShort } from './menus.js';
 
 /**
  * VS Code built-in commands this extension invokes directly. Keeping them in a
@@ -14,6 +18,9 @@ export type BuiltinCommandId =
 
 /** Every command id the extension is allowed to execute or reference. */
 export type CommandId = ExtensionCommandId | ExtensionMenuCommandId | BuiltinCommandId;
+
+/** Every shorthand command id the extension is allowed to execute or reference. */
+export type CommandIdShort = ExtensionCommandIdShort | ExtensionMenuCommandIdShort;
 
 declare module 'vscode' {
     export namespace commands {

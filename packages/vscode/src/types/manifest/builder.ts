@@ -1,6 +1,8 @@
-import type { Merge, OmitDeep, ReadonlyDeep } from 'type-fest';
+import type { InvertRecord, Merge, OmitDeep, ReadonlyDeep } from 'type-fest';
 
-import type { IExtensionPackageJson } from '../common.js';
+import type { CleanArray, CleanTuple } from '@deltabox/toolchain-shared';
+
+import type { ICommand, IExtensionPackageJson } from '../common.js';
 import type { MappedShorthandPath, PathHead } from '../utility.js';
 import type { ExtensionBaseConstantsOptions, ExtensionBaseBaseConstants } from './base.js';
 
@@ -43,15 +45,24 @@ type ResolveContextMeta<
     Meta extends ExtensionManifestContextMeta,
 > =
     Meta extends ExtensionManifestContextMeta<
+        any,
+        any,
+        any,
+        any,
         infer ViewContainerIds,
         infer ViewIds,
         infer CommandIds,
+        any,
+        any,
+        any,
+        any,
+        any,
         any
     >
         ? ExtensionManifestContextMeta<
-              ViewContainerIds,
-              ViewIds,
-              CommandIds,
+              Extract<ViewContainerIds, readonly string[]>,
+              Extract<ViewIds, readonly string[]>,
+              Extract<CommandIds, readonly string[]>,
               Constants['EXTENSION_COMMAND_PREFIX']
           >
         : Meta;
@@ -70,21 +81,46 @@ export type ExtensionManifestContextConstants<Options extends ExtensionManifestB
     ExtensionBaseBaseConstants<Options>;
 
 export type ExtensionManifestContextMeta<
-    ViewContainerIds extends readonly string[] = readonly string[],
-    ViewIds extends readonly string[] = readonly string[],
-    CommandIds extends readonly string[] = readonly string[],
+    TViewContainerIds extends readonly string[] = readonly string[],
+    TViewIds extends readonly string[] = readonly string[],
+    TCommandIds extends readonly string[] = readonly string[],
     Scope extends string = string,
+    ViewContainerIds extends readonly string[] = CleanTuple<TViewContainerIds>,
+    ViewIds extends readonly string[] = CleanTuple<TViewIds>,
+    CommandIds extends readonly string[] = CleanTuple<TCommandIds>,
+    MappedViewContainerIds extends Record<string, string> = MappedShorthandPath<
+        ViewContainerIds[number],
+        ViewContainerIds[number]
+    >,
+    MappedViewIds extends Record<string, string> = MappedShorthandPath<
+        ViewIds[number],
+        PathHead<ViewIds[number]>
+    >,
+    MappedCommandIds extends Record<string, string> = MappedShorthandPath<
+        CommandIds[number],
+        Scope
+    >,
+    ViewContainerIdsShort = ((string & {}) | CleanArray<(keyof MappedCommandIds)[]>[number])[],
+    ViewIdsShort = ((string & {}) | CleanArray<(keyof MappedCommandIds)[]>[number])[],
+    CommandIdsShort = ((string & {}) | CleanArray<(keyof MappedCommandIds)[]>[number])[],
 > = {
     viewContainerIds: ViewContainerIds;
     viewIds: ViewIds;
     commandIds: CommandIds;
-    /** Shorthand -> full id maps, kept in sync by the builder. */
-    // View container ids have no prefix, so the map is the identity
-    // (`deltabox` -> `deltabox`); passing the id as both source and head makes
-    // `PathLeaf` return the id itself instead of stripping a namespace.
-    viewContainerMappedIds: MappedShorthandPath<ViewContainerIds[number], ViewContainerIds[number]>;
-    viewMappedIds: MappedShorthandPath<ViewIds[number], PathHead<ViewIds[number]>>;
-    commandMappedIds: MappedShorthandPath<CommandIds[number], Scope>;
+
+    viewContainerIdsShort: ViewContainerIdsShort;
+    viewIdsShort: ViewIdsShort;
+    commandIdsShort: CommandIdsShort;
+
+    viewContainerMappedIds: MappedViewContainerIds;
+    viewMappedIds: MappedViewIds;
+    commandMappedIds: MappedCommandIds;
+
+    viewContainerMappedIdsInverted: InvertRecord<
+        Extract<MappedViewContainerIds, Record<string, string>>
+    >;
+    viewMappedIdsInverted: InvertRecord<Extract<MappedViewIds, Record<string, string>>>;
+    commandMappedIdsInverted: InvertRecord<Extract<MappedCommandIds, Record<string, string>>>;
 };
 
 export type PopulateContextMetaArray<
@@ -97,6 +133,11 @@ export type PopulateContextMetaArray<
             ? [...Meta[Key], ...T]
             : Meta[Key]
         : Meta[Key];
+};
+
+/** Map a command tuple to the tuple of its literal command ids. */
+export type CommandIdTuple<T extends readonly ICommand[]> = {
+    [K in keyof T]: T[K]['command'];
 };
 
 /** Add command ids and rebuild their shorthand map. */
@@ -143,15 +184,11 @@ export type CreateExtensionManifestOverridesHandler<
     Instance extends IExtensionManifestBase<any, any, any, any>,
 > = CreateExtensionManifestOverrides | ((instance: Instance) => CreateExtensionManifestOverrides);
 
-export type ExtensionManifestBuilderSetOptions<
-    Context extends ExtensionManifestContext<any, any>,
-    T,
-> = ExtensionManifestBuilderSetHandler<Context, T> | T;
+export type ExtensionManifestBuilderSetOptions<Instance, T> =
+    | ExtensionManifestBuilderSetHandler<Instance, T>
+    | T;
 
-export type ExtensionManifestBuilderSetHandler<
-    Context extends ExtensionManifestContext<any, any>,
-    T,
-> = (ctx: Context) => T;
+export type ExtensionManifestBuilderSetHandler<Instance, T> = (instance: Instance) => T;
 
 export type ExtensionManifestBuilderOptions<
     BaseConstantsOptions extends Partial<ExtensionBaseConstantsOptions> =
