@@ -1,5 +1,7 @@
 import type * as vscode from 'vscode';
 
+import type { RunCliOptions } from './cli.js';
+
 /** The auto-sync/toolchain enabled state, split by scope. */
 export type EnabledScope = 'global' | 'workspace';
 
@@ -39,7 +41,7 @@ export interface EnabledState {
 
 export interface EnabledToggleDeps {
     state: EnabledState;
-    runCli: (cwd: string, args: string[]) => Promise<number>;
+    runCli: (cwd: string, args: string[], options?: RunCliOptions) => Promise<number>;
     rebuildWatchers: () => Promise<void>;
     /** Repaint the status bar/home view after the state changed. */
     onChanged: () => void;
@@ -67,6 +69,9 @@ export interface CompanionCache {
     };
 }
 
+/** Which extension's settings changed most recently. */
+export type CompanionOrigin = 'self' | 'counterpart';
+
 export interface CompanionState {
     readonly counterpartId: string;
     readonly counterpartScope: string;
@@ -75,8 +80,12 @@ export interface CompanionState {
     available(): boolean;
     /** Persist the dev extension's default disabled state at the initial scopes. */
     ensureDefaults(): Promise<void>;
-    /** Keep at most one of the stable/dev extensions enabled. */
-    reconcile(): Promise<void>;
+    /**
+     * Keep at most one of the stable/dev extensions enabled. `origin` lets the
+     * extension whose setting just changed win the tie instead of always
+     * deferring to the stable build.
+     */
+    reconcile(origin?: CompanionOrigin): Promise<void>;
 }
 
 export interface CompanionDeps {

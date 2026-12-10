@@ -5,7 +5,12 @@ import * as vscode from 'vscode';
 
 import { captureCli, projectRoot } from '../cli/index.js';
 import { extensionManifest } from '../manifest/index.js';
-import type { CompanionCache, CompanionDeps, CompanionState } from '../types/index.js';
+import type {
+    CompanionCache,
+    CompanionDeps,
+    CompanionOrigin,
+    CompanionState,
+} from '../types/index.js';
 
 const CACHE_KEY = 'toolchain.companion';
 const SELF_KEY = 'toolchain.self';
@@ -197,7 +202,7 @@ export function createCompanionState({
         await applySetting(EXTENSION_SCOPE, false);
     };
 
-    const reconcile = async (): Promise<void> => {
+    const reconcile = async (origin?: CompanionOrigin): Promise<void> => {
         if (busy) return;
         busy = true;
         try {
@@ -224,10 +229,14 @@ export function createCompanionState({
             }
             const other = await counterpartEnabled();
             if (current.enabled && other.enabled) {
+                // The counterpart's listener owns the conflict when its scope
+                // changed: it will disable this extension.
+                if (origin === 'counterpart') return;
+                // The user just enabled this extension, so it wins even when
+                // the counterpart was already explicitly enabled. Without the
+                // origin (activation), keep the stable build as the tie-breaker.
                 const ownExplicit = explicitSetting(EXTENSION_SCOPE) === true;
-                // The extension whose setting was explicitly enabled wins. When
-                // both are explicit, the stable extension wins.
-                if (ownExplicit && (!other.explicit || stable)) {
+                if (origin === 'self' || (ownExplicit && (!other.explicit || stable))) {
                     await disableCounterpart();
                 }
                 return;

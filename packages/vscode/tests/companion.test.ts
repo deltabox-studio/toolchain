@@ -141,6 +141,24 @@ describe('stable/dev companion state', () => {
         expect([...mocks.cache.keys()]).toContain('toolchain.companion');
     });
 
+    it('lets the just-enabled extension win when both settings are explicit', async () => {
+        mocks.values.set(currentSection, { global: true });
+        mocks.values.set(counterpartSection, { global: true });
+
+        await companion(state('setting', true)).reconcile('self');
+
+        expect(mocks.values.get(counterpartSection)?.global).toBe(false);
+    });
+
+    it('does not fight back when the counterpart just enabled itself', async () => {
+        mocks.values.set(currentSection, { global: true });
+        mocks.values.set(counterpartSection, { global: true });
+
+        await companion(state('setting', true)).reconcile('counterpart');
+
+        expect(mocks.values.get(counterpartSection)?.global).toBe(true);
+    });
+
     it('restores the counterpart setting when the dev extension is disabled', async () => {
         mocks.values.set(currentSection, { global: true });
         await companion(state('setting', true)).reconcile();

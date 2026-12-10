@@ -243,7 +243,7 @@ export function activate(context: vscode.ExtensionContext): void {
         }
         const scope = vscode.workspace.workspaceFolders?.length ? 'workspace' : 'global';
         await enabledToggle.setForScope(scope, !current.enabled);
-        await companion.reconcile();
+        await companion.reconcile('self');
     };
 
     const setHorizontal = async (value: boolean | 'auto'): Promise<void> => {

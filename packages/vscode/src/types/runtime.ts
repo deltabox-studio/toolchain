@@ -6,7 +6,7 @@ import type { HomeViewProvider } from '../views/home/index.js';
 import type { ProviderTreeProvider } from '../views/providers.js';
 import type { RegistryTreeProvider } from '../views/registries.js';
 import type { TemplateTreeProvider } from '../views/templates.js';
-import type { EnabledState } from './config.js';
+import type { CompanionOrigin, EnabledState } from './config.js';
 import type { ProjectTreeNode, WatchInputs } from './core.js';
 import type { ExtensionCommandEnablementIdShort } from './manifest/commands.js';
 import type { Provider } from './views.js';
@@ -32,7 +32,7 @@ export interface ContextKeysOptions {
 export interface ListenerDeps {
     refreshViews: () => void;
     rebuildWatchers: () => Promise<void>;
-    reconcileCompanion: () => Promise<void>;
+    reconcileCompanion: (origin?: CompanionOrigin) => Promise<void>;
     companionScope: string;
     syncTemplatePaths: (initial?: boolean) => Promise<void>;
     syncProviderPaths: (initial?: boolean) => Promise<void>;
