@@ -11,7 +11,7 @@ import { orderWorkspaceRoots, resolveProjectRoot } from '../core/root.js';
 import { extensionManifest } from '../manifest/index.js';
 import type { CapturedResult, CliCommand, DbxSource } from '../types/index.js';
 import { isCmdShim, windowsShimCommand } from '../utils/win-spawn.js';
-import { BUNDLED_DBX_VERSION, EXTENSION_VERSION } from '../versions.js';
+import { BUNDLED_DBX_VERSION, EXTENSION_VERSION, extensionVersionMatches } from '../versions.js';
 
 const IS_WINDOWS = process.platform === 'win32';
 
@@ -405,7 +405,7 @@ export async function initDbxSource(
     const installed = extensionVersion();
     // 1. The installed extension must match the extension the workspace's dbx
     //    expects. Do not compare it to the CLI version (they are independent).
-    if (versions?.vscode && installed && versions.vscode !== installed) {
+    if (versions?.vscode && installed && !extensionVersionMatches(versions.vscode, installed)) {
         const source = versions.dbx ? `dbx ${versions.dbx}` : 'dbx';
         void vscode.window.showWarningMessage(
             `deltabox: this workspace's ${source} expects the VS Code extension ${versions.vscode}, but ${installed} is installed. Using the project's dbx.`

@@ -5,6 +5,7 @@ import {
     resolveExtensionVersion,
     stripPrerelease,
 } from '../scripts/version.js';
+import { extensionVersionMatches } from '../src/versions.js';
 
 describe('extension version helpers', () => {
     it('maps pre-releases to a unique patch', () => {
@@ -15,8 +16,8 @@ describe('extension version helpers', () => {
     });
 
     it('moves stable releases above the pre-release series', () => {
-        expect(marketplaceVersion('3.0.0')).toBe('3.1.0');
-        expect(marketplaceVersion('3.0.1')).toBe('3.1.1');
+        expect(marketplaceVersion('3.0.0')).toBe('3.0.20');
+        expect(marketplaceVersion('3.0.1')).toBe('3.0.1020');
     });
 
     it('strips a pre-release suffix', () => {
@@ -27,6 +28,13 @@ describe('extension version helpers', () => {
     it('rejects unsupported versions', () => {
         expect(() => marketplaceVersion('3.0')).toThrow(/Unsupported extension version/);
         expect(() => stripPrerelease('3')).toThrow(/Unsupported extension version/);
+    });
+
+    it('matches installed versions against the Marketplace mapping', () => {
+        expect(extensionVersionMatches('3.0.0-beta.18', '3.0.19')).toBe(true);
+        expect(extensionVersionMatches('3.0.0', '3.0.20')).toBe(true);
+        expect(extensionVersionMatches('3.0.19', '3.0.19')).toBe(true);
+        expect(extensionVersionMatches('3.0.0-beta.18', '3.0.20')).toBe(false);
     });
 
     it('resolves explicit, marketplace and stripped versions', () => {
