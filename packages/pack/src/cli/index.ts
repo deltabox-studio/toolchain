@@ -1,4 +1,4 @@
-import { withSpinner } from '@deltabox/toolchain/shared/node';
+import { logger, withSpinner } from '@deltabox/toolchain/shared/node';
 import { defineCliCommand } from '@deltabox/toolchain/shared/types';
 
 import { cleanup } from '../cleanup.js';
@@ -15,30 +15,44 @@ export function cleanupCommands() {
             options: [
                 { flags: '--cwd <dir>', description: 'Directory to clean (default: cwd).' },
                 { flags: '--pattern <glob...>', description: 'Override the match globs.' },
+                { flags: '--json', description: 'Print the removed paths as JSON.' },
             ],
             run: async (opts, context) => {
                 const patterns =
                     Array.isArray(opts.pattern) && opts.pattern.length
                         ? (opts.pattern as string[])
                         : ['**/*.tsbuildinfo', '**/dist/'];
-                await withSpinner(async () => cleanup('build', patterns, { cwd: context.cwd }), {
-                    start: 'Removing build artifacts...',
-                    success: 'Removed build artifacts.',
-                });
+                const removed = await withSpinner(
+                    async () =>
+                        cleanup('build', patterns, { cwd: context.cwd, silent: !!opts.json }),
+                    {
+                        start: 'Removing build artifacts...',
+                        success: 'Removed build artifacts.',
+                    }
+                );
+                if (opts.json) logger.raw(JSON.stringify({ removed }, null, 4));
             },
         }),
         defineCliCommand({
             name: 'cleanup turbo',
             description: 'Remove the turbo cache (.turbo/).',
-            options: [{ flags: '--cwd <dir>', description: 'Directory to clean (default: cwd).' }],
-            run: async (_opts, context) => {
-                await withSpinner(
-                    async () => cleanup('turbo cache', ['**/.turbo/'], { cwd: context.cwd }),
+            options: [
+                { flags: '--cwd <dir>', description: 'Directory to clean (default: cwd).' },
+                { flags: '--json', description: 'Print the removed paths as JSON.' },
+            ],
+            run: async (opts, context) => {
+                const removed = await withSpinner(
+                    async () =>
+                        cleanup('turbo cache', ['**/.turbo/'], {
+                            cwd: context.cwd,
+                            silent: !!opts.json,
+                        }),
                     {
                         start: 'Removing the turbo cache...',
                         success: 'Removed the turbo cache.',
                     }
                 );
+                if (opts.json) logger.raw(JSON.stringify({ removed }, null, 4));
             },
         }),
     ];

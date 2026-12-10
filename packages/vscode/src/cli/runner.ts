@@ -24,10 +24,54 @@ import {
     workspaceRoots,
 } from './index.js';
 
+/**
+ * Commands whose `--json` output a notification can format. Only captured runs
+ * request it, so terminal actions keep the CLI's human-readable output.
+ */
+const JSON_OUTPUT_COMMANDS = new Set([
+    'cleanup',
+    'cleanup turbo',
+    'disable',
+    'enable',
+    'enabled',
+    'mcp list',
+    'migrate list',
+    'project config',
+    'projects',
+    'providers',
+    'registry',
+    'reset',
+    'sync',
+    'template add',
+    'template info',
+    'template list',
+    'template registry',
+    'template remove',
+    'tsconfig',
+    'version',
+]);
+
+/** The command words before the first flag (`mcp list --json` -> `mcp list`). */
+function commandWords(args: string[]): string {
+    const words: string[] = [];
+    for (const arg of args) {
+        if (arg.startsWith('-')) break;
+        words.push(arg);
+    }
+    return words.join(' ');
+}
+
+/** Add `--json` to a captured run when the command can print structured output. */
+function withJsonOutput(args: string[]): string[] {
+    if (args.includes('--json')) return args;
+    return JSON_OUTPUT_COMMANDS.has(commandWords(args)) ? [...args, '--json'] : args;
+}
+
 /** The runner-side handle carries the abort signal used by the spawned CLI. */
 interface ActiveAction extends ActionCancellation {
     readonly signal: AbortSignal;
     commandId?: string;
+    args?: string[];
     terminal: boolean;
     output: string;
     failed: boolean;
@@ -87,6 +131,7 @@ export function createCliRunner({
         if (useTerminal) {
             const result = await terminalRunner.run(cwd, args, signal);
             if (action) {
+                action.args = args;
                 action.output = result.output;
                 if (result.code !== 0) action.failed = true;
             }
@@ -101,6 +146,7 @@ export function createCliRunner({
         output.appendLine(`\n> ${cliInvocation(cwd)} ${args.join(' ')} --json  (${cwd})`);
         const result = await captureCli(cwd, [...args, '--json'], undefined, undefined, signal);
         if (action) {
+            action.args = [...args, '--json'];
             action.output = result.stdout || result.stderr;
             if (result.code !== 0) action.failed = true;
         }
@@ -172,7 +218,11 @@ export function createCliRunner({
         // down.
         const cliArgs = withFormatting(withConfigless(args));
         const useTerminal = options.terminal !== false && shouldOpenTerminal(action?.commandId);
-        if (action) action.terminal = useTerminal;
+        const capturedArgs = withJsonOutput(cliArgs);
+        if (action) {
+            action.args = useTerminal ? cliArgs : capturedArgs;
+            action.terminal = useTerminal;
+        }
         if (cliArgs[0] === 'sync' && !cliArgs.includes('--check') && !cliArgs.includes('--json')) {
             return runSyncCli(cwd, cliArgs, useTerminal);
         }
@@ -189,18 +239,18 @@ export function createCliRunner({
                 return result.code;
             });
         }
-        output.appendLine(`\n> ${cliInvocation(cwd)} ${cliArgs.join(' ')}  (${cwd})`);
+        output.appendLine(`\n> ${cliInvocation(cwd)} ${capturedArgs.join(' ')}  (${cwd})`);
         return new Promise<number>(resolve => {
             let proc: ChildProcess;
             try {
-                proc = spawnCli(cwd, cliArgs);
+                proc = spawnCli(cwd, capturedArgs);
             } catch (error) {
                 output.appendLine(`dbx: ${String(error)}`);
                 if (action) {
                     action.failed = true;
                     action.output = String(error);
                 }
-                if (!signal?.aborted) failures.notify(cwd, cliArgs, String(error));
+                if (!signal?.aborted) failures.notify(cwd, capturedArgs, String(error));
                 resolve(1);
                 return;
             }
@@ -246,8 +296,8 @@ export function createCliRunner({
                     action.output = captured;
                     if (exitCode !== 0) action.failed = true;
                 }
-                if (exitCode === 0) failures.clear(cwd, cliArgs);
-                else if (!signal?.aborted) failures.notify(cwd, cliArgs, captured);
+                if (exitCode === 0) failures.clear(cwd, capturedArgs);
+                else if (!signal?.aborted) failures.notify(cwd, capturedArgs, captured);
                 resolve(exitCode);
             });
         });

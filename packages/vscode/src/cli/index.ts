@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import * as vscode from 'vscode';
 
-import { VSCODE_SCOPE_ENV } from '@deltabox/toolchain/shared/cli';
+import { SKIP_MANIFEST_VERSIONS_ENV, VSCODE_SCOPE_ENV } from '@deltabox/toolchain/shared/cli';
 
 import { readManifest } from '../core/manifest.js';
 import { orderWorkspaceRoots, resolveProjectRoot } from '../core/root.js';
@@ -174,6 +174,15 @@ export function vscodeScopeEnv(): NodeJS.ProcessEnv {
     return { [VSCODE_SCOPE_ENV]: extensionManifest.ctx.constants.EXTENSION_SCOPE };
 }
 
+/**
+ * A project with its own dbx owns the manifest versions: a manual/CI `dbx sync`
+ * writes them. Extension-triggered runs (possibly through the bundled CLI) must
+ * not overwrite that record with a different build's baked versions.
+ */
+function manifestVersionsEnv(cwd: string): NodeJS.ProcessEnv {
+    return projectDbx(cwd) ? { [SKIP_MANIFEST_VERSIONS_ENV]: '1' } : {};
+}
+
 /** The `@deltabox/toolchain` version installed in the project (if any). */
 export function projectToolchainVersion(cwd: string = process.cwd()): string | undefined {
     for (const dir of searchDirs(cwd)) {
@@ -321,15 +330,13 @@ interface WorkspaceToolchainVersions {
 }
 
 /**
- * The versions the workspace's own `dbx` reports. Prefer the committed manifest
- * (no process spawn) and fall back to `dbx version --json` for a project that
- * has not synced since the version field was added.
+ * The versions the selected `dbx` reports. Ask the CLI first: the manifest is
+ * only a record of the last sync, and an older/bundled CLI may have written it.
+ * Keep the manifest as a fallback for CLIs that predate `version --json`.
  */
 async function workspaceToolchainVersions(
     root: string
 ): Promise<WorkspaceToolchainVersions | undefined> {
-    const recorded = readManifest(root).versions;
-    if (recorded?.dbx && recorded?.vscode) return recorded;
     const result = await captureCli(root, ['version', '--json']);
     if (result.code === 0) {
         try {
@@ -341,9 +348,10 @@ async function workspaceToolchainVersions(
                 };
             }
         } catch {
-            // Fall through to whatever the manifest recorded.
+            // Fall through to the manifest for a legacy CLI.
         }
     }
+    const recorded = readManifest(root).versions;
     return recorded && (recorded.dbx || recorded.vscode) ? recorded : undefined;
 }
 
@@ -467,6 +475,7 @@ export function spawnCli(cwd: string, args: string[], options: SpawnOptions = {}
         ...process.env,
         ...formatImportGroupDefaultsEnv(),
         ...vscodeScopeEnv(),
+        ...manifestVersionsEnv(cwd),
         ...options.env,
     };
     if (IS_WINDOWS && isCmdShim(resolved.exe)) {

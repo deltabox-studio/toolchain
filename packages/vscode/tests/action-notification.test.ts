@@ -176,7 +176,7 @@ describe('action notifications', () => {
         await createActionRunner({ cli, isEnabled: () => true })(action, undefined, async () => {});
 
         expect(mocks.info).toHaveBeenCalledWith(
-            'deltabox: Extract release notes: dbx 3.0.0 | deltabox toolchain for VS Code 3.0.0'
+            'deltabox: Extract release notes: dbx 3.0.0; deltabox toolchain for VS Code 3.0.0.'
         );
     });
 
