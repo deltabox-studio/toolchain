@@ -1,8 +1,30 @@
 # Changelog
 
-## 3.0.0-beta.31 (December 2026)
+## 3.0.0-beta.32 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Config
+<ul>
+<li>
+<details>
+<summary>Load the project transpiler for config imports (<a href="https://github.com/deltabox-studio/toolchain/commit/7b4aba236ef88b9cb1536ff741f820e063301516">#7b4aba2</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- The bundled dbx CLI resolved tsx/jiti from the VSIX directory, which ships neither, so TS configs with .js -> .ts imports failed to load. Resolve the transpiler from the config file's project and use the config URL as the tsx/jiti parent URL.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.0.0-beta.31 (December 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -28,9 +50,6 @@
 - Format the bundled entry check ([#2538e87](https://github.com/deltabox-studio/toolchain/commit/2538e87) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.0.0-beta.30 (December 2026)
 

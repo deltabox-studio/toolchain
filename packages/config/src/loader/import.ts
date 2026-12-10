@@ -114,21 +114,39 @@ interface TsxApi {
     tsImport?: (url: string, options?: unknown) => Promise<unknown>;
 }
 
-/** Load the installed `tsx` API, if any. The specifier stays dynamic (env-overridable). */
-async function loadTsx(): Promise<TsxApi | undefined> {
-    const name = process.env.DBX_TS_LOADER ?? 'tsx/esm/api';
-    const mod = (await import(name).catch(() => undefined)) as TsxApi | undefined;
-    return mod && typeof mod.tsImport === 'function' ? mod : undefined;
-}
-
 interface JitiApi {
     createJiti?: (url: string) => { import: (file: string) => Promise<unknown> };
 }
 
-/** Load the installed `jiti` API, if any. The specifier stays dynamic (env-overridable). */
-async function loadJiti(): Promise<JitiApi | undefined> {
+/**
+ * Load a transpiler API from the config's project, not from this module.
+ *
+ * When dbx runs as the VSIX's bundled `dbx.cjs`, a bare `import('tsx/esm/api')`
+ * resolves from the extension directory (which ships no `tsx`) and fails. The
+ * project's own `tsx` is what knows how to resolve its `.js` -> `.ts` imports,
+ * so resolve it from the config file and only fall back to the bundle.
+ */
+async function loadTranspiler(from: string, name: string): Promise<unknown> {
+    try {
+        const require = createRequire(from);
+        const resolved = require.resolve(name);
+        return await import(pathToFileURL(resolved).href);
+    } catch {
+        return import(name).catch(() => undefined);
+    }
+}
+
+/** Load the project's `tsx` API, if any. The specifier stays dynamic (env-overridable). */
+async function loadTsx(from: string): Promise<TsxApi | undefined> {
+    const name = process.env.DBX_TS_LOADER ?? 'tsx/esm/api';
+    const mod = (await loadTranspiler(from, name)) as TsxApi | undefined;
+    return mod && typeof mod.tsImport === 'function' ? mod : undefined;
+}
+
+/** Load the project's `jiti` API, if any. The specifier stays dynamic (env-overridable). */
+async function loadJiti(from: string): Promise<JitiApi | undefined> {
     const name = process.env.DBX_JITI_LOADER ?? 'jiti';
-    const mod = (await import(name).catch(() => undefined)) as JitiApi | undefined;
+    const mod = (await loadTranspiler(from, name)) as JitiApi | undefined;
     return mod && typeof mod.createJiti === 'function' ? mod : undefined;
 }
 
@@ -191,19 +209,19 @@ export async function importModule(
         // relative `.js` -> `.ts`/tsconfig alias needs it. A genuine failure (an
         // unresolvable import, a throw during evaluation) must propagate.
         if (!shouldFallbackToTsx(error, file, tsconfig)) throw error;
-        const tsx = await loadTsx();
+        const tsx = await loadTsx(file);
         if (tsx?.tsImport) {
-            const tsxOptions =
-                tsconfig === undefined ? import.meta.url : { parentURL: import.meta.url, tsconfig };
+            const parentURL = pathToFileURL(file).href;
+            const tsxOptions = tsconfig === undefined ? { parentURL } : { parentURL, tsconfig };
             return unwrapDefault(
                 await withoutProcessSignalListeners(() => tsx.tsImport!(url, tsxOptions))
             );
         }
-        const jiti = await loadJiti();
+        const jiti = await loadJiti(file);
         if (jiti?.createJiti) {
             return unwrapDefault(
                 await withoutProcessSignalListeners(() =>
-                    jiti.createJiti!(import.meta.url).import(file)
+                    jiti.createJiti!(pathToFileURL(file).href).import(file)
                 )
             );
         }
