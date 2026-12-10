@@ -184,8 +184,9 @@ hooks: {
 
 Both hooks receive the repository root and the new version (`beforeVersion`
 also receives `previousVersion`); async hooks are awaited. The generated
-changelog workflow stages `.yarnrc.yml` with the bump, so a catalog update lands
-in the same commit.
+changelog workflow stages `.dbx/toolchain/manifest.json` and `.yarnrc.yml` with
+the bump, so the refreshed toolchain versions and a catalog update land in the
+same commit.
 
 ## How a run decides its versions
 
@@ -196,8 +197,10 @@ Each run:
 2. derives the semver bump (`feat` → minor, `fix`/other → patch, `!` or a
    `BREAKING CHANGE` footer → major);
 3. plans the versions per `target` + `workspaces` (see above);
-4. writes the plan's `package.json` versions and prepends the new entry to the
-   root `CHANGELOG.md` and each versioned workspace's `CHANGELOG.md`.
+4. writes the plan's `package.json` versions, refreshes the toolchain
+   `versions` in `.dbx/toolchain/manifest.json` when the run versions the
+   toolchain's own root/VS Code packages, and prepends the new entry to the root
+   `CHANGELOG.md` and each versioned workspace's `CHANGELOG.md`.
 
 Use `dbx changelog --dry-run` to preview the proposed root entry without touching
 any file; the log line reports the active `target` (or `disabled`).

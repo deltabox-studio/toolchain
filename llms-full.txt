@@ -121,7 +121,9 @@ The manifest also records the versions that last synced it (`versions.dbx` and
 independently, so the extension checks the pair it actually talks to instead of
 assuming the two versions are equal. A workspace can therefore pin a different
 dbx version while still advertising the matching extension version. Use
-`dbx version --json` to print the pair for the running CLI.
+`dbx version --json` to print the pair for the running CLI. A changelog version
+bump refreshes the same pair, and `dbx sync --check` reports the manifest as out
+of date when it is stale.
 
 ## What gets managed
 
@@ -13376,8 +13378,9 @@ hooks: {
 
 Both hooks receive the repository root and the new version (`beforeVersion`
 also receives `previousVersion`); async hooks are awaited. The generated
-changelog workflow stages `.yarnrc.yml` with the bump, so a catalog update lands
-in the same commit.
+changelog workflow stages `.dbx/toolchain/manifest.json` and `.yarnrc.yml` with
+the bump, so the refreshed toolchain versions and a catalog update land in the
+same commit.
 
 ## How a run decides its versions
 
@@ -13388,8 +13391,10 @@ Each run:
 2. derives the semver bump (`feat` → minor, `fix`/other → patch, `!` or a
    `BREAKING CHANGE` footer → major);
 3. plans the versions per `target` + `workspaces` (see above);
-4. writes the plan's `package.json` versions and prepends the new entry to the
-   root `CHANGELOG.md` and each versioned workspace's `CHANGELOG.md`.
+4. writes the plan's `package.json` versions, refreshes the toolchain
+   `versions` in `.dbx/toolchain/manifest.json` when the run versions the
+   toolchain's own root/VS Code packages, and prepends the new entry to the root
+   `CHANGELOG.md` and each versioned workspace's `CHANGELOG.md`.
 
 Use `dbx changelog --dry-run` to preview the proposed root entry without touching
 any file; the log line reports the active `target` (or `disabled`).
@@ -15916,8 +15921,10 @@ The v3 line also adds a large set of capabilities on top of v2, grouped by area:
   **Manage quick actions** button, a primary **More actions...** button, and a
   100px non-interactive gradient with a separate full-width **Show more** /
   **Show less** label (its height +20px is reserved as padding).
-* `dbx version` prints the CLI and matching VS Code extension versions, and
-  `dbx sync` records both in `.dbx/toolchain/manifest.json` (`versions`).
+* `dbx version` prints the CLI and matching VS Code extension versions;
+  `dbx sync` records both in `.dbx/toolchain/manifest.json` (`versions`), the
+  changelog version bump refreshes them, and `dbx sync --check` reports stale
+  values.
 * Plugin-mode projects, MCP install and improved sync UX; sync notifications,
   `sync all`, a migration target picker and `manageConfigless` support.
 * The official dbx skill installer (`dbx skills --official`) is available from
@@ -17083,6 +17090,17 @@ the repository at
 url: https://toolchain.dbx.studio/CHANGELOG.md
 ---
 # Changelog
+
+## 3.0.0-beta.18 (December 2026)
+
+#### Shared
+
+* Remove the monolithic shared index entrypoint and emit one subpath per area (changelog, cli, config, defaults, fs, node, tooling, types, utils). The published package exposes the same narrow subpaths, and @deltabox/toolchain/shared is removed.
+* Update every workspace import to the owning subpath, replace duplicated deepMerge/capitalize/global-path helpers with the shared implementations, and let the VS Code extension bundle only shared/utils instead of pulling in the config schema and Zod. Update the v2-v3 migration guide and API docs.
+
+#### Vscode
+
+* Explain terminal routing, short-action result notifications, and the new terminal settings.
 
 ## 3.0.0-beta.17 (December 2026)
 
