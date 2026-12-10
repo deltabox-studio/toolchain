@@ -81,7 +81,15 @@ jobs:
           if [[ "${{ steps.release_vsix.outputs.prerelease }}" == "true" ]]; then
             yarn workspace toolchain-vscode build:vsix:prerelease --out "${{ steps.release_vsix.outputs.extensionFileName }}"
           else
-            yarn workspace toolchain-vscode build:vsix --out "${{ steps.release_vsix.outputs.extensionFileName }}"
+            yarn workspace toolchain-vscode build:vsix:marketplace --out "${{ steps.release_vsix.outputs.extensionFileName }}"
+          fi
+      - name: Publish the VS Code extension to the Marketplace
+        if: steps.release.outputs.skip == 'false'
+        run: |-
+          if [[ "${{ steps.release_vsix.outputs.prerelease }}" == "true" ]]; then
+            yarn workspace toolchain-vscode publish:vsix --out "${{ steps.release_vsix.outputs.extensionFileName }}" --pre-release
+          else
+            yarn workspace toolchain-vscode publish:vsix --out "${{ steps.release_vsix.outputs.extensionFileName }}"
           fi
       - name: Extract release notes
         if: steps.release.outputs.skip == 'false'
@@ -102,6 +110,8 @@ jobs:
           if [ "$prerelease" = "true" ] || { [ "$prerelease" = "auto" ] && [[ "$version" == *-* ]]; }; then
             args+=(--prerelease)
           fi
+          git tag "v$version"
+          git push origin "v$version"
           gh release create "v$version" "${args[@]}" "packages/vscode/${{ steps.release_vsix.outputs.extensionFileName }}"
       - name: Upgrade npm for trusted publishing
         if: steps.release.outputs.skip == 'false' || steps.release.outputs.npmPublished == 'false'
