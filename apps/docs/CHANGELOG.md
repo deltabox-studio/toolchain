@@ -1,8 +1,48 @@
 # Changelog
 
-## 3.0.0-beta.17 (December 2026)
+## 3.0.0-beta.18 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary><strong>BREAKING CHANGES</strong></summary>
+
+#### Shared
+<ul>
+<li>
+<details>
+<summary>Split the shared barrel into subpaths (<a href="https://github.com/deltabox-studio/toolchain/commit/eaa870d70d99ab228a460db3d532301d73eda723">#eaa870d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Remove the monolithic shared index entrypoint and emit one subpath per area (changelog, cli, config, defaults, fs, node, tooling, types, utils). The published package exposes the same narrow subpaths, and @deltabox/toolchain/shared is removed.
+- Update every workspace import to the owning subpath, replace duplicated deepMerge/capitalize/global-path helpers with the shared implementations, and let the VS Code extension bundle only shared/utils instead of pulling in the config schema and Zod. Update the v2-v3 migration guide and API docs.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<details>
+<summary>Documentation</summary>
+
+#### Vscode
+<ul>
+<li>
+<details>
+<summary>Document action terminal settings (<a href="https://github.com/deltabox-studio/toolchain/commit/01f121d59c00cc56d02930799311b3bd26ca8d11">#01f121d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Explain terminal routing, short-action result notifications, and the new terminal settings.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.0.0-beta.17 (December 2026)
 
 <details>
 <summary>New features</summary>
@@ -59,9 +99,6 @@
 </ul>
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.0.0-beta.16 (December 2026)
 
