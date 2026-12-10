@@ -114,7 +114,6 @@ export default defineConfig(async (): Promise<ViteUserConfig> => {
                     'jsonc-parser': src('node_modules/jsonc-parser/lib/esm/main.js'),
                     ...workspaceSourceAliases(),
                 },
-                define: { 'import.meta': `{}` },
                 deps: {
                     alwaysBundle: id => !id.startsWith('node:') && !/^tsx(\/|$)/.test(id),
                     neverBundle: [/^node:/, /^tsx(\/|$)/],
