@@ -633,6 +633,9 @@ export function defaultWorkflows(
                                 // Stage only the files this pipeline owns, so a
                                 // stray working-tree change is never committed.
                                 'git add -- "*package.json" "*CHANGELOG.md"',
+                                // The changelog run also refreshes the toolchain
+                                // versions recorded in every workspace manifest.
+                                'git add -- .dbx/toolchain/manifest.json "**/.dbx/toolchain/manifest.json"',
                                 // The changesets provider consumes changeset
                                 // files; stage their deletions/edits too.
                                 ...(tokens.changesets

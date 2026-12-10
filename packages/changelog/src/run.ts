@@ -82,6 +82,7 @@ import type {
 import { parseArgsCli } from './utils/args.js';
 import { applyDetailsToEntry, resolveDetails } from './utils/details.js';
 import { isGitRepository, isReleaseCommit, lastReleaseRef, readCommits } from './utils/git.js';
+import { syncManifestVersions } from './utils/manifest.js';
 import { packageChangesForCurrent } from './utils/packages.js';
 import {
     assertChangesetsSetup,
@@ -257,6 +258,7 @@ function* changelogSteps(
         });
         if (pendingBefore) yield pendingBefore;
         writeVersion(next);
+        syncManifestVersions(repoRoot());
         retagChangelogs(localCurrent, next);
         const pending = runOptions.hooks?.afterVersion?.({
             cwd: repoRoot(),
@@ -380,6 +382,7 @@ function* changelogSteps(
         }
         yield;
         runChangesetsVersion(rootDir);
+        syncManifestVersions(rootDir);
         logger.info('Ran the changesets provider; changesets owns the changelog/version output.');
         return;
     }
@@ -532,6 +535,7 @@ function* changelogSteps(
     if (pendingBefore) yield pendingBefore;
     yield;
     for (const [dir, version] of plan.writes) writePackageVersion(dir, version);
+    syncManifestVersions(rootDir);
     writeChangelogs(
         next,
         range,
