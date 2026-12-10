@@ -12722,7 +12722,9 @@ changelog versions as one release body, use
 
 `changelog.release` controls the body `dbx changelog --release-body <version>`
 prints for a release. It can group every version since the previous published
-release into one body, choose a different boundary, or include prereleases. See
+release into one body, choose a different boundary, or include prereleases.
+Grouped bodies merge matching sections in the default order above, so Breaking
+Changes and New features lead the body. See
 [Release bodies](/guide/changelog/release) for the options, CLI flags and
 individual-versioning behavior.
 
@@ -17090,6 +17092,10 @@ the repository at
 url: https://toolchain.dbx.studio/CHANGELOG.md
 ---
 # Changelog
+
+## 3.0.0-beta.19 (December 2026)
+
+* Explain that changelog bumps refresh the toolchain versions in every manifest and that sync --check reports stale values.
 
 ## 3.0.0-beta.18 (December 2026)
 

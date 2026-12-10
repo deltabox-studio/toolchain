@@ -104,7 +104,9 @@ changelog versions as one release body, use
 
 `changelog.release` controls the body `dbx changelog --release-body <version>`
 prints for a release. It can group every version since the previous published
-release into one body, choose a different boundary, or include prereleases. See
+release into one body, choose a different boundary, or include prereleases.
+Grouped bodies merge matching sections in the default order above, so Breaking
+Changes and New features lead the body. See
 [Release bodies](/guide/changelog/release) for the options, CLI flags and
 individual-versioning behavior.
 
