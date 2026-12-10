@@ -10922,7 +10922,11 @@ Manual actions and commands run their CLI in a reusable **deltabox toolchain**
 terminal instead of writing only to the output channel. The terminal shows the
 exact resolved command (including the flags derived from the extension's
 prompts) and the CLI output. Background auto-sync keeps using the output channel
-so it does not interrupt the terminal.
+so it does not interrupt the terminal. Short-result actions (`dbx version`,
+enable/disable, installs, registry/template writes) skip the terminal and show
+their result as a notification after success when `showActionNotifications` is
+enabled. Change the terminal actions with `openTerminalOnSelectedActions`, or
+disable automatic terminals with `openTerminalOnAction`.
 
 ## Auto-sync
 
@@ -10996,7 +11000,9 @@ Each item names the config key to opt out with, and opens the existing file.
 | `deltabox.toolchain.debounce`                        | `300`                   | Debounce (ms) before a sync.                                                                               |
 | `deltabox.toolchain.command`                         | `sync`                  | The command to run on change.                                                                              |
 | `deltabox.toolchain.manageConfigless`                | `false`                 | Manage projects without their own `dbx.config.*` (passes `--configless` to sync/watch).                    |
-| `deltabox.toolchain.showActionNotifications`         | `true`                  | Show a notification with the action name, resolved options and a Cancel button while an action runs.       |
+| `deltabox.toolchain.showActionNotifications`         | `true`                  | Show the running/cancellable action notification and the result notification for short actions.            |
+| `deltabox.toolchain.openTerminalOnAction`            | `true`                  | Open the dbx terminal when running actions. Disable to keep output in the output channel.                  |
+| `deltabox.toolchain.openTerminalOnSelectedActions`   | long actions            | Actions that open the terminal (command shorthands); unlisted actions show their result as a notification. |
 | `deltabox.toolchain.containerizeTemplates`           | `false`                 | Generate Docker artifacts when scaffolding a new project (also prompted per create).                       |
 | `deltabox.toolchain.formatManagedFiles`              | `true`                  | Format the managed files written by `dbx sync` (adds `--no-format` when disabled).                         |
 | `deltabox.toolchain.formatManagedFilesFix`           | `true`                  | Rewrite managed files when formatting instead of check mode (adds `--no-format-fix` when disabled).        |
@@ -17000,6 +17006,22 @@ the repository at
 url: https://toolchain.dbx.studio/CHANGELOG.md
 ---
 # Changelog
+
+## 3.0.0-beta.17 (December 2026)
+
+#### Vscode
+
+* Run manual CLI actions in a reusable deltabox toolchain terminal so the resolved command (including prompt-derived flags) and its output are visible immediately, while preserving exit codes and the action notification's cancellation. Keep background auto-sync and internal graph refreshes on the quiet output-channel path.
+
+- Show a cancellable notification with the action name, description and resolved prompt values while an Actions tree/palette action runs. Cancel aborts the CLI child, stops follow-up commands, suppresses the cancellation failure, and only one action runs at a time. Add deltabox.toolchain.showActionNotifications (default true).
+
+#### Changelog
+
+* Render a commit with a description as an HTML list item whose summary is the commit line and whose body is the description. This removes the separate See more/See description accordion, keeps inline Markdown/links in the summary, and round-trips the new HTML items through --format-only.
+
+#### Changelog
+
+* Apply the commit-item details format to every existing CHANGELOG.md with the new --format-only formatter.
 
 ## 3.0.0-beta.16 (December 2026)
 
