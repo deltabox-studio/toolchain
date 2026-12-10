@@ -4,9 +4,18 @@ import path from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
-import type { ToolchainCommandContext } from '@deltabox/toolchain/shared';
+import {
+    DEFAULT_VSCODE_SCOPE,
+    type ToolchainCommandContext,
+    VSCODE_SCOPE_ENV,
+    vscodeToolchainSetting,
+} from '@deltabox/toolchain/shared';
 
 import { enabledCommands } from '../src/cli/commands/enabled.js';
+
+const devScope = `${DEFAULT_VSCODE_SCOPE}.dev`;
+const stableEnabledSetting = vscodeToolchainSetting(DEFAULT_VSCODE_SCOPE, 'enabled');
+const devEnabledSetting = vscodeToolchainSetting(devScope, 'enabled');
 
 const dirs: string[] = [];
 
@@ -42,19 +51,19 @@ describe('enabled CLI commands', () => {
         const settings = JSON.parse(
             fs.readFileSync(path.join(cwd, '.vscode/settings.json'), 'utf8')
         ) as Record<string, unknown>;
-        expect(settings['deltabox.toolchain.enabled']).toBe(false);
+        expect(settings[stableEnabledSetting]).toBe(false);
     });
 
     it('writes the running extension scope', async () => {
         const cwd = tmp();
         const command = enabledCommands().find(item => item.name === 'disable');
-        await command!.run({ workspace: true, cwd, vscodeScope: 'deltabox.dev' }, context(cwd));
+        await command!.run({ workspace: true, cwd, vscodeScope: devScope }, context(cwd));
 
         const settings = JSON.parse(
             fs.readFileSync(path.join(cwd, '.vscode/settings.json'), 'utf8')
         ) as Record<string, unknown>;
-        expect(settings['deltabox.dev.toolchain.enabled']).toBe(false);
-        expect(settings['deltabox.toolchain.enabled']).toBeUndefined();
+        expect(settings[devEnabledSetting]).toBe(false);
+        expect(settings[stableEnabledSetting]).toBeUndefined();
     });
 
     it('writes the global flag to the scoped CLI config', async () => {
@@ -63,14 +72,14 @@ describe('enabled CLI commands', () => {
         const spy = vi.spyOn(os, 'homedir').mockReturnValue(home);
         try {
             const command = enabledCommands().find(item => item.name === 'disable');
-            await command!.run({ global: true, cwd, vscodeScope: 'deltabox.dev' }, context(cwd));
+            await command!.run({ global: true, cwd, vscodeScope: devScope }, context(cwd));
 
             const scoped = path.join(
                 home,
                 '.dbx',
                 'toolchain',
                 'scopes',
-                'deltabox.dev',
+                devScope,
                 'cli',
                 'config.json'
             );
@@ -86,17 +95,17 @@ describe('enabled CLI commands', () => {
     it('uses DBX_VSCODE_SCOPE when no explicit scope is passed', async () => {
         const cwd = tmp();
         const command = enabledCommands().find(item => item.name === 'enable');
-        process.env.DBX_VSCODE_SCOPE = 'deltabox.dev';
+        process.env[VSCODE_SCOPE_ENV] = devScope;
         try {
             await command!.run({ workspace: true, cwd }, context(cwd));
         } finally {
-            delete process.env.DBX_VSCODE_SCOPE;
+            delete process.env[VSCODE_SCOPE_ENV];
         }
 
         const settings = JSON.parse(
             fs.readFileSync(path.join(cwd, '.vscode/settings.json'), 'utf8')
         ) as Record<string, unknown>;
-        expect(settings['deltabox.dev.toolchain.enabled']).toBe(true);
+        expect(settings[devEnabledSetting]).toBe(true);
     });
 
     it('prints the resolved state from the config', async () => {
