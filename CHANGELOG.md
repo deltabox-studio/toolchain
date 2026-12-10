@@ -1,8 +1,58 @@
 # Changelog
 
-## 3.0.0-beta.26 (December 2026)
+## 3.0.0-beta.27 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Core
+<ul>
+<li>
+<details>
+<summary>Flag stale manifest versions in sync check (<a href="https://github.com/deltabox-studio/toolchain/commit/013781d7173a23aef1de2e13e592d801d27ad136">#013781d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- The versions field is manifest metadata, so check mode ignored it. Compare the desired versions with the manifest and report .dbx/toolchain/manifest.json as changed when a version bump left it stale.
+
+</details>
+</li>
+</ul>
+
+#### Changelog
+<ul>
+<li>
+<details>
+<summary>Refresh manifest versions on version bumps (<a href="https://github.com/deltabox-studio/toolchain/commit/1f9b265fb00504a661c6e25acabc72e7f0ed00a5">#1f9b265</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Changelog version bumps update package.json files without running sync, leaving .dbx/toolchain/manifest.json versions stale. Refresh every workspace manifest after the bump and stage the manifests in the generated changelog workflow's version commit. Update the current manifests to the bumped toolchain versions.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<details>
+<summary>Documentation</summary>
+
+<ul>
+<li>
+<details>
+<summary>Document manifest version refresh and sync check (<a href="https://github.com/deltabox-studio/toolchain/commit/c5ec72e8002c1ae38b008c3d823126c9861f7075">#c5ec72e</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Explain that changelog bumps refresh the toolchain versions in every manifest and that sync --check reports stale values.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.0.0-beta.26 (December 2026)
 
 <details>
 <summary><strong>BREAKING CHANGES</strong></summary>
@@ -187,9 +237,6 @@
 #### Updated
 - `@deltabox/toolchain`
   - `type-fest` `^5.10.0` → `^6.0.3`
-
-<!-- release:end -->
-
 
 ## 3.0.0-beta.25 (December 2026)
 
