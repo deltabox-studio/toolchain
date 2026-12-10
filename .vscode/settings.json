@@ -1,6 +1,6 @@
 {
+    "deltabox.toolchain.enabled": true,
     "conventionalCommits.autoCommit": false,
     "conventionalCommits.gitmoji": false,
-    "git.postCommitCommand": "none",
-    "deltabox.dev.toolchain.enabled": false
+    "git.postCommitCommand": "none"
 }
