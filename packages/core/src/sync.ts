@@ -347,6 +347,18 @@ export async function runSync(options: RunSyncOptions): Promise<SyncResult> {
     const changed = [...desired]
         .filter(([relative, content]) => originalContent.get(relative) !== content)
         .map(([relative]) => relative);
+    // `versions` is manifest metadata, not a managed file. Compare it explicitly
+    // so `sync --check` fails when a version bump left `.dbx/toolchain/manifest.json`
+    // stale (the changelog workflow bumps package.json without writing files).
+    const previousVersions = manifest.extras?.versions as
+        | { dbx?: unknown; vscode?: unknown }
+        | undefined;
+    const nextVersions = ctx.manifest?.versions as { dbx?: unknown; vscode?: unknown } | undefined;
+    const versionsChanged =
+        options.check === true &&
+        (previousVersions?.dbx !== nextVersions?.dbx ||
+            previousVersions?.vscode !== nextVersions?.vscode);
+    if (versionsChanged) changed.push('.dbx/toolchain/manifest.json');
     const upToDate = changed.length === 0 && removed.length === 0;
 
     if (options.check) {

@@ -285,6 +285,36 @@ describe('runSync', () => {
         expect(fs.readFileSync(path.join(cwd, 'a.txt'), 'utf-8')).toBe('old');
     });
 
+    it('reports stale manifest versions in check mode', async () => {
+        const cwd = tmp();
+        const versions = (dbx: string, vscode: string): SyncTask => ({
+            name: 'versions',
+            run: ctx => {
+                (ctx.manifest ??= {}).versions = { dbx, vscode };
+            },
+        });
+        await runSync({
+            tasks: [versions('1.0.0', '1.0.0')],
+            cwd,
+            config: {},
+            tokens: {},
+            quiet: true,
+        });
+
+        const result = await runSync({
+            tasks: [versions('2.0.0', '1.5.0')],
+            cwd,
+            config: {},
+            tokens: {},
+            check: true,
+            quiet: true,
+        });
+
+        expect(result.upToDate).toBe(false);
+        expect(result.changed).toContain('.dbx/toolchain/manifest.json');
+        expect(readManifest(cwd).extras?.versions).toEqual({ dbx: '1.0.0', vscode: '1.0.0' });
+    });
+
     it('runs the lifecycle hooks in order', async () => {
         const cwd = tmp();
         const calls: string[] = [];
