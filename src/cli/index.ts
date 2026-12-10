@@ -510,8 +510,7 @@ function isDirectRun(): boolean {
         // The VSIX bundles the CLI as CommonJS, where `import.meta` is not
         // available. Prefer the CJS `__filename` there and fall back to the
         // ESM URL when running the source directly.
-        const entry =
-            typeof __filename === 'string' ? __filename : fileURLToPath(import.meta.url);
+        const entry = typeof __filename === 'string' ? __filename : fileURLToPath(import.meta.url);
         return realpathSync(arg) === realpathSync(entry);
     } catch {
         return false;
