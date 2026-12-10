@@ -1,8 +1,29 @@
 # Changelog
 
-## 3.0.0-beta.8 (December 2026)
+## 3.0.0-beta.9 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Chores</summary>
+
+<ul>
+<li>
+<details>
+<summary>Refresh toolchain manifest versions (<a href="https://github.com/deltabox-studio/toolchain/commit/1b4174a6f0ca8bb7da9342d0dbc4e7c537672901">#1b4174a</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Record the 3.0.0-beta.27 CLI and 3.0.0-beta.15 VS Code extension versions in every committed manifest after the release bump.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.0.0-beta.8 (December 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -20,9 +41,6 @@
 </ul>
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.0.0-beta.7 (December 2026)
 
