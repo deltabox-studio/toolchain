@@ -1,8 +1,38 @@
 # Changelog
 
-## 3.0.0-beta.30 (December 2026)
+## 3.0.0-beta.31 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Vscode
+<ul>
+<li>
+<details>
+<summary>Keep the dev manifest in sync with version bumps (<a href="https://github.com/deltabox-studio/toolchain/commit/f62f2e8ce2134d362bd2df8ee41de79c0e642116">#f62f2e8</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- The version commit updates the stable extension package version but the generated dev shell kept the old version, so sync --check failed on the next CI run. Regenerate the dev manifest in an afterVersion hook so the version commit includes it.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<details>
+<summary>Styles</summary>
+
+#### Cli
+- Format the bundled entry check ([#2538e87](https://github.com/deltabox-studio/toolchain/commit/2538e87) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.0.0-beta.30 (December 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -20,9 +50,6 @@
 </ul>
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.0.0-beta.29 (December 2026)
 
