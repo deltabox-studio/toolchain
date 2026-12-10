@@ -14,8 +14,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { defineCliCommand, type ToolchainCommandContext } from '@deltabox/toolchain/shared';
 import { logger, withSpinner } from '@deltabox/toolchain/shared/node';
+import { defineCliCommand, type ToolchainCommandContext } from '@deltabox/toolchain/shared/types';
 
 import type { ConfigEngine } from '../types/engine.js';
 

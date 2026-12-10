@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import {
-    pathHead,
-    pathLeaf,
-    replaceStringTokens,
-    shorthandPath,
-    splitPathSegments,
-} from '../src/utils/strings.js';
+import { extensionManifest } from '../src/manifest/index.js';
+import { pathHead, pathLeaf, shorthandPath, splitPathSegments } from '../src/utils/paths.js';
+import { replaceStringTokens } from '../src/utils/strings.js';
+
+const prefix = extensionManifest.ctx.constants.EXTENSION_COMMAND_PREFIX;
+const nonDotted = extensionManifest.ctx.constants.EXTENSION_PUBLISHER;
+const sync = `${prefix}.sync`;
 
 describe('replaceStringTokens', () => {
     it('replaces every occurrence of the given tokens', () => {
@@ -49,21 +49,16 @@ describe('replaceStringTokens', () => {
 
 describe('shorthand paths', () => {
     it('splits dotted ids into head and leaf', () => {
-        expect(pathHead('deltabox.toolchain.sync')).toBe('deltabox.toolchain');
-        expect(pathLeaf('deltabox.toolchain.sync', 'deltabox.toolchain')).toBe('sync');
-        expect(splitPathSegments('deltabox.toolchain.sync', 'deltabox.toolchain')).toEqual([
-            'deltabox.toolchain',
-            'sync',
-        ]);
+        expect(pathHead(sync)).toBe(prefix);
+        expect(pathLeaf(sync, prefix)).toBe('sync');
+        expect(splitPathSegments(sync, prefix)).toEqual([prefix, 'sync']);
     });
 
     it('maps a shorthand leaf back to the full id', () => {
-        expect(shorthandPath('deltabox.toolchain.sync', 'deltabox.toolchain')).toEqual({
-            sync: 'deltabox.toolchain.sync',
-        });
+        expect(shorthandPath(sync, prefix)).toEqual({ sync });
     });
 
     it('keeps a non-dotted id unchanged when the head is the id itself', () => {
-        expect(shorthandPath('deltabox', 'deltabox')).toEqual({ deltabox: 'deltabox' });
+        expect(shorthandPath(nonDotted, nonDotted)).toEqual({ [nonDotted]: nonDotted });
     });
 });

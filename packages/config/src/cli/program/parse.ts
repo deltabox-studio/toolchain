@@ -4,7 +4,7 @@
 
 import { parseArgs } from 'node:util';
 
-import type { CliCommand } from '@deltabox/toolchain/shared';
+import type { CliCommand } from '@deltabox/toolchain/shared/types';
 
 import type { ConfigProgramFormatOptions } from '../../types/format.js';
 import { ConfigProgramError } from '../format.js';

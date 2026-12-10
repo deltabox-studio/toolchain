@@ -6,7 +6,7 @@
  * the public API (`createConfigProgram`, suggestions and the box renderer).
  */
 
-import type { CliCommandContext, CliOption } from '@deltabox/toolchain/shared';
+import type { CliCommandContext, CliOption } from '@deltabox/toolchain/shared/types';
 
 import type {
     ConfigProgram,

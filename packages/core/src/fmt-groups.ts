@@ -14,20 +14,22 @@ import path from 'node:path';
 
 import {
     DEFAULT_VSCODE_SCOPE,
-    type DbxConfig,
-    type FmtCustomGroup,
-    type PackageJson,
     projectFromPackageJson,
     splitPackageName,
-    type ToolchainConfigSections,
-    type ToolchainProjectConfig,
     vscodeToolchainSetting,
-} from '@deltabox/toolchain/shared';
+} from '@deltabox/toolchain/shared/config';
 import {
     fmtCustomGroupsForProjects,
     readJsonAt,
     readJsoncAt,
 } from '@deltabox/toolchain/shared/node';
+import {
+    type DbxConfig,
+    type FmtCustomGroup,
+    type PackageJson,
+    type ToolchainConfigSections,
+    type ToolchainProjectConfig,
+} from '@deltabox/toolchain/shared/types';
 
 import { buildProjectGraph } from './graph.js';
 import { loadToolchainConfig } from './loader.js';

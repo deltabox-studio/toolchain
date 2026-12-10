@@ -5,7 +5,8 @@ import path from 'node:path';
 import { describe, expect, expectTypeOf, it } from 'vite-plus/test';
 import { z } from 'zod';
 
-import { dbxConfigSchema, type CliCommand } from '@deltabox/toolchain/shared';
+import { dbxConfigSchema } from '@deltabox/toolchain/shared/config';
+import { type CliCommand } from '@deltabox/toolchain/shared/types';
 
 import {
     buildConfigJson,

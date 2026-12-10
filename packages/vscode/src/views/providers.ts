@@ -1,8 +1,9 @@
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 
 import * as vscode from 'vscode';
+
+import { globalRegistryDir as sharedGlobalRegistryDir } from '@deltabox/toolchain/shared/cli';
 
 import { captureCli } from '../cli/index.js';
 import { withBuiltinProviders } from '../core/builtins.js';
@@ -142,21 +143,12 @@ export function writeProviderRegistry(root: string, providers: Provider[]): void
 /**
  * The global registry directory for the running extension scope.
  *
- * Mirrors `globalToolchainDir()` in `@deltabox/toolchain/shared` (kept local so
- * the extension bundle does not pull the shared package in): the stable
- * extension uses `~/.dbx/toolchain/.registry`, the dev extension its isolated
- * `~/.dbx/toolchain/scopes/<scope>/.registry`.
+ * The stable extension uses `~/.dbx/toolchain/.registry`; the dev extension its
+ * isolated `~/.dbx/toolchain/scopes/<scope>/.registry`. The scope-to-path logic
+ * lives in the shared `cli/global-paths` subpath.
  */
 function globalRegistryDir(): string {
-    const root = path.join(os.homedir(), '.dbx', 'toolchain');
-    const { EXTENSION_PUBLISHER, EXTENSION_SCOPE } = extensionManifest.ctx.constants;
-    if (EXTENSION_SCOPE === EXTENSION_PUBLISHER) return path.join(root, '.registry');
-    const segment = String(EXTENSION_SCOPE)
-        .toLowerCase()
-        .replace(/[^a-z0-9._-]+/g, '-')
-        .replace(/^[.-]+/, '')
-        .replace(/[.-]+$/, '');
-    return path.join(root, 'scopes', segment || 'scope', '.registry');
+    return sharedGlobalRegistryDir(extensionManifest.ctx.constants.EXTENSION_SCOPE);
 }
 
 /** The global (`<global dir>/.registry/providers/providers.json`) file. */

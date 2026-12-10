@@ -11,8 +11,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { type PackageJson } from '@deltabox/toolchain/shared';
 import { declaresVitePlus, readJsonAt } from '@deltabox/toolchain/shared/node';
+import { type PackageJson } from '@deltabox/toolchain/shared/types';
 
 /** A generated Docker artifact. */
 export interface DockerFile {

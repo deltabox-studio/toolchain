@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vite-plus/test';
 
-import type { SyncContext, ToolchainConfig } from '@deltabox/toolchain/shared';
+import type { SyncContext, ToolchainConfig } from '@deltabox/toolchain/shared/types';
 
 import {
     changelogSyncTask,

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, expectTypeOf, it } from 'vite-plus/test';
 import { z } from 'zod';
 
-import type { CliCommandContext } from '@deltabox/toolchain/shared';
+import type { CliCommandContext } from '@deltabox/toolchain/shared/types';
 
 import {
     createConfigEngine,

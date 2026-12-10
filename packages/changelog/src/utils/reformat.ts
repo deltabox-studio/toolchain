@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { type ChangelogBreakingSetting } from '@deltabox/toolchain/shared';
+import { type ChangelogBreakingSetting } from '@deltabox/toolchain/shared/changelog';
 import { logger } from '@deltabox/toolchain/shared/node';
 
 import type { ChangelogGroupsSetting, ExistingEntry, GroupedItem } from '../types/index.js';
@@ -13,6 +13,7 @@ import {
     formatBody,
     formatLine,
     groupItems,
+    isMarkdownTable,
     parseCcSubject,
     renderGroups,
 } from './format.js';
@@ -259,10 +260,24 @@ function creditSuffix(text: string): string {
     return match?.[0].trimEnd() ?? '';
 }
 
+/** A Markdown table that an older renderer flattened into one paragraph. */
+function isFlattenedTable(text: string): boolean {
+    return /^\|.*\|\s*\|\s*:?-{2,}/.test(text);
+}
+
 /** Convert an entry's nested description lines into unwrapped paragraphs. */
 function parseExistingBody(lines: string[]): string[][] {
     const paragraphs: string[][] = [];
     let current: string[] = [];
+    let table: string[] | undefined;
+    const flush = (): void => {
+        if (current.length > 0) paragraphs.push([current.join(' ')]);
+        current = [];
+    };
+    const flushTable = (): void => {
+        if (table && table.length > 0) paragraphs.push(table);
+        table = undefined;
+    };
     for (const raw of lines) {
         // A generated `<details>` block is re-rendered from its contents; keeping
         // the markup would nest a second wrapper on every `--format-only` run.
@@ -271,10 +286,18 @@ function parseExistingBody(lines: string[]): string[][] {
             .replace(/<\/?summary[^>]*>/gi, '')
             .trimEnd();
         if (/^<\/?(?:details|summary)\b/i.test(raw.trim())) continue;
-        if (!line.trim()) continue;
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        // Keep a table's rows as separate lines so it survives reformatting.
+        if (trimmed.startsWith('|')) {
+            flush();
+            (table ??= []).push(trimmed);
+            continue;
+        }
+        flushTable();
         const bullet = /^\s*[-*+]\s+(.*)$/.exec(line);
         if (bullet) {
-            if (current.length > 0) paragraphs.push([current.join(' ')]);
+            flush();
             current = [bullet[1]!];
         } else if (line.startsWith('    ')) {
             current.push(line.slice(4).trim());
@@ -283,7 +306,8 @@ function parseExistingBody(lines: string[]): string[][] {
             current.push(line.slice(2).trim());
         }
     }
-    if (current.length > 0) paragraphs.push([current.join(' ')]);
+    flush();
+    flushTable();
     return paragraphs;
 }
 
@@ -326,8 +350,15 @@ function reformatEntry(
         // corrections (eg. backticks the shell ate) that the git body cannot
         // reproduce. Only fill in a description when the entry has none.
         const body = entry.bodies?.[index] ?? [];
-        const bodyParagraphs =
+        let bodyParagraphs =
             body.length > 0 ? parseExistingBody(body) : original ? formatBody(original.body) : [];
+        // Older entries flattened a Markdown table (all rows joined into one
+        // bullet). The flattened text cannot be split reliably, so rebuild it
+        // from the commit body when the table is still intact there.
+        if (original && bodyParagraphs.some(paragraph => isFlattenedTable(paragraph[0] ?? ''))) {
+            const regenerated = formatBody(original.body);
+            if (regenerated.some(isMarkdownTable)) bodyParagraphs = regenerated;
+        }
         const breaking = isBreakingCommit(
             { subject: original?.subject ?? withoutSuffix, body: original?.body ?? '' },
             breakingSetting

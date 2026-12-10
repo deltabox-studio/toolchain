@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { applyDetailsToEntry, resolveDetails, wrapCustomDetails } from '../src/utils/details.js';
+import {
+    applyDetailsToEntry,
+    renderCommitDetails,
+    resolveDetails,
+    wrapCustomDetails,
+} from '../src/utils/details.js';
 import { reformatChangelogContent } from '../src/utils/reformat.js';
 import { buildSummary } from '../src/utils/summary.js';
 import { renderChangelogEntry } from '../src/utils/version.js';
@@ -321,6 +326,23 @@ describe('changelog details', () => {
         expect(entry).toContain(
             '<summary><strong>feat</strong>: <a href="https://example.com">link</a> and <code>code</code></summary>'
         );
+    });
+
+    it('renders links with nested brackets in summaries', () => {
+        const html = renderCommitDetails(
+            'Bump deps ([#abc1234](https://github.com/x/y/commit/abc1234) by [dependabot[bot]](https://github.com/apps/dependabot))',
+            '  - A description.'
+        ).join('\n');
+        expect(html).toContain('<a href="https://github.com/apps/dependabot">dependabot[bot]</a>');
+        expect(html).not.toContain('[dependabot[bot]](');
+
+        // Destinations may contain balanced parentheses too.
+        expect(
+            renderCommitDetails(
+                'See [the docs](https://example.com/guide_(advanced))',
+                '  - A description.'
+            ).join('\n')
+        ).toContain('<a href="https://example.com/guide_(advanced)">the docs</a>');
     });
 
     it('escapes raw HTML in summaries', () => {

@@ -5,7 +5,7 @@ import type { CommandDeps } from '../types/index.js';
 /** Manage the auto-wired root tsconfig paths/references. */
 export function createTsconfigCommand(deps: CommandDeps): () => Promise<void> {
     return async () => {
-        const root = deps.workspaceRoots()[0];
+        const root = deps.projectRoot();
         if (!root) {
             vscode.window.showWarningMessage('deltabox: open a workspace folder first.');
             return;

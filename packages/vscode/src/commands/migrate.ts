@@ -22,7 +22,7 @@ const MIGRATION_SOURCES = [
 
 /** Pick the project (or repo root) a migration should run in. */
 async function pickMigrationTarget(deps: CommandDeps): Promise<string | undefined> {
-    const root = deps.workspaceRoots()[0];
+    const root = deps.projectRoot();
     if (!root) {
         vscode.window.showWarningMessage('deltabox: open a workspace folder first.');
         return undefined;

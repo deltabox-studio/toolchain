@@ -1,16 +1,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { resolveToolchainEnabled } from '@deltabox/toolchain/shared/config';
+import { logger } from '@deltabox/toolchain/shared/node';
 import {
     type ManagedFile,
     type ProjectType,
-    type Replacements,
-    resolveToolchainEnabled,
     type SyncContext,
     type SyncTask,
     type ToolchainConfig,
-} from '@deltabox/toolchain/shared';
-import { logger } from '@deltabox/toolchain/shared/node';
+} from '@deltabox/toolchain/shared/types';
+import { type Replacements } from '@deltabox/toolchain/shared/utils';
 
 import {
     formatManagedFiles,
@@ -347,6 +347,24 @@ export async function runSync(options: RunSyncOptions): Promise<SyncResult> {
     const changed = [...desired]
         .filter(([relative, content]) => originalContent.get(relative) !== content)
         .map(([relative]) => relative);
+    // `versions` is manifest metadata, not a managed file. Compare it explicitly
+    // so `sync --check` fails when a version bump left `.dbx/toolchain/manifest.json`
+    // stale (the changelog workflow bumps package.json without writing files).
+    const previousVersions = manifest.extras?.versions as
+        | { dbx?: unknown; vscode?: unknown }
+        | undefined;
+    const nextVersions = ctx.manifest?.versions as { dbx?: unknown; vscode?: unknown } | undefined;
+    // Only an existing versions field can be stale. A project without a
+    // manifest (eg. a fixture or a brand-new workspace) has nothing to drift
+    // from, and `--check` must not fail just because a real sync would create
+    // the metadata for the first time.
+    const versionsChanged =
+        options.check === true &&
+        previousVersions !== undefined &&
+        nextVersions !== undefined &&
+        (previousVersions.dbx !== nextVersions.dbx ||
+            previousVersions.vscode !== nextVersions.vscode);
+    if (versionsChanged) changed.push('.dbx/toolchain/manifest.json');
     const upToDate = changed.length === 0 && removed.length === 0;
 
     if (options.check) {

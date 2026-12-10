@@ -8,7 +8,8 @@
  * native security-update setting and its severity triage.
  */
 
-import { toYaml, type ToolchainDependabotConfig, type YamlValue } from '@deltabox/toolchain/shared';
+import { type ToolchainDependabotConfig } from '@deltabox/toolchain/shared/types';
+import { toYaml, type YamlValue } from '@deltabox/toolchain/shared/utils';
 
 /** The default Dependabot config path. */
 export const DEPENDABOT_FILE = '.github/dependabot.yml';

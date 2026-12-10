@@ -10,21 +10,22 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { resolveFmtTools, resolveLintTools } from '@deltabox/toolchain/shared/config';
+import { mergeJsonAt, readJsonAt } from '@deltabox/toolchain/shared/node';
 import {
     DEFAULT_TOOLING_VERSIONS,
     declaredDependencies,
     FORMATTER_DEPENDENCIES,
-    type FormatterTool,
     LINTER_DEPENDENCIES,
-    type LinterTool,
-    type PackageJson,
-    resolveFmtTools,
-    resolveLintTools,
-    type ToolchainConfig,
     type ToolingSelection,
     type ToolingTool,
-} from '@deltabox/toolchain/shared';
-import { mergeJsonAt, readJsonAt } from '@deltabox/toolchain/shared/node';
+} from '@deltabox/toolchain/shared/tooling';
+import {
+    type FormatterTool,
+    type LinterTool,
+    type PackageJson,
+    type ToolchainConfig,
+} from '@deltabox/toolchain/shared/types';
 
 import { detectPackageManager, type PackageManager } from './graph.js';
 

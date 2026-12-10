@@ -367,6 +367,42 @@ describe('changelog formatting', () => {
         expect(rendered).toContain('- Add things ([#abcdef1]');
     });
 
+    it('keeps a Markdown table intact instead of flattening it into a bullet', () => {
+        const body = [
+            'Bumps the group with 2 updates:',
+            '',
+            '| Package | From | To |',
+            '| --- | --- | --- |',
+            '| [cross-spawn](https://example.com/cross-spawn) | `7.0.6` | `7.1.2` |',
+            '| postcss | `8.5.33` | `8.5.34` |',
+        ].join('\n');
+        expect(formatBody(body)).toEqual([
+            ['Bumps the group with 2 updates:'],
+            [
+                '| Package | From | To |',
+                '| --- | --- | --- |',
+                '| [cross-spawn](https://example.com/cross-spawn) | `7.0.6` | `7.1.2` |',
+                '| postcss | `8.5.33` | `8.5.34` |',
+            ],
+        ]);
+    });
+
+    it('renders description tables as standalone blocks', () => {
+        const item = {
+            parsed: parseCcSubject('build(deps): bump deps'),
+            text: '- Bump deps',
+            bodyParagraphs: [
+                ['Bumps the group with 2 updates:'],
+                ['| Package | From | To |', '| --- | --- | --- |', '| a | 1 | 2 |'],
+            ],
+        };
+        const rendered = renderGroups(groupItems([item]));
+        expect(rendered).toContain(
+            '  - Bumps the group with 2 updates:\n\n  | Package | From | To |\n  | --- | --- | --- |\n  | a | 1 | 2 |'
+        );
+        expect(rendered).not.toContain('- | Package');
+    });
+
     it('extracts conventional footers, keeps list items and skips issue-only lines', () => {
         const body = [
             'Real description line.',

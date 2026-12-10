@@ -6,8 +6,15 @@ import { workspaceViteConfig } from '../../scripts/workspace-vite.js';
 export default defineConfig(
     workspaceViteConfig({
         entry: {
-            index: 'src/index.ts',
+            changelog: 'src/changelog/index.ts',
+            cli: 'src/cli/index.ts',
+            config: 'src/config/index.ts',
+            defaults: 'src/defaults/index.ts',
+            fs: 'src/fs/index.ts',
             node: 'src/node.ts',
+            tooling: 'src/tooling/index.ts',
+            types: 'src/types/index.ts',
+            utils: 'src/utils/index.ts',
             'cli/bin': 'src/cli/bin.ts',
             'cli/global-paths': 'src/cli/global-paths.ts',
             'cli/logger': 'src/cli/logger.ts',
@@ -15,7 +22,6 @@ export default defineConfig(
             'cli/spinner': 'src/cli/spinner.ts',
             'fs/utils': 'src/fs/utils.ts',
             'fs/ignore': 'src/fs/ignore.ts',
-            'defaults': 'src/defaults/index.ts',
             'tooling/vite-project': 'src/tooling/vite-project.ts',
         },
     })

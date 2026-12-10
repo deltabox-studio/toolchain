@@ -2,9 +2,9 @@ import path from 'node:path';
 
 import * as vscode from 'vscode';
 
-import { workspaceRoots } from '../cli/index.js';
+import { projectRoot, workspaceRoots } from '../cli/index.js';
 import { homeStyleSettings } from '../config/index.js';
-import { DEFAULT_HOME_QUICK_ACTIONS, DOCS_URL } from '../constants/index.js';
+import { DOCS_URL } from '../constants/index.js';
 import { deepestProjectDir } from '../core/managed-files.js';
 import {
     detectPackageManager,
@@ -38,15 +38,6 @@ const QUICK_ACTION_TYPES: Partial<Record<ExtensionCommandIdShort, HomeAction['ty
     installSkills: 'installSkills',
 };
 
-type DefaultHomeQuickAction = {
-    title: string;
-    command: ExtensionCommandIdShort;
-    variant: HomeQuickAction['variant'];
-};
-
-/** Compile-time check that every default quick action names a real command. */
-const DEFAULT_QUICK_ACTIONS: readonly DefaultHomeQuickAction[] = DEFAULT_HOME_QUICK_ACTIONS;
-
 /** Whether a configured value is a known command shorthand. */
 function isCommandShorthand(value: string): value is ExtensionCommandIdShort {
     return Object.prototype.hasOwnProperty.call(extensionManifest.ctx.meta.commandMappedIds, value);
@@ -63,7 +54,10 @@ function resolveQuickActions(): HomeQuickAction[] {
                       'quickActions'
                   )
             : undefined;
-    const entries = configured === undefined ? DEFAULT_QUICK_ACTIONS : configured;
+    const entries =
+        configured === undefined
+            ? extensionManifest.getConfiguration('quickActions').default
+            : configured;
     const mapped = extensionManifest.ctx.meta.commandMappedIds;
     const out: HomeQuickAction[] = [];
     for (const entry of entries) {
@@ -196,7 +190,7 @@ export function createHomeActionHandler(
                 await deps.generateCommands.generateConfigs();
                 break;
             case 'runWorkflow':
-                await deps.runWorkflow(workspaceRoots()[0] ?? process.cwd());
+                await deps.runWorkflow(projectRoot() ?? process.cwd());
                 break;
             case 'migrate':
                 await deps.migrateTooling();

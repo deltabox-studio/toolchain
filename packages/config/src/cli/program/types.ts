@@ -2,8 +2,8 @@
  * Shared internal types for the config program runtime.
  */
 
-import type { Awaitable } from '@deltabox/toolchain-shared';
-import type { CliCommand, CliCommandContext, CliOption } from '@deltabox/toolchain/shared';
+import type { Awaitable } from '@deltabox/toolchain-shared/types';
+import type { CliCommand, CliCommandContext, CliOption } from '@deltabox/toolchain/shared/types';
 
 import type {
     ConfigProgramFormatOptions,

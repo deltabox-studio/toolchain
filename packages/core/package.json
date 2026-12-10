@@ -1,6 +1,6 @@
 {
     "name": "@deltabox/toolchain-core",
-    "version": "3.0.0-beta.7",
+    "version": "3.0.0-beta.10",
     "private": true,
     "description": "Core runtime for dbx: loads dbx.config.* and the Vite plugin config, builds the project graph, runs sync tasks, manages manifests and watches inputs.",
     "author": "Victor Sango <victor@dbx.studio>",
@@ -28,9 +28,9 @@
     },
     "exports": {
         ".": "./dist/index.js",
-        "./fmt": "./dist/fmt/index.js",
-        "./lint": "./dist/lint/index.js",
-        "./types": "./dist/types/index.js",
+        "./fmt": "./dist/fmt.js",
+        "./lint": "./dist/lint.js",
+        "./types": "./dist/types.js",
         "./package.json": "./package.json"
     },
     "homepage": "https://toolchain.dbx.studio",

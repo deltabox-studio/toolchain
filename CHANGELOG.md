@@ -1,8 +1,291 @@
 # Changelog
 
-## 3.0.0-beta.25 (December 2026)
+## 3.0.0-beta.28 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Changelog
+<ul>
+<li>
+<details>
+<summary>Stage manifests with the version bump (<a href="https://github.com/deltabox-studio/toolchain/commit/6f0a21100fa3c197f220886005c2141e5ae2ad12">#6f0a211</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- The generated workflow only stages package.json and changelog files, so the refreshed .dbx/toolchain/manifest.json versions were left in the working tree. Stage the root and workspace manifests in the same commit.
+
+</details>
+</li>
+</ul>
+
+#### Core
+<ul>
+<li>
+<details>
+<summary>Do not flag missing manifest versions as drift (<a href="https://github.com/deltabox-studio/toolchain/commit/8f16d2d4eb95fe75e3b3eca13e208fe48a0c42d7">#8f16d2d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Only compare versions when the manifest already records them. A fixture or brand-new project has no versions field yet, and sync --check must not fail just because a write-mode sync would create it.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<details>
+<summary>Chores</summary>
+
+<ul>
+<li>
+<details>
+<summary>Refresh toolchain manifest versions (<a href="https://github.com/deltabox-studio/toolchain/commit/1b4174a6f0ca8bb7da9342d0dbc4e7c537672901">#1b4174a</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Record the 3.0.0-beta.27 CLI and 3.0.0-beta.15 VS Code extension versions in every committed manifest after the release bump.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.0.0-beta.27 (December 2026)
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Core
+<ul>
+<li>
+<details>
+<summary>Flag stale manifest versions in sync check (<a href="https://github.com/deltabox-studio/toolchain/commit/013781d7173a23aef1de2e13e592d801d27ad136">#013781d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- The versions field is manifest metadata, so check mode ignored it. Compare the desired versions with the manifest and report .dbx/toolchain/manifest.json as changed when a version bump left it stale.
+
+</details>
+</li>
+</ul>
+
+#### Changelog
+<ul>
+<li>
+<details>
+<summary>Refresh manifest versions on version bumps (<a href="https://github.com/deltabox-studio/toolchain/commit/1f9b265fb00504a661c6e25acabc72e7f0ed00a5">#1f9b265</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Changelog version bumps update package.json files without running sync, leaving .dbx/toolchain/manifest.json versions stale. Refresh every workspace manifest after the bump and stage the manifests in the generated changelog workflow's version commit. Update the current manifests to the bumped toolchain versions.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<details>
+<summary>Documentation</summary>
+
+<ul>
+<li>
+<details>
+<summary>Document manifest version refresh and sync check (<a href="https://github.com/deltabox-studio/toolchain/commit/c5ec72e8002c1ae38b008c3d823126c9861f7075">#c5ec72e</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Explain that changelog bumps refresh the toolchain versions in every manifest and that sync --check reports stale values.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+## 3.0.0-beta.26 (December 2026)
+
+<details>
+<summary><strong>BREAKING CHANGES</strong></summary>
+
+#### Shared
+<ul>
+<li>
+<details>
+<summary>Split the shared barrel into subpaths (<a href="https://github.com/deltabox-studio/toolchain/commit/eaa870d70d99ab228a460db3d532301d73eda723">#eaa870d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Remove the monolithic shared index entrypoint and emit one subpath per area (changelog, cli, config, defaults, fs, node, tooling, types, utils). The published package exposes the same narrow subpaths, and @deltabox/toolchain/shared is removed.
+- Update every workspace import to the owning subpath, replace duplicated deepMerge/capitalize/global-path helpers with the shared implementations, and let the VS Code extension bundle only shared/utils instead of pulling in the config schema and Zod. Update the v2-v3 migration guide and API docs.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<details>
+<summary>New features</summary>
+
+#### Shared
+<ul>
+<li>
+<details>
+<summary>Add recursive tuple and array cleaners (<a href="https://github.com/deltabox-studio/toolchain/commit/915e1d2447fc7b56bdbb91ff6a21923d999bfb1c">#915e1d2</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Clean array/tuple intersections by rebuilding them element by element. Empty tuples stay empty, unknown-length arrays are appended once, and all-never arrays no longer degrade to never[].
+
+</details>
+</li>
+</ul>
+
+#### Vscode
+<ul>
+<li>
+<details>
+<summary>Add a single Show version command (<a href="https://github.com/deltabox-studio/toolchain/commit/fb7537603470942c402eb9a1424173e10a40f68b">#fb75376</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Replace the separate CLI version and VS Code extension version commands/actions with one Show version action that runs dbx version, which reports both versions.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Vscode
+<ul>
+<li>
+<details>
+<summary>Keep toolchain toggles out of the terminal (<a href="https://github.com/deltabox-studio/toolchain/commit/7cd7a19c38b5107e1f619114aa674873cb04c458">#7cd7a19</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Enable/disable, show state and auto-sync toggles now run with terminal:false, matching the non-terminal action defaults instead of opening the reusable terminal. Add regression coverage for the command registrations and the scope toggle helper.
+
+</details>
+</li>
+</ul>
+<ul>
+<li>
+<details>
+<summary>Let the newly enabled extension win reconciliation (<a href="https://github.com/deltabox-studio/toolchain/commit/62e814d37e72e11479193c6ee52e919426ac22be">#62e814d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- When both the stable and dev toolchain settings were explicit, the stable extension always treated itself as the winner and immediately disabled the dev extension. Track which enabled setting changed most recently so the side the user just enabled wins, while the counterpart still clears its cache when it observes the resulting disable.
+
+</details>
+</li>
+</ul>
+<ul>
+<li>
+<details>
+<summary>Run root actions in the active project (<a href="https://github.com/deltabox-studio/toolchain/commit/fa4843e4fdb1c9892239b803b734fbd07855ce1b">#fa4843e</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Use the workspace folder containing the active editor (or the last active/open document) as the primary root instead of the first folder in a multi-root workspace. Descend into a checkout when a folder is only a parent, remember the active file, and route root-level commands, sync, providers, templates, MCP/Vite, enable-state checks, and format/lint through the resolved project root.
+
+</details>
+</li>
+</ul>
+
+#### Changelog
+<ul>
+<li>
+<details>
+<summary>Render nested summary links and markdown tables (<a href="https://github.com/deltabox-studio/toolchain/commit/7cbfb2239315080c3871073912e64f0de5ff8b84">#7cbfb22</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Markdown is not parsed inside &lt;summary&gt;, so convert balanced-bracket links such as [dependabot[bot]](...) to HTML instead of leaving them literal. Preserve Markdown table rows in commit descriptions rather than flattening them into one bullet, and rebuild already-flattened tables from the original commit body during --format-only.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<details>
+<summary>Refactors</summary>
+
+#### Vscode
+<ul>
+<li>
+<details>
+<summary>Type manifest context and action output (<a href="https://github.com/deltabox-studio/toolchain/commit/f5344e00aa86c6d1c2655f849795e718e5994f5b">#f5344e0</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Rework the typed manifest builder/context metadata, move shared shorthand/path helpers, and add configurable action terminal routing with post-success result notifications. Keep deepMerge local to the extension so zod is not pulled into the bundled extension.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<details>
+<summary>Documentation</summary>
+
+#### Vscode
+<ul>
+<li>
+<details>
+<summary>Document action terminal settings (<a href="https://github.com/deltabox-studio/toolchain/commit/01f121d59c00cc56d02930799311b3bd26ca8d11">#01f121d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Explain terminal routing, short-action result notifications, and the new terminal settings.
+
+</details>
+</li>
+</ul>
+
+#### Readme
+<ul>
+<li>
+<details>
+<summary>Use proxy-compatible status badges (<a href="https://github.com/deltabox-studio/toolchain/commit/f6d5d9b38e04c1fc1ce4fb5d1bce26a165206cc8">#f6d5d9b</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- GitHub's Camo image proxy currently times out on Shields' dynamic endpoints. Use GitHub's native Actions badge for the tests status and Badgen for the npm version so both render reliably.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<details>
+<summary>Tests</summary>
+
+<ul>
+<li>
+<details>
+<summary>Use shared VS Code scope constants (<a href="https://github.com/deltabox-studio/toolchain/commit/fea6903255b87b6cd1c6b23e4a372c46da43e187">#fea6903</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Stop hardcoding the stable/dev toolchain setting scopes in the CLI enabled-command tests.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<details>
+<summary>Chores</summary>
+
+#### Vscode
+- Enable the stable extension in workspace settings ([#fbca113](https://github.com/deltabox-studio/toolchain/commit/fbca113) by [T0chi](https://github.com/T0chi))
+
+#### Deps
+<ul>
+<li>
+<details>
+<summary>Update type-fest and workspace export paths (<a href="https://github.com/deltabox-studio/toolchain/commit/62ea71af607cece61e861ef4bd3c94301a89002a">#62ea71a</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Bump type-fest to v6 and align the generated workspace export paths.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+### Package changes
+
+#### Updated
+- `@deltabox/toolchain`
+  - `type-fest` `^5.10.0` → `^6.0.3`
+
+## 3.0.0-beta.25 (December 2026)
 
 <details>
 <summary>Build system</summary>
@@ -220,9 +503,6 @@
 </ul>
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.0.0-beta.24 (December 2026)
 

@@ -39,6 +39,14 @@ export interface FailureReporter {
 export interface ActionCancellation {
     /** Whether the action has been cancelled. */
     readonly cancelled: boolean;
+    /** The full command id the action delegates to, when known. */
+    readonly commandId?: string;
+    /** Whether the action's output is being shown in the terminal. */
+    readonly terminal: boolean;
+    /** Captured stdout/stderr when the terminal is not used. */
+    readonly output: string;
+    /** Whether any CLI invocation in the action failed. */
+    readonly failed: boolean;
     /** Cancel the action and terminate its running CLI child. */
     cancel(): void;
 }
@@ -74,7 +82,7 @@ export interface CliRunner {
     /** Prompt for a project name/output directory and run a `project init*` command. */
     initProject(command: string): Promise<void>;
     /** Begin a cancellable action (undefined when another action is running). */
-    beginAction(): ActionCancellation | undefined;
+    beginAction(commandId?: string): ActionCancellation | undefined;
     /** Detach a finished action from the runner. */
     endAction(action: ActionCancellation): void;
     /** Whether the current action has been cancelled. */

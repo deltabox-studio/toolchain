@@ -1,4 +1,6 @@
 export * from './messages.js';
+export * from './global-paths.js';
+export * from '../config/vscode.js';
 export type {
     Colors,
     Logger,

@@ -15,6 +15,7 @@ import type {
     Views,
 } from '../../../types/common.js';
 import {
+    type CommandIdTuple,
     type ExtensionManifestBuilderBaseOptions,
     type ExtensionManifestBuilderOptions,
     type ExtensionManifestBuilderSetOptions,
@@ -25,7 +26,7 @@ import {
     type WithViewIds,
 } from '../../../types/manifest/builder.js';
 import type { MappedShorthandPath } from '../../../types/utility.js';
-import { createMappedShorthandPath } from '../../../utils/objects.js';
+import { createMappedShorthandPath, invertObject } from '../../../utils/objects.js';
 import { ExtensionManifestBuilderBase } from './base.js';
 
 export abstract class ExtensionManifestBuilderInstance<
@@ -40,7 +41,7 @@ export abstract class ExtensionManifestBuilderInstance<
 
     setOptions<const T extends ExtensionManifestBuilderBaseOptions>(
         this: this,
-        options: ExtensionManifestBuilderSetOptions<this['ctx'], T>
+        options: ExtensionManifestBuilderSetOptions<this, T>
     ) {
         const opts = this.resolveOptions(options);
         const instance = this.extendWithExtraOptions(this.resolveOptions(options));
@@ -50,7 +51,7 @@ export abstract class ExtensionManifestBuilderInstance<
 
     setContributes<const T extends ReadonlyDeep<IExtensionContributions>>(
         this: this,
-        options: ExtensionManifestBuilderSetOptions<this['ctx'], T>
+        options: ExtensionManifestBuilderSetOptions<this, T>
     ) {
         const contributes = this.resolveOptions(options);
         const instance = this.extendWithExtraNestedOptions(contributes, 'contributes');
@@ -66,7 +67,7 @@ export abstract class ExtensionManifestBuilderInstance<
 
     setColor<const T extends ReadonlyDeep<IColor>>(
         this: this,
-        color: ExtensionManifestBuilderSetOptions<this['ctx'], T>
+        color: ExtensionManifestBuilderSetOptions<this, T>
     ) {
         const options = this.resolveOptions(color);
         return this.setColors([options]);
@@ -74,7 +75,7 @@ export abstract class ExtensionManifestBuilderInstance<
 
     setColors<const T extends readonly IColor[]>(
         this: this,
-        colors: ExtensionManifestBuilderSetOptions<this['ctx'], T>
+        colors: ExtensionManifestBuilderSetOptions<this, T>
     ) {
         const options = this.resolveOptions(colors);
         const instance = this.extendWithExtraNestedOptions({ colors: options }, 'contributes');
@@ -104,7 +105,7 @@ export abstract class ExtensionManifestBuilderInstance<
 
     setCommand<const T extends ReadonlyDeep<ICommand>>(
         this: this,
-        command: ExtensionManifestBuilderSetOptions<this['ctx'], T>
+        command: ExtensionManifestBuilderSetOptions<this, T>
     ) {
         const options = this.resolveOptions(command);
         return this.setCommands([options]);
@@ -112,16 +113,24 @@ export abstract class ExtensionManifestBuilderInstance<
 
     setCommands<const T extends readonly ICommand[], CommandId extends T[number]['command']>(
         this: this,
-        commands: ExtensionManifestBuilderSetOptions<this['ctx'], T>
+        commands: ExtensionManifestBuilderSetOptions<this, T>
     ) {
         const options = this.resolveOptions(commands);
         const value = { commands: options };
 
         this.ctx.meta.commandIds = [...this.ctx.meta.commandIds, ...options.map(x => x.command)];
+
         this.ctx.meta.commandMappedIds = createMappedShorthandPath(
             this.ctx.meta.commandIds,
             this.ctx.constants.EXTENSION_COMMAND_PREFIX
         );
+
+        this.ctx.meta.commandIdsShort = [
+            ...this.ctx.meta.commandIdsShort,
+            ...Object.keys(this.ctx.meta.commandMappedIds),
+        ] as any;
+
+        this.ctx.meta.commandMappedIdsInverted = invertObject<any>(this.ctx.meta.commandMappedIds);
 
         const k = 'contributes' as const;
         const instance = this.extendWithExtraNestedOptions<
@@ -129,7 +138,7 @@ export abstract class ExtensionManifestBuilderInstance<
             typeof k,
             WithCommandIds<
                 ContextMeta,
-                readonly CommandId[],
+                CommandIdTuple<T>,
                 Context['constants']['EXTENSION_COMMAND_PREFIX']
             >
         >(value, k);
@@ -165,7 +174,7 @@ export abstract class ExtensionManifestBuilderInstance<
     >(
         this: this,
         location: ContainerLocation,
-        viewContainer: ExtensionManifestBuilderSetOptions<this['ctx'], T>
+        viewContainer: ExtensionManifestBuilderSetOptions<this, T>
     ) {
         const options = this.resolveOptions(viewContainer);
         return this.setViewsContainer({ [location]: [options] });
@@ -174,11 +183,12 @@ export abstract class ExtensionManifestBuilderInstance<
     setViewsContainer<
         const T extends ReadonlyDeep<ViewContainers>,
         ContainerId extends T[keyof T][number]['id'],
-    >(this: this, viewsContainer: ExtensionManifestBuilderSetOptions<this['ctx'], T>) {
+    >(this: this, viewsContainer: ExtensionManifestBuilderSetOptions<this, T>) {
         const options = this.resolveOptions(viewsContainer);
         const value = { viewsContainers: options };
 
         const containerKeys = Object.keys(options) as (keyof T)[];
+
         this.ctx.meta.viewContainerIds = [
             ...this.ctx.meta.viewContainerIds,
             ...containerKeys.flatMap(x => {
@@ -186,9 +196,19 @@ export abstract class ExtensionManifestBuilderInstance<
                 return container.map(c => c.id);
             }),
         ];
+
         this.ctx.meta.viewContainerMappedIds = createMappedShorthandPath(
             this.ctx.meta.viewContainerIds,
             this.ctx.constants.EXTENSION_VIEW_CONTAINER_ID as string
+        );
+
+        this.ctx.meta.viewContainerIdsShort = [
+            ...this.ctx.meta.viewContainerIdsShort,
+            ...Object.keys(this.ctx.meta.commandMappedIds),
+        ] as any;
+
+        this.ctx.meta.viewContainerMappedIdsInverted = invertObject<any>(
+            this.ctx.meta.viewContainerMappedIds
         );
 
         const k = 'contributes' as const;
@@ -219,11 +239,7 @@ export abstract class ExtensionManifestBuilderInstance<
     setView<
         const ContainerId extends ContextMeta['viewContainerIds'][number] | (string & {}),
         const T extends ReadonlyDeep<IView>,
-    >(
-        this: this,
-        viewContainer: ContainerId,
-        view: ExtensionManifestBuilderSetOptions<this['ctx'], T>
-    ) {
+    >(this: this, viewContainer: ContainerId, view: ExtensionManifestBuilderSetOptions<this, T>) {
         const options = this.resolveOptions(view);
         const views = { [viewContainer]: [options] } as Views<ContainerId, T>;
         return this.setViews<ContainerId, T, Views<ContainerId, T>>(views);
@@ -234,11 +250,12 @@ export abstract class ExtensionManifestBuilderInstance<
         const TView extends ReadonlyDeep<IView>,
         const T extends Views<TContainerId, TView>,
         ViewId extends T[keyof T][number]['id'] = T[keyof T][number]['id'],
-    >(this: this, views: ExtensionManifestBuilderSetOptions<this['ctx'], T>) {
+    >(this: this, views: ExtensionManifestBuilderSetOptions<this, T>) {
         const options = this.resolveOptions(views);
         const value = { views: options };
 
         const viewsKeys = Object.keys(options) as (keyof typeof options)[];
+
         this.ctx.meta.viewIds = [
             ...this.ctx.meta.viewIds,
             ...viewsKeys.flatMap(x => {
@@ -246,10 +263,18 @@ export abstract class ExtensionManifestBuilderInstance<
                 return viewContainer.map(c => c.id);
             }),
         ];
+
         this.ctx.meta.viewMappedIds = createMappedShorthandPath(
             this.ctx.meta.viewIds,
             this.ctx.constants.EXTENSION_VIEW_CONTAINER_ID as string
         );
+
+        this.ctx.meta.viewIdsShort = [
+            ...this.ctx.meta.viewIdsShort,
+            ...Object.keys(this.ctx.meta.commandMappedIds),
+        ] as any;
+
+        this.ctx.meta.viewMappedIdsInverted = invertObject<any>(this.ctx.meta.viewMappedIds);
 
         const k = 'contributes' as const;
         const instance = this.extendWithExtraNestedOptions<
@@ -295,7 +320,7 @@ export abstract class ExtensionManifestBuilderInstance<
     setViewWelcome<
         const ViewId extends ContextMeta['viewIds'][number] | (string & {}),
         const T extends ReadonlyDeep<IViewWelcome<ViewId>>,
-    >(this: this, viewWelcome: ExtensionManifestBuilderSetOptions<this['ctx'], T>) {
+    >(this: this, viewWelcome: ExtensionManifestBuilderSetOptions<this, T>) {
         const options = this.resolveOptions(viewWelcome);
         return this.setViewsWelcome([options]);
     }
@@ -303,7 +328,7 @@ export abstract class ExtensionManifestBuilderInstance<
     setViewsWelcome<
         const ViewId extends ContextMeta['viewIds'][number] | (string & {}),
         const T extends readonly IViewWelcome<ViewId>[],
-    >(this: this, viewsWelcome: ExtensionManifestBuilderSetOptions<this['ctx'], T>) {
+    >(this: this, viewsWelcome: ExtensionManifestBuilderSetOptions<this, T>) {
         const options = this.resolveOptions(viewsWelcome);
         const instance = this.extendWithExtraNestedOptions(
             { viewsWelcome: options },
@@ -339,7 +364,7 @@ export abstract class ExtensionManifestBuilderInstance<
         const MenuContext extends MenuLocation | (string & {}),
         const CommandId extends ContextMeta['commandIds'][number] | (string & {}),
         const T extends ReadonlyDeep<IMenu<CommandId>>,
-    >(this: this, context: MenuContext, menu: ExtensionManifestBuilderSetOptions<this['ctx'], T>) {
+    >(this: this, context: MenuContext, menu: ExtensionManifestBuilderSetOptions<this, T>) {
         const options = this.resolveOptions(menu);
         const menus = { [context]: [options] } as Menus<MenuContext, T>;
         return this.setMenus<MenuContext, CommandId, T, Menus<MenuContext, T>>(menus);
@@ -350,7 +375,7 @@ export abstract class ExtensionManifestBuilderInstance<
         const CommandId extends ContextMeta['commandIds'][number] | (string & {}),
         const TMenu extends ReadonlyDeep<IMenu<CommandId>>,
         const T extends Partial<Menus<TMenuContext, TMenu>>,
-    >(this: this, menus: ExtensionManifestBuilderSetOptions<this['ctx'], T>) {
+    >(this: this, menus: ExtensionManifestBuilderSetOptions<this, T>) {
         const options = this.resolveOptions(menus);
         const instance = this.extendWithExtraNestedOptions({ menus: options }, 'contributes');
 
@@ -386,7 +411,7 @@ export abstract class ExtensionManifestBuilderInstance<
 
     setConfiguration<const T extends ReadonlyDeep<IConfiguration>>(
         this: this,
-        configuration: ExtensionManifestBuilderSetOptions<this['ctx'], T>
+        configuration: ExtensionManifestBuilderSetOptions<this, T>
     ) {
         const options = this.resolveOptions(configuration);
         const instance = this.extendWithExtraNestedOptions(

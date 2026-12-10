@@ -1,19 +1,23 @@
 import {
-    applyReplacementsDeep,
-    type BiomeConfig,
-    isPlainObject,
-    type Replacements,
-    type SyncTask,
-    type ToolchainConfig,
     sectionConfig,
     sectionEnabled,
     regenerateEnabled,
-} from '@deltabox/toolchain/shared';
+} from '@deltabox/toolchain/shared/config';
 import {
     DEFAULT_FMT_RULES,
     mergeManagedJsonConfig,
     readJsonc,
 } from '@deltabox/toolchain/shared/node';
+import {
+    type BiomeConfig,
+    type SyncTask,
+    type ToolchainConfig,
+} from '@deltabox/toolchain/shared/types';
+import {
+    applyReplacementsDeep,
+    isPlainObject,
+    type Replacements,
+} from '@deltabox/toolchain/shared/utils';
 
 import {
     biomeLintConfig,

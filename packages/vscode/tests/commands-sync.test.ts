@@ -41,6 +41,7 @@ function deps(overrides: Record<string, unknown> = {}): Parameters<typeof create
         runCli: vi.fn(async () => 0),
         captureCli: vi.fn(async () => ({ code: 0, stdout: '', stderr: '' })),
         workspaceRoots: () => ['/repo'],
+        projectRoot: () => '/repo',
         refreshGraph: vi.fn(async () => {}),
         refreshViews: vi.fn(),
         afterSync: vi.fn(async () => {}),

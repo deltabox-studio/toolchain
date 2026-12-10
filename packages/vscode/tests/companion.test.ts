@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => {
     process.env.MANIFEST_EXT_SCOPE = 'deltabox.dev';
     return {
         root: '',
+        currentScope: '',
         values: new Map<string, { global?: boolean; workspace?: boolean; folder?: boolean }>(),
         installed: new Set<string>(),
         showError: vi.fn(),
@@ -40,7 +41,7 @@ vi.mock('vscode', () => ({
                         ...(value.folder !== undefined
                             ? { workspaceFolderValue: value.folder }
                             : {}),
-                        defaultValue: section.startsWith('deltabox.dev') ? false : true,
+                        defaultValue: section.startsWith(mocks.currentScope) ? false : true,
                     };
                 },
                 update: async (_key: string, value: boolean | undefined, target: number) => {
@@ -60,11 +61,23 @@ vi.mock('vscode', () => ({
 
 vi.mock('../src/cli/index.js', () => ({
     captureCli: mocks.capture,
+    projectRoot: () => mocks.root || process.cwd(),
     workspaceRoots: () => (mocks.root ? [mocks.root] : []),
 }));
 
 import { createCompanionState } from '../src/config/companion.js';
+import { extensionManifest } from '../src/manifest/index.js';
 import type { EnabledState } from '../src/types/index.js';
+
+const { EXTENSION_NAME, EXTENSION_PUBLISHER, EXTENSION_SCOPE } = extensionManifest.ctx.constants;
+const currentSection = `${EXTENSION_SCOPE}.toolchain`;
+const counterpartSection = `${EXTENSION_PUBLISHER}.toolchain`;
+const counterpartId =
+    EXTENSION_SCOPE === EXTENSION_PUBLISHER
+        ? `${EXTENSION_PUBLISHER}.${EXTENSION_NAME}-dev`
+        : `${EXTENSION_PUBLISHER}.${EXTENSION_NAME.replace(/-dev$/, '')}`;
+
+mocks.currentScope = EXTENSION_SCOPE;
 
 function state(source: 'config' | 'setting' | 'default', enabled: boolean): EnabledState {
     return {
@@ -102,7 +115,7 @@ beforeEach(() => {
     fs.mkdirSync(path.join(mocks.root, '.vscode'), { recursive: true });
     mocks.values.clear();
     mocks.installed.clear();
-    mocks.installed.add('deltabox.toolchain-vscode');
+    mocks.installed.add(counterpartId);
     mocks.cache.clear();
     mocks.capture.mockClear();
     mocks.showError.mockClear();
@@ -111,7 +124,7 @@ beforeEach(() => {
 describe('stable/dev companion state', () => {
     it('writes the dev default to global and workspace scopes', async () => {
         await companion(state('default', false)).ensureDefaults();
-        expect(mocks.values.get('deltabox.dev.toolchain')).toEqual({
+        expect(mocks.values.get(currentSection)).toEqual({
             global: false,
             workspace: false,
             folder: false,
@@ -119,38 +132,56 @@ describe('stable/dev companion state', () => {
     });
 
     it('disables the stable extension when dev is explicitly enabled', async () => {
-        mocks.values.set('deltabox.dev.toolchain', { global: true });
+        mocks.values.set(currentSection, { global: true });
         await companion(state('setting', true)).reconcile();
-        expect(mocks.values.get('deltabox.toolchain')).toMatchObject({
+        expect(mocks.values.get(counterpartSection)).toMatchObject({
             global: false,
             workspace: false,
         });
         expect([...mocks.cache.keys()]).toContain('toolchain.companion');
     });
 
+    it('lets the just-enabled extension win when both settings are explicit', async () => {
+        mocks.values.set(currentSection, { global: true });
+        mocks.values.set(counterpartSection, { global: true });
+
+        await companion(state('setting', true)).reconcile('self');
+
+        expect(mocks.values.get(counterpartSection)?.global).toBe(false);
+    });
+
+    it('does not fight back when the counterpart just enabled itself', async () => {
+        mocks.values.set(currentSection, { global: true });
+        mocks.values.set(counterpartSection, { global: true });
+
+        await companion(state('setting', true)).reconcile('counterpart');
+
+        expect(mocks.values.get(counterpartSection)?.global).toBe(true);
+    });
+
     it('restores the counterpart setting when the dev extension is disabled', async () => {
-        mocks.values.set('deltabox.dev.toolchain', { global: true });
+        mocks.values.set(currentSection, { global: true });
         await companion(state('setting', true)).reconcile();
-        expect(mocks.values.get('deltabox.toolchain')?.global).toBe(false);
+        expect(mocks.values.get(counterpartSection)?.global).toBe(false);
 
         await companion(state('setting', false)).reconcile();
-        expect(mocks.values.get('deltabox.toolchain')?.global).toBeUndefined();
+        expect(mocks.values.get(counterpartSection)?.global).toBeUndefined();
         expect(mocks.cache.has('toolchain.companion')).toBe(false);
     });
 
     it('restores this extension when the counterpart is uninstalled', async () => {
-        mocks.values.set('deltabox.dev.toolchain', { global: true });
+        mocks.values.set(currentSection, { global: true });
         await companion(state('setting', true)).reconcile();
         mocks.installed.clear();
 
         await companion(state('setting', false)).reconcile();
-        expect(mocks.values.get('deltabox.dev.toolchain')?.global).toBe(true);
+        expect(mocks.values.get(currentSection)?.global).toBe(true);
     });
 
     it('reports the config-file conflict instead of mutating settings', async () => {
-        mocks.values.set('deltabox.dev.toolchain', { global: true });
+        mocks.values.set(currentSection, { global: true });
         await companion(state('config', true)).reconcile();
         expect(mocks.showError).toHaveBeenCalledWith(expect.stringContaining('Only one'));
-        expect(mocks.values.get('deltabox.toolchain')).toBeUndefined();
+        expect(mocks.values.get(counterpartSection)).toBeUndefined();
     });
 });

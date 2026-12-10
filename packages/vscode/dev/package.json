@@ -2,7 +2,7 @@
     "name": "toolchain-vscode-dev",
     "displayName": "deltabox toolchain (dev)",
     "description": "VS Code extension for deltabox toolchain and Vite/Vite+ with rich extras: project synchronization, a config generator, tsconfig management, MCP server, CI/changelog automation, providers, catalogs and managed files.",
-    "version": "3.0.0-beta.13",
+    "version": "3.0.0-beta.16",
     "author": "Victor Sango <victor@dbx.studio>",
     "license": "MPL-2.0",
     "homepage": "https://toolchain.dbx.studio",
@@ -493,16 +493,10 @@
                 "icon": "$(question)"
             },
             {
-                "command": "deltabox.dev.toolchain.cliVersion",
-                "title": "Show CLI version",
+                "command": "deltabox.dev.toolchain.version",
+                "title": "Show version",
                 "category": "deltabox.dev",
                 "icon": "$(versions)"
-            },
-            {
-                "command": "deltabox.dev.toolchain.extensionVersion",
-                "title": "Show VS Code Extension version",
-                "category": "deltabox.dev",
-                "icon": "$(extensions)"
             },
             {
                 "command": "deltabox.dev.toolchain.templates.list",
@@ -911,8 +905,7 @@
                                     "disable",
                                     "state",
                                     "cliHelp",
-                                    "cliVersion",
-                                    "extensionVersion",
+                                    "version",
                                     "templates.list",
                                     "templates.registry",
                                     "templates.source"
@@ -930,16 +923,6 @@
                     },
                     "default": [
                         {
-                            "title": "Add provider...",
-                            "command": "providers.add",
-                            "variant": "secondary"
-                        },
-                        {
-                            "title": "Add template...",
-                            "command": "templateAdd",
-                            "variant": "secondary"
-                        },
-                        {
                             "title": "Check sync",
                             "command": "syncCheck",
                             "variant": "secondary"
@@ -950,18 +933,13 @@
                             "variant": "secondary"
                         },
                         {
-                            "title": "Format project",
-                            "command": "fmt",
+                            "title": "Install MCP server + skill...",
+                            "command": "installMcp",
                             "variant": "secondary"
                         },
                         {
-                            "title": "Lint project",
-                            "command": "lint",
-                            "variant": "secondary"
-                        },
-                        {
-                            "title": "Refresh projects",
-                            "command": "refresh",
+                            "title": "Install official skill...",
+                            "command": "installSkills",
                             "variant": "secondary"
                         },
                         {
@@ -970,13 +948,28 @@
                             "variant": "secondary"
                         },
                         {
-                            "title": "Install MCP...",
-                            "command": "installMcp",
+                            "title": "Refresh projects",
+                            "command": "refresh",
                             "variant": "secondary"
                         },
                         {
-                            "title": "Install skill...",
-                            "command": "installSkills",
+                            "title": "Add template...",
+                            "command": "templateAdd",
+                            "variant": "secondary"
+                        },
+                        {
+                            "title": "Add provider...",
+                            "command": "providers.add",
+                            "variant": "secondary"
+                        },
+                        {
+                            "title": "Format project",
+                            "command": "fmt",
+                            "variant": "secondary"
+                        },
+                        {
+                            "title": "Lint project",
+                            "command": "lint",
                             "variant": "secondary"
                         }
                     ]
@@ -999,7 +992,136 @@
                 "deltabox.dev.toolchain.showActionNotifications": {
                     "type": "boolean",
                     "default": true,
-                    "description": "Show notification when running actions: the action name, resolved options and a Cancel button while the CLI runs."
+                    "description": "Show notifications when running actions: the action name, resolved options and a Cancel button while the CLI runs, and the result of short commands after success."
+                },
+                "deltabox.dev.toolchain.openTerminalOnAction": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Open the reusable dbx terminal when running an action. When disabled, action output stays in the output channel."
+                },
+                "deltabox.dev.toolchain.openTerminalOnSelectedActions": {
+                    "type": "array",
+                    "description": "Actions that open the dbx terminal. Commands use their shorthand ids so the stable and dev extensions resolve the correct full command ids. Actions not listed show their result as a notification instead.",
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "sync",
+                            "syncSelected",
+                            "syncAll",
+                            "syncCheck",
+                            "chooseDbxSource",
+                            "selectVersion",
+                            "syncProject",
+                            "checkProject",
+                            "tsconfig",
+                            "syncTsconfig",
+                            "scaffold",
+                            "generateConfigs",
+                            "installMcp",
+                            "installSkills",
+                            "migrate",
+                            "generateConfig",
+                            "runWorkflow",
+                            "resetToolchain",
+                            "goToProject",
+                            "refresh",
+                            "toggle",
+                            "actions",
+                            "changelog",
+                            "cleanup",
+                            "mcpList",
+                            "refreshFiles",
+                            "runVite",
+                            "runProjectVite",
+                            "createVite",
+                            "templateAdd",
+                            "templateRemove",
+                            "providers.add",
+                            "providers.refresh",
+                            "providers.remove",
+                            "providers.runCommand",
+                            "providers.openHomepage",
+                            "providers.copyId",
+                            "templates.add",
+                            "templates.refresh",
+                            "templates.removeSource",
+                            "templates.create",
+                            "templates.info",
+                            "templates.copyId",
+                            "registry.new",
+                            "registry.remove",
+                            "registry.refresh",
+                            "registry.open",
+                            "registry.addItem",
+                            "registry.removeOne",
+                            "fmt",
+                            "lint",
+                            "projectInit",
+                            "projectInitWorkspace",
+                            "projectInitMonorepo",
+                            "actions.run",
+                            "changelogDryRun",
+                            "changelogFormat",
+                            "changelogReleaseNotes",
+                            "mcpServe",
+                            "migrateList",
+                            "projectConfig",
+                            "projects",
+                            "providersList",
+                            "watch",
+                            "enable",
+                            "disable",
+                            "state",
+                            "cliHelp",
+                            "version",
+                            "templates.list",
+                            "templates.registry",
+                            "templates.source"
+                        ]
+                    },
+                    "default": [
+                        "sync",
+                        "syncSelected",
+                        "syncAll",
+                        "syncCheck",
+                        "syncProject",
+                        "checkProject",
+                        "tsconfig",
+                        "syncTsconfig",
+                        "scaffold",
+                        "generateConfigs",
+                        "migrate",
+                        "generateConfig",
+                        "runWorkflow",
+                        "resetToolchain",
+                        "changelog",
+                        "cleanup",
+                        "mcpList",
+                        "runVite",
+                        "runProjectVite",
+                        "createVite",
+                        "providers.runCommand",
+                        "templates.create",
+                        "templates.info",
+                        "fmt",
+                        "lint",
+                        "projectInit",
+                        "projectInitWorkspace",
+                        "projectInitMonorepo",
+                        "changelogDryRun",
+                        "changelogFormat",
+                        "changelogReleaseNotes",
+                        "mcpServe",
+                        "migrateList",
+                        "projectConfig",
+                        "projects",
+                        "providersList",
+                        "watch",
+                        "state",
+                        "cliHelp",
+                        "templates.list",
+                        "templates.registry"
+                    ]
                 },
                 "deltabox.dev.toolchain.containerizeTemplates": {
                     "type": "boolean",

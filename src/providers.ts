@@ -8,22 +8,20 @@
  */
 
 import { readAllProviders, readAllProvidersSync } from '@deltabox/toolchain/core';
+import { providerActions, sectionConfig, sectionEnabled } from '@deltabox/toolchain/shared/config';
 import {
-    providerActions,
     type RegistryPolicy,
-    sectionConfig,
-    sectionEnabled,
     type ToolchainConfig,
     type ToolchainProvider,
-} from '@deltabox/toolchain/shared';
+} from '@deltabox/toolchain/shared/types';
 import { viteProvider } from 'vite-plugin-dbx';
 
 export type {
     ToolchainProvider,
     ToolchainProviderAction,
     ToolchainProviderCommand,
-} from '@deltabox/toolchain/shared';
-export { providerActions } from '@deltabox/toolchain/shared';
+} from '@deltabox/toolchain/shared/types';
+export { providerActions } from '@deltabox/toolchain/shared/config';
 export { viteProvider } from 'vite-plugin-dbx';
 
 /** The provider source policy from `toolchain.registry.providers`. */

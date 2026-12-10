@@ -1,4 +1,4 @@
-import type { CliCommand } from '@deltabox/toolchain/shared';
+import type { CliCommand } from '@deltabox/toolchain/shared/types';
 
 import type {
     CliOptionDef,

@@ -16,29 +16,17 @@ import {
     findPrettierConfig,
     resolveFmtCustomGroups,
 } from '@deltabox/toolchain/core';
+import { warningMessage, type WarningId } from '@deltabox/toolchain/shared/cli';
 import {
-    deepMerge,
     FORMATTER_PRECEDENCE,
-    isPlainObject,
     LINTER_PRECEDENCE,
-    type ConfigJsonValue,
-    type FormatterTool,
-    type LinterTool,
-    type PackageJson,
     resolveFmtTool,
     resolveFmtTools,
     resolveLintTool,
     resolveLintTools,
     sectionConfig,
     sectionEnabled,
-    type SyncTask,
-    type ToolchainConfig,
-    type ToolchainFmtConfig,
-    type ToolchainLintConfig,
-    type ToolchainOxfmtConfig,
-    warningMessage,
-    type WarningId,
-} from '@deltabox/toolchain/shared';
+} from '@deltabox/toolchain/shared/config';
 import {
     applyFmtCustomGroups,
     mergeFmtDefaults,
@@ -47,6 +35,18 @@ import {
     readJsonc,
     readJsoncAt,
 } from '@deltabox/toolchain/shared/node';
+import {
+    type ConfigJsonValue,
+    type FormatterTool,
+    type LinterTool,
+    type PackageJson,
+    type SyncTask,
+    type ToolchainConfig,
+    type ToolchainFmtConfig,
+    type ToolchainLintConfig,
+    type ToolchainOxfmtConfig,
+} from '@deltabox/toolchain/shared/types';
+import { deepMerge, isPlainObject } from '@deltabox/toolchain/shared/utils';
 
 type Json = Record<string, unknown>;
 

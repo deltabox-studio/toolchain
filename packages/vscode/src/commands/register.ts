@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 
-import { chooseDbxSource, selectVersion, workspaceRoots } from '../cli/index.js';
+import { chooseDbxSource, selectVersion } from '../cli/index.js';
 import { extensionManifest } from '../manifest/index.js';
 import type {
     CommandServices,
@@ -30,10 +30,10 @@ export function registerCommands(deps: CommandServices): vscode.Disposable[] {
             deps.syncCommands.syncTsconfig
         ),
         vscode.commands.registerCommand(extensionManifest.getCommand('fmt').command, () =>
-            deps.runRoots(['fmt'])
+            deps.runRootCli(['fmt'])
         ),
         vscode.commands.registerCommand(extensionManifest.getCommand('lint').command, () =>
-            deps.runRoots(['lint'])
+            deps.runRootCli(['lint'])
         ),
         vscode.commands.registerCommand(
             extensionManifest.getCommand('syncSelected').command,
@@ -103,7 +103,7 @@ export function registerCommands(deps: CommandServices): vscode.Disposable[] {
         vscode.commands.registerCommand(
             extensionManifest.getCommand('runWorkflow').command,
             async (node?: Project) => {
-                await deps.runWorkflow(node?.dir ?? workspaceRoots()[0] ?? process.cwd());
+                await deps.runWorkflow(node?.dir ?? deps.projectRoot() ?? process.cwd());
             }
         ),
         vscode.commands.registerCommand(extensionManifest.getCommand('runVite').command, () =>
@@ -171,23 +171,19 @@ export function registerCommands(deps: CommandServices): vscode.Disposable[] {
             deps.runRootCli(['watch'])
         ),
         vscode.commands.registerCommand(extensionManifest.getCommand('enable').command, () =>
-            deps.runRootCli(['enable'])
+            deps.runRootCli(['enable'], { terminal: false })
         ),
         vscode.commands.registerCommand(extensionManifest.getCommand('disable').command, () =>
-            deps.runRootCli(['disable'])
+            deps.runRootCli(['disable'], { terminal: false })
         ),
         vscode.commands.registerCommand(extensionManifest.getCommand('state').command, () =>
-            deps.runRootCli(['enabled', '--json'])
+            deps.runRootCli(['enabled', '--json'], { terminal: false })
         ),
         vscode.commands.registerCommand(extensionManifest.getCommand('cliHelp').command, () =>
             deps.runRootCli(['-H'])
         ),
-        vscode.commands.registerCommand(extensionManifest.getCommand('cliVersion').command, () =>
-            deps.runRootCli(['--version'])
-        ),
-        vscode.commands.registerCommand(
-            extensionManifest.getCommand('extensionVersion').command,
-            () => deps.runRootCli(['version', '--json'])
+        vscode.commands.registerCommand(extensionManifest.getCommand('version').command, () =>
+            deps.runRootCli(['version'])
         ),
         vscode.commands.registerCommand(
             extensionManifest.getCommand('templates.list').command,

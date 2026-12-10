@@ -4,7 +4,7 @@
  * generate the same reference as the bundled `dbx` binary.
  */
 
-import type { CliCommand } from '@deltabox/toolchain/shared';
+import type { CliCommand } from '@deltabox/toolchain/shared/types';
 
 import type { GenerateCliDocsOptions } from '../types/index.js';
 

@@ -15,8 +15,8 @@ export * as docker from '@deltabox/toolchain/docker';
 export * as mcp from '@deltabox/toolchain/mcp';
 export * as pack from '@deltabox/toolchain/pack';
 export * as project from '@deltabox/toolchain/project';
-export * as shared from '@deltabox/toolchain/shared/node';
-export * from '@deltabox/toolchain/shared/node';
+export * as shared from './shared/index.js';
+export * from './shared/index.js';
 export * as tsconfig from '@deltabox/toolchain/tsconfig';
 
 export * from './sync.js';

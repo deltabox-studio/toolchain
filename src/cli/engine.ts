@@ -7,12 +7,8 @@
  */
 
 import { createConfigEngine, type ConfigEngineCliProgram } from '@deltabox/toolchain/config';
-import {
-    section,
-    syncConfigSchema,
-    type ToolchainCommandContext,
-    watchConfigSchema,
-} from '@deltabox/toolchain/shared';
+import { section, syncConfigSchema, watchConfigSchema } from '@deltabox/toolchain/shared/config';
+import { type ToolchainCommandContext } from '@deltabox/toolchain/shared/types';
 
 /** The root command scopes (only the ones with config-backed CLI flags). */
 export const rootCommandSchema = {

@@ -4,7 +4,10 @@ import path from 'node:path';
 
 import * as vscode from 'vscode';
 
+import { VSCODE_SCOPE_ENV } from '@deltabox/toolchain/shared/cli';
+
 import { readManifest } from '../core/manifest.js';
+import { orderWorkspaceRoots, resolveProjectRoot } from '../core/root.js';
 import { extensionManifest } from '../manifest/index.js';
 import type { CapturedResult, CliCommand, DbxSource } from '../types/index.js';
 import { isCmdShim, windowsShimCommand } from '../utils/win-spawn.js';
@@ -32,9 +35,53 @@ export function setExtensionInfo(extension: vscode.Extension<unknown> | undefine
     };
 }
 
-/** The open workspace folders' filesystem paths. */
+/**
+ * The open workspace folders' filesystem paths, with the folder the active file
+ * belongs to first. In a multi-root workspace the `.code-workspace` order is
+ * arbitrary; `[0]` callers mean "the project the user is working in".
+ */
 export function workspaceRoots(): string[] {
-    return (vscode.workspace.workspaceFolders ?? []).map(folder => folder.uri.fsPath);
+    const folders = (vscode.workspace.workspaceFolders ?? []).map(folder => folder.uri.fsPath);
+    return orderWorkspaceRoots(folders, activeFilePath());
+}
+
+let lastActiveFile: string | undefined;
+
+/**
+ * Remember the last file the user had active. When every editor is closed, the
+ * next action should still run in the project the user was working in.
+ */
+export function rememberActiveFile(file: string | undefined): void {
+    if (file) lastActiveFile = file;
+}
+
+/**
+ * A file the user is working on: the active editor, another visible editor, an
+ * open document, or the last remembered file. Used to pick the project root
+ * when several workspace folders are open.
+ */
+function activeFilePath(): string | undefined {
+    const editor = vscode.window?.activeTextEditor ?? vscode.window?.visibleTextEditors?.[0];
+    let file = editor?.document.uri.scheme === 'file' ? editor.document.uri.fsPath : undefined;
+    if (!file) {
+        for (const document of vscode.workspace?.textDocuments ?? []) {
+            if (document.uri.scheme === 'file') {
+                file = document.uri.fsPath;
+                break;
+            }
+        }
+    }
+    if (file) lastActiveFile = file;
+    return file ?? lastActiveFile;
+}
+
+/**
+ * The root of the project the user is working in. Unlike `workspaceRoots()[0]`
+ * this can descend into a workspace folder that is only a parent of the
+ * checkout (eg. a folder containing several projects).
+ */
+export function projectRoot(): string | undefined {
+    return resolveProjectRoot(workspaceRoots(), activeFilePath());
 }
 
 /**
@@ -109,13 +156,6 @@ function configuredVersion(): string {
 
 /** The env var the CLI reads to toggle the resolved `sortImports` groups. */
 const FORMAT_IMPORT_GROUP_DEFAULTS_ENV = 'DBX_ENABLE_FORMAT_IMPORT_GROUP_DEFAULTS';
-
-/**
- * The env var that tells CLI commands which VS Code setting scope is running.
- * Mirrors `VSCODE_SCOPE_ENV` in `@deltabox/toolchain/shared`; kept local so the
- * extension bundle does not pull the shared package in.
- */
-const VSCODE_SCOPE_ENV = 'DBX_VSCODE_SCOPE';
 
 /**
  * Mirror `deltabox.toolchain.enableFormatImportGroupDefaults` into the CLI's
@@ -225,7 +265,7 @@ export async function promptDbxSource(
  * to the project-scoped `.vscode/settings.json`; an empty value means "auto".
  */
 export async function selectVersion(): Promise<void> {
-    const root = workspaceRoots()[0] ?? process.cwd();
+    const root = projectRoot() ?? process.cwd();
     const project = projectToolchainVersion(root);
     const bundled = bundledToolchainVersion();
     const current = configuredVersion();
@@ -332,7 +372,7 @@ export async function initDbxSource(
     options: InitDbxSourceOptions = {}
 ): Promise<void> {
     const bundled = bundledCliEntry();
-    const root = workspaceRoots()[0] ?? process.cwd();
+    const root = projectRoot() ?? process.cwd();
     const project = projectDbx(root);
     if (!project) {
         dbxSource = 'extension';
@@ -380,7 +420,7 @@ export async function initDbxSource(
 export async function chooseDbxSource(
     context: vscode.ExtensionContext
 ): Promise<DbxSource | undefined> {
-    const root = workspaceRoots()[0] ?? process.cwd();
+    const root = projectRoot() ?? process.cwd();
     const choice = await promptDbxSource(projectToolchainVersion(root), bundledToolchainVersion());
     if (!choice) return undefined;
     dbxSource = choice;

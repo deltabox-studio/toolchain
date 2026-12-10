@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { deepMerge } from '@deltabox/toolchain/shared';
+import { deepMerge } from '@deltabox/toolchain/shared/utils';
 
 /** The config-file formats the scaffold can emit. */
 export type ConfigFileType = 'file' | 'json' | 'yaml' | 'env' | 'cli';
@@ -35,7 +35,7 @@ export interface CreateConfigFileOptions {
     overrides?: Record<string, unknown>;
     /** Overwrite an existing file. @default `false` */
     overwrite?: boolean;
-    /** The `defineConfig` import specifier. @default `@deltabox/toolchain/shared` */
+    /** The `defineConfig` import specifier. @default `@deltabox/toolchain` */
     defineConfigImport?: string;
 }
 
@@ -366,7 +366,7 @@ export function createConfigFile(options: CreateConfigFileOptions = {}): string 
 /** Wrap the serialized body for the chosen format. */
 function buildSource(type: ConfigFileType, body: string, options: CreateConfigFileOptions): string {
     if (type === 'file') {
-        const specifier = options.defineConfigImport ?? '@deltabox/toolchain/shared';
+        const specifier = options.defineConfigImport ?? '@deltabox/toolchain';
         if (specifier.trim() === '' || /['\r\n]/.test(specifier)) {
             throw new Error('`defineConfigImport` must be a non-empty module specifier.');
         }

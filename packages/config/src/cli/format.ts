@@ -3,7 +3,7 @@
  * consumer opts in by supplying colour hooks (eg. `picocolors`).
  */
 
-import type { CliCommand, CliOption } from '@deltabox/toolchain/shared';
+import type { CliCommand, CliOption } from '@deltabox/toolchain/shared/types';
 
 import type {
     ConfigBoxOptions,

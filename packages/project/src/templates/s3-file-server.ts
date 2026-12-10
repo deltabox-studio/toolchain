@@ -1,4 +1,4 @@
-import type { GeneratedFile } from '@deltabox/toolchain/shared';
+import type { GeneratedFile } from '@deltabox/toolchain/shared/types';
 
 import type { ProjectContext } from '../types/index.js';
 import { CONTENT_TYPES, file, readme, recipe, TSX, VERSIONS } from './shared.js';

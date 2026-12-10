@@ -72,7 +72,8 @@ class DbxPseudoterminal implements vscode.Pseudoterminal {
         }
         this.current = job;
         const command = `$ ${cliInvocation(job.cwd)} ${displayArgs(job.args)}`;
-        this.write(`\r\n\x1b[2m${command}\x1b[0m\r\n`);
+        // The terminal is a results view: the command line and exit status are
+        // noise. Keep them in the output channel for diagnostics.
         this.onOutput?.(`\n> ${command}\n`);
 
         let child: ChildProcess;
@@ -112,7 +113,6 @@ class DbxPseudoterminal implements vscode.Pseudoterminal {
             this.child = undefined;
             this.current = undefined;
             const exit = exitCodeOf(code, (signal ?? null) as NodeJS.Signals | null);
-            this.write(`\r\n\x1b[2m[dbx exited ${exit}]\x1b[0m\r\n\r\n`);
             this.onOutput?.(`\n[dbx exited ${exit}]\n`);
             job.resolve({ code: exit, output });
             this.startNext();

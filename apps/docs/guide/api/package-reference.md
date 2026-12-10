@@ -1,9 +1,25 @@
 # Package reference
 
-## `@deltabox/toolchain/shared`
+## Shared helpers (`@deltabox/toolchain/shared/*`)
 
 The base layer: the config model, logging, process/string/object utilities and
-the template engine.
+the template engine. The barrel is split into narrow subpaths
+(`.../shared/config`, `.../shared/utils`, `.../shared/node`, ...); import from
+the subpath that owns the helper so unrelated dependencies stay out of the
+bundle. The old `@deltabox/toolchain/shared` umbrella is removed; use the
+subpath that owns the helper, or `@deltabox/toolchain` for the root API.
+
+| Subpath                                | What it provides                                                    |
+| -------------------------------------- | ------------------------------------------------------------------- |
+| `@deltabox/toolchain/shared/changelog` | Changelog settings, callback and breaking-change types.             |
+| `@deltabox/toolchain/shared/cli`       | Messages, global paths, VS Code scope helpers and logger types.     |
+| `@deltabox/toolchain/shared/config`    | The config model, schemas and section resolvers.                    |
+| `@deltabox/toolchain/shared/defaults`  | Formatter/linter defaults.                                          |
+| `@deltabox/toolchain/shared/fs`        | tsconfig file names and ignore option types.                        |
+| `@deltabox/toolchain/shared/node`      | Logger, `run`/`spawnCross`, JSON/fs/ignore helpers, managed config. |
+| `@deltabox/toolchain/shared/tooling`   | Tooling dependency helpers and managed-config utilities.            |
+| `@deltabox/toolchain/shared/types`     | `ToolchainConfig`, `CliCommand`, `SyncTask`, `ManagedFile`, ...     |
+| `@deltabox/toolchain/shared/utils`     | Object/string/template/YAML utilities (`deepMerge`, `toYaml`, ...). |
 
 | Export                                                                                     | Description                                                                                 |
 | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
@@ -34,7 +50,9 @@ The config **types** and **schemas** also live here: `ToolchainConfig`, `DbxConf
 and the generated `config` types / `config/schema` exports.
 
 ```ts
-import { defineConfig, sectionEnabled, applyReplacements } from '@deltabox/toolchain/shared';
+import { defineConfig } from '@deltabox/toolchain';
+import { sectionEnabled } from '@deltabox/toolchain/shared/config';
+import { applyReplacements } from '@deltabox/toolchain/shared/utils';
 
 const text = applyReplacements('Hello {{name:world}}', { name: 'myapp' });
 ```

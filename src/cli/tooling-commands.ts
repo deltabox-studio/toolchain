@@ -11,16 +11,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { assertToolingDependency, loadToolchainConfig } from '@deltabox/toolchain/core';
+import { sectionConfig } from '@deltabox/toolchain/shared/config';
+import { logger, spawnCross } from '@deltabox/toolchain/shared/node';
+import { declaredDependencies } from '@deltabox/toolchain/shared/tooling';
 import {
-    declaredDependencies,
     defineCliCommand,
     type FormatterTool,
     type LinterTool,
-    sectionConfig,
     type CliCommand,
     type ToolchainCommandContext,
-} from '@deltabox/toolchain/shared';
-import { logger, spawnCross } from '@deltabox/toolchain/shared/node';
+} from '@deltabox/toolchain/shared/types';
 import { which } from 'vite-plugin-dbx';
 
 import { discoverTooling } from '../tooling.js';

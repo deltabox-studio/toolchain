@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { applyOverrides, deepMerge } from '../src/index.js';
+import { applyOverrides, deepMerge } from '../src/utils/object-utils.js';
 
 describe('deepMerge prototype safety', () => {
     it('ignores an own __proto__ key from parsed JSON', () => {

@@ -1,4 +1,4 @@
-import type { GeneratedFile } from '@deltabox/toolchain/shared';
+import type { GeneratedFile } from '@deltabox/toolchain/shared/types';
 import { renderTsconfigDefault } from '@deltabox/toolchain/tsconfig';
 
 import type { ProjectContext } from '../types/index.js';

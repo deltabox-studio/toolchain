@@ -1,4 +1,4 @@
-import type { ToolchainConfig } from '@deltabox/toolchain/shared';
+import type { ToolchainConfig } from '@deltabox/toolchain/shared/types';
 
 import { enabledCommands } from './enabled.js';
 import { projectsCommand } from './projects.js';

@@ -13,7 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { createConfigEngine } from '@deltabox/toolchain/config';
-import { toolchainConfigSchema } from '@deltabox/toolchain/shared';
+import { toolchainConfigSchema } from '@deltabox/toolchain/shared/config';
 
 import { builtinCommands } from '../src/cli/index.js';
 

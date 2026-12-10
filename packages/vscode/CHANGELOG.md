@@ -1,8 +1,139 @@
 # Changelog
 
-## 3.0.0-beta.13 (December 2026)
+## 3.0.0-beta.16 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Chores</summary>
+
+<ul>
+<li>
+<details>
+<summary>Refresh toolchain manifest versions (<a href="https://github.com/deltabox-studio/toolchain/commit/1b4174a6f0ca8bb7da9342d0dbc4e7c537672901">#1b4174a</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Record the 3.0.0-beta.27 CLI and 3.0.0-beta.15 VS Code extension versions in every committed manifest after the release bump.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.0.0-beta.15 (December 2026)
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Changelog
+<ul>
+<li>
+<details>
+<summary>Refresh manifest versions on version bumps (<a href="https://github.com/deltabox-studio/toolchain/commit/1f9b265fb00504a661c6e25acabc72e7f0ed00a5">#1f9b265</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Changelog version bumps update package.json files without running sync, leaving .dbx/toolchain/manifest.json versions stale. Refresh every workspace manifest after the bump and stage the manifests in the generated changelog workflow's version commit. Update the current manifests to the bumped toolchain versions.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+## 3.0.0-beta.14 (December 2026)
+
+<details>
+<summary><strong>BREAKING CHANGES</strong></summary>
+
+#### Shared
+<ul>
+<li>
+<details>
+<summary>Split the shared barrel into subpaths (<a href="https://github.com/deltabox-studio/toolchain/commit/eaa870d70d99ab228a460db3d532301d73eda723">#eaa870d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Remove the monolithic shared index entrypoint and emit one subpath per area (changelog, cli, config, defaults, fs, node, tooling, types, utils). The published package exposes the same narrow subpaths, and @deltabox/toolchain/shared is removed.
+- Update every workspace import to the owning subpath, replace duplicated deepMerge/capitalize/global-path helpers with the shared implementations, and let the VS Code extension bundle only shared/utils instead of pulling in the config schema and Zod. Update the v2-v3 migration guide and API docs.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<details>
+<summary>New features</summary>
+
+#### Vscode
+<ul>
+<li>
+<details>
+<summary>Add a single Show version command (<a href="https://github.com/deltabox-studio/toolchain/commit/fb7537603470942c402eb9a1424173e10a40f68b">#fb75376</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Replace the separate CLI version and VS Code extension version commands/actions with one Show version action that runs dbx version, which reports both versions.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Vscode
+<ul>
+<li>
+<details>
+<summary>Keep toolchain toggles out of the terminal (<a href="https://github.com/deltabox-studio/toolchain/commit/7cd7a19c38b5107e1f619114aa674873cb04c458">#7cd7a19</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Enable/disable, show state and auto-sync toggles now run with terminal:false, matching the non-terminal action defaults instead of opening the reusable terminal. Add regression coverage for the command registrations and the scope toggle helper.
+
+</details>
+</li>
+</ul>
+<ul>
+<li>
+<details>
+<summary>Let the newly enabled extension win reconciliation (<a href="https://github.com/deltabox-studio/toolchain/commit/62e814d37e72e11479193c6ee52e919426ac22be">#62e814d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- When both the stable and dev toolchain settings were explicit, the stable extension always treated itself as the winner and immediately disabled the dev extension. Track which enabled setting changed most recently so the side the user just enabled wins, while the counterpart still clears its cache when it observes the resulting disable.
+
+</details>
+</li>
+</ul>
+<ul>
+<li>
+<details>
+<summary>Run root actions in the active project (<a href="https://github.com/deltabox-studio/toolchain/commit/fa4843e4fdb1c9892239b803b734fbd07855ce1b">#fa4843e</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Use the workspace folder containing the active editor (or the last active/open document) as the primary root instead of the first folder in a multi-root workspace. Descend into a checkout when a folder is only a parent, remember the active file, and route root-level commands, sync, providers, templates, MCP/Vite, enable-state checks, and format/lint through the resolved project root.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<details>
+<summary>Refactors</summary>
+
+#### Vscode
+<ul>
+<li>
+<details>
+<summary>Type manifest context and action output (<a href="https://github.com/deltabox-studio/toolchain/commit/f5344e00aa86c6d1c2655f849795e718e5994f5b">#f5344e0</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Rework the typed manifest builder/context metadata, move shared shorthand/path helpers, and add configurable action terminal routing with post-success result notifications. Keep deepMerge local to the extension so zod is not pulled into the bundled extension.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+## 3.0.0-beta.13 (December 2026)
 
 <details>
 <summary>New features</summary>
@@ -94,9 +225,6 @@
 </ul>
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.0.0-beta.12 (December 2026)
 

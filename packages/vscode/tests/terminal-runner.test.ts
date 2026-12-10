@@ -85,7 +85,7 @@ describe('terminal CLI runner', () => {
         });
     });
 
-    it('shows the command and its output in a reusable terminal', async () => {
+    it('shows only the action output in a reusable terminal', async () => {
         const output: string[] = [];
         const runner = new TerminalRunner({ onOutput: text => output.push(text) });
         const first = runner.run('/repo', ['changelog', '--dry-run']);
@@ -99,9 +99,11 @@ describe('terminal CLI runner', () => {
             code: 0,
             output: 'Preview written.\n',
         });
-        expect(mocks.writes.join('')).toContain('$ dbx changelog --dry-run');
+        expect(mocks.writes.join('')).not.toContain('$ dbx changelog --dry-run');
         expect(mocks.writes.join('')).toContain('Preview written.');
-        expect(mocks.writes.join('')).toContain('[dbx exited 0]');
+        expect(mocks.writes.join('')).not.toContain('[dbx exited 0]');
+        expect(output.join('')).toContain('> $ dbx changelog --dry-run');
+        expect(output.join('')).toContain('[dbx exited 0]');
 
         const second = runner.run('/repo', ['changelog', '--format-only']);
         expect(mocks.options).toHaveLength(1);

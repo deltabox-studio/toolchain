@@ -26,12 +26,9 @@ import {
     workspaceDirForTsconfig,
     writeGeneratedFiles,
 } from '@deltabox/toolchain/project';
-import {
-    applyReplacements,
-    type GeneratedFile,
-    type Replacements,
-} from '@deltabox/toolchain/shared';
 import { isIgnoredPath, readJsonAt, spawnCross } from '@deltabox/toolchain/shared/node';
+import { type GeneratedFile } from '@deltabox/toolchain/shared/types';
+import { applyReplacements, type Replacements } from '@deltabox/toolchain/shared/utils';
 import { runVp } from 'vite-plugin-dbx';
 
 import { readTemplateManifest } from './local.js';

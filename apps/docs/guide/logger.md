@@ -86,7 +86,7 @@ import {
     normalizeLogLevel,
     setLogConfig,
     setLogOverrides,
-} from '@deltabox/toolchain/shared';
+} from '@deltabox/toolchain/shared/node';
 ```
 
 | Export                             | Description                                            |

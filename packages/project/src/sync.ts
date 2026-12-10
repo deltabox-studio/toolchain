@@ -3,14 +3,16 @@ import path from 'node:path';
 
 import {
     CONFIG_FILE_NAMES,
-    type ManagedFile,
-    type PackageJson,
     projectToPackageJson,
     regenerateEnabled,
     splitPackageName,
-    type SyncTask,
-} from '@deltabox/toolchain/shared';
+} from '@deltabox/toolchain/shared/config';
 import { readJsonAt } from '@deltabox/toolchain/shared/node';
+import {
+    type ManagedFile,
+    type PackageJson,
+    type SyncTask,
+} from '@deltabox/toolchain/shared/types';
 
 /** The nearest ancestor directory containing a `.git` entry (the repo root). */
 function gitRoot(cwd: string): string | undefined {

@@ -11,22 +11,22 @@ import {
     assertWorkspaceEnabledScope,
     collectDbxPluginDescriptors,
     CONFIG_FILE_NAMES,
-    deepMerge,
-    type DbxConfig,
-    type DbxPluginDescriptor,
-    isPlainObject,
-    type PackageJson,
-    type ProjectType,
     projectFromPackageJson,
-    type Replacements,
     resolveTokens,
     sectionConfig,
     sectionEnabled,
+} from '@deltabox/toolchain/shared/config';
+import { readJsonAt } from '@deltabox/toolchain/shared/node';
+import {
+    type DbxConfig,
+    type DbxPluginDescriptor,
+    type PackageJson,
+    type ProjectType,
     type ToolchainConfig,
     type ToolchainLoaderConfig,
     type ToolchainProjectConfig,
-} from '@deltabox/toolchain/shared';
-import { readJsonAt } from '@deltabox/toolchain/shared/node';
+} from '@deltabox/toolchain/shared/types';
+import { deepMerge, isPlainObject, type Replacements } from '@deltabox/toolchain/shared/utils';
 
 import { resolveProjectType } from './project-type.js';
 import { readGlobalEnabled } from './provider-registry.js';

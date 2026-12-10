@@ -4,7 +4,8 @@
 
 import type { ParseArgsOptionsConfig } from 'node:util';
 
-import { camelCase, type CliCommand, type CliOption } from '@deltabox/toolchain/shared';
+import { type CliCommand, type CliOption } from '@deltabox/toolchain/shared/types';
+import { camelCase } from '@deltabox/toolchain/shared/utils';
 
 import type { OptionDef } from './types.js';
 

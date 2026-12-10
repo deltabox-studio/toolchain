@@ -8,15 +8,14 @@ import { parseArgs } from 'node:util';
 import { Glob } from 'glob';
 import type { TsConfigJson } from 'type-fest';
 
+import { warningMessage } from '@deltabox/toolchain/shared/cli';
+import { sectionConfig, sectionEnabled } from '@deltabox/toolchain/shared/config';
+import { logger, readJsonFile, resolveIgnorePatterns } from '@deltabox/toolchain/shared/node';
 import {
-    deepMerge,
-    sectionConfig,
-    sectionEnabled,
     type ToolchainConfig,
     type ToolchainTsconfigConfig,
-    warningMessage,
-} from '@deltabox/toolchain/shared';
-import { logger, readJsonFile, resolveIgnorePatterns } from '@deltabox/toolchain/shared/node';
+} from '@deltabox/toolchain/shared/types';
+import { deepMerge } from '@deltabox/toolchain/shared/utils';
 
 import {
     autoStatePath,

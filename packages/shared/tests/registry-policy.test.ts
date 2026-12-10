@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { registrySourceAllowed } from '../src/index.js';
+import { registrySourceAllowed } from '../src/config/registry-policy.js';
 
 describe('registrySourceAllowed', () => {
     it('allows everything without a policy', () => {

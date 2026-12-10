@@ -1,7 +1,6 @@
 import { intro, outro } from '@clack/prompts';
 
 import { reportConfigWarning } from '@deltabox/toolchain/core';
-import { type CliCommand, type ToolchainCommandContext } from '@deltabox/toolchain/shared';
 import {
     getLogOverrides,
     logger,
@@ -9,6 +8,7 @@ import {
     setLogOverrides,
     setSpinnerEnabled,
 } from '@deltabox/toolchain/shared/node';
+import { type CliCommand, type ToolchainCommandContext } from '@deltabox/toolchain/shared/types';
 
 import { defaultSyncTasks } from '../sync.js';
 import { getConfigSelection } from './config-selection.js';

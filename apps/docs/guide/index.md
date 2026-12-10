@@ -122,7 +122,9 @@ The manifest also records the versions that last synced it (`versions.dbx` and
 independently, so the extension checks the pair it actually talks to instead of
 assuming the two versions are equal. A workspace can therefore pin a different
 dbx version while still advertising the matching extension version. Use
-`dbx version --json` to print the pair for the running CLI.
+`dbx version --json` to print the pair for the running CLI. A changelog version
+bump refreshes the same pair, and `dbx sync --check` reports the manifest as out
+of date when it is stale.
 
 ## What gets managed
 

@@ -13,13 +13,15 @@ export function registerListeners(deps: ListenerDeps): vscode.Disposable[] {
             void deps.rebuildWatchers();
         }),
         vscode.workspace.onDidChangeConfiguration(e => {
-            if (
-                e.affectsConfiguration(
-                    extensionManifest.ctx.constants.EXTENSION_CONFIGURATION_SECTION
-                ) ||
-                e.affectsConfiguration(`${deps.companionScope}.toolchain`)
-            ) {
-                void deps.reconcileCompanion();
+            const ownSection = extensionManifest.ctx.constants.EXTENSION_CONFIGURATION_SECTION;
+            const ownEnabledChanged = e.affectsConfiguration(`${ownSection}.enabled`);
+            const counterpartEnabledChanged = e.affectsConfiguration(
+                `${deps.companionScope}.toolchain.enabled`
+            );
+            if (ownEnabledChanged || counterpartEnabledChanged) {
+                // The side whose enabled setting changed wins; the other side
+                // just clears its cache when it observes the resulting disable.
+                void deps.reconcileCompanion(ownEnabledChanged ? 'self' : 'counterpart');
             }
             if (
                 e.affectsConfiguration(

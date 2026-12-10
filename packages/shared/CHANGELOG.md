@@ -1,8 +1,102 @@
 # Changelog
 
-## 3.0.0-beta.11 (December 2026)
+## 3.0.0-beta.14 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Chores</summary>
+
+<ul>
+<li>
+<details>
+<summary>Refresh toolchain manifest versions (<a href="https://github.com/deltabox-studio/toolchain/commit/1b4174a6f0ca8bb7da9342d0dbc4e7c537672901">#1b4174a</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Record the 3.0.0-beta.27 CLI and 3.0.0-beta.15 VS Code extension versions in every committed manifest after the release bump.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.0.0-beta.13 (December 2026)
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Changelog
+<ul>
+<li>
+<details>
+<summary>Refresh manifest versions on version bumps (<a href="https://github.com/deltabox-studio/toolchain/commit/1f9b265fb00504a661c6e25acabc72e7f0ed00a5">#1f9b265</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Changelog version bumps update package.json files without running sync, leaving .dbx/toolchain/manifest.json versions stale. Refresh every workspace manifest after the bump and stage the manifests in the generated changelog workflow's version commit. Update the current manifests to the bumped toolchain versions.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+## 3.0.0-beta.12 (December 2026)
+
+<details>
+<summary><strong>BREAKING CHANGES</strong></summary>
+
+#### Shared
+<ul>
+<li>
+<details>
+<summary>Split the shared barrel into subpaths (<a href="https://github.com/deltabox-studio/toolchain/commit/eaa870d70d99ab228a460db3d532301d73eda723">#eaa870d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Remove the monolithic shared index entrypoint and emit one subpath per area (changelog, cli, config, defaults, fs, node, tooling, types, utils). The published package exposes the same narrow subpaths, and @deltabox/toolchain/shared is removed.
+- Update every workspace import to the owning subpath, replace duplicated deepMerge/capitalize/global-path helpers with the shared implementations, and let the VS Code extension bundle only shared/utils instead of pulling in the config schema and Zod. Update the v2-v3 migration guide and API docs.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<details>
+<summary>New features</summary>
+
+#### Shared
+<ul>
+<li>
+<details>
+<summary>Add recursive tuple and array cleaners (<a href="https://github.com/deltabox-studio/toolchain/commit/915e1d2447fc7b56bdbb91ff6a21923d999bfb1c">#915e1d2</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Clean array/tuple intersections by rebuilding them element by element. Empty tuples stay empty, unknown-length arrays are appended once, and all-never arrays no longer degrade to never[].
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<details>
+<summary>Chores</summary>
+
+#### Deps
+<ul>
+<li>
+<details>
+<summary>Update type-fest and workspace export paths (<a href="https://github.com/deltabox-studio/toolchain/commit/62ea71af607cece61e861ef4bd3c94301a89002a">#62ea71a</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Bump type-fest to v6 and align the generated workspace export paths.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+## 3.0.0-beta.11 (December 2026)
 
 <details>
 <summary>New features</summary>
@@ -37,9 +131,6 @@
 </ul>
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.0.0-beta.10 (November 2026)
 

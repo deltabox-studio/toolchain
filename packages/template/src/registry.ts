@@ -3,12 +3,14 @@ import path from 'node:path';
 
 import {
     registrySourceAllowed,
-    type RegistryPolicy,
     sectionConfig,
     sectionEnabled,
+} from '@deltabox/toolchain/shared/config';
+import {
+    type RegistryPolicy,
     type ToolchainConfig,
     type ToolchainTemplateSource,
-} from '@deltabox/toolchain/shared';
+} from '@deltabox/toolchain/shared/types';
 
 import { BUILTIN_TEMPLATES } from './builtin.js';
 import { loadGlobalTemplates } from './global.js';

@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 
-import type { SyncContext, ToolchainTsconfigConfig } from '@deltabox/toolchain/shared';
+import type { SyncContext, ToolchainTsconfigConfig } from '@deltabox/toolchain/shared/types';
 
 import {
     applyOverride,

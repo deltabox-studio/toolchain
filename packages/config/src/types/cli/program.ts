@@ -6,7 +6,7 @@ import type {
     CliCommandContext,
     CliOption,
     CliOptionValues,
-} from '@deltabox/toolchain/shared';
+} from '@deltabox/toolchain/shared/types';
 
 import type {
     ConfigProgramFormatOptions,

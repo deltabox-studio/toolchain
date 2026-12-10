@@ -13,17 +13,15 @@ import path from 'node:path';
 import { globSync } from 'glob';
 
 import { buildProjectGraph, findConfigFile, loadToolchainConfig } from '@deltabox/toolchain/core';
+import { sectionConfig, splitPackageName, sectionEnabled } from '@deltabox/toolchain/shared/config';
+import { isIgnoredPath, readJsonAt, resolveIgnorePatterns } from '@deltabox/toolchain/shared/node';
 import {
-    deepMerge,
     type PackageJson,
-    sectionConfig,
-    splitPackageName,
-    sectionEnabled,
     type ToolchainConfig,
     type ToolchainTsconfigAliasRewrite,
     type ToolchainTsconfigConfig,
-} from '@deltabox/toolchain/shared';
-import { isIgnoredPath, readJsonAt, resolveIgnorePatterns } from '@deltabox/toolchain/shared/node';
+} from '@deltabox/toolchain/shared/types';
+import { deepMerge } from '@deltabox/toolchain/shared/utils';
 
 import { type TsconfigFileNames, tsconfigFileNames } from './files.js';
 

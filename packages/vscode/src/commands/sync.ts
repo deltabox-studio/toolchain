@@ -8,7 +8,7 @@ import type { CommandDeps, Project, SyncCommands } from '../types/index.js';
 /** The sync/check command handlers (single project, selected, all, tsconfig). */
 export function createSyncCommands(deps: CommandDeps): SyncCommands {
     const syncActive = async (): Promise<void> => {
-        const root = deps.workspaceRoots()[0];
+        const root = deps.projectRoot();
         if (root) await deps.runCli(root, ['sync']);
         await deps.afterSync();
     };

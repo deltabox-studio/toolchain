@@ -1,8 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { type ProjectType, sectionConfig, type ToolchainConfig } from '@deltabox/toolchain/shared';
+import { sectionConfig } from '@deltabox/toolchain/shared/config';
 import { readJsonAt } from '@deltabox/toolchain/shared/node';
+import { type ProjectType, type ToolchainConfig } from '@deltabox/toolchain/shared/types';
 
 /** The tsconfig file names a project can be detected from. */
 export interface TsconfigFileNames {

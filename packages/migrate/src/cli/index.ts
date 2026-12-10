@@ -14,13 +14,10 @@ import type {
     MigrateTarget,
     ToolchainMigration,
 } from '@deltabox/toolchain/core/types';
-import {
-    defineCliCommand,
-    parseToolVersions,
-    sectionEnabled,
-    type ToolingSelection,
-} from '@deltabox/toolchain/shared';
+import { sectionEnabled } from '@deltabox/toolchain/shared/config';
 import { logger, readJsonFile, withSpinner } from '@deltabox/toolchain/shared/node';
+import { parseToolVersions, type ToolingSelection } from '@deltabox/toolchain/shared/tooling';
+import { defineCliCommand } from '@deltabox/toolchain/shared/types';
 
 import { diffFiles, hasPending } from '../check.js';
 import { listMigrations, migrations } from '../registry.js';

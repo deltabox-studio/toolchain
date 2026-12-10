@@ -9,8 +9,14 @@ const mocks = vi.hoisted(() => ({
     options: [] as unknown[],
     messages: [] as string[],
     warning: vi.fn(),
+    info: vi.fn(),
+    notifyResult: vi.fn(() => true),
     cancel: undefined as (() => void) | undefined,
     token: undefined as FakeToken | undefined,
+}));
+
+vi.mock('../src/config/index.js', () => ({
+    shouldNotifyResult: mocks.notifyResult,
 }));
 
 vi.mock('vscode', () => ({
@@ -38,11 +44,15 @@ vi.mock('vscode', () => ({
             return task({ report: value => mocks.messages.push(value.message ?? '') }, token);
         },
         showWarningMessage: mocks.warning,
+        showInformationMessage: mocks.info,
     },
 }));
 
+import { extensionManifest } from '../src/manifest/index.js';
 import { createActionRunner, describeAction } from '../src/runtime/action-notification.js';
 import type { CliRunner, PromptAction } from '../src/types/index.js';
+
+const versionCommand = `${extensionManifest.ctx.constants.EXTENSION_COMMAND_PREFIX}.version`;
 
 const action: PromptAction = {
     id: 'changelog.releaseNotes',
@@ -57,12 +67,23 @@ const action: PromptAction = {
 
 function fakeCli(): {
     cli: CliRunner;
-    handle: { cancelled: boolean; cancel: ReturnType<typeof vi.fn> };
+    handle: {
+        cancelled: boolean;
+        commandId?: string;
+        terminal: boolean;
+        output: string;
+        failed: boolean;
+        cancel: ReturnType<typeof vi.fn>;
+    };
     beginAction: ReturnType<typeof vi.fn>;
     endAction: ReturnType<typeof vi.fn>;
 } {
     const handle = {
         cancelled: false,
+        commandId: versionCommand,
+        terminal: false,
+        output: '',
+        failed: false,
         cancel: vi.fn(() => {
             handle.cancelled = true;
         }),
@@ -92,6 +113,9 @@ describe('action notifications', () => {
         mocks.options.length = 0;
         mocks.messages.length = 0;
         mocks.warning.mockReset();
+        mocks.info.mockReset();
+        mocks.notifyResult.mockReset();
+        mocks.notifyResult.mockReturnValue(true);
         mocks.cancel = undefined;
     });
 
@@ -101,14 +125,16 @@ describe('action notifications', () => {
         );
     });
 
-    it('executes without a notification when the setting is disabled', async () => {
+    it('executes without a progress notification when notifications are disabled', async () => {
         const execute = vi.fn(async () => {});
-        const { cli, beginAction } = fakeCli();
+        const { cli, handle, beginAction, endAction } = fakeCli();
         await createActionRunner({ cli, isEnabled: () => false })(action, undefined, execute);
 
         expect(execute).toHaveBeenCalledTimes(1);
-        expect(beginAction).not.toHaveBeenCalled();
+        expect(beginAction).toHaveBeenCalledTimes(1);
+        expect(endAction).toHaveBeenCalledWith(handle);
         expect(mocks.options).toHaveLength(0);
+        expect(mocks.info).not.toHaveBeenCalled();
     });
 
     it('does not execute when another action is already running', async () => {
@@ -142,6 +168,34 @@ describe('action notifications', () => {
         expect(endAction).toHaveBeenCalledWith(handle);
         expect(execute).toHaveBeenCalledTimes(1);
         expect(mocks.warning).not.toHaveBeenCalled();
+    });
+
+    it('shows the captured output after a short action succeeds', async () => {
+        const { cli, handle } = fakeCli();
+        handle.output = '●  dbx: dbx 3.0.0\n●  dbx: deltabox toolchain for VS Code 3.0.0\n└  Done';
+        await createActionRunner({ cli, isEnabled: () => true })(action, undefined, async () => {});
+
+        expect(mocks.info).toHaveBeenCalledWith(
+            'deltabox: Extract release notes: dbx 3.0.0 | deltabox toolchain for VS Code 3.0.0'
+        );
+    });
+
+    it('does not show a result after a failed action', async () => {
+        const { cli, handle } = fakeCli();
+        handle.output = '●  dbx: something broke';
+        handle.failed = true;
+        await createActionRunner({ cli, isEnabled: () => true })(action, undefined, async () => {});
+
+        expect(mocks.info).not.toHaveBeenCalled();
+    });
+
+    it('does not show a result for actions routed to the terminal', async () => {
+        mocks.notifyResult.mockReturnValue(false);
+        const { cli, handle } = fakeCli();
+        handle.output = '●  dbx: changelog written';
+        await createActionRunner({ cli, isEnabled: () => true })(action, undefined, async () => {});
+
+        expect(mocks.info).not.toHaveBeenCalled();
     });
 
     it('cancels the CLI action and reports the cancellation', async () => {

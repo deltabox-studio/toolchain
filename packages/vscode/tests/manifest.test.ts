@@ -104,7 +104,9 @@ const devManifest = createExtensionManifest({
 
 describe('dev manifest overrides', () => {
     it('derives dev command, view, color and setting ids', () => {
-        expect(devManifest.getCommand('sync').command).toBe('deltabox.dev.toolchain.sync');
+        expect(devManifest.getCommand('sync').command).toBe(
+            `${devManifest.ctx.constants.EXTENSION_COMMAND_PREFIX}.sync`
+        );
         // `createExtensionManifest` overrides are runtime overrides; the
         // returned type still reflects the base manifest's container id.
         const getView = devManifest.getView as (

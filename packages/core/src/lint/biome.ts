@@ -1,12 +1,11 @@
 import {
-    type BiomeConfig,
-    isPlainObject,
     regenerateEnabled,
     sectionConfig,
     sectionEnabled,
-    type ToolchainConfig,
-} from '@deltabox/toolchain/shared';
+} from '@deltabox/toolchain/shared/config';
 import { DEFAULT_LINT_RULES, readJsonc } from '@deltabox/toolchain/shared/node';
+import { type BiomeConfig, type ToolchainConfig } from '@deltabox/toolchain/shared/types';
+import { isPlainObject } from '@deltabox/toolchain/shared/utils';
 
 import { findBiomeConfig } from '../fmt/biome-detect.js';
 import { mapBiomeToOxfmt } from '../fmt/oxfmt-map.js';

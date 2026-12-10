@@ -1,8 +1,9 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
-import { type ChangelogBreakingSetting, sanitizeText } from '@deltabox/toolchain/shared';
+import { type ChangelogBreakingSetting } from '@deltabox/toolchain/shared/changelog';
 import { readJsonFile } from '@deltabox/toolchain/shared/node';
+import { sanitizeText } from '@deltabox/toolchain/shared/utils';
 
 import type { AuthorInfo, BumpType, CommitRecord, IssueInfo } from '../types/index.js';
 import { isBreakingCommit } from './breaking.js';

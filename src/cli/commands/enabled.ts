@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { readGlobalEnabled, writeGlobalEnabled } from '@deltabox/toolchain/core';
-import { resolveToolchainEnabled, vscodeToolchainSetting } from '@deltabox/toolchain/shared';
+import { resolveToolchainEnabled, vscodeToolchainSetting } from '@deltabox/toolchain/shared/config';
 import { logger, mergeJsonAt } from '@deltabox/toolchain/shared/node';
 
 import { rootCliProgram } from '../engine.js';

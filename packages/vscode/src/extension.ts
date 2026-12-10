@@ -7,7 +7,9 @@ import {
     extensionVersion,
     getDbxSource,
     initDbxSource,
+    projectRoot,
     projectToolchainVersion,
+    rememberActiveFile,
     setExtensionInfo,
     selectVersion,
     workspaceRoots,
@@ -86,7 +88,7 @@ export function activate(context: vscode.ExtensionContext): void {
         enabled: () => config().get<boolean>('decorateManagedFiles', true),
     });
 
-    const providers = new ProviderTreeProvider(() => workspaceRoots()[0]);
+    const providers = new ProviderTreeProvider(() => projectRoot());
     const providersView = vscode.window.createTreeView(viewMap.providers.id, {
         treeDataProvider: providers,
         showCollapseAll: true,
@@ -98,13 +100,13 @@ export function activate(context: vscode.ExtensionContext): void {
         showCollapseAll: true,
     });
 
-    const templates = new TemplateTreeProvider(() => workspaceRoots()[0]);
+    const templates = new TemplateTreeProvider(() => projectRoot());
     const templatesView = vscode.window.createTreeView(viewMap.templates.id, {
         treeDataProvider: templates,
         showCollapseAll: true,
     });
 
-    const registries = new RegistryTreeProvider(() => workspaceRoots()[0]);
+    const registries = new RegistryTreeProvider(() => projectRoot());
     const registriesView = vscode.window.createTreeView(viewMap.registries.id, {
         treeDataProvider: registries,
         showCollapseAll: true,
@@ -175,6 +177,7 @@ export function activate(context: vscode.ExtensionContext): void {
         runCli: runner.runCli,
         captureCli,
         workspaceRoots,
+        projectRoot,
         refreshGraph: refresher.refreshGraph,
         refreshViews: refresher.refreshViews,
         afterSync: refresher.afterSync,
@@ -215,7 +218,7 @@ export function activate(context: vscode.ExtensionContext): void {
         openTerminalCommand,
     });
 
-    const { showTemplateInfo } = createTemplateCommands({ output });
+    const { showTemplateInfo } = createTemplateCommands({ output, projectRoot });
     const mcp = createMcpCommands({ runCli: runner.runCli });
     const { runVite } = createViteRunner({ createViteProject });
 
@@ -240,7 +243,7 @@ export function activate(context: vscode.ExtensionContext): void {
         }
         const scope = vscode.workspace.workspaceFolders?.length ? 'workspace' : 'global';
         await enabledToggle.setForScope(scope, !current.enabled);
-        await companion.reconcile();
+        await companion.reconcile('self');
     };
 
     const setHorizontal = async (value: boolean | 'auto'): Promise<void> => {
@@ -252,7 +255,7 @@ export function activate(context: vscode.ExtensionContext): void {
     };
 
     const homeVersions = (): { extension?: string; dbx?: string } => {
-        const root = workspaceRoots()[0] ?? process.cwd();
+        const root = projectRoot() ?? process.cwd();
         const dbx =
             getDbxSource() === 'extension'
                 ? bundledToolchainVersion()
@@ -323,6 +326,9 @@ export function activate(context: vscode.ExtensionContext): void {
             void reveal.reveal(vscode.window.activeTextEditor);
         }),
         vscode.window.onDidChangeActiveTextEditor(editor => {
+            rememberActiveFile(
+                editor?.document.uri.scheme === 'file' ? editor.document.uri.fsPath : undefined
+            );
             void reveal.reveal(editor);
             homeRef.current?.refresh();
         }),
@@ -333,6 +339,7 @@ export function activate(context: vscode.ExtensionContext): void {
         ...registerCommands({
             context,
             output,
+            projectRoot,
             syncCommands,
             generateCommands,
             manageTsconfig,

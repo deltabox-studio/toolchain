@@ -41,8 +41,8 @@ const ci: ToolchainCiConfig = { ci: true, changelog: true };
 const config: ToolchainConfig = { project: { name: 'myapp' }, ci };
 ```
 
-The same types are available from `@deltabox/toolchain/shared`, and each
-subpath re-exports the types it owns.
+The same types are available from `@deltabox/toolchain/shared/types`, and each
+shared subpath re-exports the types it owns.
 
 ## Ambient schema metadata
 

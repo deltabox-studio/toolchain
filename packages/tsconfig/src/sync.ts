@@ -4,15 +4,17 @@ import { isDeepStrictEqual } from 'node:util';
 
 import type { TsConfigJson } from 'type-fest';
 
+import { warningMessage } from '@deltabox/toolchain/shared/cli';
+import {
+    regenerateEnabled,
+    sectionConfig,
+    sectionEnabled,
+} from '@deltabox/toolchain/shared/config';
 import {
     type ManagedFile,
     type SyncContext,
     type SyncTask,
-    regenerateEnabled,
-    sectionConfig,
-    sectionEnabled,
-    warningMessage,
-} from '@deltabox/toolchain/shared';
+} from '@deltabox/toolchain/shared/types';
 
 import { generateWorkspaceTsconfigs } from './cli/generate/index.js';
 import { tsconfigFileNames } from './files.js';

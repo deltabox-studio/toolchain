@@ -138,8 +138,7 @@ defaults (`DEFAULT_FMT_RULES` / `DEFAULT_LINT_RULES`, exported from
 `fmt: { semi: false }` keeps the shared ignores and print width and only changes
 `semi`. Shared ignore lists live in `DEFAULT_FMT_IGNORE_PATTERNS` /
 `DEFAULT_LINT_IGNORE_PATTERNS`, both layered over `DEFAULT_IGNORE_PATTERNS`.
-All three are exported (readonly) from `@deltabox/toolchain`,
-`@deltabox/toolchain/shared` and the dedicated
+All three are exported (readonly) from `@deltabox/toolchain` and the dedicated
 `@deltabox/toolchain/shared/defaults` subpath, so you can compose your own list
 instead of repeating the defaults:
 

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { describe, expect, expectTypeOf, it } from 'vite-plus/test';
 import { z } from 'zod';
 
-import type { CliCommand, CliCommandContext } from '@deltabox/toolchain/shared';
+import type { CliCommand, CliCommandContext } from '@deltabox/toolchain/shared/types';
 
 import {
     ConfigProgramError,

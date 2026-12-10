@@ -11,7 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { createConfigEngine } from '@deltabox/toolchain/config';
-import { configSchema, toolchainConfigSchema } from '@deltabox/toolchain/shared';
+import { configSchema, toolchainConfigSchema } from '@deltabox/toolchain/shared/config';
 import { logger } from '@deltabox/toolchain/shared/node';
 
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));

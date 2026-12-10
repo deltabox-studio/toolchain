@@ -1,4 +1,4 @@
-import type { Replacements } from '@deltabox/toolchain/shared';
+import type { Replacements } from '@deltabox/toolchain/shared/utils';
 
 /** The context handed to a template action. */
 export interface TemplateActionContext {

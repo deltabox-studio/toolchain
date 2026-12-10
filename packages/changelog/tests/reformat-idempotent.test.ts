@@ -12,6 +12,16 @@ const knownCommits: Record<string, { subject: string; body: string }> = {
         subject: 'fix(cli): fix another thing',
         body: 'Another explanation.',
     },
+    ddddddd: {
+        subject: 'build(deps): bump the group',
+        body: [
+            'Bumps the group with one update:',
+            '',
+            '| Package | From | To |',
+            '| --- | --- | --- |',
+            '| a | `1.0.0` | `1.0.1` |',
+        ].join('\n'),
+    },
 };
 
 vi.mock('../src/utils/git.js', async importOriginal => {
@@ -84,6 +94,99 @@ describe('--format-only details idempotency', () => {
         expect(first.match(/^<li>$/gm)).toHaveLength(records.length);
         expect(first).toContain('<summary>Add a thing');
         expect(first).toContain('<summary>Fix another thing');
+    });
+});
+
+describe('--format-only table idempotency', () => {
+    it('keeps a description table across reformats', () => {
+        const tableRecords = [
+            {
+                hash: 'c'.repeat(40),
+                subject: 'build(deps): bump the group',
+                body: [
+                    'Bumps the group with 2 updates:',
+                    '',
+                    '| Package | From | To |',
+                    '| --- | --- | --- |',
+                    '| cross-spawn | `7.0.6` | `7.1.2` |',
+                    '| postcss | `8.5.33` | `8.5.34` |',
+                ].join('\n'),
+                author: 'Test',
+                authorEmail: 'test@example.com',
+            },
+        ];
+        const details = {
+            releaseNotes: false,
+            breaking: false,
+            types: false,
+            descriptions: true,
+        };
+        const summary = buildSummary(tableRecords, { commit: { details } });
+        const raw = renderChangelogEntry('1.0.0', summary);
+        const generated = `# Changelog\n\n${applyDetailsToEntry(raw, resolveDetails(details))}\n`;
+        expect(generated).toContain('| Package | From | To |');
+        expect(generated).not.toContain('- | Package');
+
+        const first = reformatChangelogContent(
+            generated,
+            undefined,
+            true,
+            false,
+            undefined,
+            undefined,
+            details
+        );
+        const second = reformatChangelogContent(
+            first,
+            undefined,
+            true,
+            false,
+            undefined,
+            undefined,
+            details
+        );
+
+        expect(second).toBe(first);
+        expect(first).toContain(
+            '| Package | From | To |\n| --- | --- | --- |\n| cross-spawn | `7.0.6` | `7.1.2` |\n| postcss | `8.5.33` | `8.5.34` |'
+        );
+        expect(first).not.toContain('- | Package');
+    });
+});
+
+describe('--format-only damaged descriptions', () => {
+    it('rebuilds a flattened table from the original commit body', () => {
+        const content = [
+            '# Changelog',
+            '',
+            '## 1.0.0',
+            '',
+            '- Bump the group ([#ddddddd](https://github.com/x/y/commit/ddddddd) by [dependabot[bot]](https://github.com/apps/dependabot))',
+            '  - Bumps the group with one update:',
+            '  - | Package | From | To | | --- | --- | --- | | a | `1.0.0` | `1.0.1` |',
+            '',
+        ].join('\n');
+        const details = {
+            releaseNotes: false,
+            breaking: false,
+            types: false,
+            descriptions: true,
+        };
+        const out = reformatChangelogContent(
+            content,
+            'x/y',
+            true,
+            false,
+            undefined,
+            undefined,
+            details
+        );
+
+        expect(out).toContain(
+            '| Package | From | To |\n| --- | --- | --- |\n| a | `1.0.0` | `1.0.1` |'
+        );
+        expect(out).not.toContain('- | Package');
+        expect(out).toContain('<a href="https://github.com/apps/dependabot">dependabot[bot]</a>');
     });
 });
 

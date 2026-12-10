@@ -7,14 +7,59 @@
             "node"
         ],
         "paths": {
-            "@deltabox/toolchain/shared": [
-                "./src/index.ts"
+            "@deltabox/toolchain/shared/changelog": [
+                "./src/changelog/index.ts"
             ],
-            "@deltabox/toolchain/shared/*": [
-                "./src/*"
+            "@deltabox/toolchain/shared/cli": [
+                "./src/cli/index.ts"
+            ],
+            "@deltabox/toolchain/shared/cli/bin": [
+                "./src/cli/bin.ts"
+            ],
+            "@deltabox/toolchain/shared/cli/global-paths": [
+                "./src/cli/global-paths.ts"
+            ],
+            "@deltabox/toolchain/shared/cli/logger": [
+                "./src/cli/logger.ts"
+            ],
+            "@deltabox/toolchain/shared/cli/run": [
+                "./src/cli/run.ts"
+            ],
+            "@deltabox/toolchain/shared/cli/spinner": [
+                "./src/cli/spinner.ts"
+            ],
+            "@deltabox/toolchain/shared/config": [
+                "./src/config/index.ts"
+            ],
+            "@deltabox/toolchain/shared/defaults": [
+                "./src/defaults/index.ts"
+            ],
+            "@deltabox/toolchain/shared/fs": [
+                "./src/fs/index.ts"
+            ],
+            "@deltabox/toolchain/shared/fs/ignore": [
+                "./src/fs/ignore.ts"
+            ],
+            "@deltabox/toolchain/shared/fs/utils": [
+                "./src/fs/utils.ts"
             ],
             "@deltabox/toolchain/shared/node": [
                 "./src/node.ts"
+            ],
+            "@deltabox/toolchain/shared/tooling": [
+                "./src/tooling/index.ts"
+            ],
+            "@deltabox/toolchain/shared/tooling/vite-project": [
+                "./src/tooling/vite-project.ts"
+            ],
+            "@deltabox/toolchain/shared/types": [
+                "./src/types/index.ts"
+            ],
+            "@deltabox/toolchain/shared/utils": [
+                "./src/utils/index.ts"
+            ],
+            "@deltabox/toolchain/shared/*": [
+                "./src/*"
             ]
         }
     },

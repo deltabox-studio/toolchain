@@ -5,7 +5,7 @@ import type {
     CliCommandContext,
     CliOption,
     CliOptionValues,
-} from '@deltabox/toolchain/shared';
+} from '@deltabox/toolchain/shared/types';
 
 import type { CollectOptions, ParseConfigOptions } from '../collect.js';
 import type { ConfigValueType } from '../definition.js';

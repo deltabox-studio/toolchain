@@ -1,8 +1,10 @@
 # Umbrella (`@deltabox/toolchain`)
 
-The root re-exports `@deltabox/toolchain-core` and `@deltabox/toolchain-shared`
-**directly**, and exposes the remaining packages as **namespaces** plus the sync
-runner:
+The root re-exports `@deltabox/toolchain-core` and the
+`@deltabox/toolchain/shared/*` helpers **directly** (the `shared` namespace is
+also available), and exposes the remaining packages as **namespaces** plus the
+sync runner. For a narrower import, use the matching shared subpath such as
+`@deltabox/toolchain/shared/utils` or `@deltabox/toolchain/shared/config`:
 
 ```ts
 import {

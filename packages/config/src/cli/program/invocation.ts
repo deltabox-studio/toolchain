@@ -4,7 +4,7 @@
 
 import path from 'node:path';
 
-import type { CliCommand, CliCommandContext, CliOption } from '@deltabox/toolchain/shared';
+import type { CliCommand, CliCommandContext, CliOption } from '@deltabox/toolchain/shared/types';
 
 import type { AnyCommand, ProgramState, RuntimeHook } from './types.js';
 

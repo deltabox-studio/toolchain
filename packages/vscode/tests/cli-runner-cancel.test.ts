@@ -6,10 +6,16 @@ const mocks = vi.hoisted(() => ({
     spawn: vi.fn(),
     kill: vi.fn(),
     children: [] as EventEmitter[],
+    shouldOpenTerminal: vi.fn(() => true),
 }));
 
 vi.mock('vscode', () => ({
     window: { showWarningMessage: vi.fn() },
+}));
+
+vi.mock('../src/config/index.js', () => ({
+    config: () => ({ get: (_key: string, fallback: unknown) => fallback }),
+    shouldOpenTerminal: mocks.shouldOpenTerminal,
 }));
 
 vi.mock('../src/cli/index.js', () => ({
@@ -18,11 +24,15 @@ vi.mock('../src/cli/index.js', () => ({
     exitCodeOf: (code: number | null | undefined, signal: string | null | undefined) =>
         code ?? (signal ? 1 : 0),
     killCliProcess: mocks.kill,
+    projectRoot: () => '/repo',
     spawnCli: mocks.spawn,
     workspaceRoots: () => ['/repo'],
 }));
 
 import { createCliRunner } from '../src/cli/runner.js';
+import { extensionManifest } from '../src/manifest/index.js';
+
+const versionCommand = `${extensionManifest.ctx.constants.EXTENSION_COMMAND_PREFIX}.version`;
 
 function fakeChild(): EventEmitter & {
     pid: number;
@@ -58,6 +68,8 @@ describe('cancellable actions', () => {
         mocks.children.length = 0;
         mocks.kill.mockReset();
         mocks.spawn.mockReset();
+        mocks.shouldOpenTerminal.mockReset();
+        mocks.shouldOpenTerminal.mockReturnValue(true);
         mocks.spawn.mockImplementation(() => {
             const child = fakeChild();
             mocks.children.push(child);
@@ -82,6 +94,19 @@ describe('cancellable actions', () => {
             runner.runCli('/repo', ['changelog', '--format-only'], { terminal: false })
         ).resolves.toBe(1);
         expect(mocks.spawn).toHaveBeenCalledTimes(1);
+        runner.endAction(action);
+    });
+
+    it('uses the quiet path for actions not configured for the terminal', async () => {
+        mocks.shouldOpenTerminal.mockReturnValue(false);
+        const runner = createRunner();
+        const action = runner.beginAction(versionCommand)!;
+        const pending = runner.runCli('/repo', ['version']);
+
+        expect(mocks.spawn).toHaveBeenCalledTimes(1);
+        expect(action.terminal).toBe(false);
+        mocks.children[0]!.emit('close', 0, null);
+        await expect(pending).resolves.toBe(0);
         runner.endAction(action);
     });
 

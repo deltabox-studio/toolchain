@@ -121,7 +121,9 @@ The manifest also records the versions that last synced it (`versions.dbx` and
 independently, so the extension checks the pair it actually talks to instead of
 assuming the two versions are equal. A workspace can therefore pin a different
 dbx version while still advertising the matching extension version. Use
-`dbx version --json` to print the pair for the running CLI.
+`dbx version --json` to print the pair for the running CLI. A changelog version
+bump refreshes the same pair, and `dbx sync --check` reports the manifest as out
+of date when it is stale.
 
 ## What gets managed
 
@@ -7829,8 +7831,7 @@ defaults (`DEFAULT_FMT_RULES` / `DEFAULT_LINT_RULES`, exported from
 `fmt: { semi: false }` keeps the shared ignores and print width and only changes
 `semi`. Shared ignore lists live in `DEFAULT_FMT_IGNORE_PATTERNS` /
 `DEFAULT_LINT_IGNORE_PATTERNS`, both layered over `DEFAULT_IGNORE_PATTERNS`.
-All three are exported (readonly) from `@deltabox/toolchain`,
-`@deltabox/toolchain/shared` and the dedicated
+All three are exported (readonly) from `@deltabox/toolchain` and the dedicated
 `@deltabox/toolchain/shared/defaults` subpath, so you can compose your own list
 instead of repeating the defaults:
 
@@ -8281,8 +8282,8 @@ const ci: ToolchainCiConfig = { ci: true, changelog: true };
 const config: ToolchainConfig = { project: { name: 'myapp' }, ci };
 ```
 
-The same types are available from `@deltabox/toolchain/shared`, and each
-subpath re-exports the types it owns.
+The same types are available from `@deltabox/toolchain/shared/types`, and each
+shared subpath re-exports the types it owns.
 
 ## Ambient schema metadata
 
@@ -8677,7 +8678,8 @@ tsconfig: {
 
 Set `gitignore: false` to scan ignored paths anyway. The base list is exported as
 `DEFAULT_IGNORE_PATTERNS` from `@deltabox/toolchain` and
-`@deltabox/toolchain/shared`, so you can compose your own excludes from it.
+`@deltabox/toolchain/shared/defaults`, so you can compose your own excludes from
+it.
 
 ### Renaming the files
 
@@ -10540,7 +10542,7 @@ Everything else under `vite` is Vite+ config (plugins, `test`, `lint`, `fmt`,
 `DEFAULT_FMT_RULES` / `DEFAULT_LINT_RULES`; an options object is merged over
 them. Their ignore lists are exported as `DEFAULT_FMT_IGNORE_PATTERNS` /
 `DEFAULT_LINT_IGNORE_PATTERNS` (both layered over `DEFAULT_IGNORE_PATTERNS`)
-from `@deltabox/toolchain`, `@deltabox/toolchain/shared` and the dedicated
+from `@deltabox/toolchain` and the dedicated
 `@deltabox/toolchain/shared/defaults` subpath, so you can extend them instead of
 repeating the defaults. Import sorting is part of those defaults:
 `sortImports` gets a `workspace` custom group resolved from every dbx project
@@ -10922,7 +10924,11 @@ Manual actions and commands run their CLI in a reusable **deltabox toolchain**
 terminal instead of writing only to the output channel. The terminal shows the
 exact resolved command (including the flags derived from the extension's
 prompts) and the CLI output. Background auto-sync keeps using the output channel
-so it does not interrupt the terminal.
+so it does not interrupt the terminal. Short-result actions (`dbx version`,
+enable/disable, installs, registry/template writes) skip the terminal and show
+their result as a notification after success when `showActionNotifications` is
+enabled. Change the terminal actions with `openTerminalOnSelectedActions`, or
+disable automatic terminals with `openTerminalOnAction`.
 
 ## Auto-sync
 
@@ -10996,7 +11002,9 @@ Each item names the config key to opt out with, and opens the existing file.
 | `deltabox.toolchain.debounce`                        | `300`                   | Debounce (ms) before a sync.                                                                               |
 | `deltabox.toolchain.command`                         | `sync`                  | The command to run on change.                                                                              |
 | `deltabox.toolchain.manageConfigless`                | `false`                 | Manage projects without their own `dbx.config.*` (passes `--configless` to sync/watch).                    |
-| `deltabox.toolchain.showActionNotifications`         | `true`                  | Show a notification with the action name, resolved options and a Cancel button while an action runs.       |
+| `deltabox.toolchain.showActionNotifications`         | `true`                  | Show the running/cancellable action notification and the result notification for short actions.            |
+| `deltabox.toolchain.openTerminalOnAction`            | `true`                  | Open the dbx terminal when running actions. Disable to keep output in the output channel.                  |
+| `deltabox.toolchain.openTerminalOnSelectedActions`   | long actions            | Actions that open the terminal (command shorthands); unlisted actions show their result as a notification. |
 | `deltabox.toolchain.containerizeTemplates`           | `false`                 | Generate Docker artifacts when scaffolding a new project (also prompted per create).                       |
 | `deltabox.toolchain.formatManagedFiles`              | `true`                  | Format the managed files written by `dbx sync` (adds `--no-format` when disabled).                         |
 | `deltabox.toolchain.formatManagedFilesFix`           | `true`                  | Rewrite managed files when formatting instead of check mode (adds `--no-format-fix` when disabled).        |
@@ -11365,8 +11373,9 @@ the tools' official JSON schemas (vendored in the package), so editor completion
 and the generated config reference match the tool.
 
 The shared ignore lists live in `packages/shared/src/defaults` and are
-exported from `@deltabox/toolchain/shared/defaults` (also re-exported by
-`@deltabox/toolchain/shared` / `@deltabox/toolchain/shared/node`):
+exported from `@deltabox/toolchain/shared/defaults` (also re-exported by the
+`@deltabox/toolchain/shared/tooling` and `@deltabox/toolchain/shared/node`
+subpaths):
 `DEFAULT_IGNORE_PATTERNS` (build/cache dirs), and
 `DEFAULT_FMT_IGNORE_PATTERNS` / `DEFAULT_LINT_IGNORE_PATTERNS` (the formatter /
 linter defaults, layered over `DEFAULT_IGNORE_PATTERNS`). Import them to extend
@@ -12515,7 +12524,7 @@ import {
     normalizeLogLevel,
     setLogConfig,
     setLogOverrides,
-} from '@deltabox/toolchain/shared';
+} from '@deltabox/toolchain/shared/node';
 ```
 
 | Export                             | Description                                            |
@@ -12562,7 +12571,7 @@ export default defineConfig({
 and nested, each scoped to its own directory) so ignored directories are never
 watched. Set `gitignore: false` to watch them anyway. The common list is
 exported as `DEFAULT_IGNORE_PATTERNS` from `@deltabox/toolchain` and
-`@deltabox/toolchain/shared` if you need to build on it.
+`@deltabox/toolchain/shared/defaults` if you need to build on it.
 
 ```ts
 watch: { exclude: ['**/fixtures/**'], gitignore: true }
@@ -13369,8 +13378,9 @@ hooks: {
 
 Both hooks receive the repository root and the new version (`beforeVersion`
 also receives `previousVersion`); async hooks are awaited. The generated
-changelog workflow stages `.yarnrc.yml` with the bump, so a catalog update lands
-in the same commit.
+changelog workflow stages `.dbx/toolchain/manifest.json` and `.yarnrc.yml` with
+the bump, so the refreshed toolchain versions and a catalog update land in the
+same commit.
 
 ## How a run decides its versions
 
@@ -13381,8 +13391,10 @@ Each run:
 2. derives the semver bump (`feat` → minor, `fix`/other → patch, `!` or a
    `BREAKING CHANGE` footer → major);
 3. plans the versions per `target` + `workspaces` (see above);
-4. writes the plan's `package.json` versions and prepends the new entry to the
-   root `CHANGELOG.md` and each versioned workspace's `CHANGELOG.md`.
+4. writes the plan's `package.json` versions, refreshes the toolchain
+   `versions` in `.dbx/toolchain/manifest.json` when the run versions the
+   toolchain's own root/VS Code packages, and prepends the new entry to the root
+   `CHANGELOG.md` and each versioned workspace's `CHANGELOG.md`.
 
 Use `dbx changelog --dry-run` to preview the proposed root entry without touching
 any file; the log line reports the active `target` (or `disabled`).
@@ -15189,6 +15201,7 @@ Full changelog
 * The redesigned config-generator programmatic API.
 * The config CLI program runtime replacing the commander-based CLI assembly.
 * The `dbx()` Vite plugin becoming the preferred config path (available from the `@deltabox/toolchain/vite` subpath as usual).
+* The shared barrel splitting into narrow subpaths (`@deltabox/toolchain/shared/utils`, `.../config`, `.../types`, ...).
 * Vite+ (`vite-plus`) replacing the separate `vite`, `vitest` and `tsdown` dev
   dependencies (it bundles those tools behind `vp`).
 * `@deltabox/toolchain` packages releasing independently instead of in lockstep.
@@ -15251,6 +15264,41 @@ and the workspace dependency for maintainers/contributors:
 +    banner: { name: 'Myapp' },
 +});
 ```
+
+### Shared helpers use subpaths
+
+The shared barrel (`packages/shared/src/index.ts` in the monorepo) is gone. Every
+area now has its own entrypoint, and the published umbrella exposes the same
+subpaths:
+
+```diff
+-import { deepMerge, isPlainObject } from '@deltabox/toolchain/shared';
++import { deepMerge, isPlainObject } from '@deltabox/toolchain/shared/utils';
+
+-import { defineConfig, sectionEnabled } from '@deltabox/toolchain/shared';
++import { defineConfig } from '@deltabox/toolchain';
++import { sectionEnabled } from '@deltabox/toolchain/shared/config';
+```
+
+| Subpath                                | What it provides                                                    |
+| -------------------------------------- | ------------------------------------------------------------------- |
+| `@deltabox/toolchain/shared/changelog` | Changelog settings, callback and breaking-change types.             |
+| `@deltabox/toolchain/shared/cli`       | Messages, global paths, VS Code scope helpers and logger types.     |
+| `@deltabox/toolchain/shared/config`    | The config model, schemas and section resolvers.                    |
+| `@deltabox/toolchain/shared/defaults`  | Formatter/linter defaults.                                          |
+| `@deltabox/toolchain/shared/fs`        | tsconfig file names and ignore option types.                        |
+| `@deltabox/toolchain/shared/node`      | Logger, `run`/`spawnCross`, JSON/fs/ignore helpers, managed config. |
+| `@deltabox/toolchain/shared/tooling`   | Tooling dependency helpers and managed-config utilities.            |
+| `@deltabox/toolchain/shared/types`     | `ToolchainConfig`, `CliCommand`, `SyncTask`, ...                    |
+| `@deltabox/toolchain/shared/utils`     | Object/string/template/YAML utilities (`deepMerge`, ...).           |
+
+The reason is dependency isolation: importing a utility (for example
+`deepMerge`) from the old barrel loaded the config schema, the logger and Zod.
+The narrow `.../shared/utils` entrypoint keeps those out of workspace and
+extension bundles. The `@deltabox/toolchain/shared` umbrella is removed in v3;
+import the subpath that owns the helper. The private `@deltabox/toolchain-shared`
+package also no longer has a root entrypoint; workspace code must import one of
+its subpaths (`.../utils`, `.../config`, `.../types`, ...).
 
 ### Vite+ projects: `pack`, `test` and `run.tasks` live in `vite.config.*`
 
@@ -15545,7 +15593,7 @@ await program.invokeAsync(process.argv.slice(2));
 
 * Rename `ToolchainCommand` / `ToolchainOption(s)` annotations to
   `CliCommand` / `CliOption(s)`. Wrap inline descriptors in
-  `defineCliCommand()` from `@deltabox/toolchain/shared`; this preserves the
+  `defineCliCommand()` from `@deltabox/toolchain/shared/types`; this preserves the
   literal `options` tuple so `run` values are inferred. The
   `CliOptionValues<typeof options>` type exposes the same shape directly.
 * `engine.cli.program.create()` builds schema-derived commands with typed
@@ -15873,8 +15921,10 @@ The v3 line also adds a large set of capabilities on top of v2, grouped by area:
   **Manage quick actions** button, a primary **More actions...** button, and a
   100px non-interactive gradient with a separate full-width **Show more** /
   **Show less** label (its height +20px is reserved as padding).
-* `dbx version` prints the CLI and matching VS Code extension versions, and
-  `dbx sync` records both in `.dbx/toolchain/manifest.json` (`versions`).
+* `dbx version` prints the CLI and matching VS Code extension versions;
+  `dbx sync` records both in `.dbx/toolchain/manifest.json` (`versions`), the
+  changelog version bump refreshes them, and `dbx sync --check` reports stale
+  values.
 * Plugin-mode projects, MCP install and improved sync UX; sync notifications,
   `sync all`, a migration target picker and `manageConfigless` support.
 * The official dbx skill installer (`dbx skills --official`) is available from
@@ -16138,38 +16188,41 @@ If you version workspaces individually, opt excluded packages out of the glob:
 
 1. Update `@deltabox/toolchain` to v3 and replace the individual `vite`,
    `vitest` and `tsdown` dev dependencies with `vite-plus`.
-2. Import the Vite plugin from `@deltabox/toolchain/vite` (not
+2. Replace monolithic `@deltabox/toolchain/shared` imports with the narrow
+   subpath (`.../shared/utils`, `.../shared/config`, `.../shared/node`, ...).
+   Keep `defineConfig` and the sync entrypoints on `@deltabox/toolchain`.
+3. Import the Vite plugin from `@deltabox/toolchain/vite` (not
    `vite-plugin-dbx`, which is not published yet).
-3. If the project uses Vite+, move `tsdown.config.*`, `vitest.config.*` and
+4. If the project uses Vite+, move `tsdown.config.*`, `vitest.config.*` and
    `turbo.json` into `vite.config.*` as `pack`, `test` and `run.tasks`, and fold
    any standalone `.oxfmtrc.json` / `.oxlintrc.json` into the Vite config with
    `dbx migrate --from oxc --write`.
-4. Install the package for every explicitly configured formatter/linter; v3
+5. Install the package for every explicitly configured formatter/linter; v3
    `dbx sync` fails fast when one is missing. Then run
    `dbx sync --recursive` and commit the regenerated managed files.
-5. Rename generated `env.d.ts` references to `dbx-env.d.ts`, and switch custom
+6. Rename generated `env.d.ts` references to `dbx-env.d.ts`, and switch custom
    runtime loaders to `parseConfig` / `parseEnvConfig` / `parseCliConfig` (or
    `loadConfigAsync` for files).
-6. Run `dbx sync --recursive --check`, `yarn typecheck`, `yarn lint` and your
+7. Run `dbx sync --recursive --check`, `yarn typecheck`, `yarn lint` and your
    test suite.
-7. Regenerate Docker artifacts created by v2 (or edit the `COPY` lines to list
+8. Regenerate Docker artifacts created by v2 (or edit the `COPY` lines to list
    only files that exist) and rebuild the image once with Docker available.
-8. Replace imports of the old monolithic template helper with
+9. Replace imports of the old monolithic template helper with
    `PROJECT_TEMPLATE_IDS` / `createProjectTemplateFiles`.
-9. If you build a `DockerPlan` by hand, add its `installSources` (or switch to
-   `resolveDockerPlan()`).
-10. Re-run `dbx migrate --check` in CI; inherited workspace configs may now pass
+10. If you build a `DockerPlan` by hand, add its `installSources` (or switch to
+    `resolveDockerPlan()`).
+11. Re-run `dbx migrate --check` in CI; inherited workspace configs may now pass
     where v2 reported a false drift.
-11. Add `--online` to any `dbx create --template` / `template:*` script that
+12. Add `--online` to any `dbx create --template` / `template:*` script that
     resolves npm/git/Vite+ sources.
-12. If you use `ci.dependabot`, opt into `security` and add the
+13. If you use `ci.dependabot`, opt into `security` and add the
     `DBX_GITHUB_TOKEN` secret (repository admin) before the generated security
     workflow runs.
-13. If you assemble a custom CLI, rebuild it with `engine.cli.program.create()`
+14. If you assemble a custom CLI, rebuild it with `engine.cli.program.create()`
     (or the lower-level `createConfigProgram()` for engine-agnostic command
     lists), wrap descriptors in `defineCliCommand()`, and move any `commander`
     wiring to the program runtime.
-14. Move `toolchain.biome` overrides to `toolchain.fmt.biome` /
+15. Move `toolchain.biome` overrides to `toolchain.fmt.biome` /
     `toolchain.lint.biome`, and change `@deltabox/toolchain/biome` imports to
     `@deltabox/toolchain/core` (or the umbrella package).
 
@@ -16331,7 +16384,12 @@ the CLI flags.
 | `LOG_LEVELS` / `isLogLevel` / `normalizeLogLevel` | The valid levels, most verbose first (`debug`, `info`, `warn`, `error`, `silent`).           |
 
 ```ts
-import { createLogger, logger, setLogConfig, setLogOverrides } from '@deltabox/toolchain/shared';
+import {
+    createLogger,
+    logger,
+    setLogConfig,
+    setLogOverrides,
+} from '@deltabox/toolchain/shared/node';
 
 setLogConfig({ level: 'debug', color: false, name: 'dbx' }); // from dbx.config.*
 setLogOverrides({ level: 'warn' }); // from --log-level
@@ -16357,10 +16415,26 @@ url: https://toolchain.dbx.studio/guide/api/package-reference.md
 ---
 # Package reference
 
-## `@deltabox/toolchain/shared`
+## Shared helpers (`@deltabox/toolchain/shared/*`)
 
 The base layer: the config model, logging, process/string/object utilities and
-the template engine.
+the template engine. The barrel is split into narrow subpaths
+(`.../shared/config`, `.../shared/utils`, `.../shared/node`, ...); import from
+the subpath that owns the helper so unrelated dependencies stay out of the
+bundle. The old `@deltabox/toolchain/shared` umbrella is removed; use the
+subpath that owns the helper, or `@deltabox/toolchain` for the root API.
+
+| Subpath                                | What it provides                                                    |
+| -------------------------------------- | ------------------------------------------------------------------- |
+| `@deltabox/toolchain/shared/changelog` | Changelog settings, callback and breaking-change types.             |
+| `@deltabox/toolchain/shared/cli`       | Messages, global paths, VS Code scope helpers and logger types.     |
+| `@deltabox/toolchain/shared/config`    | The config model, schemas and section resolvers.                    |
+| `@deltabox/toolchain/shared/defaults`  | Formatter/linter defaults.                                          |
+| `@deltabox/toolchain/shared/fs`        | tsconfig file names and ignore option types.                        |
+| `@deltabox/toolchain/shared/node`      | Logger, `run`/`spawnCross`, JSON/fs/ignore helpers, managed config. |
+| `@deltabox/toolchain/shared/tooling`   | Tooling dependency helpers and managed-config utilities.            |
+| `@deltabox/toolchain/shared/types`     | `ToolchainConfig`, `CliCommand`, `SyncTask`, `ManagedFile`, ...     |
+| `@deltabox/toolchain/shared/utils`     | Object/string/template/YAML utilities (`deepMerge`, `toYaml`, ...). |
 
 | Export                                                                                     | Description                                                                                 |
 | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
@@ -16391,7 +16465,9 @@ The config **types** and **schemas** also live here: `ToolchainConfig`, `DbxConf
 and the generated `config` types / `config/schema` exports.
 
 ```ts
-import { defineConfig, sectionEnabled, applyReplacements } from '@deltabox/toolchain/shared';
+import { defineConfig } from '@deltabox/toolchain';
+import { sectionEnabled } from '@deltabox/toolchain/shared/config';
+import { applyReplacements } from '@deltabox/toolchain/shared/utils';
 
 const text = applyReplacements('Hello {{name:world}}', { name: 'myapp' });
 ```
@@ -16642,7 +16718,7 @@ reference.
 list. Use `defineCliCommand` so the literal tuple is preserved:
 
 ```ts
-import { defineCliCommand } from '@deltabox/toolchain/shared';
+import { defineCliCommand } from '@deltabox/toolchain/shared/types';
 
 const command = defineCliCommand({
     name: 'serve',
@@ -16677,20 +16753,32 @@ url: https://toolchain.dbx.studio/guide/api/subpath-exports.md
 ---
 # Subpath exports
 
-| Import                          | What it provides                                                                                |
-| ------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `@deltabox/toolchain/cli`       | Build the `dbx` engine program + bare-command routing.                                          |
-| `@deltabox/toolchain/core`      | Load `dbx.config.*`, run/watch sync, the project graph, manifest, reset.                        |
-| `@deltabox/toolchain/config`    | The Zod/env config engine, generators, `config:*` commands and CLI program runtime.             |
-| `@deltabox/toolchain/vite`      | Resolve/run `vp`, the Vite+ provider, the `dbx()` plugin and `vite` sync.                       |
-| `@deltabox/toolchain/migrate`   | Pluggable migrations to Oxfmt/Oxlint (Biome, ESLint, Prettier, Dprint).                         |
-| `@deltabox/toolchain/template`  | The builtin/local/online template registry, loading and scaffolding.                            |
-| `@deltabox/toolchain/providers` | The provider registry (`toolchainProviders`) the editor reads.                                  |
-| `@deltabox/toolchain/pack`      | The tsdown base config, `createTsdownConfig`, post banner and cleanup.                          |
-| `@deltabox/toolchain/tsconfig`  | The tsconfig sync task, templates and the tsconfig generator.                                   |
-| `@deltabox/toolchain/changelog` | The changelog runner, workflows, commitlint and the changelog sync task.                        |
-| `@deltabox/toolchain/project`   | Project/monorepo/workspace file generation and `dbx.config.ts` scaffolding.                     |
-| `@deltabox/toolchain/shared`    | The config model, logger, provider model, template engine, ignore defaults, `run`/`spawnCross`. |
+| Import                                 | What it provides                                                                       |
+| -------------------------------------- | -------------------------------------------------------------------------------------- |
+| `@deltabox/toolchain/cli`              | Build the `dbx` engine program + bare-command routing.                                 |
+| `@deltabox/toolchain/core`             | Load `dbx.config.*`, run/watch sync, the project graph, manifest, reset.               |
+| `@deltabox/toolchain/config`           | The Zod/env config engine, generators, `config:*` commands and CLI program runtime.    |
+| `@deltabox/toolchain/vite`             | Resolve/run `vp`, the Vite+ provider, the `dbx()` plugin and `vite` sync.              |
+| `@deltabox/toolchain/migrate`          | Pluggable migrations to Oxfmt/Oxlint (Biome, ESLint, Prettier, Dprint).                |
+| `@deltabox/toolchain/template`         | The builtin/local/online template registry, loading and scaffolding.                   |
+| `@deltabox/toolchain/providers`        | The provider registry (`toolchainProviders`) the editor reads.                         |
+| `@deltabox/toolchain/pack`             | The tsdown base config, `createTsdownConfig`, post banner and cleanup.                 |
+| `@deltabox/toolchain/tsconfig`         | The tsconfig sync task, templates and the tsconfig generator.                          |
+| `@deltabox/toolchain/changelog`        | The changelog runner, workflows, commitlint and the changelog sync task.               |
+| `@deltabox/toolchain/project`          | Project/monorepo/workspace file generation and `dbx.config.ts` scaffolding.            |
+| `@deltabox/toolchain/shared/changelog` | Changelog settings, callback and breaking-change types.                                |
+| `@deltabox/toolchain/shared/cli`       | Messages, global paths, VS Code scope helpers and logger types.                        |
+| `@deltabox/toolchain/shared/config`    | The config model, schemas and section resolvers.                                       |
+| `@deltabox/toolchain/shared/defaults`  | The shared formatter/linter defaults.                                                  |
+| `@deltabox/toolchain/shared/fs`        | tsconfig file names and ignore option types.                                           |
+| `@deltabox/toolchain/shared/node`      | Node-only helpers: logger, `run`/`spawnCross`, JSON/fs/ignore helpers, managed config. |
+| `@deltabox/toolchain/shared/tooling`   | Tooling dependency helpers and managed/config tooling utilities.                       |
+| `@deltabox/toolchain/shared/types`     | The shared type model (`ToolchainConfig`, `CliCommand`, `SyncTask`, ...).              |
+| `@deltabox/toolchain/shared/utils`     | Object, string, template and YAML utilities (`deepMerge`, `camelCase`, `toYaml`, ...). |
+
+The old `@deltabox/toolchain/shared` umbrella is removed. Import the subpath
+that owns the helper so a utility import never pulls the config schema, Zod or
+the logger into the bundle.
 
 ---
 
@@ -16699,9 +16787,11 @@ url: https://toolchain.dbx.studio/guide/api/umbrella.md
 ---
 # Umbrella (`@deltabox/toolchain`)
 
-The root re-exports `@deltabox/toolchain-core` and `@deltabox/toolchain-shared`
-**directly**, and exposes the remaining packages as **namespaces** plus the sync
-runner:
+The root re-exports `@deltabox/toolchain-core` and the
+`@deltabox/toolchain/shared/*` helpers **directly** (the `shared` namespace is
+also available), and exposes the remaining packages as **namespaces** plus the
+sync runner. For a narrower import, use the matching shared subpath such as
+`@deltabox/toolchain/shared/utils` or `@deltabox/toolchain/shared/config`:
 
 ```ts
 import {
@@ -17000,6 +17090,33 @@ the repository at
 url: https://toolchain.dbx.studio/CHANGELOG.md
 ---
 # Changelog
+
+## 3.0.0-beta.18 (December 2026)
+
+#### Shared
+
+* Remove the monolithic shared index entrypoint and emit one subpath per area (changelog, cli, config, defaults, fs, node, tooling, types, utils). The published package exposes the same narrow subpaths, and @deltabox/toolchain/shared is removed.
+* Update every workspace import to the owning subpath, replace duplicated deepMerge/capitalize/global-path helpers with the shared implementations, and let the VS Code extension bundle only shared/utils instead of pulling in the config schema and Zod. Update the v2-v3 migration guide and API docs.
+
+#### Vscode
+
+* Explain terminal routing, short-action result notifications, and the new terminal settings.
+
+## 3.0.0-beta.17 (December 2026)
+
+#### Vscode
+
+* Run manual CLI actions in a reusable deltabox toolchain terminal so the resolved command (including prompt-derived flags) and its output are visible immediately, while preserving exit codes and the action notification's cancellation. Keep background auto-sync and internal graph refreshes on the quiet output-channel path.
+
+- Show a cancellable notification with the action name, description and resolved prompt values while an Actions tree/palette action runs. Cancel aborts the CLI child, stops follow-up commands, suppresses the cancellation failure, and only one action runs at a time. Add deltabox.toolchain.showActionNotifications (default true).
+
+#### Changelog
+
+* Render a commit with a description as an HTML list item whose summary is the commit line and whose body is the description. This removes the separate See more/See description accordion, keeps inline Markdown/links in the summary, and round-trips the new HTML items through --format-only.
+
+#### Changelog
+
+* Apply the commit-item details format to every existing CHANGELOG.md with the new --format-only formatter.
 
 ## 3.0.0-beta.16 (December 2026)
 

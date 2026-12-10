@@ -7,7 +7,7 @@ import fs from 'node:fs';
 
 import type { Schema } from 'untyped';
 
-import { sanitizeText, titleCase } from '@deltabox/toolchain/shared';
+import { sanitizeText, titleCase } from '@deltabox/toolchain/shared/utils';
 
 import { collectDefinitions, DEFAULT_ENV_PREFIX } from '../collect.js';
 import {

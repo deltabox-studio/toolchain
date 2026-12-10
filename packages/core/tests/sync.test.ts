@@ -4,8 +4,8 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vite-plus/test';
 
-import { type SyncContext, type SyncTask } from '@deltabox/toolchain/shared';
 import { readJsoncFile } from '@deltabox/toolchain/shared/node';
+import { type SyncContext, type SyncTask } from '@deltabox/toolchain/shared/types';
 
 import { readManifest, writeManifest } from '../src/manifest.js';
 import { runSync } from '../src/sync.js';
@@ -283,6 +283,58 @@ describe('runSync', () => {
         expect(result.upToDate).toBe(false);
         expect(result.changed).toEqual(['a.txt']);
         expect(fs.readFileSync(path.join(cwd, 'a.txt'), 'utf-8')).toBe('old');
+    });
+
+    it('reports stale manifest versions in check mode', async () => {
+        const cwd = tmp();
+        const versions = (dbx: string, vscode: string): SyncTask => ({
+            name: 'versions',
+            run: ctx => {
+                (ctx.manifest ??= {}).versions = { dbx, vscode };
+            },
+        });
+        await runSync({
+            tasks: [versions('1.0.0', '1.0.0')],
+            cwd,
+            config: {},
+            tokens: {},
+            quiet: true,
+        });
+
+        const result = await runSync({
+            tasks: [versions('2.0.0', '1.5.0')],
+            cwd,
+            config: {},
+            tokens: {},
+            check: true,
+            quiet: true,
+        });
+
+        expect(result.upToDate).toBe(false);
+        expect(result.changed).toContain('.dbx/toolchain/manifest.json');
+        expect(readManifest(cwd).extras?.versions).toEqual({ dbx: '1.0.0', vscode: '1.0.0' });
+    });
+
+    it('does not flag a project without manifest versions in check mode', async () => {
+        const cwd = tmp();
+        const result = await runSync({
+            tasks: [
+                {
+                    name: 'versions',
+                    run: ctx => {
+                        (ctx.manifest ??= {}).versions = { dbx: '2.0.0', vscode: '1.5.0' };
+                    },
+                },
+            ],
+            cwd,
+            config: {},
+            tokens: {},
+            check: true,
+            quiet: true,
+        });
+
+        expect(result.upToDate).toBe(true);
+        expect(result.changed).not.toContain('.dbx/toolchain/manifest.json');
     });
 
     it('runs the lifecycle hooks in order', async () => {

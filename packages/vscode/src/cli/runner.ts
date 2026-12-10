@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import * as vscode from 'vscode';
 
-import { config } from '../config/index.js';
+import { config, shouldOpenTerminal } from '../config/index.js';
 import { NO_WORKSPACES_WARNING } from '../constants/index.js';
 import { TerminalRunner } from '../runtime/terminal.js';
 import type {
@@ -19,6 +19,7 @@ import {
     cliInvocation,
     exitCodeOf,
     killCliProcess,
+    projectRoot,
     spawnCli,
     workspaceRoots,
 } from './index.js';
@@ -26,6 +27,10 @@ import {
 /** The runner-side handle carries the abort signal used by the spawned CLI. */
 interface ActiveAction extends ActionCancellation {
     readonly signal: AbortSignal;
+    commandId?: string;
+    terminal: boolean;
+    output: string;
+    failed: boolean;
 }
 
 export function createCliRunner({
@@ -44,12 +49,16 @@ export function createCliRunner({
     // runs on every watched change, so a notification each time would nag).
     let warnedNoWorkspaces = false;
 
-    const beginAction = (): ActionCancellation | undefined => {
+    const beginAction = (commandId?: string): ActionCancellation | undefined => {
         // One action at a time: a second action would otherwise race over the
         // same output channel and could not be cancelled independently.
         if (activeAction) return undefined;
         const controller = new AbortController();
         const action: ActiveAction = {
+            commandId,
+            terminal: false,
+            output: '',
+            failed: false,
             get cancelled() {
                 return controller.signal.aborted;
             },
@@ -72,10 +81,15 @@ export function createCliRunner({
         args: string[],
         useTerminal: boolean
     ): Promise<number> => {
-        const signal = activeAction?.signal;
+        const action = activeAction;
+        const signal = action?.signal;
         if (signal?.aborted) return 1;
         if (useTerminal) {
             const result = await terminalRunner.run(cwd, args, signal);
+            if (action) {
+                action.output = result.output;
+                if (result.code !== 0) action.failed = true;
+            }
             if (result.code === 0) {
                 failures.clear(cwd, args);
                 onManifestsChanged();
@@ -86,6 +100,10 @@ export function createCliRunner({
         }
         output.appendLine(`\n> ${cliInvocation(cwd)} ${args.join(' ')} --json  (${cwd})`);
         const result = await captureCli(cwd, [...args, '--json'], undefined, undefined, signal);
+        if (action) {
+            action.output = result.stdout || result.stderr;
+            if (result.code !== 0) action.failed = true;
+        }
         output.append(result.stdout || result.stderr);
         let removed: RemovedFile[] = [];
         if (result.code === 0) {
@@ -145,19 +163,25 @@ export function createCliRunner({
     };
 
     const runCli = (cwd: string, args: string[], options: RunCliOptions = {}): Promise<number> => {
-        const signal = activeAction?.signal;
+        const action = activeAction;
+        const signal = action?.signal;
         if (signal?.aborted) return Promise.resolve(1);
         // Never add `--strict`: the extension must keep working when a workspace
         // config is broken. The CLI is tolerant by default and reports the
         // failure as a warning/output-channel error instead of taking the views
         // down.
         const cliArgs = withFormatting(withConfigless(args));
-        const useTerminal = options.terminal !== false;
+        const useTerminal = options.terminal !== false && shouldOpenTerminal(action?.commandId);
+        if (action) action.terminal = useTerminal;
         if (cliArgs[0] === 'sync' && !cliArgs.includes('--check') && !cliArgs.includes('--json')) {
             return runSyncCli(cwd, cliArgs, useTerminal);
         }
         if (useTerminal) {
             return terminalRunner.run(cwd, cliArgs, signal).then(result => {
+                if (action) {
+                    action.output = result.output;
+                    if (result.code !== 0) action.failed = true;
+                }
                 if (result.code === 0) failures.clear(cwd, cliArgs);
                 else if (!signal?.aborted) {
                     failures.notify(cwd, cliArgs, result.output || 'command failed');
@@ -172,6 +196,10 @@ export function createCliRunner({
                 proc = spawnCli(cwd, cliArgs);
             } catch (error) {
                 output.appendLine(`dbx: ${String(error)}`);
+                if (action) {
+                    action.failed = true;
+                    action.output = String(error);
+                }
                 if (!signal?.aborted) failures.notify(cwd, cliArgs, String(error));
                 resolve(1);
                 return;
@@ -191,6 +219,10 @@ export function createCliRunner({
                 signal?.removeEventListener('abort', onAbort);
                 output.appendLine(`dbx: ${String(error)}`);
                 child = undefined;
+                if (action) {
+                    action.failed = true;
+                    action.output = `${captured}\n${String(error)}`.trim();
+                }
                 if (!signal?.aborted)
                     failures.notify(cwd, cliArgs, `${captured}\n${String(error)}`);
                 resolve(1);
@@ -210,6 +242,10 @@ export function createCliRunner({
                         });
                 }
                 const exitCode = exitCodeOf(code, exitSignal);
+                if (action) {
+                    action.output = captured;
+                    if (exitCode !== 0) action.failed = true;
+                }
                 if (exitCode === 0) failures.clear(cwd, cliArgs);
                 else if (!signal?.aborted) failures.notify(cwd, cliArgs, captured);
                 resolve(exitCode);
@@ -239,7 +275,7 @@ export function createCliRunner({
     };
 
     const runRootCli = async (args: string[], options?: RunCliOptions): Promise<number> => {
-        const root = workspaceRoots()[0] ?? process.cwd();
+        const root = projectRoot() ?? process.cwd();
         const code = await runCli(root, args, options);
         if (code !== 0 && !isActionCancelled()) {
             vscode.window.showWarningMessage(
@@ -256,7 +292,7 @@ export function createCliRunner({
             placeHolder: 'my-app',
         });
         if (!name) return;
-        const base = workspaceRoots()[0] ?? process.cwd();
+        const base = projectRoot() ?? process.cwd();
         const out = await vscode.window.showInputBox({
             prompt: 'Output directory',
             value: path.join(base, name),

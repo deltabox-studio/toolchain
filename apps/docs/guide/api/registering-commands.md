@@ -47,7 +47,7 @@ reference.
 list. Use `defineCliCommand` so the literal tuple is preserved:
 
 ```ts
-import { defineCliCommand } from '@deltabox/toolchain/shared';
+import { defineCliCommand } from '@deltabox/toolchain/shared/types';
 
 const command = defineCliCommand({
     name: 'serve',

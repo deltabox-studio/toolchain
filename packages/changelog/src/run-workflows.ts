@@ -13,13 +13,9 @@ import type { ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import {
-    sectionConfig,
-    sectionEnabled,
-    type ToolchainConfig,
-    type WorkflowSetting,
-} from '@deltabox/toolchain/shared';
+import { sectionConfig, sectionEnabled } from '@deltabox/toolchain/shared/config';
 import { spawnCross } from '@deltabox/toolchain/shared/node';
+import { type ToolchainConfig, type WorkflowSetting } from '@deltabox/toolchain/shared/types';
 
 import {
     isEnabled,
