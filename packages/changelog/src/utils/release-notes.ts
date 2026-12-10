@@ -2,9 +2,33 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+import { ruleTitle } from './format.js';
 import { publishedReleaseTags } from './git.js';
 import { repoRoot } from './repo.js';
 import { isPrereleaseVersion } from './version.js';
+
+/**
+ * The default Conventional-Commits section order. Release bodies merge several
+ * version entries, so groups first appear in encounter order; sort the known
+ * default titles back into the same order the changelog formatter uses.
+ * Custom group titles are unknown here and keep their encounter order.
+ */
+const CC_GROUP_ORDER = new Map(
+    [
+        'breaking',
+        'feat',
+        'fix',
+        'perf',
+        'refactor',
+        'docs',
+        'style',
+        'test',
+        'build',
+        'ci',
+        'chore',
+        'revert',
+    ].map((type, index) => [ruleTitle(type).toLowerCase(), index] as const)
+);
 
 interface ChangelogEntry {
     version: string;
@@ -228,6 +252,14 @@ function mergeBodies(bodies: string[]): string {
             }
         }
     }
+    order.sort((a, b) => {
+        const left = CC_GROUP_ORDER.get(a);
+        const right = CC_GROUP_ORDER.get(b);
+        if (left === undefined && right === undefined) return 0;
+        if (left === undefined) return 1;
+        if (right === undefined) return -1;
+        return left - right;
+    });
     const parts: string[] = [];
     if (text.length > 0) parts.push(text.join('\n\n'));
     for (const key of order) {
