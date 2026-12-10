@@ -35,10 +35,10 @@
         "./cli/logger": "./dist/cli/logger.js",
         "./cli/run": "./dist/cli/run.js",
         "./cli/spinner": "./dist/cli/spinner.js",
-        "./fs/utils": "./dist/fs/utils.js",
+        "./defaults": "./dist/defaults.js",
         "./fs/ignore": "./dist/fs/ignore.js",
+        "./fs/utils": "./dist/fs/utils.js",
         "./node": "./dist/node.js",
-        "./defaults": "./dist/defaults/index.js",
         "./tooling/vite-project": "./dist/tooling/vite-project.js",
         "./package.json": "./package.json"
     },
