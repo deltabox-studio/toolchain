@@ -17,16 +17,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import {
-    registrySourceAllowed,
-    type RegistryPolicy,
-    type ToolchainProvider,
-} from '@deltabox/toolchain/shared';
+import { registrySourceAllowed } from '@deltabox/toolchain/shared/config';
 import {
     globalCliConfigFilePath,
     globalRegistryDir,
     readJsonFile,
 } from '@deltabox/toolchain/shared/node';
+import { type RegistryPolicy, type ToolchainProvider } from '@deltabox/toolchain/shared/types';
 
 const REGISTRY_DIR = path.join('.dbx', 'toolchain');
 /** The legacy project file, still read for compatibility. */

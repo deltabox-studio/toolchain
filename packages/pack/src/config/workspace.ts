@@ -12,8 +12,25 @@ import { fileURLToPath } from 'node:url';
  */
 export function workspacePackageAliases(): Record<string, string> {
     return {
-        '@deltabox/toolchain/shared': '@deltabox/toolchain-shared',
+        '@deltabox/toolchain/shared/changelog': '@deltabox/toolchain-shared/changelog',
+        '@deltabox/toolchain/shared/cli': '@deltabox/toolchain-shared/cli',
+        '@deltabox/toolchain/shared/cli/bin': '@deltabox/toolchain-shared/cli/bin',
+        '@deltabox/toolchain/shared/cli/global-paths':
+            '@deltabox/toolchain-shared/cli/global-paths',
+        '@deltabox/toolchain/shared/cli/logger': '@deltabox/toolchain-shared/cli/logger',
+        '@deltabox/toolchain/shared/cli/run': '@deltabox/toolchain-shared/cli/run',
+        '@deltabox/toolchain/shared/cli/spinner': '@deltabox/toolchain-shared/cli/spinner',
+        '@deltabox/toolchain/shared/config': '@deltabox/toolchain-shared/config',
+        '@deltabox/toolchain/shared/defaults': '@deltabox/toolchain-shared/defaults',
+        '@deltabox/toolchain/shared/fs': '@deltabox/toolchain-shared/fs',
+        '@deltabox/toolchain/shared/fs/ignore': '@deltabox/toolchain-shared/fs/ignore',
+        '@deltabox/toolchain/shared/fs/utils': '@deltabox/toolchain-shared/fs/utils',
         '@deltabox/toolchain/shared/node': '@deltabox/toolchain-shared/node',
+        '@deltabox/toolchain/shared/tooling': '@deltabox/toolchain-shared/tooling',
+        '@deltabox/toolchain/shared/tooling/vite-project':
+            '@deltabox/toolchain-shared/tooling/vite-project',
+        '@deltabox/toolchain/shared/types': '@deltabox/toolchain-shared/types',
+        '@deltabox/toolchain/shared/utils': '@deltabox/toolchain-shared/utils',
         '@deltabox/toolchain/config/cli': '@deltabox/toolchain-config/cli',
         '@deltabox/toolchain/config': '@deltabox/toolchain-config',
         '@deltabox/toolchain/core/fmt': '@deltabox/toolchain-core/fmt',
@@ -50,8 +67,23 @@ export function workspaceSourceAliases(root?: string): Record<string, string> {
         path.join(repo, 'packages', name, 'src', entry);
 
     return {
-        '@deltabox/toolchain/shared': pkg('shared'),
+        '@deltabox/toolchain/shared/changelog': sub('shared', 'changelog/index.ts'),
+        '@deltabox/toolchain/shared/cli': sub('shared', 'cli/index.ts'),
+        '@deltabox/toolchain/shared/cli/bin': sub('shared', 'cli/bin.ts'),
+        '@deltabox/toolchain/shared/cli/global-paths': sub('shared', 'cli/global-paths.ts'),
+        '@deltabox/toolchain/shared/cli/logger': sub('shared', 'cli/logger.ts'),
+        '@deltabox/toolchain/shared/cli/run': sub('shared', 'cli/run.ts'),
+        '@deltabox/toolchain/shared/cli/spinner': sub('shared', 'cli/spinner.ts'),
+        '@deltabox/toolchain/shared/config': sub('shared', 'config/index.ts'),
+        '@deltabox/toolchain/shared/defaults': sub('shared', 'defaults/index.ts'),
+        '@deltabox/toolchain/shared/fs': sub('shared', 'fs/index.ts'),
+        '@deltabox/toolchain/shared/fs/ignore': sub('shared', 'fs/ignore.ts'),
+        '@deltabox/toolchain/shared/fs/utils': sub('shared', 'fs/utils.ts'),
         '@deltabox/toolchain/shared/node': sub('shared', 'node.ts'),
+        '@deltabox/toolchain/shared/tooling': sub('shared', 'tooling/index.ts'),
+        '@deltabox/toolchain/shared/tooling/vite-project': sub('shared', 'tooling/vite-project.ts'),
+        '@deltabox/toolchain/shared/types': sub('shared', 'types/index.ts'),
+        '@deltabox/toolchain/shared/utils': sub('shared', 'utils/index.ts'),
         '@deltabox/toolchain/config/cli': sub('config', 'cli/index.ts'),
         '@deltabox/toolchain/config': pkg('config'),
         '@deltabox/toolchain/core/fmt': sub('core', 'fmt/index.ts'),

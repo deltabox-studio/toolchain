@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vite-plus/test';
 
-import { sectionConfig } from '@deltabox/toolchain/shared';
+import { sectionConfig } from '@deltabox/toolchain/shared/config';
 
 import {
     findConfigFile,

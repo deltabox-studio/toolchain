@@ -4,10 +4,10 @@ import { resolve } from 'node:path';
 import {
     type ChangelogBreakingSetting,
     type ChangelogBumpRuleContext,
-    type ChangelogConfig,
     type ChangelogSkipContext,
-} from '@deltabox/toolchain/shared';
+} from '@deltabox/toolchain/shared/changelog';
 import { logger, readJsonFile } from '@deltabox/toolchain/shared/node';
+import { type ChangelogConfig } from '@deltabox/toolchain/shared/types';
 
 import type { BumpType, CommitRecord } from '../types/index.js';
 import { isBreakingCommit } from './breaking.js';

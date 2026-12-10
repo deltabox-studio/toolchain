@@ -9,7 +9,7 @@
  * Grouping is presentation-only; it never changes command names or parsing.
  */
 
-import type { CliCommand, CliOption } from '@deltabox/toolchain/shared';
+import type { CliCommand, CliOption } from '@deltabox/toolchain/shared/types';
 
 /** Explicit command groups (Vite+ commands are matched by prefix below). */
 const COMMAND_GROUPS: Record<string, string> = {

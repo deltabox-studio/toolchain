@@ -7,6 +7,7 @@ import { workspaceSourceAliases } from '../pack/src/config/workspace.js';
 import {
     htmlAsTextPlugin,
     resolveDbxPlugin,
+    SHARED_ONLY,
     workspaceTasks,
 } from '../../scripts/workspace-vite.js';
 
@@ -82,6 +83,10 @@ export default defineConfig(async (): Promise<ViteUserConfig> => {
                 copy: [{ from: 'src/styles/**/*.css', to: 'dist/styles', flatten: true }],
                 deps: {
                     ...baseTsdownConfig.deps,
+                    // Inline only the shared runtime helpers the extension uses
+                    // (`@deltabox/toolchain/shared/utils`); the rest stays
+                    // external so config/zod never enters the bundle.
+                    alwaysBundle: SHARED_ONLY,
                     neverBundle: [/(^node:)|\/tests\/|node_modules/, /^vscode$/],
                 }
             },

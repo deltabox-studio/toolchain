@@ -8,8 +8,8 @@
  * handler.
  */
 
-import type { CliCommand, CliCommandContext, CliOption } from '@deltabox/toolchain/shared';
-import { deepMerge } from '@deltabox/toolchain/shared';
+import type { CliCommand, CliCommandContext, CliOption } from '@deltabox/toolchain/shared/types';
+import { deepMerge } from '@deltabox/toolchain/shared/utils';
 
 import { parseConfig } from '../parser.js';
 import { isSchemaType, isZodSchema } from '../schema.js';

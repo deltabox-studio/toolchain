@@ -1,16 +1,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { resolveToolchainEnabled } from '@deltabox/toolchain/shared/config';
+import { logger } from '@deltabox/toolchain/shared/node';
 import {
     type ManagedFile,
     type ProjectType,
-    type Replacements,
-    resolveToolchainEnabled,
     type SyncContext,
     type SyncTask,
     type ToolchainConfig,
-} from '@deltabox/toolchain/shared';
-import { logger } from '@deltabox/toolchain/shared/node';
+} from '@deltabox/toolchain/shared/types';
+import { type Replacements } from '@deltabox/toolchain/shared/utils';
 
 import {
     formatManagedFiles,

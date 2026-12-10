@@ -31,8 +31,9 @@ the tools' official JSON schemas (vendored in the package), so editor completion
 and the generated config reference match the tool.
 
 The shared ignore lists live in `packages/shared/src/defaults` and are
-exported from `@deltabox/toolchain/shared/defaults` (also re-exported by
-`@deltabox/toolchain/shared` / `@deltabox/toolchain/shared/node`):
+exported from `@deltabox/toolchain/shared/defaults` (also re-exported by the
+`@deltabox/toolchain/shared/tooling` and `@deltabox/toolchain/shared/node`
+subpaths):
 `DEFAULT_IGNORE_PATTERNS` (build/cache dirs), and
 `DEFAULT_FMT_IGNORE_PATTERNS` / `DEFAULT_LINT_IGNORE_PATTERNS` (the formatter /
 linter defaults, layered over `DEFAULT_IGNORE_PATTERNS`). Import them to extend

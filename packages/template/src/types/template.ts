@@ -1,4 +1,7 @@
-import type { ToolchainTemplateKind, ToolchainTemplateSource } from '@deltabox/toolchain/shared';
+import type {
+    ToolchainTemplateKind,
+    ToolchainTemplateSource,
+} from '@deltabox/toolchain/shared/types';
 
 import type { TemplateAction } from './action.js';
 

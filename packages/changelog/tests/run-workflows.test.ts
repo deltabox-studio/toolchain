@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 
-import type { ToolchainConfig } from '@deltabox/toolchain/shared';
+import type { ToolchainConfig } from '@deltabox/toolchain/shared/types';
 
 import {
     providerCli,

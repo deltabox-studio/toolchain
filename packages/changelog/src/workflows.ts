@@ -9,19 +9,23 @@
  */
 
 import {
-    applyReplacementsDeep,
-    type CustomWorkflowSettings,
     defaultPackageManagerVersion,
-    isPlainObject,
     isVendorWorkflowConfig,
-    type Replacements,
-    toYaml,
+} from '@deltabox/toolchain/shared/config';
+import {
+    type CustomWorkflowSettings,
     type VendorWorkflowConfig,
     type WorkflowOptions,
     type WorkflowSetting,
     type WorkflowStep,
+} from '@deltabox/toolchain/shared/types';
+import {
+    applyReplacementsDeep,
+    isPlainObject,
+    type Replacements,
+    toYaml,
     type YamlValue,
-} from '@deltabox/toolchain/shared';
+} from '@deltabox/toolchain/shared/utils';
 
 export interface WorkflowJob {
     name?: string;

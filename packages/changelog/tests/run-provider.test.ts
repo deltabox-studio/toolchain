@@ -5,7 +5,7 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
-import type { ChangelogConfig } from '@deltabox/toolchain/shared';
+import type { ChangelogConfig } from '@deltabox/toolchain/shared/types';
 
 import { runChangelog } from '../src/run.js';
 import { changesetsCommand } from '../src/utils/provider.js';

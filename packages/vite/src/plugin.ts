@@ -30,23 +30,15 @@ import {
     mergePluginLayer,
     resolveFmtCustomGroups,
 } from '@deltabox/toolchain/core';
+import { type ToolchainLogger } from '@deltabox/toolchain/shared/cli';
 import {
-    applyReplacementsDeep,
     assertWorkspaceEnabledScope,
     DBX_PLUGIN_NAME,
     DBX_PLUGIN_SYMBOL,
-    type DbxPluginDescriptor,
-    type DbxPluginToolchain,
-    deepMerge,
-    isPlainObject,
     resolveTokens,
     sectionConfig,
     sectionEnabled,
-    type ToolchainConfig,
-    type ToolchainLogger,
-    type ToolchainOxfmtConfig,
-    type ToolchainViteConfig,
-} from '@deltabox/toolchain/shared';
+} from '@deltabox/toolchain/shared/config';
 import {
     applyFmtCustomGroups,
     findOwnCliEntry,
@@ -55,6 +47,14 @@ import {
     spawnCross,
     TOOLCHAIN_PACKAGE,
 } from '@deltabox/toolchain/shared/node';
+import {
+    type DbxPluginDescriptor,
+    type DbxPluginToolchain,
+    type ToolchainConfig,
+    type ToolchainOxfmtConfig,
+    type ToolchainViteConfig,
+} from '@deltabox/toolchain/shared/types';
+import { applyReplacementsDeep, deepMerge, isPlainObject } from '@deltabox/toolchain/shared/utils';
 
 import { viteConfigObject, viteToolingConfig } from './sync.js';
 import { declaresVitePlus, which } from './vp.js';

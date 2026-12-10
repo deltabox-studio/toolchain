@@ -55,8 +55,17 @@
             "@deltabox/toolchain/template": [
                 "../template/src/index.ts"
             ],
+            "@deltabox/toolchain/shared/utils": [
+                "../shared/src/utils/index.ts"
+            ],
+            "@deltabox/toolchain/shared/types": [
+                "../shared/src/types/index.ts"
+            ],
             "@deltabox/toolchain/shared/tooling/vite-project": [
                 "../shared/src/tooling/vite-project.ts"
+            ],
+            "@deltabox/toolchain/shared/tooling": [
+                "../shared/src/tooling/index.ts"
             ],
             "@deltabox/toolchain/shared/package.json": [
                 "../shared/package.json"
@@ -70,8 +79,14 @@
             "@deltabox/toolchain/shared/fs/ignore": [
                 "../shared/src/fs/ignore.ts"
             ],
+            "@deltabox/toolchain/shared/fs": [
+                "../shared/src/fs/index.ts"
+            ],
             "@deltabox/toolchain/shared/defaults": [
                 "../shared/src/defaults/index.ts"
+            ],
+            "@deltabox/toolchain/shared/config": [
+                "../shared/src/config/index.ts"
             ],
             "@deltabox/toolchain/shared/cli/spinner": [
                 "../shared/src/cli/spinner.ts"
@@ -88,11 +103,14 @@
             "@deltabox/toolchain/shared/cli/bin": [
                 "../shared/src/cli/bin.ts"
             ],
+            "@deltabox/toolchain/shared/cli": [
+                "../shared/src/cli/index.ts"
+            ],
+            "@deltabox/toolchain/shared/changelog": [
+                "../shared/src/changelog/index.ts"
+            ],
             "@deltabox/toolchain/shared/*": [
                 "../shared/src/*"
-            ],
-            "@deltabox/toolchain/shared": [
-                "../shared/src/index.ts"
             ],
             "@deltabox/toolchain/providers": [
                 "../../src/providers.ts"

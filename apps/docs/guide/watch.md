@@ -25,7 +25,7 @@ export default defineConfig({
 and nested, each scoped to its own directory) so ignored directories are never
 watched. Set `gitignore: false` to watch them anyway. The common list is
 exported as `DEFAULT_IGNORE_PATTERNS` from `@deltabox/toolchain` and
-`@deltabox/toolchain/shared` if you need to build on it.
+`@deltabox/toolchain/shared/defaults` if you need to build on it.
 
 ```ts
 watch: { exclude: ['**/fixtures/**'], gitignore: true }

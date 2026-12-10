@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { type ChangelogBreakingSetting } from '@deltabox/toolchain/shared';
+import { type ChangelogBreakingSetting } from '@deltabox/toolchain/shared/changelog';
 import { logger } from '@deltabox/toolchain/shared/node';
 
 import type { ChangelogGroupsSetting, ExistingEntry, GroupedItem } from '../types/index.js';

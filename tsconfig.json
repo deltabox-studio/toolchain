@@ -73,8 +73,17 @@
             "@deltabox/toolchain/template": [
                 "./packages/template/src/index.ts"
             ],
+            "@deltabox/toolchain/shared/utils": [
+                "./packages/shared/src/utils/index.ts"
+            ],
+            "@deltabox/toolchain/shared/types": [
+                "./packages/shared/src/types/index.ts"
+            ],
             "@deltabox/toolchain/shared/tooling/vite-project": [
                 "./packages/shared/src/tooling/vite-project.ts"
+            ],
+            "@deltabox/toolchain/shared/tooling": [
+                "./packages/shared/src/tooling/index.ts"
             ],
             "@deltabox/toolchain/shared/package.json": [
                 "./packages/shared/package.json"
@@ -88,8 +97,14 @@
             "@deltabox/toolchain/shared/fs/ignore": [
                 "./packages/shared/src/fs/ignore.ts"
             ],
+            "@deltabox/toolchain/shared/fs": [
+                "./packages/shared/src/fs/index.ts"
+            ],
             "@deltabox/toolchain/shared/defaults": [
                 "./packages/shared/src/defaults/index.ts"
+            ],
+            "@deltabox/toolchain/shared/config": [
+                "./packages/shared/src/config/index.ts"
             ],
             "@deltabox/toolchain/shared/cli/spinner": [
                 "./packages/shared/src/cli/spinner.ts"
@@ -106,11 +121,14 @@
             "@deltabox/toolchain/shared/cli/bin": [
                 "./packages/shared/src/cli/bin.ts"
             ],
+            "@deltabox/toolchain/shared/cli": [
+                "./packages/shared/src/cli/index.ts"
+            ],
+            "@deltabox/toolchain/shared/changelog": [
+                "./packages/shared/src/changelog/index.ts"
+            ],
             "@deltabox/toolchain/shared/*": [
                 "./packages/shared/src/*"
-            ],
-            "@deltabox/toolchain/shared": [
-                "./packages/shared/src/index.ts"
             ],
             "@deltabox/toolchain/providers": [
                 "./src/providers.ts"

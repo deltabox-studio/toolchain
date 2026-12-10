@@ -2,15 +2,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import {
-    type ManagedFile,
     regenerateEnabled,
-    type SyncTask,
     sectionConfig,
     sectionEnabled,
-    toYaml,
-    type YamlValue,
-} from '@deltabox/toolchain/shared';
+} from '@deltabox/toolchain/shared/config';
 import { readJsonFile } from '@deltabox/toolchain/shared/node';
+import { type ManagedFile, type SyncTask } from '@deltabox/toolchain/shared/types';
+import { toYaml, type YamlValue } from '@deltabox/toolchain/shared/utils';
 
 /**
  * The catalogs feature: a package catalog (`package -> version range`) written

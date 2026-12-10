@@ -5,7 +5,7 @@ import {
     sanitizeText,
     stripControlChars,
     stripEscapeArtifacts,
-} from '../src/index.js';
+} from '../src/utils/string-utils.js';
 
 describe('sanitizeText', () => {
     it('restores the letter an escaped backtick consumed', () => {

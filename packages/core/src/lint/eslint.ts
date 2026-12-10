@@ -4,21 +4,22 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import {
-    deepMerge,
-    isPlainObject,
     regenerateEnabled,
     sectionConfig,
     sectionEnabled,
-    type SyncTask,
-    type ToolchainConfig,
-    type ToolchainLintConfig,
-} from '@deltabox/toolchain/shared';
+} from '@deltabox/toolchain/shared/config';
 import {
     DEFAULT_LINT_IGNORE_PATTERNS,
     DEFAULT_LINT_RULES,
     mergeManagedJsonConfig,
     readJsonFile,
 } from '@deltabox/toolchain/shared/node';
+import {
+    type SyncTask,
+    type ToolchainConfig,
+    type ToolchainLintConfig,
+} from '@deltabox/toolchain/shared/types';
+import { deepMerge, isPlainObject } from '@deltabox/toolchain/shared/utils';
 
 import { isManagedFile } from '../manifest.js';
 

@@ -14,7 +14,7 @@ import {
     formatGenerated,
     type GenerateTypesOptions,
 } from '@deltabox/toolchain/config';
-import { dbxConfigSchema } from '@deltabox/toolchain/shared';
+import { dbxConfigSchema } from '@deltabox/toolchain/shared/config';
 import { logger } from '@deltabox/toolchain/shared/node';
 
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));

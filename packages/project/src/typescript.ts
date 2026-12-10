@@ -6,11 +6,10 @@ import { applyEdits, type FormattingOptions, modify } from 'jsonc-parser';
 import {
     DEFAULT_PACKAGE_MANAGER_VERSIONS,
     defaultPackageManagerVersion,
-    type GeneratedFile,
     projectToPackageJson,
-    type ProjectType,
-    type Replacements,
-} from '@deltabox/toolchain/shared';
+} from '@deltabox/toolchain/shared/config';
+import { type GeneratedFile, type ProjectType } from '@deltabox/toolchain/shared/types';
+import { type Replacements } from '@deltabox/toolchain/shared/utils';
 import {
     type MonorepoWorkspace,
     parseTsconfig,

@@ -1,6 +1,6 @@
 import type { TsConfigJson } from 'type-fest';
 
-import type { ToolchainTsconfigOverrides } from '@deltabox/toolchain/shared';
+import type { ToolchainTsconfigOverrides } from '@deltabox/toolchain/shared/types';
 
 /** The file an override targets. */
 export type TsconfigOverrideKind = 'base' | 'root' | 'default' | 'build';

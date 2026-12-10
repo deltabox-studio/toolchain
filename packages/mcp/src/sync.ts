@@ -6,7 +6,7 @@
  * unless the config sets `force: true`.
  */
 
-import type { SyncTask } from '@deltabox/toolchain/shared';
+import type { SyncTask } from '@deltabox/toolchain/shared/types';
 
 import { checkSkill, installSkill, resolveMcpSkillsConfig } from './skills.js';
 

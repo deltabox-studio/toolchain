@@ -10,9 +10,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { warningMessage } from '@deltabox/toolchain/shared/cli';
 import {
-    deepMerge,
-    isPlainObject,
     regenerateEnabled,
     resolveFmtTool,
     resolveFmtTools,
@@ -20,12 +19,14 @@ import {
     resolveLintTools,
     sectionConfig,
     sectionEnabled,
+} from '@deltabox/toolchain/shared/config';
+import { insertMissingJsonc, readJsoncFile } from '@deltabox/toolchain/shared/node';
+import {
     type SyncTask,
     type ToolchainConfig,
     type ToolchainVscodeSettings,
-    warningMessage,
-} from '@deltabox/toolchain/shared';
-import { insertMissingJsonc, readJsoncFile } from '@deltabox/toolchain/shared/node';
+} from '@deltabox/toolchain/shared/types';
+import { deepMerge, isPlainObject } from '@deltabox/toolchain/shared/utils';
 
 const FORMATTER_EXTENSIONS: Record<string, string> = {
     oxc: 'oxc.oxc-vscode',

@@ -69,13 +69,10 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import {
-    type ChangelogBreakingSetting,
-    type ChangelogConfig,
-    resolveCommitlintEnabled,
-    type ToolchainHooks,
-} from '@deltabox/toolchain/shared';
+import { type ChangelogBreakingSetting } from '@deltabox/toolchain/shared/changelog';
+import { resolveCommitlintEnabled } from '@deltabox/toolchain/shared/config';
 import { logger } from '@deltabox/toolchain/shared/node';
+import { type ChangelogConfig, type ToolchainHooks } from '@deltabox/toolchain/shared/types';
 
 import type {
     ChangelogGroupsSetting,

@@ -4,16 +4,15 @@ import { cancel, confirm, isCancel, select } from '@clack/prompts';
 
 import { ensureToolingDependencies, loadToolchainConfig } from '@deltabox/toolchain/core';
 import { writeDockerFiles } from '@deltabox/toolchain/docker';
-import {
-    DEFAULT_PACKAGE_MANAGER_VERSIONS,
-    defineCliCommand,
-    parseToolVersions,
-    type ProjectType,
-    type Replacements,
-    sectionConfig,
-    type ToolchainCommandContext,
-} from '@deltabox/toolchain/shared';
+import { DEFAULT_PACKAGE_MANAGER_VERSIONS, sectionConfig } from '@deltabox/toolchain/shared/config';
 import { logger, withSpinner } from '@deltabox/toolchain/shared/node';
+import { parseToolVersions } from '@deltabox/toolchain/shared/tooling';
+import {
+    defineCliCommand,
+    type ProjectType,
+    type ToolchainCommandContext,
+} from '@deltabox/toolchain/shared/types';
+import { type Replacements } from '@deltabox/toolchain/shared/utils';
 import { tsconfigFileNames, type TsconfigExtendsOptions } from '@deltabox/toolchain/tsconfig';
 
 import { hasCatalog } from '../catalogs.js';

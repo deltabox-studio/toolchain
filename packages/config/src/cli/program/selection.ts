@@ -6,7 +6,7 @@
  * over `project init` and the hidden colon alias (`project:init`) still works.
  */
 
-import type { CliCommand, CliOption } from '@deltabox/toolchain/shared';
+import type { CliCommand, CliOption } from '@deltabox/toolchain/shared/types';
 
 import { optionDefinitions } from './options.js';
 import type { AnyCommand, Selection } from './types.js';

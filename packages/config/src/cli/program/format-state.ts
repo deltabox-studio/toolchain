@@ -2,7 +2,7 @@
  * Colour resolution and the format options used by help/error rendering.
  */
 
-import type { CliCommandContext } from '@deltabox/toolchain/shared';
+import type { CliCommandContext } from '@deltabox/toolchain/shared/types';
 
 import type { ConfigProgramFormatOptions } from '../../types/format.js';
 import { parseCommandArgs } from './parse.js';

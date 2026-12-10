@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 
-import type { SyncTask } from '@deltabox/toolchain/shared';
+import type { SyncTask } from '@deltabox/toolchain/shared/types';
 
 import { loadToolchainConfig } from '../src/loader.js';
 import { resolveWatchInputFiles, runWatch } from '../src/watch.js';

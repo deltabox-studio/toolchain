@@ -22,4 +22,4 @@ export type {
     ChangelogProvider,
     ChangelogProviderContext,
     ChangelogProviderSetting,
-} from '@deltabox/toolchain/shared';
+} from '@deltabox/toolchain/shared/changelog';

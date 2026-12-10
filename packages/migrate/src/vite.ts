@@ -22,7 +22,7 @@ import type {
     ToolchainMigration,
     UnmappedItem,
 } from '@deltabox/toolchain/core/types';
-import { CONFIG_FILE_NAMES } from '@deltabox/toolchain/shared';
+import { CONFIG_FILE_NAMES } from '@deltabox/toolchain/shared/config';
 
 import {
     findTopLevelValue,

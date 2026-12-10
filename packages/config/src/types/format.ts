@@ -1,4 +1,4 @@
-import type { CliCommand, CliOption } from '@deltabox/toolchain/shared';
+import type { CliCommand, CliOption } from '@deltabox/toolchain/shared/types';
 
 /** A colouriser receives the rendered text plus the item it belongs to. */
 export type ConfigFormatColor<T = unknown> = (text: string, item?: T) => string;

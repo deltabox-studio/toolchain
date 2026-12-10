@@ -1,10 +1,10 @@
 import { readAllProvidersSync } from '@deltabox/toolchain/core';
+import { logger, spawnCross, withSpinner } from '@deltabox/toolchain/shared/node';
 import {
     type ToolchainConfig,
     type ToolchainProvider,
     type ToolchainProviderCommand,
-} from '@deltabox/toolchain/shared';
-import { logger, spawnCross, withSpinner } from '@deltabox/toolchain/shared/node';
+} from '@deltabox/toolchain/shared/types';
 
 import { loadToolchainProviders, providerPolicy } from '../../providers.js';
 import { rootCliProgram } from '../engine.js';

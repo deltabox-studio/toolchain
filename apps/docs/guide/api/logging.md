@@ -15,7 +15,12 @@ the CLI flags.
 | `LOG_LEVELS` / `isLogLevel` / `normalizeLogLevel` | The valid levels, most verbose first (`debug`, `info`, `warn`, `error`, `silent`).           |
 
 ```ts
-import { createLogger, logger, setLogConfig, setLogOverrides } from '@deltabox/toolchain/shared';
+import {
+    createLogger,
+    logger,
+    setLogConfig,
+    setLogOverrides,
+} from '@deltabox/toolchain/shared/node';
 
 setLogConfig({ level: 'debug', color: false, name: 'dbx' }); // from dbx.config.*
 setLogOverrides({ level: 'warn' }); // from --log-level

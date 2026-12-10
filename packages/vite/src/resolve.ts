@@ -11,19 +11,16 @@
 import type { ViteUserConfig } from 'vite-plus';
 
 import { loadToolchainConfig, resolveFmtCustomGroups } from '@deltabox/toolchain/core';
+import { resolveTokens, sectionConfig } from '@deltabox/toolchain/shared/config';
+import { applyFmtCustomGroups } from '@deltabox/toolchain/shared/node';
 import {
-    applyReplacementsDeep,
     type DbxConfig,
-    deepMerge,
-    isPlainObject,
-    resolveTokens,
-    sectionConfig,
     type ToolchainConfig,
     type ToolchainConfigSections,
     type ToolchainOxfmtConfig,
     type ToolchainViteConfig,
-} from '@deltabox/toolchain/shared';
-import { applyFmtCustomGroups } from '@deltabox/toolchain/shared/node';
+} from '@deltabox/toolchain/shared/types';
+import { applyReplacementsDeep, deepMerge, isPlainObject } from '@deltabox/toolchain/shared/utils';
 
 import { viteConfigObject, viteToolingConfig } from './sync.js';
 

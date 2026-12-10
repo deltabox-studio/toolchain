@@ -25,12 +25,7 @@ import { mcpCommands } from '@deltabox/toolchain/mcp/cli';
 import { migrateCommands } from '@deltabox/toolchain/migrate/cli';
 import { cleanupCommands } from '@deltabox/toolchain/pack/cli';
 import { projectCommands } from '@deltabox/toolchain/project/cli';
-import {
-    type LoggerOptions,
-    type CliCommand,
-    type ToolchainCommandContext,
-    type ToolchainConfig,
-} from '@deltabox/toolchain/shared';
+import { type LoggerOptions } from '@deltabox/toolchain/shared/cli';
 import {
     cancelActiveSpinner,
     getLogOverrides,
@@ -39,13 +34,19 @@ import {
     normalizeLogLevel,
     setLogOverrides,
 } from '@deltabox/toolchain/shared/node';
+import {
+    type CliCommand,
+    type CliCommandContext,
+    type CliOption,
+    type ToolchainCommandContext,
+    type ToolchainConfig,
+} from '@deltabox/toolchain/shared/types';
 import { templateCommands } from '@deltabox/toolchain/template/cli';
 import { tsconfigCommands } from '@deltabox/toolchain/tsconfig/cli';
 import { resolveVpCommand, viteCommands } from 'vite-plugin-dbx/cli';
 
 import rootPkg from '../../package.json' with { type: 'json' };
 import type { ConfigProgram, ResolveConfigProgramCommands } from '../config.js';
-import type { CliCommandContext, CliOption } from '../shared.js';
 import { syncCommands } from './commands/index.js';
 import {
     configLoaderOptions,

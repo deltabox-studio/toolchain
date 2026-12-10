@@ -8,8 +8,9 @@
 
 import path from 'node:path';
 
-import { sectionConfig, defineCliCommand } from '@deltabox/toolchain/shared';
+import { sectionConfig } from '@deltabox/toolchain/shared/config';
 import { logger } from '@deltabox/toolchain/shared/node';
+import { defineCliCommand } from '@deltabox/toolchain/shared/types';
 
 import { VP_COMMANDS, viteCommandName } from '../commands.js';
 import { runVp } from '../vp.js';

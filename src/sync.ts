@@ -18,8 +18,8 @@ import {
     changelogSectionEnabled,
     regenerateEnabled,
     resolveChangelogConfig,
-    type SyncTask,
-} from '@deltabox/toolchain/shared';
+} from '@deltabox/toolchain/shared/config';
+import { type SyncTask } from '@deltabox/toolchain/shared/types';
 import { tsconfigSyncTask } from '@deltabox/toolchain/tsconfig';
 import { viteSyncTask } from 'vite-plugin-dbx';
 

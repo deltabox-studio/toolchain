@@ -4,8 +4,8 @@ import path from 'node:path';
 
 import { describe, expect, it, vi } from 'vite-plus/test';
 
-import { type ToolchainConfig } from '@deltabox/toolchain/shared';
 import { logger } from '@deltabox/toolchain/shared/node';
+import { type ToolchainConfig } from '@deltabox/toolchain/shared/types';
 
 import { tsconfigCommands } from '../src/cli/index.js';
 import { generateWorkspaceTsconfigs, tsconfigSyncTask } from '../src/index.js';

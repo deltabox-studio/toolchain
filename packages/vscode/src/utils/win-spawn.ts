@@ -7,8 +7,10 @@
  * through cmd.exe with every argument caret-escaped so a caller-supplied value
  * can never inject a command.
  *
- * Kept free of a `vscode` import so it is unit-testable. Ported from
- * `@deltabox/toolchain-shared` (the extension cannot import it at build time).
+ * Kept free of a `vscode` import so it is unit-testable. Mirrors the private
+ * escaping helpers in `@deltabox/toolchain-shared/cli/run`; the CLI runner and
+ * its logger are not part of a narrow shared utility subpath, so the extension
+ * keeps only these pure helpers.
  */
 
 // cmd.exe meta characters that must be caret-escaped when building a command

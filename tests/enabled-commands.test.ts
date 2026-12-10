@@ -6,10 +6,10 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import {
     DEFAULT_VSCODE_SCOPE,
-    type ToolchainCommandContext,
     VSCODE_SCOPE_ENV,
     vscodeToolchainSetting,
-} from '@deltabox/toolchain/shared';
+} from '@deltabox/toolchain/shared/config';
+import { type ToolchainCommandContext } from '@deltabox/toolchain/shared/types';
 
 import { enabledCommands } from '../src/cli/commands/enabled.js';
 

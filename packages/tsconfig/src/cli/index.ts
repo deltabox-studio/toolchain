@@ -2,17 +2,19 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { createConfigEngine, type ConfigEngineCliProgram } from '@deltabox/toolchain/config';
+import { warningMessage } from '@deltabox/toolchain/shared/cli';
 import {
     regenerateEnabled,
     resolveToolchainEnabled,
     section,
     sectionConfig,
     tsconfigConfigSchema,
+} from '@deltabox/toolchain/shared/config';
+import { logger, withSpinner } from '@deltabox/toolchain/shared/node';
+import {
     type ToolchainCommandContext,
     type ToolchainTsconfigConfig,
-    warningMessage,
-} from '@deltabox/toolchain/shared';
-import { logger, withSpinner } from '@deltabox/toolchain/shared/node';
+} from '@deltabox/toolchain/shared/types';
 
 import { generateWorkspaceTsconfigs } from '../cli/generate/index.js';
 import { hasOverrideKeys, TSCONFIG_OVERRIDE_KINDS } from '../overrides.js';

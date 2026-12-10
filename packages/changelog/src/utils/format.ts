@@ -1,6 +1,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
-import { sanitizeText } from '@deltabox/toolchain/shared';
+import { capitalize, sanitizeText } from '@deltabox/toolchain/shared/utils';
+
+export { capitalize };
 import { logger } from '@deltabox/toolchain/shared/node';
 
 import type {
@@ -328,11 +330,6 @@ export function renderParagraphs(paragraphs: string[][]): string[] {
 
 function scopeTitle(scope: string): string {
     return scope.charAt(0).toUpperCase() + scope.slice(1);
-}
-
-/** Uppercase the first letter of a sentence (no-op on empty input). */
-export function capitalize(text: string): string {
-    return text.length > 0 ? text.charAt(0).toUpperCase() + text.slice(1) : text;
 }
 
 /**

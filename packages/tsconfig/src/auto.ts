@@ -13,12 +13,12 @@ import path from 'node:path';
 import { globSync } from 'glob';
 import type { TsConfigJson } from 'type-fest';
 
+import { splitPackageName } from '@deltabox/toolchain/shared/config';
+import { readJsonFile } from '@deltabox/toolchain/shared/node';
 import {
     type PackageJson,
-    splitPackageName,
     type ToolchainTsconfigAliasRewrite,
-} from '@deltabox/toolchain/shared';
-import { readJsonFile } from '@deltabox/toolchain/shared/node';
+} from '@deltabox/toolchain/shared/types';
 
 import { resolveTsconfigCompilerOption } from './resolve/index.js';
 import {

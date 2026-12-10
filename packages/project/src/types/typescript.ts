@@ -1,4 +1,4 @@
-import type { ProjectType } from '@deltabox/toolchain/shared';
+import type { ProjectType } from '@deltabox/toolchain/shared/types';
 import type { MonorepoWorkspace, TsconfigExtendsOptions } from '@deltabox/toolchain/tsconfig';
 
 /** The replacement values a project scaffold understands. */

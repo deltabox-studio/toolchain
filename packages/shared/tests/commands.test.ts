@@ -1,6 +1,6 @@
 import { describe, expectTypeOf, it } from 'vite-plus/test';
 
-import { defineCliCommand } from '../src/index.js';
+import { defineCliCommand } from '../src/types/commands.js';
 
 describe('defineCliCommand', () => {
     it('infers run args from the literal option list', () => {

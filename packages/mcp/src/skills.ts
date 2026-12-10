@@ -14,9 +14,9 @@ import path from 'node:path';
 import {
     sectionConfig,
     sectionEnabled,
-    type ToolchainConfig,
     vscodeToolchainSetting,
-} from '@deltabox/toolchain/shared';
+} from '@deltabox/toolchain/shared/config';
+import { type ToolchainConfig } from '@deltabox/toolchain/shared/types';
 
 import {
     listMcpProviders,

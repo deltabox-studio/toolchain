@@ -4,7 +4,7 @@
 
 import { spawn, spawnSync } from 'node:child_process';
 
-import type { CliCommandContext } from '@deltabox/toolchain/shared';
+import type { CliCommandContext } from '@deltabox/toolchain/shared/types';
 
 import { ConfigProgramError, renderCommandHelp, renderProgramHelp } from '../format.js';
 import { formatForInvocation, formatForSyncInvocation } from './format-state.js';

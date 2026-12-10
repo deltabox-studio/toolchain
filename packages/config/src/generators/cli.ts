@@ -9,12 +9,12 @@ import path from 'node:path';
 import { type ParseArgsOptionsConfig, parseArgs } from 'node:util';
 
 import {
-    formatCliFlag,
     type CliCommand,
     type CliCommandContext,
     type CliOption,
     type CliOptionValues,
-} from '@deltabox/toolchain/shared';
+} from '@deltabox/toolchain/shared/types';
+import { formatCliFlag } from '@deltabox/toolchain/shared/utils';
 
 import { collectDefinitions, DEFAULT_ENV_PREFIX } from '../collect.js';
 import { parseConfig } from '../parser.js';

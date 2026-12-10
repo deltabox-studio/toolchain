@@ -17,8 +17,9 @@ import {
     objectHasSections,
     scanLiteralObject,
 } from '@deltabox/toolchain/migrate';
-import { type PackageJson, projectFromPackageJson } from '@deltabox/toolchain/shared';
+import { projectFromPackageJson } from '@deltabox/toolchain/shared/config';
 import { readJsonAt } from '@deltabox/toolchain/shared/node';
+import { type PackageJson } from '@deltabox/toolchain/shared/types';
 
 import type {
     ConfigExtension,

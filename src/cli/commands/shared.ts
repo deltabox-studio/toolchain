@@ -1,8 +1,8 @@
+import { sectionConfig } from '@deltabox/toolchain/shared/config';
 import {
-    sectionConfig,
     type ToolchainCommandContext,
     type ToolchainWatchConfig,
-} from '@deltabox/toolchain/shared';
+} from '@deltabox/toolchain/shared/types';
 
 import { defaultSyncTasks } from '../../sync.js';
 

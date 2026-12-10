@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import {
-    applyOverrides,
     changelogBreakingCallbackSchema,
-    type DbxConfig,
     dbxConfigSchema,
     defineConfig,
     isOxcFmtActive,
@@ -17,7 +15,9 @@ import {
     resolveOxcLintConfig,
     sectionConfig,
     sectionEnabled,
-} from '../src/index.js';
+} from '../src/config/index.js';
+import type { DbxConfig } from '../src/types/toolchain.js';
+import { applyOverrides } from '../src/utils/object-utils.js';
 
 describe('dbx.config model', () => {
     it('defineConfig is the identity', () => {

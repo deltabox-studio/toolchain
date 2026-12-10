@@ -4,6 +4,8 @@ import path from 'node:path';
 
 import * as vscode from 'vscode';
 
+import { VSCODE_SCOPE_ENV } from '@deltabox/toolchain/shared/cli';
+
 import { readManifest } from '../core/manifest.js';
 import { orderWorkspaceRoots, resolveProjectRoot } from '../core/root.js';
 import { extensionManifest } from '../manifest/index.js';
@@ -154,13 +156,6 @@ function configuredVersion(): string {
 
 /** The env var the CLI reads to toggle the resolved `sortImports` groups. */
 const FORMAT_IMPORT_GROUP_DEFAULTS_ENV = 'DBX_ENABLE_FORMAT_IMPORT_GROUP_DEFAULTS';
-
-/**
- * The env var that tells CLI commands which VS Code setting scope is running.
- * Mirrors `VSCODE_SCOPE_ENV` in `@deltabox/toolchain/shared`; kept local so the
- * extension bundle does not pull the shared package in.
- */
-const VSCODE_SCOPE_ENV = 'DBX_VSCODE_SCOPE';
 
 /**
  * Mirror `deltabox.toolchain.enableFormatImportGroupDefaults` into the CLI's

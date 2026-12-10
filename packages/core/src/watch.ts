@@ -3,17 +3,15 @@ import path from 'node:path';
 
 import { globSync } from 'glob';
 
+import { sectionConfig, sectionEnabled } from '@deltabox/toolchain/shared/config';
+import { type TsconfigFileNameSet, tsconfigFileNames } from '@deltabox/toolchain/shared/fs';
+import { isIgnoredPath, logger, resolveIgnorePatterns } from '@deltabox/toolchain/shared/node';
 import {
-    deepMerge,
     type ProjectType,
-    sectionConfig,
-    sectionEnabled,
     type SyncTask,
     type ToolchainConfig,
-    type TsconfigFileNameSet,
-    tsconfigFileNames,
-} from '@deltabox/toolchain/shared';
-import { isIgnoredPath, logger, resolveIgnorePatterns } from '@deltabox/toolchain/shared/node';
+} from '@deltabox/toolchain/shared/types';
+import { deepMerge } from '@deltabox/toolchain/shared/utils';
 
 import { buildProjectGraph, type ProjectGraph } from './graph.js';
 import {

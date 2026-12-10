@@ -4,8 +4,8 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vite-plus/test';
 
-import { type SyncContext, type SyncTask } from '@deltabox/toolchain/shared';
 import { readJsoncFile } from '@deltabox/toolchain/shared/node';
+import { type SyncContext, type SyncTask } from '@deltabox/toolchain/shared/types';
 
 import { readManifest, writeManifest } from '../src/manifest.js';
 import { runSync } from '../src/sync.js';

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 
-import type { ChangelogBumpRuleCallbackContext } from '@deltabox/toolchain/shared';
+import type { ChangelogBumpRuleCallbackContext } from '@deltabox/toolchain/shared/changelog';
 
 import type { CommitRecord } from '../src/index.js';
 import { bumpRulesFor, deriveCustomBump } from '../src/index.js';

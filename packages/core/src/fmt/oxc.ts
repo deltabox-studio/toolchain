@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { isPlainObject } from '@deltabox/toolchain/shared';
+import { isPlainObject } from '@deltabox/toolchain/shared/utils';
 
 import { isManagedFile } from '../manifest.js';
 

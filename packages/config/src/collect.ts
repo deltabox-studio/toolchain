@@ -11,8 +11,8 @@
 import type { Schema } from 'untyped';
 import type { ZodType } from 'zod';
 
-import { deepMerge } from '@deltabox/toolchain/shared';
 import { getLogger } from '@deltabox/toolchain/shared/node';
+import { deepMerge } from '@deltabox/toolchain/shared/utils';
 
 import { envVarNameOf, parseEnvTree, readEnvPath } from './env.js';
 import { ConfigParseError } from './errors.js';

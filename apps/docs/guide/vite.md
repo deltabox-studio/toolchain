@@ -146,7 +146,7 @@ Everything else under `vite` is Vite+ config (plugins, `test`, `lint`, `fmt`,
 `DEFAULT_FMT_RULES` / `DEFAULT_LINT_RULES`; an options object is merged over
 them. Their ignore lists are exported as `DEFAULT_FMT_IGNORE_PATTERNS` /
 `DEFAULT_LINT_IGNORE_PATTERNS` (both layered over `DEFAULT_IGNORE_PATTERNS`)
-from `@deltabox/toolchain`, `@deltabox/toolchain/shared` and the dedicated
+from `@deltabox/toolchain` and the dedicated
 `@deltabox/toolchain/shared/defaults` subpath, so you can extend them instead of
 repeating the defaults. Import sorting is part of those defaults:
 `sortImports` gets a `workspace` custom group resolved from every dbx project

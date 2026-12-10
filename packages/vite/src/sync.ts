@@ -21,24 +21,16 @@ import {
     resolveFmtCustomGroups,
 } from '@deltabox/toolchain/core';
 import {
-    applyReplacementsDeep,
     isOxcFmtActive,
     isOxcLintActive,
-    isPlainObject,
-    type ManagedFile,
-    type PackageJson,
     regenerateEnabled,
     resolveFmtTools,
     resolveLintTools,
     resolveOxcFmtConfig,
     resolveOxcLintConfig,
-    type SyncTask,
     sectionConfig,
     sectionEnabled,
-    type ToolchainConfig,
-    type ToolchainOxfmtConfig,
-    type ToolchainViteConfig,
-} from '@deltabox/toolchain/shared';
+} from '@deltabox/toolchain/shared/config';
 import {
     applyFmtCustomGroups,
     declaresVitePlus,
@@ -47,6 +39,15 @@ import {
     mergeManagedJsonConfig,
     readJsonAt,
 } from '@deltabox/toolchain/shared/node';
+import {
+    type ManagedFile,
+    type PackageJson,
+    type SyncTask,
+    type ToolchainConfig,
+    type ToolchainOxfmtConfig,
+    type ToolchainViteConfig,
+} from '@deltabox/toolchain/shared/types';
+import { applyReplacementsDeep, isPlainObject } from '@deltabox/toolchain/shared/utils';
 
 /**
  * The `vite` section with the toolchain opt-out (`config`) removed. `fmt` and

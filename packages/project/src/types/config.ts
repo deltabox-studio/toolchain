@@ -1,4 +1,4 @@
-import type { ProjectType } from '@deltabox/toolchain/shared';
+import type { ProjectType } from '@deltabox/toolchain/shared/types';
 
 import type { ConfigExtension, ConfigLanguage } from './typescript.js';
 

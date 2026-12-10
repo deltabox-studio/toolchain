@@ -4,12 +4,9 @@ import path from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
-import {
-    type SyncContext,
-    type ToolchainConfig,
-    VSCODE_SCOPE_ENV,
-} from '@deltabox/toolchain/shared';
+import { VSCODE_SCOPE_ENV } from '@deltabox/toolchain/shared/config';
 import { logger } from '@deltabox/toolchain/shared/node';
+import { type SyncContext, type ToolchainConfig } from '@deltabox/toolchain/shared/types';
 
 import { mcpCommands } from '../src/cli/index.js';
 import { MCP_PROVIDERS } from '../src/install.js';

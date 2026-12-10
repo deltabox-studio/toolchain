@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import type { CliCommand, CliCommandContext, CliOption } from '@deltabox/toolchain/shared';
+import type { CliCommand, CliCommandContext, CliOption } from '@deltabox/toolchain/shared/types';
 
 import { createConfigProgram } from './cli/program/index.js';
 import { collectDefinitions, DEFAULT_ENV_PREFIX } from './collect.js';

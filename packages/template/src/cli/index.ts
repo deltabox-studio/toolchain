@@ -11,13 +11,11 @@ import {
     setGlobalProviderRegistries,
     setProjectProviderRegistries,
 } from '@deltabox/toolchain/core';
-import {
-    defineCliCommand,
-    parseToolVersions,
-    type Replacements,
-    sectionConfig,
-} from '@deltabox/toolchain/shared';
+import { sectionConfig } from '@deltabox/toolchain/shared/config';
 import { logger, withSpinner } from '@deltabox/toolchain/shared/node';
+import { parseToolVersions } from '@deltabox/toolchain/shared/tooling';
+import { defineCliCommand } from '@deltabox/toolchain/shared/types';
+import { type Replacements } from '@deltabox/toolchain/shared/utils';
 
 import {
     addGlobalSource,

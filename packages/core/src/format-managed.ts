@@ -10,15 +10,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { resolveFmtTool, sectionConfig } from '@deltabox/toolchain/shared/config';
+import { isIgnoredPath, readJsonAt, spawnCross } from '@deltabox/toolchain/shared/node';
+import { declaredDependencies } from '@deltabox/toolchain/shared/tooling';
 import {
-    declaredDependencies,
     type FormatterTool,
     type PackageJson,
-    resolveFmtTool,
-    sectionConfig,
     type ToolchainConfig,
-} from '@deltabox/toolchain/shared';
-import { isIgnoredPath, readJsonAt, spawnCross } from '@deltabox/toolchain/shared/node';
+} from '@deltabox/toolchain/shared/types';
 
 /** The `sync.format` setting: a boolean or an options object. */
 export type ManagedFormatSetting =

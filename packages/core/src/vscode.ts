@@ -1,11 +1,11 @@
+import { mergeJsonAt } from '@deltabox/toolchain/shared/node';
 import {
-    deepMerge,
     type ManagedFile,
     type ProjectType,
     type SyncTask,
     type ToolchainConfig,
-} from '@deltabox/toolchain/shared';
-import { mergeJsonAt } from '@deltabox/toolchain/shared/node';
+} from '@deltabox/toolchain/shared/types';
+import { deepMerge } from '@deltabox/toolchain/shared/utils';
 
 export interface VscodeSyncOptions {
     /**

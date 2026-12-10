@@ -1,4 +1,4 @@
-import type { CliArgument } from '@deltabox/toolchain/shared';
+import type { CliArgument } from '@deltabox/toolchain/shared/types';
 
 import type { ConfigValueType } from './definition.js';
 

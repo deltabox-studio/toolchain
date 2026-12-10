@@ -1,6 +1,6 @@
 import type { InvertRecord, Merge, OmitDeep, ReadonlyDeep } from 'type-fest';
 
-import type { CleanArray, CleanTuple } from '@deltabox/toolchain-shared';
+import type { CleanArray, CleanTuple } from '@deltabox/toolchain-shared/types';
 
 import type { ICommand, IExtensionPackageJson } from '../common.js';
 import type { MappedShorthandPath, PathHead } from '../utility.js';

@@ -1,12 +1,11 @@
 import {
-    defineCliCommand,
     regenerateEnabled,
     resolveChangelogConfig,
     resolveCiConfig,
     resolveToolchainEnabled,
-    type ToolchainConfig,
-} from '@deltabox/toolchain/shared';
+} from '@deltabox/toolchain/shared/config';
 import { logger, withSpinner } from '@deltabox/toolchain/shared/node';
+import { defineCliCommand, type ToolchainConfig } from '@deltabox/toolchain/shared/types';
 
 import { runWorkflows, workflowTargets } from '../run-workflows.js';
 import { runChangelogAsync } from '../run.js';

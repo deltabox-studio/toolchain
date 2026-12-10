@@ -1,5 +1,5 @@
-import { defineCliCommand } from '@deltabox/toolchain/shared';
 import { withSpinner } from '@deltabox/toolchain/shared/node';
+import { defineCliCommand } from '@deltabox/toolchain/shared/types';
 
 import { cleanup } from '../cleanup.js';
 
