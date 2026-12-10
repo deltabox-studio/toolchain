@@ -315,6 +315,28 @@ describe('runSync', () => {
         expect(readManifest(cwd).extras?.versions).toEqual({ dbx: '1.0.0', vscode: '1.0.0' });
     });
 
+    it('does not flag a project without manifest versions in check mode', async () => {
+        const cwd = tmp();
+        const result = await runSync({
+            tasks: [
+                {
+                    name: 'versions',
+                    run: ctx => {
+                        (ctx.manifest ??= {}).versions = { dbx: '2.0.0', vscode: '1.5.0' };
+                    },
+                },
+            ],
+            cwd,
+            config: {},
+            tokens: {},
+            check: true,
+            quiet: true,
+        });
+
+        expect(result.upToDate).toBe(true);
+        expect(result.changed).not.toContain('.dbx/toolchain/manifest.json');
+    });
+
     it('runs the lifecycle hooks in order', async () => {
         const cwd = tmp();
         const calls: string[] = [];

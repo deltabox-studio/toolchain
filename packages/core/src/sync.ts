@@ -354,10 +354,16 @@ export async function runSync(options: RunSyncOptions): Promise<SyncResult> {
         | { dbx?: unknown; vscode?: unknown }
         | undefined;
     const nextVersions = ctx.manifest?.versions as { dbx?: unknown; vscode?: unknown } | undefined;
+    // Only an existing versions field can be stale. A project without a
+    // manifest (eg. a fixture or a brand-new workspace) has nothing to drift
+    // from, and `--check` must not fail just because a real sync would create
+    // the metadata for the first time.
     const versionsChanged =
         options.check === true &&
-        (previousVersions?.dbx !== nextVersions?.dbx ||
-            previousVersions?.vscode !== nextVersions?.vscode);
+        previousVersions !== undefined &&
+        nextVersions !== undefined &&
+        (previousVersions.dbx !== nextVersions.dbx ||
+            previousVersions.vscode !== nextVersions.vscode);
     if (versionsChanged) changed.push('.dbx/toolchain/manifest.json');
     const upToDate = changed.length === 0 && removed.length === 0;
 
