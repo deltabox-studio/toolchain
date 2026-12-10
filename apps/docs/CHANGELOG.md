@@ -1,8 +1,30 @@
 # Changelog
 
-## 3.0.0-beta.19 (December 2026)
+## 3.0.0-beta.20 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Documentation</summary>
+
+#### Changelog
+<ul>
+<li>
+<details>
+<summary>Note release body group order (<a href="https://github.com/deltabox-studio/toolchain/commit/8a84b0342b723b10d0fe3fe1be126ac7d2cdccb3">#8a84b03</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Document that grouped release bodies use the default Conventional-Commits group order.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.0.0-beta.19 (December 2026)
 
 <details>
 <summary>Documentation</summary>
@@ -19,9 +41,6 @@
 </ul>
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.0.0-beta.18 (December 2026)
 

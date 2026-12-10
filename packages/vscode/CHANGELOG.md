@@ -1,8 +1,49 @@
 # Changelog
 
-## 3.0.0-beta.16 (December 2026)
+## 3.0.0-beta.18 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Vscode
+<ul>
+<li>
+<details>
+<summary>Keep the dev manifest in sync with version bumps (<a href="https://github.com/deltabox-studio/toolchain/commit/f62f2e8ce2134d362bd2df8ee41de79c0e642116">#f62f2e8</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- The version commit updates the stable extension package version but the generated dev shell kept the old version, so sync --check failed on the next CI run. Regenerate the dev manifest in an afterVersion hook so the version commit includes it.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.0.0-beta.17 (December 2026)
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Cli
+<ul>
+<li>
+<details>
+<summary>Run the bundled dbx entry point in CJS builds (<a href="https://github.com/deltabox-studio/toolchain/commit/103d1a23906de0e774add8aad0d55adfc2f2f672">#103d1a2</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- The VSIX dbx bundle is CommonJS, so import.meta is empty and the direct-run check plus the config loader lost their file URL. Use __filename for the entry check and stop forcing import.meta to an empty object in the pack config.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+## 3.0.0-beta.16 (December 2026)
 
 <details>
 <summary>Chores</summary>
@@ -19,9 +60,6 @@
 </ul>
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.0.0-beta.15 (December 2026)
 

@@ -446,6 +446,73 @@ describe('grouped release notes', () => {
         expect(notes.indexOf('### Package changes')).toBeGreaterThan(notes.indexOf('</details>'));
     });
 
+    it('orders default CC groups with breaking changes first and new features next', () => {
+        const changelog = [
+            '# Changelog',
+            '',
+            '## 3.0.0 (November 2026)',
+            '',
+            '<details>',
+            '<summary>Bug fixes</summary>',
+            '',
+            '- Fix',
+            '',
+            '</details>',
+            '',
+            '<details>',
+            '<summary>Chores</summary>',
+            '',
+            '- Chore',
+            '',
+            '</details>',
+            '',
+            '<details>',
+            '<summary><strong>BREAKING CHANGES</strong></summary>',
+            '',
+            '- Break',
+            '',
+            '</details>',
+            '',
+            '<details>',
+            '<summary>New features</summary>',
+            '',
+            '- Feature',
+            '',
+            '</details>',
+            '',
+            '<details>',
+            '<summary>Refactors</summary>',
+            '',
+            '- Refactor',
+            '',
+            '</details>',
+            '',
+            '<details>',
+            '<summary>Tests</summary>',
+            '',
+            '- Test',
+            '',
+            '</details>',
+            '',
+            '## 2.9.0 (October 2026)',
+            '',
+            '- Released',
+            '',
+        ].join('\n');
+        const notes = buildReleaseNotes(changelog, ['v2.9.0'], '3.0.0', { group: true });
+
+        const positions = [
+            '<summary><strong>BREAKING CHANGES</strong></summary>',
+            '<summary>New features</summary>',
+            '<summary>Bug fixes</summary>',
+            '<summary>Refactors</summary>',
+            '<summary>Tests</summary>',
+            '<summary>Chores</summary>',
+        ].map(summary => notes.indexOf(summary));
+        expect(positions.every(index => index >= 0)).toBe(true);
+        expect(positions).toEqual([...positions].sort((a, b) => a - b));
+    });
+
     it('keeps one Package changes footer inside a wrapped footer block', () => {
         const changelog = [
             '# Changelog',

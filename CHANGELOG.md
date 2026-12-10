@@ -1,8 +1,93 @@
 # Changelog
 
-## 3.0.0-beta.28 (December 2026)
+## 3.0.0-beta.31 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Vscode
+<ul>
+<li>
+<details>
+<summary>Keep the dev manifest in sync with version bumps (<a href="https://github.com/deltabox-studio/toolchain/commit/f62f2e8ce2134d362bd2df8ee41de79c0e642116">#f62f2e8</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- The version commit updates the stable extension package version but the generated dev shell kept the old version, so sync --check failed on the next CI run. Regenerate the dev manifest in an afterVersion hook so the version commit includes it.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<details>
+<summary>Styles</summary>
+
+#### Cli
+- Format the bundled entry check ([#2538e87](https://github.com/deltabox-studio/toolchain/commit/2538e87) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.0.0-beta.30 (December 2026)
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Cli
+<ul>
+<li>
+<details>
+<summary>Run the bundled dbx entry point in CJS builds (<a href="https://github.com/deltabox-studio/toolchain/commit/103d1a23906de0e774add8aad0d55adfc2f2f672">#103d1a2</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- The VSIX dbx bundle is CommonJS, so import.meta is empty and the direct-run check plus the config loader lost their file URL. Use __filename for the entry check and stop forcing import.meta to an empty object in the pack config.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+## 3.0.0-beta.29 (December 2026)
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Changelog
+<ul>
+<li>
+<details>
+<summary>Order release body groups by CC default order (<a href="https://github.com/deltabox-studio/toolchain/commit/423c76207c577d5ecd4f3a2e5fe6a33aad1687a0">#423c762</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Grouped release bodies merge sections in first-encounter order, so Breaking Changes and New features could appear in the middle. Sort the default Conventional-Commits titles with breaking first, then feat, fix and the remaining default groups; custom titles keep their encounter order.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<details>
+<summary>Documentation</summary>
+
+#### Changelog
+<ul>
+<li>
+<details>
+<summary>Note release body group order (<a href="https://github.com/deltabox-studio/toolchain/commit/8a84b0342b723b10d0fe3fe1be126ac7d2cdccb3">#8a84b03</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Document that grouped release bodies use the default Conventional-Commits group order.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+## 3.0.0-beta.28 (December 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -48,9 +133,6 @@
 </ul>
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.0.0-beta.27 (December 2026)
 
