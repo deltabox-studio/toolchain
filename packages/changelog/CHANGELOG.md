@@ -1,8 +1,30 @@
 # Changelog
 
-## 3.0.0-beta.17 (December 2026)
+## 3.0.0-beta.18 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Changelog
+<ul>
+<li>
+<details>
+<summary>Order release body groups by CC default order (<a href="https://github.com/deltabox-studio/toolchain/commit/423c76207c577d5ecd4f3a2e5fe6a33aad1687a0">#423c762</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Grouped release bodies merge sections in first-encounter order, so Breaking Changes and New features could appear in the middle. Sort the default Conventional-Commits titles with breaking first, then feat, fix and the remaining default groups; custom titles keep their encounter order.
+
+</details>
+</li>
+</ul>
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.0.0-beta.17 (December 2026)
 
 <details>
 <summary>Chores</summary>
@@ -19,9 +41,6 @@
 </ul>
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.0.0-beta.16 (December 2026)
 
