@@ -96,7 +96,15 @@ function entryBody(changelog: string, entry: ChangelogEntry): string {
     const start = body.indexOf(RELEASE_START);
     const end = body.indexOf(RELEASE_END);
     if (start !== -1 && end > start) {
-        body = body.slice(start + RELEASE_START.length, end);
+        // The intro lives before the markers; keep it in the release body. The
+        // legacy `<details><summary><h2>` wrapper is part of the heading, not
+        // the intro.
+        const intro = body
+            .slice(0, start)
+            .replace(/^<summary>[\s\S]*?<\/summary>\s*/, '')
+            .trim();
+        const release = body.slice(start + RELEASE_START.length, end).trim();
+        body = [intro, release].filter(Boolean).join('\n\n');
     } else {
         body = body.replaceAll(RELEASE_START, '').replaceAll(RELEASE_END, '');
     }

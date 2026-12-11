@@ -47,12 +47,6 @@ jobs:
             echo "prerelease=false" >> "$GITHUB_OUTPUT"
             echo "versionClean=$version" >> "$GITHUB_OUTPUT"
           fi
-          if git ls-remote --exit-code --tags origin "v$version" >/dev/null 2>&1; then
-            echo "Release v$version already exists; skipping."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "skip=false" >> "$GITHUB_OUTPUT"
-          fi
           name="$(node -p "require('./package.json').name")"
           if npm view "$name@$version" version >/dev/null 2>&1; then
             echo "$name@$version is already published."
@@ -84,7 +78,6 @@ jobs:
             yarn workspace toolchain-vscode build:vsix:marketplace --out "${{ steps.release_vsix.outputs.extensionFileName }}"
           fi
       - name: Publish the VS Code extension to the Marketplace
-        if: steps.release.outputs.skip == 'false'
         run: |-
           if [[ "${{ steps.release_vsix.outputs.prerelease }}" == "true" ]]; then
             yarn workspace toolchain-vscode publish:vsix --out "${{ steps.release_vsix.outputs.extensionFileName }}" --pre-release
@@ -92,29 +85,34 @@ jobs:
             yarn workspace toolchain-vscode publish:vsix --out "${{ steps.release_vsix.outputs.extensionFileName }}"
           fi
       - name: Extract release notes
-        if: steps.release.outputs.skip == 'false'
         env:
           GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
         run: |-
           notes="$(yarn dbx changelog --release-body "${{ steps.release.outputs.version }}")"
           [ -n "$notes" ] || notes="Release v${{ steps.release.outputs.version }}"
           printf '%s\n' "$notes" > RELEASE_NOTES.md
+          node scripts/truncate-release-notes.mjs
       - name: Create the GitHub Release
-        if: steps.release.outputs.skip == 'false'
         env:
           GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
         run: |-
           version="${{ steps.release.outputs.version }}"
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "::error::GitHub Release v$version already exists."
+            exit 1
+          fi
           args=(--title "v$version" --notes-file RELEASE_NOTES.md)
           prerelease="auto"
           if [ "$prerelease" = "true" ] || { [ "$prerelease" = "auto" ] && [[ "$version" == *-* ]]; }; then
             args+=(--prerelease)
           fi
-          git tag "v$version"
-          git push origin "v$version"
+          if ! git rev-parse "v$version" >/dev/null 2>&1; then
+            git tag "v$version"
+          fi
+          git push origin "v$version" || true
           gh release create "v$version" "${args[@]}" "packages/vscode/${{ steps.release_vsix.outputs.extensionFileName }}"
       - name: Upgrade npm for trusted publishing
-        if: steps.release.outputs.skip == 'false' || steps.release.outputs.npmPublished == 'false'
+        if: steps.release.outputs.npmPublished == 'false'
         run: npm install -g npm@^11.15.1
       - name: "Publish to npm (fallback: staged)"
         if: steps.release.outputs.npmPublished == 'false'

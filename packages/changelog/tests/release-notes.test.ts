@@ -144,13 +144,13 @@ describe('release notes', () => {
         expect(notes).not.toContain('- Old thing');
     });
 
-    it('uses only the marker body when markers are present', () => {
+    it('includes the entry intro but drops text after the release markers', () => {
         const changelog = [
             '# Changelog',
             '',
             '## 2.0.0 (October 2026)',
             '',
-            'Outside the markers.',
+            'Intro before the markers.',
             '',
             '<!-- release:start -->',
             '',
@@ -158,12 +158,12 @@ describe('release notes', () => {
             '',
             '<!-- release:end -->',
             '',
-            'Also outside.',
+            'Text after the markers.',
             '',
         ].join('\n');
         const notes = buildReleaseNotes(changelog, [], '2.0.0');
-        expect(notes).toBe('- New thing');
-        expect(notes).not.toContain('Outside');
+        expect(notes).toBe('Intro before the markers.\n\n- New thing');
+        expect(notes).not.toContain('Text after');
     });
 
     it('returns an empty body when there are no version headings', () => {
