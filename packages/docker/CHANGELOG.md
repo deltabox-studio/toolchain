@@ -2,6 +2,8 @@
 
 ## 3.0.0-beta.9 (December 2026)
 
+<!-- release:start -->
+
 <details>
 <summary>Chores</summary>
 
@@ -17,6 +19,9 @@
 </ul>
 
 </details>
+
+<!-- release:end -->
+
 
 ## 3.0.0-beta.8 (December 2026)
 

@@ -1,21 +1,8 @@
 # Changelog
 
-## 3.0.0 (December 2026)
+## 3.0.0-beta.18 (December 2026)
 
 <!-- release:start -->
-
-<details>
-<summary>Bug fixes</summary>
-
-#### Changelog
-- Recover a failed stable release without duplicating it ([#449b8e1](https://github.com/deltabox-studio/toolchain/commit/449b8e1) by [T0chi](https://github.com/T0chi))
-
-</details>
-
-<!-- release:end -->
-
-
-## 3.0.0-beta.18 (December 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -33,6 +20,9 @@
 </ul>
 
 </details>
+
+<!-- release:end -->
+
 
 ## 3.0.0-beta.17 (December 2026)
 

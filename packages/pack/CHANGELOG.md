@@ -2,6 +2,8 @@
 
 ## 3.0.0-beta.11 (December 2026)
 
+<!-- release:start -->
+
 <details>
 <summary>New features</summary>
 
@@ -21,6 +23,9 @@
 </ul>
 
 </details>
+
+<!-- release:end -->
+
 
 ## 3.0.0-beta.10 (December 2026)
 

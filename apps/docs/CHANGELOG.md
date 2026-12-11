@@ -1,21 +1,8 @@
 # Changelog
 
-## 3.0.0 (December 2026)
+## 3.0.0-beta.21 (December 2026)
 
 <!-- release:start -->
-
-<details>
-<summary>Documentation</summary>
-
-#### Config
-- Document the cleanup --json flag ([#2d31cd3](https://github.com/deltabox-studio/toolchain/commit/2d31cd3) by [T0chi](https://github.com/T0chi))
-
-</details>
-
-<!-- release:end -->
-
-
-## 3.0.0-beta.21 (December 2026)
 
 <details>
 <summary>New features</summary>
@@ -36,6 +23,9 @@
 </ul>
 
 </details>
+
+<!-- release:end -->
+
 
 ## 3.0.0-beta.20 (December 2026)
 

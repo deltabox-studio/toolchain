@@ -1,22 +1,8 @@
 # Changelog
 
-## 3.0.0 (December 2026)
+## 3.0.0-beta.19 (December 2026)
 
 <!-- release:start -->
-
-<details>
-<summary>Bug fixes</summary>
-
-#### Vscode
-- Add the stable Marketplace VSIX build script ([#3b00e76](https://github.com/deltabox-studio/toolchain/commit/3b00e76) by [T0chi](https://github.com/T0chi))
-- Apply the Marketplace version mapping to stable releases ([#6701387](https://github.com/deltabox-studio/toolchain/commit/6701387) by [T0chi](https://github.com/T0chi))
-
-</details>
-
-<!-- release:end -->
-
-
-## 3.0.0-beta.19 (December 2026)
 
 <details>
 <summary>New features</summary>
@@ -37,6 +23,9 @@
 </ul>
 
 </details>
+
+<!-- release:end -->
+
 
 ## 3.0.0-beta.18 (December 2026)
 

@@ -2,6 +2,8 @@
 
 ## 3.0.0-beta.10 (December 2026)
 
+<!-- release:start -->
+
 <details>
 <summary>Bug fixes</summary>
 
@@ -34,6 +36,9 @@
 </ul>
 
 </details>
+
+<!-- release:end -->
+
 
 ## 3.0.0-beta.9 (December 2026)
 
