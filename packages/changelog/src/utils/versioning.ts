@@ -12,9 +12,10 @@ import { type ChangelogConfig } from '@deltabox/toolchain/shared/types';
 import type { BumpType, CommitRecord } from '../types/index.js';
 import { isBreakingCommit } from './breaking.js';
 import { parseCcSubject } from './format.js';
-import { deriveBump, hasReleaseTag, readCommits } from './git.js';
+import { deriveBump, hasReleaseTag, publishedReleaseTags, readCommits } from './git.js';
 import { relatedWorkspacePaths } from './graph.js';
 import { parseExistingChangelog } from './reformat.js';
+import { normalizeReleaseVersion } from './release-notes.js';
 import { globWorkspaces, isCommitReleased, readReleasedHashes, repoRoot } from './repo.js';
 import { resolveScopedOption } from './target.js';
 import {
@@ -281,14 +282,28 @@ function changelogVersions(dir: string, cache: Map<string, Set<string>>): Set<st
 }
 
 /**
- * The default release-existence check: a stable version counts as released
- * when the directory's changelog already has its heading or `v<version>` is a
- * known tag (locally or on `origin`). Results are cached for the run.
+ * The default release-existence check. When GitHub is available, only
+ * **published releases** count as stable: a failed release run can leave both
+ * a `v<version>` tag and a changelog heading behind, but those must not make
+ * the next run skip the same stable core. Without GitHub, fall back to the
+ * changelog heading or a known local/remote tag. Results are cached for the run.
  */
-export function createStableExists(root: string): StableExists {
+export function createStableExists(
+    root: string,
+    publishedTags: string[] | undefined = publishedReleaseTags()
+): StableExists {
+    const published =
+        publishedTags === undefined
+            ? undefined
+            : new Set(
+                  publishedTags
+                      .map(tag => normalizeReleaseVersion(tag))
+                      .filter((version): version is string => version !== undefined)
+              );
     const changelogCache = new Map<string, Set<string>>();
     const tagCache = new Map<string, boolean>();
     return (dir, version) => {
+        if (published) return published.has(version);
         if (changelogVersions(dir, changelogCache).has(version)) return true;
         let tagged = tagCache.get(version);
         if (tagged === undefined) {

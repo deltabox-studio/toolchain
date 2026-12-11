@@ -5,7 +5,12 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 
 import type { CommitRecord } from '../src/index.js';
-import { discoverVersionPackages, planVersions, resolveVersioning } from '../src/index.js';
+import {
+    createStableExists,
+    discoverVersionPackages,
+    planVersions,
+    resolveVersioning,
+} from '../src/index.js';
 import {
     bumpPrerelease,
     bumpVersion,
@@ -51,6 +56,23 @@ describe('resolveVersioning', () => {
             target: 'uniform',
             skip: '2.1.4',
         });
+    });
+});
+
+describe('createStableExists', () => {
+    it('uses published releases instead of leftover tags or changelog headings', () => {
+        const root = mkdtempSync(join(tmpdir(), 'dbx-stable-exists-'));
+        try {
+            writeFileSync(
+                join(root, 'CHANGELOG.md'),
+                '# Changelog\n\n## 3.0.0 (December 2026)\n\n- released\n'
+            );
+
+            expect(createStableExists(root, [])(root, '3.0.0')).toBe(false);
+            expect(createStableExists(root, ['v3.0.0'])(root, '3.0.0')).toBe(true);
+        } finally {
+            rmSync(root, { recursive: true, force: true });
+        }
     });
 });
 

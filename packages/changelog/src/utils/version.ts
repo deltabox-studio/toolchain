@@ -217,6 +217,11 @@ ${bodyBlock}
  * newest entry keeps them, for release tooling).
  */
 export function insertNewEntry(existing: string, entry: string): string {
+    const version = /^##\s+(\S+)/m.exec(entry)?.[1];
+    if (version) {
+        const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        if (new RegExp(`^##\\s+${escaped}(?:\\s|$)`, 'm').test(existing)) return existing;
+    }
     const stripped = existing
         .split('\n')
         .filter(
