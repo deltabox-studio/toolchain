@@ -1,28 +1,12 @@
 # Changelog
 
-## 3.0.1 (December 2026)
+## 3.0.0 (December 2026)
 
 This is a correctness and cleanup release.
 
 Release notes [here](https://github.com/deltabox-studio/toolchain/releases/tag/v3.0.0). Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHANGELOG.md#300-december-2026).
 
 <!-- release:start -->
-
-<details>
-<summary>Chores</summary>
-
-- Prepare stable v3 ([#c888bb9](https://github.com/deltabox-studio/toolchain/commit/c888bb9) by [T0chi](https://github.com/T0chi))
-
-</details>
-
-<!-- release:end -->
-
-
-## 3.0.0 (December 2026)
-
-This is a correctness and cleanup release.
-
-Release notes [here](https://github.com/deltabox-studio/toolchain/releases/tag/v3.0.0). Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHANGELOG.md#300-december-2026).
 
 <details>
 <summary>Bug fixes</summary>
@@ -50,6 +34,9 @@ Release notes [here](https://github.com/deltabox-studio/toolchain/releases/tag/v
 - Publish the VS Code extension from the release workflow ([#1de28e6](https://github.com/deltabox-studio/toolchain/commit/1de28e6) by [T0chi](https://github.com/T0chi))
 
 </details>
+
+<!-- release:end -->
+
 
 ## 3.0.0-beta.33 (December 2026)
 
