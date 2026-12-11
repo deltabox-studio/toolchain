@@ -1,8 +1,20 @@
 # Changelog
 
-## 3.0.0-beta.12 (December 2026)
+## 3.0.0 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Chores</summary>
+
+- Restore pre-release changelogs for the changelog CI ([#d1aab94](https://github.com/deltabox-studio/toolchain/commit/d1aab94) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.0.0-beta.12 (December 2026)
 
 <details>
 <summary>Chores</summary>
@@ -19,9 +31,6 @@
 </ul>
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.0.0-beta.11 (December 2026)
 

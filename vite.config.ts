@@ -1,4 +1,5 @@
 import { execSync } from 'node:child_process';
+import { rmSync } from 'node:fs';
 
 import { defineConfig } from 'vite-plus';
 
@@ -52,6 +53,14 @@ export default defineConfig({
                             stdio: 'inherit',
                             windowsHide: true,
                         });
+                        // The intro is baked into CHANGELOG.md by the changelog
+                        // run; the version commit must not keep the one-time
+                        // source file on dev/main.
+                        if (process.env.CI) {
+                            rmSync(new URL('CHANGELOG.v3-intro.md', import.meta.url), {
+                                force: true,
+                            });
+                        }
                     },
                 },
                 // Generate each workspace `tsconfig.json` from its
@@ -125,6 +134,9 @@ export default defineConfig({
                 ci: {
                     changelog: {
                         vscode: true,
+                        // One-time v3 intro for the stable changelog entry and
+                        // the GitHub Release body.
+                        intro: { file: 'CHANGELOG.v3-intro.md', target: '.' },
                         // Publishable workspaces are versioned individually: only a
                         // package with commits gets a bump + changelog entry.
                         versioning: {
@@ -222,16 +234,11 @@ export default defineConfig({
                                             '  echo "prerelease=false" >> "$GITHUB_OUTPUT"',
                                             '  echo "versionClean=$version" >> "$GITHUB_OUTPUT"',
                                             'fi',
-                                            'if git ls-remote --exit-code --tags origin "v$version" >/dev/null 2>&1; then',
-                                            '  echo "Release v$version already exists; skipping."',
-                                            '  echo "skip=true" >> "$GITHUB_OUTPUT"',
-                                            'else',
-                                            '  echo "skip=false" >> "$GITHUB_OUTPUT"',
-                                            'fi',
-                                            // Publishing is gated by the registry, not the
-                                            // tag: a run that failed after creating the
-                                            // GitHub Release can be re-dispatched and
-                                            // still publish the missing version.
+                                            // Tags are not a release-state check: a
+                                            // previous run may have pushed the tag before
+                                            // GitHub rejected the release. The tag step is
+                                            // idempotent and the release step fails if the
+                                            // GitHub Release itself already exists.
                                             'name="$(node -p "require(\'./package.json\').name")"',
                                             'if npm view "$name@$version" version >/dev/null 2>&1; then',
                                             '  echo "$name@$version is already published."',
@@ -272,7 +279,6 @@ export default defineConfig({
                                     },
                                     {
                                         name: 'Publish the VS Code extension to the Marketplace',
-                                        if: "steps.release.outputs.skip == 'false'",
                                         // The release job already runs in the
                                         // `toolchain / release` environment, which
                                         // trusts this repository's GitHub OIDC token.
@@ -286,7 +292,6 @@ export default defineConfig({
                                     },
                                     {
                                         name: 'Extract release notes',
-                                        if: "steps.release.outputs.skip == 'false'",
                                         // Published-release discovery uses `gh release list`.
                                         env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' },
                                         run: [
@@ -299,14 +304,24 @@ export default defineConfig({
                                             'notes="$({{packageManager}} dbx changelog --release-body "${{ steps.release.outputs.version }}")"',
                                             '[ -n "$notes" ] || notes="Release v${{ steps.release.outputs.version }}"',
                                             'printf \'%s\\n\' "$notes" > RELEASE_NOTES.md',
+                                            // GitHub rejects release bodies over 125k
+                                            // characters. Keep the full history in
+                                            // CHANGELOG.md and truncate the release body.
+                                            'node scripts/truncate-release-notes.mjs',
                                         ].join('\n'),
                                     },
                                     {
                                         name: 'Create the GitHub Release',
-                                        if: "steps.release.outputs.skip == 'false'",
                                         env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' },
                                         run: [
                                             'version="${{ steps.release.outputs.version }}"',
+                                            // A missing release is recoverable after a
+                                            // tag push; an existing release is a real
+                                            // duplicate and must fail loudly.
+                                            'if gh release view "v$version" >/dev/null 2>&1; then',
+                                            '  echo "::error::GitHub Release v$version already exists."',
+                                            '  exit 1',
+                                            'fi',
                                             'args=(--title "v$version" --notes-file RELEASE_NOTES.md)',
                                             // `releasePrerelease` comes from
                                             // `ci.release.prerelease` (`auto` by default).
@@ -314,11 +329,13 @@ export default defineConfig({
                                             'if [ "$prerelease" = "true" ] || { [ "$prerelease" = "auto" ] && [[ "$version" == *-* ]]; }; then',
                                             '  args+=(--prerelease)',
                                             'fi',
-                                            // Push the tag explicitly so external publishers (the Azure
-                                            // Marketplace pipeline) receive a real tag push event;
-                                            // `gh release create` alone only creates the tag server-side.
-                                            'git tag "v$version"',
-                                            'git push origin "v$version"',
+                                            // Reuse an existing tag (a failed release can
+                                            // leave the tag behind) and push it so tag
+                                            // consumers receive a real push event.
+                                            'if ! git rev-parse "v$version" >/dev/null 2>&1; then',
+                                            '  git tag "v$version"',
+                                            'fi',
+                                            'git push origin "v$version" || true',
                                             'gh release create "v$version" "${args[@]}" "packages/vscode/${{ steps.release_vsix.outputs.extensionFileName }}"',
                                         ].join('\n'),
                                     },
@@ -328,7 +345,7 @@ export default defineConfig({
                                         // bundles npm 10 — without the upgrade the publish
                                         // silently falls back to token auth and fails.
                                         name: 'Upgrade npm for trusted publishing',
-                                        if: "steps.release.outputs.skip == 'false' || steps.release.outputs.npmPublished == 'false'",
+                                        if: "steps.release.outputs.npmPublished == 'false'",
                                         run: 'npm install -g npm@^11.15.1',
                                     },
                                     {

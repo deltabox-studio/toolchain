@@ -5,11 +5,9 @@
 <!-- release:start -->
 
 <details>
-<summary>Bug fixes</summary>
+<summary>Chores</summary>
 
-#### Vscode
-- Add the stable Marketplace VSIX build script ([#3b00e76](https://github.com/deltabox-studio/toolchain/commit/3b00e76) by [T0chi](https://github.com/T0chi))
-- Apply the Marketplace version mapping to stable releases ([#6701387](https://github.com/deltabox-studio/toolchain/commit/6701387) by [T0chi](https://github.com/T0chi))
+- Restore pre-release changelogs for the changelog CI ([#d1aab94](https://github.com/deltabox-studio/toolchain/commit/d1aab94) by [T0chi](https://github.com/T0chi))
 
 </details>
 

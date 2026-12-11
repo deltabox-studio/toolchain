@@ -5,10 +5,9 @@
 <!-- release:start -->
 
 <details>
-<summary>Documentation</summary>
+<summary>Chores</summary>
 
-#### Config
-- Document the cleanup --json flag ([#2d31cd3](https://github.com/deltabox-studio/toolchain/commit/2d31cd3) by [T0chi](https://github.com/T0chi))
+- Restore pre-release changelogs for the changelog CI ([#d1aab94](https://github.com/deltabox-studio/toolchain/commit/d1aab94) by [T0chi](https://github.com/T0chi))
 
 </details>
 

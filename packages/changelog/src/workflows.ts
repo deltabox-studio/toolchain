@@ -633,6 +633,10 @@ export function defaultWorkflows(
                                 // Stage only the files this pipeline owns, so a
                                 // stray working-tree change is never committed.
                                 'git add -- "*package.json" "*CHANGELOG.md"',
+                                // One-time changelog intro/source files are removed
+                                // by the afterVersion hook after being baked into
+                                // CHANGELOG.md; stage their deletion too.
+                                'git add -A -- "CHANGELOG.*.md"',
                                 // The changelog run also refreshes the toolchain
                                 // versions recorded in every workspace manifest.
                                 'git add -- .dbx/toolchain/manifest.json "**/.dbx/toolchain/manifest.json"',

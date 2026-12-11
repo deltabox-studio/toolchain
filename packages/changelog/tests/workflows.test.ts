@@ -633,6 +633,7 @@ describe('workflow command fixes', () => {
     it('stages newly created workspace changelogs', () => {
         const files = renderWorkflows({ packageManager: 'yarn' }, { changelog: true });
         expect(files['changelog.yml']).toContain('git add -- "*package.json" "*CHANGELOG.md"');
+        expect(files['changelog.yml']).toContain('git add -A -- "CHANGELOG.*.md"');
         expect(files['changelog.yml']).not.toContain('git add -u');
         expect(files['changelog.yml']).not.toContain('.changeset');
     });

@@ -39,6 +39,7 @@ import {
 } from '../src/index.js';
 import { formatChangelogFile } from '../src/utils/format.js';
 import { recordIssues } from '../src/utils/git.js';
+import { insertNewEntry } from '../src/utils/version.js';
 
 const REPO_RANGE = 'HEAD~5..HEAD';
 
@@ -62,6 +63,15 @@ function safeRange(): string {
         return 'HEAD';
     }
 }
+
+describe('insertNewEntry', () => {
+    it('does not duplicate an existing version heading on a retried release', () => {
+        const existing = '# Changelog\n\n## 3.0.0 (December 2026)\n\nFull release body.\n';
+        const entry = '## 3.0.0 (December 2026)\n\nRetry body.\n';
+
+        expect(insertNewEntry(existing, entry)).toBe(existing);
+    });
+});
 
 describe('changelog formatting', () => {
     it('escapes HTML-like tags in commit text so the docs build stays valid', () => {
