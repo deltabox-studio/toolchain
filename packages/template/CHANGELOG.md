@@ -1,19 +1,5 @@
 # Changelog
 
-## 3.0.0 (December 2026)
-
-<!-- release:start -->
-
-<details>
-<summary>Chores</summary>
-
-- Revert the accidental 3.0.1 version bump ([#ffc3e5f](https://github.com/deltabox-studio/toolchain/commit/ffc3e5f) by [T0chi](https://github.com/T0chi))
-
-</details>
-
-<!-- release:end -->
-
-
 ## 3.0.0-beta.10 (December 2026)
 
 <details>
