@@ -4,7 +4,9 @@
 
 This is a correctness and cleanup release.
 
-Release notes [here](https://github.com/deltabox-studio/toolchain/releases/tag/v3.0.0). Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHANGELOG.md#300-december-2026).
+Release notes [here](https://github.com/deltabox-studio/toolchain/releases/tag/v3.0.0).
+See v2 to v3 migration guide at [toolchain.dbx.studio](https://toolchain.dbx.studio/guide/migrations/v2-v3).
+Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHANGELOG.md#300-december-2026).
 
 <!-- release:start -->
 
