@@ -177,7 +177,7 @@ export function registerCommands(deps: CommandServices): vscode.Disposable[] {
             deps.runRootCli(['disable'], { terminal: false })
         ),
         vscode.commands.registerCommand(extensionManifest.getCommand('state').command, () =>
-            deps.runRootCli(['enabled', '--json'], { terminal: false })
+            deps.runRootCli(['enabled'], { terminal: false })
         ),
         vscode.commands.registerCommand(extensionManifest.getCommand('cliHelp').command, () =>
             deps.runRootCli(['-H'])

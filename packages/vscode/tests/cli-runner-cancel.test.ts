@@ -86,6 +86,8 @@ describe('cancellable actions', () => {
         const pending = runner.runCli('/repo', ['changelog', '--dry-run'], { terminal: false });
 
         expect(mocks.spawn).toHaveBeenCalledTimes(1);
+        // Commands without a JSON mode keep their plain arguments.
+        expect(mocks.spawn).toHaveBeenCalledWith('/repo', ['changelog', '--dry-run']);
         action.cancel();
         await expect(pending).resolves.toBe(1);
         expect(mocks.kill).toHaveBeenCalledTimes(1);
@@ -104,6 +106,8 @@ describe('cancellable actions', () => {
         const pending = runner.runCli('/repo', ['version']);
 
         expect(mocks.spawn).toHaveBeenCalledTimes(1);
+        // A captured run asks for the command's machine-readable result.
+        expect(mocks.spawn).toHaveBeenCalledWith('/repo', ['version', '--json']);
         expect(action.terminal).toBe(false);
         mocks.children[0]!.emit('close', 0, null);
         await expect(pending).resolves.toBe(0);

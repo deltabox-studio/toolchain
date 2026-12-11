@@ -55,7 +55,7 @@ describe('registered commands', () => {
         for (const [short, args] of [
             ['enable', ['enable']],
             ['disable', ['disable']],
-            ['state', ['enabled', '--json']],
+            ['state', ['enabled']],
         ] as const) {
             const command = extensionManifest.getCommand(short).command;
             const handler = register.mock.calls.find(([id]) => id === command)?.[1];

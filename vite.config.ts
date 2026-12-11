@@ -129,7 +129,6 @@ export default defineConfig({
                         // package with commits gets a bump + changelog entry.
                         versioning: {
                             target: 'individual',
-                            prerelease: 'beta',
                         },
                         // A stable release groups every beta since the last stable
                         // release into one body; each beta still gets its own delta.
@@ -267,7 +266,21 @@ export default defineConfig({
                                             'if [[ "${{ steps.release_vsix.outputs.prerelease }}" == "true" ]]; then',
                                             '  {{packageManager}} workspace toolchain-vscode build:vsix:prerelease --out "${{ steps.release_vsix.outputs.extensionFileName }}"',
                                             'else',
-                                            '  {{packageManager}} workspace toolchain-vscode build:vsix --out "${{ steps.release_vsix.outputs.extensionFileName }}"',
+                                            '  {{packageManager}} workspace toolchain-vscode build:vsix:marketplace --out "${{ steps.release_vsix.outputs.extensionFileName }}"',
+                                            'fi',
+                                        ].join('\n'),
+                                    },
+                                    {
+                                        name: 'Publish the VS Code extension to the Marketplace',
+                                        if: "steps.release.outputs.skip == 'false'",
+                                        // The release job already runs in the
+                                        // `toolchain / release` environment, which
+                                        // trusts this repository's GitHub OIDC token.
+                                        run: [
+                                            'if [[ "${{ steps.release_vsix.outputs.prerelease }}" == "true" ]]; then',
+                                            '  {{packageManager}} workspace toolchain-vscode publish:vsix --out "${{ steps.release_vsix.outputs.extensionFileName }}" --pre-release',
+                                            'else',
+                                            '  {{packageManager}} workspace toolchain-vscode publish:vsix --out "${{ steps.release_vsix.outputs.extensionFileName }}"',
                                             'fi',
                                         ].join('\n'),
                                     },
@@ -301,6 +314,11 @@ export default defineConfig({
                                             'if [ "$prerelease" = "true" ] || { [ "$prerelease" = "auto" ] && [[ "$version" == *-* ]]; }; then',
                                             '  args+=(--prerelease)',
                                             'fi',
+                                            // Push the tag explicitly so external publishers (the Azure
+                                            // Marketplace pipeline) receive a real tag push event;
+                                            // `gh release create` alone only creates the tag server-side.
+                                            'git tag "v$version"',
+                                            'git push origin "v$version"',
                                             'gh release create "v$version" "${args[@]}" "packages/vscode/${{ steps.release_vsix.outputs.extensionFileName }}"',
                                         ].join('\n'),
                                     },

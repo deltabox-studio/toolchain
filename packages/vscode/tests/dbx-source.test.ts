@@ -146,6 +146,44 @@ describe('dbx source selection', () => {
         expect(getDbxSource()).toBe('project');
     });
 
+    it('accepts the mapped Marketplace version of a pre-release extension', async () => {
+        const project = projectWithDbx(BUNDLED_DBX_VERSION);
+        extensionWithBundle('3.0.19');
+        const manifest = path.join(project, '.dbx', 'toolchain', 'manifest.json');
+        write(
+            manifest,
+            JSON.stringify({
+                files: [],
+                versions: { dbx: BUNDLED_DBX_VERSION, vscode: '3.0.0-beta.18' },
+            })
+        );
+        mock.folders = [{ uri: { fsPath: project } }];
+
+        await initDbxSource(context());
+
+        expect(mock.warning).not.toHaveBeenCalled();
+        expect(getDbxSource()).toBe('project');
+    });
+
+    it('accepts the mapped Marketplace version of a stable extension', async () => {
+        const project = projectWithDbx(BUNDLED_DBX_VERSION);
+        extensionWithBundle('3.0.20');
+        const manifest = path.join(project, '.dbx', 'toolchain', 'manifest.json');
+        write(
+            manifest,
+            JSON.stringify({
+                files: [],
+                versions: { dbx: BUNDLED_DBX_VERSION, vscode: '3.0.0' },
+            })
+        );
+        mock.folders = [{ uri: { fsPath: project } }];
+
+        await initDbxSource(context());
+
+        expect(mock.warning).not.toHaveBeenCalled();
+        expect(getDbxSource()).toBe('project');
+    });
+
     it('asks on a version mismatch and keeps the project dbx when dismissed', async () => {
         const project = projectWithDbx('1.2.3');
         extensionWithBundle('2.0.0');

@@ -7,6 +7,7 @@
 [![license: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](./package.json)
 [![tests](https://github.com/deltabox-studio/toolchain/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/deltabox-studio/toolchain/actions/workflows/ci.yml)
 [![npm version](https://flat.badgen.net/npm/v/@deltabox/toolchain?label=npm&color=cb3837)](https://www.npmjs.com/package/@deltabox/toolchain)
+[![vscode](https://vsmarketplacebadges.dev/version-short/deltabox.toolchain-vscode.svg?label=vscode)](https://marketplace.visualstudio.com/items?itemName=deltabox.toolchain-vscode)
 
 `@deltabox/toolchain` is a config-driven layer around [Vite+](https://viteplus.dev).
 It exists to remove the glue work that appears once a project grows beyond a

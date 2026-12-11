@@ -41,6 +41,8 @@ export interface ActionCancellation {
     readonly cancelled: boolean;
     /** The full command id the action delegates to, when known. */
     readonly commandId?: string;
+    /** The CLI arguments the action ran (for result formatting). */
+    readonly args?: string[];
     /** Whether the action's output is being shown in the terminal. */
     readonly terminal: boolean;
     /** Captured stdout/stderr when the terminal is not used. */

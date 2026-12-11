@@ -372,12 +372,14 @@ Remove build artifacts (*.tsbuildinfo, dist/).
 
 - `--cwd ‹dir›` — Directory to clean (default: cwd).
 - `--pattern ‹glob...›` — Override the match globs.
+- `--json` — Print the removed paths as JSON.
 
 ## `dbx cleanup turbo`
 
 Remove the turbo cache (.turbo/).
 
 - `--cwd ‹dir›` — Directory to clean (default: cwd).
+- `--json` — Print the removed paths as JSON.
 
 ## `dbx migrate`
 

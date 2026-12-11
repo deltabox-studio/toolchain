@@ -216,8 +216,10 @@ prompts) and the CLI output. Background auto-sync keeps using the output channel
 so it does not interrupt the terminal. Short-result actions (`dbx version`,
 enable/disable, installs, registry/template writes) skip the terminal and show
 their result as a notification after success when `showActionNotifications` is
-enabled. Change the terminal actions with `openTerminalOnSelectedActions`, or
-disable automatic terminals with `openTerminalOnAction`.
+enabled. The result is a single sentence built from the CLI's `--json` output
+(VS Code notifications do not render newlines). Change the terminal actions with
+`openTerminalOnSelectedActions`, or disable automatic terminals with
+`openTerminalOnAction`.
 
 ## Auto-sync
 
@@ -327,6 +329,12 @@ workspace root in a multi-root workspace) the extension walks up to the nearest
 `.git`, so a toolchain hoisted to the monorepo root is found even when a nested
 workspace package is opened as the folder. The project's own `dbx` stays the
 default; the bundled CLI is only the fallback.
+
+The extension reads the version pair from the selected CLI (`dbx version
+--json`), not from the manifest, so switching between the project and bundled
+`dbx` reports the version that actually runs. A project with its own `dbx` owns
+the `versions` recorded in `.dbx/toolchain/manifest.json`; extension-triggered
+syncs leave that record to the project's direct CLI runs.
 
 ## Command palette
 

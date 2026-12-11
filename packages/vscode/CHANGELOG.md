@@ -1,8 +1,44 @@
 # Changelog
 
-## 3.0.0-beta.18 (December 2026)
+## 3.0.0 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Vscode
+- Add the stable Marketplace VSIX build script ([#3b00e76](https://github.com/deltabox-studio/toolchain/commit/3b00e76) by [T0chi](https://github.com/T0chi))
+- Apply the Marketplace version mapping to stable releases ([#6701387](https://github.com/deltabox-studio/toolchain/commit/6701387) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.0.0-beta.19 (December 2026)
+
+<details>
+<summary>New features</summary>
+
+#### Vscode
+<ul>
+<li>
+<details>
+<summary>Format action results and respect project dbx versions (<a href="https://github.com/deltabox-studio/toolchain/commit/5c79d2103e60417aed3143b5facc3072dd33c05f">#5c79d21</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Read dbx/extension versions from the selected CLI instead of the manifest
+- Skip manifest version writes when the project owns its dbx
+- Format captured action results as readable single-line summaries
+- Request --json for captured commands and add cleanup --json
+
+</details>
+</li>
+</ul>
+
+</details>
+
+## 3.0.0-beta.18 (December 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -20,9 +56,6 @@
 </ul>
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.0.0-beta.17 (December 2026)
 

@@ -14,6 +14,7 @@ import {
 } from '@deltabox/toolchain/core';
 import { skillsSyncTask } from '@deltabox/toolchain/mcp';
 import { catalogsSyncTask, projectSyncTask } from '@deltabox/toolchain/project';
+import { SKIP_MANIFEST_VERSIONS_ENV } from '@deltabox/toolchain/shared/cli';
 import {
     changelogSectionEnabled,
     regenerateEnabled,
@@ -38,6 +39,10 @@ export function versionSyncTask(): SyncTask {
     return {
         name: 'versions',
         run: ctx => {
+            if (process.env[SKIP_MANIFEST_VERSIONS_ENV] === '1') {
+                ctx.log('  versions (owned by the project dbx)');
+                return [];
+            }
             const manifest = (ctx.manifest ??= {});
             const previous = manifest.versions as { dbx?: string; vscode?: string } | undefined;
             const next = toolchainVersions();
