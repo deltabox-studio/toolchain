@@ -102,6 +102,14 @@ describe('official skill', () => {
         expect(custom.path).toBe(path.join(cwd, 'agent', OFFICIAL_SKILL_NAME, 'SKILL.md'));
         expect(() => installOfficialSkill({ agent: 'custom', cwd })).toThrow(/requires a `dir`/);
         expect(() => checkSkill({ agent: 'nope' as never, cwd })).toThrow(/unknown skill agent/);
+
+        const relative = installOfficialSkill({ agent: 'custom', cwd, dir: './relative-agent' });
+        expect(relative.path).toBe(
+            path.join(cwd, 'relative-agent', OFFICIAL_SKILL_NAME, 'SKILL.md')
+        );
+        expect(() => installOfficialSkill({ agent: 'claude', cwd, dir: './agent' })).toThrow(
+            /only supported for the custom skill agent/
+        );
     });
 
     it('can install the MCP skill flavor at the deltabox stem', () => {
@@ -250,12 +258,11 @@ describe('mcp.skills config', () => {
     it('installs a custom-agent skill through the command', async () => {
         const command = mcpCommands().find(candidate => candidate.name === 'skills')!;
         const cwd = makeTmp();
-        const dir = path.join(cwd, 'agent');
-        await command.run?.({ official: true, provider: 'custom', dir, cwd }, {
+        await command.run?.({ official: true, provider: 'custom', dir: './agent', cwd }, {
             cwd,
             config: {},
         } as never);
-        expect(fs.existsSync(path.join(dir, OFFICIAL_SKILL_NAME, 'SKILL.md'))).toBe(true);
+        expect(fs.existsSync(path.join(cwd, 'agent', OFFICIAL_SKILL_NAME, 'SKILL.md'))).toBe(true);
     });
 
     it('reports skill status through the command when --official is omitted', async () => {

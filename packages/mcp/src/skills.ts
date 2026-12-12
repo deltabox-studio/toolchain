@@ -210,10 +210,13 @@ function resolveSkillTarget(target: McpSkillTarget): {
     if (custom && !target.dir) {
         throw new Error('the custom skill agent requires a `dir`.');
     }
+    if (!custom && target.dir) {
+        throw new Error('the `dir` option is only supported for the custom skill agent.');
+    }
     const kind = target.kind ?? 'official';
-    const base = custom
-        ? path.resolve(target.dir as string)
-        : path.resolve(target.cwd ?? process.cwd());
+    // A relative custom dir is relative to the effective `--cwd`/project root.
+    const cwd = path.resolve(target.cwd ?? process.cwd());
+    const base = custom ? path.resolve(cwd, target.dir as string) : cwd;
     return {
         provider,
         kind,

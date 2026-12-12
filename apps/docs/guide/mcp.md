@@ -52,6 +52,10 @@ dbx mcp install --provider custom --dir ./tools/mcp
 ...). `--no-skills` writes only the MCP config, and `--json` prints the exact
 paths that were written.
 
+`--dir` is only valid with `--provider custom`; passing it for a builtin provider
+is rejected. A relative custom `--dir` (and a relative `--cwd`) is resolved
+against the current working directory / the effective `--cwd` root.
+
 The VS Code extension exposes the same flow from **Install MCP server + skill...**
 (and the Home view's Quick Actions).
 
@@ -82,7 +86,8 @@ dbx skills --official --force               # overwrite an existing skill
 
 Installs are idempotent: an existing skill file is left untouched unless
 `--force` is passed, so local edits are preserved. `--json` prints the status or
-write results.
+write results. `--dir` is only valid with `--provider custom`, and a relative
+`--dir` is resolved against the effective `--cwd` root.
 
 ### Automatic installation
 

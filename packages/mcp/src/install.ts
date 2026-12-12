@@ -282,6 +282,20 @@ function writeJsonConfig(
     writeFile(file, `${JSON.stringify(next, null, 4)}\n`);
 }
 
+/** The dotted name of a TOML table header, ignoring a trailing comment. */
+function tomlTableHeader(line: string): string | undefined {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith('[') || trimmed.startsWith('[[')) return undefined;
+    const end = trimmed.indexOf(']');
+    if (end < 0) return undefined;
+    // Bare and quoted keys are both valid TOML table segments.
+    const body = trimmed.slice(1, end).replace(/"[^"]*"|'[^']*'/g, value => value.slice(1, -1));
+    return body
+        .split('.')
+        .map(part => part.trim())
+        .join('.');
+}
+
 /** Write the Codex TOML block, updating an existing entry in place. */
 function codexToml(current: string, command: string, args: string[]): string {
     const block = [
@@ -290,16 +304,17 @@ function codexToml(current: string, command: string, args: string[]): string {
         `args = [${args.map(arg => JSON.stringify(arg)).join(', ')}]`,
     ];
     const lines = current.split('\n');
-    const start = lines.findIndex(line => line.trim() === '[mcp_servers.deltabox]');
+    const start = lines.findIndex(line => tomlTableHeader(line) === 'mcp_servers.deltabox');
     if (start < 0) {
         const text = block.join('\n');
         return current.trim() ? `${current.replace(/\s*$/, '')}\n\n${text}\n` : `${text}\n`;
     }
     let end = start + 1;
-    while (end < lines.length && !/^\s*\[/.test(lines[end]!)) end += 1;
+    while (end < lines.length && !lines[end]!.trim().startsWith('[')) end += 1;
     const after = lines.slice(end);
     if (after.length > 0 && after[0]!.trim() !== '') after.unshift('');
-    return [...lines.slice(0, start), ...block, ...after].join('\n');
+    // Keep the original header line so a trailing comment survives the update.
+    return [...lines.slice(0, start), lines[start]!, ...block.slice(1), ...after].join('\n');
 }
 
 /** The skill body installed for a provider. */
@@ -347,10 +362,13 @@ export function installMcp(options: InstallMcpOptions): InstallMcpResult {
     if (custom && !options.dir) {
         throw new Error('the custom MCP provider requires a `dir`.');
     }
-    const targetDir = custom ? path.resolve(options.dir as string) : cwd;
-    const configPath = custom
-        ? provider.configPath(scope, targetDir)
-        : provider.configPath(scope, targetDir);
+    if (!custom && options.dir) {
+        throw new Error('the `dir` option is only supported for the custom MCP provider.');
+    }
+    // A relative custom dir is relative to the effective `--cwd`/project root,
+    // not the process cwd.
+    const targetDir = custom ? path.resolve(cwd, options.dir as string) : cwd;
+    const configPath = provider.configPath(scope, targetDir);
     const skillPath = provider.skillPath(scope, targetDir);
     const command = options.command ?? 'dbx';
     const args = options.args ?? ['mcp', 'serve'];
