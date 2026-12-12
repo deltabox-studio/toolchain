@@ -16,6 +16,7 @@ import {
     installSkill,
     OFFICIAL_SKILL_DOCS_URL,
     OFFICIAL_SKILL_NAME,
+    OFFICIAL_SKILL_RELEASED_AT,
     renderOfficialSkill,
     resolveMcpSkillsConfig,
 } from '../src/skills.js';
@@ -117,26 +118,64 @@ describe('official skill', () => {
         }
     });
 
-    it('checks and adds the skill only when missing', () => {
+    it('checks contents and write time before reporting a skill as current', () => {
         const cwd = makeTmp();
         const target = { agent: 'claude' as const, cwd };
+        const released = new Date(OFFICIAL_SKILL_RELEASED_AT);
+        const beforeRelease = new Date(released.getTime() - 60_000);
+        const afterRelease = new Date(released.getTime() + 60_000);
 
         expect(checkSkill(target)).toMatchObject({
             path: path.join(cwd, '.claude', 'skills', OFFICIAL_SKILL_NAME, 'SKILL.md'),
             exists: false,
+            outdated: false,
+            customized: false,
         });
 
         const first = installOfficialSkill(target);
-        expect(first).toMatchObject({ installed: true, exists: true });
+        expect(first).toMatchObject({ installed: true, updated: false, exists: true });
         expect(fs.readFileSync(first.path, 'utf-8')).toContain(OFFICIAL_SKILL_DOCS_URL);
+        expect(fs.readFileSync(first.path, 'utf-8')).toContain('git commit -F message.txt');
 
+        // Same contents: report current without rewriting.
+        const current = installOfficialSkill(target);
+        expect(current).toMatchObject({ installed: false, updated: false, outdated: false });
+        expect(checkSkill(target)).toMatchObject({
+            exists: true,
+            outdated: false,
+            customized: false,
+        });
+
+        // A file written after the official release is treated as a local edit.
         fs.writeFileSync(first.path, 'edited by the user', 'utf-8');
-        const second = installOfficialSkill(target);
-        expect(second.installed).toBe(false);
+        fs.utimesSync(first.path, afterRelease, afterRelease);
+        expect(checkSkill(target)).toMatchObject({
+            exists: true,
+            outdated: false,
+            customized: true,
+        });
+        expect(checkSkill(target).updatedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+        const kept = installOfficialSkill(target);
+        expect(kept).toMatchObject({ installed: false, updated: false, customized: true });
         expect(fs.readFileSync(first.path, 'utf-8')).toBe('edited by the user');
 
-        const forced = installSkill({ ...target, force: true });
-        expect(forced.installed).toBe(true);
+        // An older file with different contents is an outdated official skill.
+        fs.writeFileSync(first.path, 'old official skill', 'utf-8');
+        fs.utimesSync(first.path, beforeRelease, beforeRelease);
+        expect(checkSkill(target)).toMatchObject({
+            exists: true,
+            outdated: true,
+            customized: false,
+        });
+        const refreshed = installOfficialSkill(target);
+        expect(refreshed).toMatchObject({ installed: true, updated: true, outdated: false });
+        expect(fs.readFileSync(first.path, 'utf-8')).toContain(OFFICIAL_SKILL_DOCS_URL);
+
+        // `--force` rewrites even a local edit.
+        fs.writeFileSync(first.path, 'edited again', 'utf-8');
+        fs.utimesSync(first.path, afterRelease, afterRelease);
+        const forced = installOfficialSkill({ ...target, force: true });
+        expect(forced).toMatchObject({ installed: true, updated: true, customized: false });
         expect(fs.readFileSync(first.path, 'utf-8')).toContain(OFFICIAL_SKILL_DOCS_URL);
     });
 
@@ -237,10 +276,36 @@ describe('mcp.skills config', () => {
         const skillPath = path.join(cwd, '.claude', 'skills', OFFICIAL_SKILL_NAME, 'SKILL.md');
         expect(fs.existsSync(skillPath)).toBe(true);
 
-        // Existing files are preserved unless the config forces an overwrite.
+        const released = new Date(OFFICIAL_SKILL_RELEASED_AT);
+        const beforeRelease = new Date(released.getTime() - 60_000);
+        const afterRelease = new Date(released.getTime() + 60_000);
+
+        // A local edit newer than the official release is preserved.
         fs.writeFileSync(skillPath, 'edited by the user', 'utf-8');
+        fs.utimesSync(skillPath, afterRelease, afterRelease);
         await task.run(ctx);
         expect(fs.readFileSync(skillPath, 'utf-8')).toBe('edited by the user');
+
+        // An older file whose contents differ is outdated: check warns, sync refreshes.
+        fs.writeFileSync(skillPath, 'old official skill', 'utf-8');
+        fs.utimesSync(skillPath, beforeRelease, beforeRelease);
+        const warnings: { message: string; id?: string }[] = [];
+        await task.run({
+            ...ctx,
+            check: true,
+            warn: (message: string, id?: string) => warnings.push({ message, id }),
+        } as SyncContext);
+        expect(warnings).toContainEqual({
+            message: expect.stringContaining('outdated'),
+            id: 'skills.outdated',
+        });
+        expect(fs.readFileSync(skillPath, 'utf-8')).toBe('old official skill');
+        await task.run(ctx);
+        expect(fs.readFileSync(skillPath, 'utf-8')).toContain(OFFICIAL_SKILL_DOCS_URL);
+
+        // `force` rewrites even a newer local edit.
+        fs.writeFileSync(skillPath, 'edited again', 'utf-8');
+        fs.utimesSync(skillPath, afterRelease, afterRelease);
         await task.run({
             ...ctx,
             config: { mcp: { skills: { agents: ['claude'], force: true } } },
@@ -335,6 +400,8 @@ describe('mcp.skills config', () => {
                     kind: 'official',
                     path: path.join(cwd, '.claude', 'skills', OFFICIAL_SKILL_NAME, 'SKILL.md'),
                     exists: false,
+                    outdated: false,
+                    customized: false,
                 },
             ]);
         } finally {

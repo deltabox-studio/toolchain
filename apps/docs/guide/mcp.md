@@ -94,12 +94,15 @@ dbx skills --official                       # install for every builtin agent
 dbx skills --official --provider claude     # one agent
 dbx skills --official --provider vscode --scope global
 dbx skills --official --provider custom --dir ./tools/agent
-dbx skills --official --force               # overwrite an existing skill
+dbx skills --official --force               # rewrite even a local edit
 ```
 
-Installs are idempotent: an existing skill file is left untouched unless
-`--force` is passed, so local edits are preserved. `--json` prints the status or
-write results. `--dir` is only valid with `--provider custom`, and a relative
+Installs are idempotent and content-aware: an up-to-date file is left untouched,
+an outdated official skill (different contents written before the current
+release) is refreshed, and a file written after the release is treated as a local
+edit and preserved unless `--force` is passed. `dbx skills` reports `outdated`
+and `modified` files, and its JSON includes each file's `updatedAt` write time.
+`--json` prints the status or write results. `--dir` is only valid with `--provider custom`, and a relative
 `--dir` is resolved against the effective `--cwd` root.
 
 ### Automatic installation
@@ -143,8 +146,8 @@ import {
     resolveMcpSkillsConfig,
 } from '@deltabox/toolchain/mcp';
 
-checkSkill({ agent: 'claude', cwd }); // { path, exists }
-installOfficialSkill({ agent: 'claude', cwd }); // writes only when missing
+checkSkill({ agent: 'claude', cwd }); // { path, exists, outdated, customized, updatedAt }
+installOfficialSkill({ agent: 'claude', cwd }); // installs or refreshes an outdated skill
 installSkill({ agent: 'vscode', scope: 'global', force: true });
 resolveMcpSkillsConfig(config); // the configured agents/scope, or undefined
 ```

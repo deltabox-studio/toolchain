@@ -4252,7 +4252,7 @@
                 "force": {
                     "default": false,
                     "type": "boolean",
-                    "description": "Overwrite an existing skill file (default: keep it)."
+                    "description": "Overwrite an existing skill file even when it looks locally modified (default: refresh outdated official skills only)."
                 },
                 "enabled": {
                     "description": "Enable/disable this section (default: enabled when defined).",

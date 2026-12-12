@@ -1860,7 +1860,8 @@ export interface ToolchainMcpSkillsConfig {
     /** Custom directory to write the skill into (with `agents: ['custom']`). */
     dir?: string;
     /**
-     * Overwrite an existing skill file (default: keep it).
+     * Overwrite an existing skill file even when it looks locally modified (default: refresh outdated
+     * official skills only).
      *
      * @default false
      */

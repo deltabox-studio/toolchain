@@ -3,9 +3,9 @@
  *
  * The skill is documentation-only: it points an agent at the published
  * `llms.txt` bundle so it reads the current docs before answering or editing.
- * Installation is additive and idempotent — an existing skill file is left
- * untouched unless `force` is set, so a user's edits are never overwritten by
- * accident.
+ * Installation is idempotent: up-to-date files are left untouched, outdated
+ * official skills are refreshed, and files edited after the official release are
+ * preserved unless `force` is set.
  */
 
 import fs from 'node:fs';
@@ -33,6 +33,16 @@ export const OFFICIAL_SKILL_NAME = 'deltabox-toolchain';
 
 /** The published documentation bundle the skill points an agent at. */
 export const OFFICIAL_SKILL_DOCS_URL = 'https://toolchain.dbx.studio/llms.txt';
+
+/**
+ * When the current official skill content was published.
+ *
+ * An installed file whose contents differ and whose write time is older than
+ * this date is an old official skill and is refreshed automatically. A file
+ * written after this date is treated as a local edit and preserved unless
+ * `force` is set. Bump this whenever {@link renderOfficialSkill} changes.
+ */
+export const OFFICIAL_SKILL_RELEASED_AT = '2026-12-12T00:00:00.000Z';
 
 /** A skill flavor: the official docs skill or the MCP tool skill. */
 export type McpSkillKind = 'official' | 'mcp';
@@ -63,16 +73,24 @@ export interface McpSkillStatus {
     /** The absolute `SKILL.md`/instructions path. */
     path: string;
     exists: boolean;
+    /** Whether the installed contents differ from the current skill. */
+    outdated: boolean;
+    /** Whether the file differs but was written after the official release (likely local edits). */
+    customized: boolean;
+    /** The installed file's last write time (ISO), when it exists. */
+    updatedAt?: string;
 }
 
 export interface InstallMcpSkillOptions extends McpSkillTarget {
-    /** Overwrite an existing skill file. @default `false` */
+    /** Overwrite an existing skill file even when it is current or customized. @default `false` */
     force?: boolean;
 }
 
 export interface InstallMcpSkillResult extends McpSkillStatus {
-    /** Whether this call wrote the file. */
+    /** Whether this call wrote the file (new or refreshed). */
     installed: boolean;
+    /** Whether an existing file was refreshed. */
+    updated: boolean;
 }
 
 /** The resolved `toolchain.mcp.skills` settings. */
@@ -276,26 +294,73 @@ function resolveSkillTarget(target: McpSkillTarget): {
     };
 }
 
-/** Check whether a skill is already installed for an agent/location. */
+/** Compare skill text without treating CRLF/LF churn as a content change. */
+function normalizeSkillText(text: string): string {
+    return text.replace(/\r\n/g, '\n');
+}
+
+/** The expected body for a skill flavor. */
+function skillContent(kind: McpSkillKind, provider: McpProvider): string {
+    return kind === 'official' ? renderOfficialSkill() : renderSkill(provider.id);
+}
+
+/** Check whether a skill is installed and whether its contents are current. */
 export function checkSkill(target: McpSkillTarget): McpSkillStatus {
     const { provider, kind, file } = resolveSkillTarget(target);
-    return { agent: provider.id, kind, path: file, exists: fs.existsSync(file) };
+    if (!fs.existsSync(file)) {
+        return {
+            agent: provider.id,
+            kind,
+            path: file,
+            exists: false,
+            outdated: false,
+            customized: false,
+        };
+    }
+    const stat = fs.statSync(file);
+    const existing = fs.readFileSync(file, 'utf-8');
+    const differs =
+        normalizeSkillText(existing) !== normalizeSkillText(skillContent(kind, provider));
+    // An older official skill is safe to refresh. A file written after the
+    // official release is likely a local edit, so keep it unless forced.
+    const customized = differs && stat.mtimeMs > Date.parse(OFFICIAL_SKILL_RELEASED_AT);
+    return {
+        agent: provider.id,
+        kind,
+        path: file,
+        exists: true,
+        outdated: differs && !customized,
+        customized,
+        updatedAt: stat.mtime.toISOString(),
+    };
 }
 
 /**
- * Install a skill only when missing. Existing files are preserved unless
- * `force` is true.
+ * Install a skill when missing, outdated, or `force`d.
+ *
+ * Up-to-date files are left untouched. Outdated official files are refreshed;
+ * files modified after the official release are treated as local edits and are
+ * preserved unless `force` is true.
  */
 export function installSkill(options: InstallMcpSkillOptions): InstallMcpSkillResult {
     const status = checkSkill(options);
-    if (status.exists && options.force !== true) {
-        return { ...status, installed: false };
+    const shouldWrite = !status.exists || status.outdated || options.force === true;
+    if (!shouldWrite) {
+        return { ...status, installed: false, updated: false };
     }
     const { provider } = resolveSkillTarget(options);
-    const content = status.kind === 'official' ? renderOfficialSkill() : renderSkill(provider.id);
+    const content = skillContent(status.kind, provider);
     fs.mkdirSync(path.dirname(status.path), { recursive: true });
     fs.writeFileSync(status.path, content, 'utf-8');
-    return { ...status, exists: true, installed: true };
+    return {
+        ...status,
+        exists: true,
+        outdated: false,
+        customized: false,
+        updatedAt: new Date().toISOString(),
+        installed: true,
+        updated: status.exists,
+    };
 }
 
 /** Install the official docs skill (optionally forcing an overwrite). */
@@ -305,7 +370,7 @@ export function installOfficialSkill(
     return installSkill({ ...options, kind: 'official' });
 }
 
-/** Install multiple skill targets, skipping ones that already exist. */
+/** Install multiple skill targets, refreshing outdated files. */
 export function installSkills(
     targets: readonly Omit<InstallMcpSkillOptions, 'kind'>[]
 ): InstallMcpSkillResult[] {

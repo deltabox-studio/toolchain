@@ -3041,7 +3041,7 @@ Custom directory to write the skill into (with `agents: ['custom']`).
 - **Type**: `boolean`
 - **Default**: `false`
 
-Overwrite an existing skill file (default: keep it).
+Overwrite an existing skill file even when it looks locally modified (default: refresh outdated official skills only).
 
 #### `enabled`
 

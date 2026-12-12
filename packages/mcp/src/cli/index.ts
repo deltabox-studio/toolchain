@@ -146,7 +146,8 @@ function skillsCommand() {
         options: [
             {
                 flags: '--official',
-                description: 'Install the official dbx docs skill (only when missing).',
+                description:
+                    'Install or refresh the official dbx docs skill (up-to-date files are kept).',
             },
             {
                 flags: '--provider <id>',
@@ -156,7 +157,11 @@ function skillsCommand() {
             { flags: '--scope <scope>', description: 'project (default) or global.' },
             { flags: '--cwd <dir>', description: 'Project root (default: cwd).' },
             { flags: '--dir <dir>', description: 'Custom directory (for --provider custom).' },
-            { flags: '--force', description: 'Overwrite an existing skill file.' },
+            {
+                flags: '--force',
+                description:
+                    'Overwrite an existing skill even when it is current or locally modified.',
+            },
             { flags: '--json', description: 'Print the status/results as JSON.' },
         ],
         run: async (opts, context) => {
@@ -193,9 +198,15 @@ function skillsCommand() {
                     return;
                 }
                 for (const status of statuses) {
-                    logger.info(
-                        `${status.exists ? 'installed' : 'missing  '} ${status.agent.padEnd(9)} ${status.path}`
-                    );
+                    const state = !status.exists
+                        ? 'missing  '
+                        : status.outdated
+                          ? 'outdated '
+                          : status.customized
+                            ? 'modified '
+                            : 'installed';
+                    const written = status.updatedAt ? `  ${status.updatedAt}` : '';
+                    logger.info(`${state} ${status.agent.padEnd(9)} ${status.path}${written}`);
                 }
                 return;
             }
@@ -212,10 +223,16 @@ function skillsCommand() {
                 return;
             }
             for (const result of results) {
-                if (result.installed) {
+                if (result.updated) {
+                    logger.success(`skill updated for ${result.agent}: ${result.path}`);
+                } else if (result.installed) {
                     logger.success(`skill installed for ${result.agent}: ${result.path}`);
+                } else if (result.customized) {
+                    logger.warn(
+                        `skill modified locally for ${result.agent}; kept it (pass --force to overwrite): ${result.path}`
+                    );
                 } else {
-                    logger.info(`skill already present for ${result.agent}: ${result.path}`);
+                    logger.info(`skill already up to date for ${result.agent}: ${result.path}`);
                 }
             }
         },
