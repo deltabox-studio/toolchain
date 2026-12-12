@@ -108,6 +108,8 @@ Release notes [here](https://github.com/deltabox-studio/toolchain/releases/tag/v
 See v2 to v3 migration guide at [toolchain.dbx.studio](https://toolchain.dbx.studio/guide/migrations/v2-v3).
 Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHANGELOG.md#300-december-2026).
 
+<!-- release:start -->
+
 <details>
 <summary>Chores</summary>
 
