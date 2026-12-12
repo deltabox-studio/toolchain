@@ -19,18 +19,18 @@ export const BUNDLED_DBX_VERSION = String(rootPkg.version);
 /**
  * The Marketplace version for an extension package version.
  *
- * VS Code Marketplace versions must be `major.minor.patch`: semver pre-release
- * tags are rejected and a deleted version can never be recreated. The mapping
- * keeps pre-releases monotonic while leaving room for the stable line:
+ * Stable releases use the package version directly. Pre-releases are mapped to
+ * a numeric patch because the Marketplace rejects semver pre-release tags:
  *
  *   X.Y.Z-beta.N  ->  X.Y.(Z * 1000 + N + 1)
- *   X.Y.Z         ->  X.Y.(Z * 1000 + 20)
- *
- * The stable offset starts after the current beta cycle: `3.0.0-beta.18`
- * publishes as `3.0.19`, so stable `3.0.0` publishes as `3.0.20`. Keeping the
- * same `X.Y` line also leaves later patch releases above their pre-releases.
+ *   X.Y.Z         ->  X.Y.Z
  */
-const STABLE_PATCH_OFFSET = 20;
+const LEGACY_STABLE_MARKETPLACE: Record<string, string> = {
+    // `3.0.0` was published as `3.0.20` before the manifests were aligned with
+    // the Marketplace version. Keep recognising it for already-installed
+    // extensions; it does not affect publishing.
+    '3.0.0': '3.0.20',
+};
 
 export function marketplaceVersion(version: string): string {
     const match = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/.exec(version);
@@ -40,7 +40,7 @@ export function marketplaceVersion(version: string): string {
         );
     }
     const [, major, minor, patch, prerelease] = match;
-    if (!prerelease) return `${major}.${minor}.${Number(patch) * 1000 + STABLE_PATCH_OFFSET}`;
+    if (!prerelease) return version;
     const counter = Number.parseInt(/(\d+)$/.exec(prerelease)?.[1] ?? '0', 10);
     return `${major}.${minor}.${Number(patch) * 1000 + counter + 1}`;
 }
@@ -53,6 +53,7 @@ export function marketplaceVersion(version: string): string {
  */
 export function extensionVersionMatches(expected: string, installed: string): boolean {
     if (expected === installed) return true;
+    if (LEGACY_STABLE_MARKETPLACE[expected] === installed) return true;
     try {
         return marketplaceVersion(expected) === installed;
     } catch {
