@@ -635,8 +635,10 @@ export function defaultWorkflows(
                                 'git add -- "*package.json" "*CHANGELOG.md"',
                                 // One-time changelog intro/source files are removed
                                 // by the afterVersion hook after being baked into
-                                // CHANGELOG.md; stage their deletion too.
-                                'git add -A -- "CHANGELOG.*.md"',
+                                // CHANGELOG.md; stage their deletion too. Skip the
+                                // pathspec when none exist: `git add` fails on an
+                                // unmatched glob under `set -e`.
+                                'if compgen -G "CHANGELOG.*.md" >/dev/null; then git add -A -- CHANGELOG.*.md; fi',
                                 // The changelog run also refreshes the toolchain
                                 // versions recorded in every workspace manifest.
                                 'git add -- .dbx/toolchain/manifest.json "**/.dbx/toolchain/manifest.json"',
