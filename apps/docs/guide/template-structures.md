@@ -479,7 +479,9 @@ Highlighted files are the template-specific ones.
 ## Vite+ provider templates
 
 These are delegated to `vp create`; the exact files can change between Vite+
-versions. The trees below show the current built-in layouts.
+versions. The trees below show the current built-in layouts. They are online
+templates: list, inspect or create them with `--online` (without it they are not
+resolved and `vp` is never spawned).
 
 ### `vite-plus` (interactive)
 

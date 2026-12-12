@@ -1004,6 +1004,11 @@ export function isValidPackageName(name: string): boolean {
     return /^[a-z0-9][a-z0-9._-]*$/.test(name) && name !== '.' && name !== '..';
 }
 
+/** Whether a value is a valid npm scope (`@scope`). */
+export function isValidNpmScope(scope: string): boolean {
+    return /^@[a-z0-9][a-z0-9._-]*$/.test(scope);
+}
+
 /** A filesystem path with symlinks resolved, or `undefined` when it cannot be. */
 function realPath(value: string): string | undefined {
     try {

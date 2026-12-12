@@ -20,13 +20,14 @@ import {
     findRootOxcFiles,
     hasCatalog,
     isProjectTemplateId,
+    isValidNpmScope,
     isValidPackageName,
     SCAFFOLD_CATALOG,
     upsertWorkspaceTsconfig,
     workspaceDirForTsconfig,
     writeGeneratedFiles,
 } from '@deltabox/toolchain/project';
-import { isIgnoredPath, readJsonAt, spawnCross } from '@deltabox/toolchain/shared/node';
+import { isIgnoredPath, logger, readJsonAt, spawnCross } from '@deltabox/toolchain/shared/node';
 import { type GeneratedFile } from '@deltabox/toolchain/shared/types';
 import { applyReplacements, type Replacements } from '@deltabox/toolchain/shared/utils';
 import { runVp } from 'vite-plugin-dbx';
@@ -104,6 +105,8 @@ export interface ScaffoldResult {
     written: string[];
     /** The `vp` exit code when the template was created through Vite+. */
     code?: number;
+    /** The child's error output (eg. a spawn failure) when `vp` failed. */
+    error?: string;
     /** The action ids that were run after scaffolding. */
     ranActions?: string[];
 }
@@ -222,7 +225,7 @@ function validateBuiltinInputs(
             `invalid project name "${name}" (use a lowercase npm package name: letters, digits, ".", "_" or "-").`
         );
     }
-    if (scope !== undefined && !/^@[a-z0-9][a-z0-9._-]*$/.test(scope)) {
+    if (scope !== undefined && !isValidNpmScope(scope)) {
         throw new Error(`invalid npm scope "${scope}" (expected @scope with a lowercase name).`);
     }
     if (
@@ -416,6 +419,23 @@ function scaffoldBuiltin(template: Template, options: ScaffoldOptions): Scaffold
     return { written };
 }
 
+/**
+ * Derive the runtime entry/output from a local template's `scripts.start`
+ * (`node dist/index.js` -> `dist/index.js`, output `dist`). Returns `undefined`
+ * for a script that does not name a runnable file.
+ */
+function startEntry(
+    scripts: Record<string, string> | undefined
+): { entry: string; output: string } | undefined {
+    const start = scripts?.start?.trim();
+    if (!start) return undefined;
+    const match = start.match(/^(?:node|bun)\s+(?:--\S+\s+)*["']?([^"'\s]+)["']?/);
+    const entry = match?.[1]?.replace(/\\/g, '/').replace(/^\.\//, '');
+    if (!entry || entry.startsWith('-')) return undefined;
+    const dir = path.posix.dirname(entry);
+    return { entry, output: dir === '.' ? '.' : dir };
+}
+
 /** Copy a local template directory, resolving tokens in paths + contents. */
 function scaffoldLocal(template: Template, options: ScaffoldOptions): ScaffoldResult {
     const dir = template.dir;
@@ -470,7 +490,42 @@ function scaffoldLocal(template: Template, options: ScaffoldOptions): ScaffoldRe
         fs.writeFileSync(file.target, file.content);
         written.push(file.target);
     }
+    if (options.containerize) {
+        const pkg = readJsonAt<{
+            scripts?: Record<string, string>;
+            packageManager?: string;
+        }>(root, 'package.json');
+        if (!pkg?.scripts?.start?.trim()) {
+            logger.warn(
+                `local template "${template.id}" has no package.json scripts.start; skipping --containerize (no Docker artifacts written).`
+            );
+        } else {
+            const entry = startEntry(pkg.scripts);
+            const projectName = String(tokens.name ?? path.basename(root));
+            const packageManager =
+                textToken(tokens.packageManager) ??
+                (typeof pkg.packageManager === 'string'
+                    ? pkg.packageManager.split('@')[0]
+                    : undefined);
+            written.push(
+                ...writeDockerFiles({
+                    cwd: root,
+                    projectName,
+                    ...(packageManager ? { packageManager } : {}),
+                    ...(entry ? { entry: entry.entry, output: entry.output } : {}),
+                    compose: true,
+                    force: overwrite,
+                })
+            );
+        }
+    }
     return { written };
+}
+
+/** A non-empty token as a string. */
+function textToken(value: unknown): string | undefined {
+    if (value === undefined || value === null || value === '') return undefined;
+    return String(value);
 }
 
 /** Delegate an online/Vite+ template to `vp create`. */
@@ -485,6 +540,13 @@ async function scaffoldViaVp(
     template: Template,
     options: ScaffoldOptions
 ): Promise<ScaffoldResult> {
+    // `vp create` runs in the output directory; creating it first keeps a
+    // missing `--out` from surfacing as a child-process ENOENT.
+    try {
+        fs.mkdirSync(options.cwd, { recursive: true });
+    } catch (error) {
+        throw new Error(`could not create the output directory ${options.cwd}: ${String(error)}`);
+    }
     const locate = sourceLocate(template);
     const args = ['create'];
     if (locate) args.push(locate);
@@ -507,7 +569,9 @@ async function scaffoldViaVp(
         if (result.stdout) process.stderr.write(result.stdout);
         if (result.stderr) process.stderr.write(result.stderr);
     }
-    if (result.code !== 0 || !options.containerize) return { written: [], code: result.code };
+    const error = result.code !== 0 && result.stderr.trim() ? result.stderr.trim() : undefined;
+    if (result.code !== 0 || !options.containerize)
+        return { written: [], code: result.code, ...(error ? { error } : {}) };
 
     // `vp create` writes into a folder named after the project (or the current
     // directory for an interactive create); write the Docker artifacts there.

@@ -208,9 +208,18 @@ describe('emulate: CLI + templates', () => {
                 { id: string; variables?: { name: string }[]; actions?: { id: string }[] }[]
             >(ws, ['template', 'list', '--json', '--cwd', ws]);
             const ids = templates.map(t => t.id);
-            expect(ids).toEqual(
-                expect.arrayContaining(['project', 'monorepo', 'vite-plus-application'])
-            );
+            expect(ids).toEqual(expect.arrayContaining(['project', 'monorepo']));
+            // Vite+ builtins delegate to `vp create`, so they are online-only.
+            expect(ids).not.toContain('vite-plus-application');
+            const online = await dbxJson<{ id: string }[]>(ws, [
+                'template',
+                'list',
+                '--json',
+                '--online',
+                '--cwd',
+                ws,
+            ]);
+            expect(online.map(t => t.id)).toContain('vite-plus-application');
             const project = templates.find(t => t.id === 'project')!;
             expect(project.variables?.map(v => v.name)).toEqual(
                 expect.arrayContaining(['name', 'packageManager', 'includeConfig'])
@@ -637,7 +646,9 @@ describe('emulate: CLI + templates', () => {
             const initPkg = readJson<{ name: string; packageManager: string }>(
                 path.join(init, 'package.json')
             );
-            expect(initPkg.name).toBe('@pkgroot/demo');
+            // The package manager is inherited, but a new --out directory is not
+            // the parent project: it does not inherit its scope/name identity.
+            expect(initPkg.name).toBe('demo');
             expect(initPkg.packageManager).toBe('pnpm@10.11.1');
 
             const create = path.join(ws, 'create');

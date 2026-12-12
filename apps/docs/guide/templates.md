@@ -24,7 +24,7 @@ Every template declares a `kind`, used by `template list --kind` and
 ```sh
 dbx template list
 dbx template list --kind application   # filter by kind
-dbx template list --online             # also resolve npm/git sources
+dbx template list --online             # also resolve Vite+/npm/git sources
 dbx template list --registry           # only the .dbx/toolchain sources
 dbx template list --json               # machine-readable (used by the editor)
 
@@ -34,7 +34,9 @@ dbx create --template mytpl --name myapp --var port=4000
 ```
 
 With no `--template`, `create --kind <kind>` picks the first matching template.
-An unlisted `--template` id is treated as a Vite+ template (`vp create <id>`).
+Pass `--online` to treat an unlisted `--template` id as a Vite+ template
+(`vp create <id>`); without it an unknown id is rejected. The Vite+ builtins and
+npm/git sources also require `--online` (see [Online templates](#online-templates)).
 On an interactive terminal, a bare `dbx create` (no `--template`/`--kind`/`--name`)
 prompts for the template, name and scope instead (Ctrl-C cancels).
 
@@ -79,7 +81,9 @@ There is no Turbo (Vite Task replaces it). They ask for a **package manager**
 (default `yarn`) and write that manager's catalog file (see
 [Package catalogs](/guide/catalogs)).
 
-The `vite-plus*` builtins delegate to `vp create` and need network access.
+The `vite-plus*` builtins delegate to `vp create` and need network access. They
+are only listed, resolved and created when `--online` is passed, just like the
+npm/git sources (see [Online templates](#online-templates)).
 
 The root-oriented builtins (`project`, `application`, `monorepo`,
 `monorepo-example`, and the quality-of-life templates) write the Oxc `fmt` /
@@ -224,6 +228,15 @@ dbx template add git:https://github.com/myapp/tpl.git
 dbx template remove local:./templates    # drop a source
 ```
 
+`template init --kind` and `template add --type`/`--kind` accept only the
+documented kinds and source types (`project`, `workspace`, `application`,
+`folder`, `tooling`, `pipeline`; and `builtin`, `local`, `npm`, `git`,
+`vite-plus`, `remote`). An unknown value is rejected instead of being written.
+
+`dbx create --containerize` also writes Docker artifacts for a local template
+when its `package.json` has a runnable `scripts.start`; without one it warns and
+writes no Docker files.
+
 `template add` records them in `.dbx/toolchain/templates.json`; `template remove`
 takes an id or a `type:locate` key. Sources can also be declared in the config:
 
@@ -285,7 +298,9 @@ template.
 
 ## Online templates
 
-Online sources are resolved with `--online` (or `dbx template add`):
+Online sources are resolved with `--online` (or recorded with `dbx template add`).
+This applies to `template list`/`template info` and to `create`: without the flag
+a Vite+, npm or git template is not found and `vp` is never spawned.
 
 - **npm** — a published create package whose `package.json` has a
   `createConfig.templates` (or `dbx.templates`) manifest. Scoped

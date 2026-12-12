@@ -156,7 +156,14 @@ export async function loadTemplates(options: LoadTemplatesOptions): Promise<Temp
         out.push(template);
     };
 
-    if (options.builtin !== false) for (const template of BUILTIN_TEMPLATES) add(template);
+    if (options.builtin !== false) {
+        // Vite+ builtins delegate to `vp create` and are online sources, so they
+        // are only listed/resolved when the caller opted in with `--online`.
+        for (const template of BUILTIN_TEMPLATES) {
+            if (template.online && options.online !== true) continue;
+            add(template);
+        }
+    }
 
     // Global templates/sources: local search paths (default
     // `~/.dbx/toolchain/.registry/templates`) plus remote registry URLs. The
@@ -217,7 +224,10 @@ export async function resolveTemplateSources(
             }
             case 'builtin': {
                 const builtin = BUILTIN_TEMPLATES.find(candidate => candidate.id === source.locate);
-                if (builtin) add(source.id ? { ...builtin, id: source.id } : builtin);
+                // A Vite+ builtin is an online source (it runs `vp create`).
+                if (builtin && (!builtin.online || options.online)) {
+                    add(source.id ? { ...builtin, id: source.id } : builtin);
+                }
                 break;
             }
             case 'local': {
@@ -227,13 +237,19 @@ export async function resolveTemplateSources(
                 )) {
                     // A source registered with `--kind` overrides the manifest
                     // (the manifest describes the contents; the registration
-                    // says how the project uses it).
-                    add(source.kind ? { ...template, kind: source.kind } : template);
+                    // says how the project uses it). The registered display name
+                    // likewise wins over the manifest name.
+                    add({
+                        ...template,
+                        ...(source.name ? { name: source.name } : {}),
+                        ...(source.kind ? { kind: source.kind } : {}),
+                    });
                 }
                 break;
             }
             case 'git': {
-                add(gitTemplate(source));
+                // Creating from a repository runs `vp create`, so it is online.
+                if (options.online) add(gitTemplate(source));
                 break;
             }
             case 'npm': {
@@ -247,6 +263,8 @@ export async function resolveTemplateSources(
                 break;
             }
             case 'vite-plus': {
+                // Vite+ always runs `vp create`: only resolve it when online.
+                if (!options.online) break;
                 add({
                     id: source.id ?? 'vite-plus',
                     name: source.name ?? 'Vite+ app',

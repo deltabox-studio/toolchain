@@ -133,6 +133,196 @@ describe('file-server regression', () => {
     });
 });
 
+describe('project init output and metadata', () => {
+    const rootTokens = {
+        name: 'root-name',
+        scope: '@root',
+        description: 'Root description',
+        author: 'Root Author <root@example.com>',
+        repo: 'https://github.com/root/root',
+    };
+
+    function findCommand(name: string) {
+        const command = projectCommands().find(candidate => candidate.name === name);
+        if (!command?.run) throw new Error(`missing ${name}`);
+        return command;
+    }
+
+    async function readPackage(dir: string): Promise<Record<string, unknown>> {
+        return JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf-8')) as Record<
+            string,
+            unknown
+        >;
+    }
+
+    it('does not inherit the parent identity for --out <subdir>', async () => {
+        const root = makeTmp();
+        const out = path.join(root, 'nested');
+
+        await findCommand('project init').run(
+            { out, projectConfig: false },
+            {
+                cwd: root,
+                projectType: 'project',
+                config: {
+                    project: {
+                        name: 'root-name',
+                        scope: '@root',
+                        description: 'Root description',
+                    },
+                },
+                tokens: rootTokens,
+            }
+        );
+
+        const pkg = await readPackage(out);
+        expect(pkg.name).toBe('nested');
+        expect(pkg.description).toBeUndefined();
+        expect(pkg.author).toBeUndefined();
+        expect(pkg.repository).toBeUndefined();
+    });
+
+    it('does not inherit the parent identity for a monorepo --out <subdir>', async () => {
+        const root = makeTmp();
+        const out = path.join(root, 'nested');
+
+        await findCommand('project init monorepo').run(
+            { out, projectConfig: false },
+            {
+                cwd: root,
+                projectType: 'project',
+                config: {
+                    project: {
+                        name: 'root-name',
+                        scope: '@root',
+                        description: 'Root description',
+                    },
+                },
+                tokens: rootTokens,
+            }
+        );
+
+        const pkg = await readPackage(out);
+        expect(pkg.name).toBe('nested');
+        expect(pkg.description).toBeUndefined();
+        expect(pkg.author).toBeUndefined();
+        expect(pkg.repository).toBeUndefined();
+    });
+
+    it('still inherits project.name when scaffolding exactly in place', async () => {
+        const root = makeTmp();
+        await findCommand('project init').run(
+            { projectConfig: false },
+            {
+                cwd: root,
+                projectType: 'project',
+                config: { project: { name: 'root-name', scope: '@root' } },
+                tokens: rootTokens,
+            }
+        );
+
+        const pkg = await readPackage(root);
+        expect(pkg.name).toBe('@root/root-name');
+        expect(pkg.description).toBe('Root description');
+    });
+});
+
+describe('project init validation', () => {
+    function findCommand(name: string) {
+        const command = projectCommands().find(candidate => candidate.name === name);
+        if (!command?.run) throw new Error(`missing ${name}`);
+        return command;
+    }
+
+    const context = (cwd: string) => ({
+        cwd,
+        projectType: 'project' as const,
+        config: {},
+        tokens: {},
+    });
+
+    it('rejects an invalid --name before writing', async () => {
+        const root = makeTmp();
+        const out = path.join(root, 'x');
+
+        await expect(
+            findCommand('project init').run(
+                { name: 'Bad Name', out, projectConfig: false },
+                context(root)
+            )
+        ).rejects.toThrow(/invalid project name "Bad Name"/);
+        expect(fs.existsSync(path.join(out, 'package.json'))).toBe(false);
+    });
+
+    it('rejects an invalid --scope before writing', async () => {
+        const root = makeTmp();
+        const out = path.join(root, 'x');
+
+        await expect(
+            findCommand('project init').run(
+                { name: 'app', scope: '@Bad Scope', out, projectConfig: false },
+                context(root)
+            )
+        ).rejects.toThrow(/invalid npm scope "@Bad Scope"/);
+        expect(fs.existsSync(path.join(out, 'package.json'))).toBe(false);
+    });
+
+    it('rejects a name derived from an invalid output directory', async () => {
+        const root = makeTmp();
+        const out = path.join(root, 'my app');
+
+        await expect(
+            findCommand('project init monorepo').run({ out, projectConfig: false }, context(root))
+        ).rejects.toThrow(/invalid project name "my app"/);
+        expect(fs.existsSync(path.join(out, 'package.json'))).toBe(false);
+    });
+
+    it('rejects an invalid workspace name or directory', async () => {
+        const root = makeTmp();
+
+        await expect(
+            findCommand('project init workspace').run(
+                { name: 'my ws', scope: '@app', root, dir: 'packages/my ws' },
+                context(root)
+            )
+        ).rejects.toThrow(/invalid project name "my ws"/);
+
+        await expect(
+            findCommand('project init workspace').run(
+                { name: 'web', scope: '@app', root, dir: 'packages/my ws' },
+                context(root)
+            )
+        ).rejects.toThrow(/invalid workspace directory "packages\/my ws"/);
+        expect(fs.existsSync(path.join(root, 'packages'))).toBe(false);
+    });
+});
+
+describe('project config --type validation', () => {
+    it('rejects an invalid type before writing any config', async () => {
+        const root = makeTmp();
+        fs.writeFileSync(
+            path.join(root, 'package.json'),
+            JSON.stringify({ name: 'app', private: true })
+        );
+        const command = projectCommands().find(candidate => candidate.name === 'project config');
+        if (!command?.run) throw new Error('missing project config');
+
+        await expect(
+            command.run(
+                { cwd: root, type: 'bogus', json: true },
+                {
+                    cwd: root,
+                    projectType: 'project',
+                    config: {},
+                    tokens: {},
+                }
+            )
+        ).rejects.toThrow(/invalid project type "bogus"/);
+        expect(fs.existsSync(path.join(root, 'dbx.config.ts'))).toBe(false);
+        expect(fs.existsSync(path.join(root, '.dbx'))).toBe(false);
+    });
+});
+
 describe('project init --no-project-config', () => {
     it('registers the local flag instead of the global --no-config', () => {
         for (const name of ['project init', 'project init monorepo', 'project init workspace']) {

@@ -51,9 +51,9 @@ describe('template registry', () => {
     it('lists the builtin templates offline', async () => {
         const templates = await loadTemplates({ cwd: makeTmp() });
         const ids = templates.map(template => template.id);
-        expect(ids).toEqual(
-            expect.arrayContaining(['project', 'monorepo', 'workspace', 'vite-plus'])
-        );
+        expect(ids).toEqual(expect.arrayContaining(['project', 'monorepo', 'workspace']));
+        // Vite+ is an online source and is only listed with --online.
+        expect(ids).not.toContain('vite-plus');
         expect(BUILTIN_TEMPLATES.length).toBeGreaterThanOrEqual(4);
     });
 
@@ -69,6 +69,18 @@ describe('template registry', () => {
         });
         const found = templates.find(template => template.name === 'My template');
         expect(found?.kind).toBe('project');
+    });
+
+    it('applies a registered display name to a local source', async () => {
+        const root = makeTmp();
+        const tpl = path.join(root, 'mytpl');
+        writeTemplate(tpl, { name: 'Manifest name' }, { 'README.md': '# {{name}}' });
+
+        const templates = await loadTemplates({
+            cwd: root,
+            sources: [{ type: 'local', locate: tpl, name: 'Custom label' }],
+        });
+        expect(templates.find(template => template.id === 'mytpl')?.name).toBe('Custom label');
     });
 
     it('loads a remote source registry recursively', async () => {
@@ -182,6 +194,42 @@ describe('create CLI', () => {
                 { cwd: out, projectType: 'project', config: {}, tokens: {} }
             )
         ).rejects.toThrow(/not found/);
+    });
+
+    it('does not inherit the parent name or scope for a new --out directory', async () => {
+        const command = templateCommands().find(candidate => candidate.name === 'create');
+        if (!command?.run) throw new Error('missing create command');
+        const root = makeTmp();
+        const out = path.join(root, 'child');
+
+        await command.run(
+            { template: 'project', out, json: true, var: ['includeConfig=no'] },
+            {
+                cwd: root,
+                projectType: 'project',
+                config: { project: { name: 'root-name', scope: '@root' } },
+                tokens: { name: 'root-name', scope: '@root' },
+            }
+        );
+
+        const pkg = JSON.parse(fs.readFileSync(path.join(out, 'package.json'), 'utf8')) as {
+            name: string;
+        };
+        expect(pkg.name).toBe('child');
+    });
+
+    it('updates an already registered local source instead of failing', async () => {
+        const command = templateCommands().find(candidate => candidate.name === 'template add');
+        if (!command?.run) throw new Error('missing template add command');
+        const root = makeTmp();
+        const tpl = path.join(root, 'tpl');
+        writeTemplate(tpl, { name: 'Tpl' }, { 'README.md': '# {{name}}' });
+        const context = { cwd: root, projectType: 'project' as const, config: {}, tokens: {} };
+
+        await command.run({ source: tpl, global: false, json: true }, context);
+        await expect(
+            command.run({ source: tpl, global: false, json: true }, context)
+        ).resolves.toBeUndefined();
     });
 });
 
