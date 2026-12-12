@@ -1,8 +1,34 @@
 # Changelog
 
-## 3.0.0 (December 2026)
+## 3.0.21 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Deps
+- Patch the open `Dependabot` alerts ([#e4871e3](https://github.com/deltabox-studio/toolchain/commit/e4871e3) by [T0chi](https://github.com/T0chi))
+
+#### Vscode
+- Align extension versions with the `Marketplace` ([#8042bfd](https://github.com/deltabox-studio/toolchain/commit/8042bfd) by [T0chi](https://github.com/T0chi))
+
+#### Cli
+- Honor `toolchain.enabled` and clean `--strict`/`--json` errors ([#c15bb6d](https://github.com/deltabox-studio/toolchain/commit/c15bb6d) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<details>
+<summary>Chores</summary>
+
+- Sync `.dbx/toolchain/manifest.json` versions ([#c5121be](https://github.com/deltabox-studio/toolchain/commit/c5121be) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.0.0 (December 2026)
 
 <details>
 <summary>Chores</summary>
@@ -10,9 +36,6 @@
 - Restore pre-release changelogs for the changelog CI ([#d1aab94](https://github.com/deltabox-studio/toolchain/commit/d1aab94) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.0.0-beta.19 (December 2026)
 
