@@ -28,6 +28,7 @@ import {
 } from '@deltabox/toolchain/shared/types';
 import { deepMerge, isPlainObject, type Replacements } from '@deltabox/toolchain/shared/utils';
 
+import { readWorkspaceEnabled } from './enabled.js';
 import { resolveProjectType } from './project-type.js';
 import { readGlobalEnabled } from './provider-registry.js';
 
@@ -70,6 +71,12 @@ export interface LoadedConfig {
      * silently skipping the project.
      */
     error?: string;
+    /**
+     * Where the effective `toolchain.enabled` value came from. The project
+     * config always wins; otherwise a workspace `.vscode/settings.json` value,
+     * then the global CLI config, then the enabled default.
+     */
+    enabledSource: 'config' | 'setting' | 'global' | 'default';
 }
 
 export interface LoadToolchainConfigOptions {
@@ -676,16 +683,40 @@ export async function loadToolchainConfig(
     // `package.json` value (so tokens are correct without a config).
     // Config files and the Vite plugin are workspace-scoped; the global scope is
     // reserved for the CLI/programmatic API and the VS Code extension.
-    assertWorkspaceEnabledScope(config, plugin ? 'vite plugin' : 'config file');
-    // A global CLI switch only applies when the project config does not set
-    // `enabled`; the project's own workspace value always wins.
-    if (config.enabled === undefined) {
-        const globalEnabled = readGlobalEnabled();
-        if (globalEnabled !== undefined) {
+    try {
+        assertWorkspaceEnabledScope(config, plugin ? 'vite plugin' : 'config file');
+    } catch (cause) {
+        // Tolerant mode (the CLI default) must not let one bad setting take down
+        // unrelated commands such as `dbx --help`. Drop the invalid value and
+        // record the error; commands that need a valid config still fail on it.
+        if (!tolerant) throw cause;
+        error ??= errorMessage(cause);
+        config = { ...config, enabled: undefined };
+        ownConfig = { ...ownConfig, enabled: undefined };
+    }
+    // Precedence: the project config wins, then the workspace
+    // `.vscode/settings.json` value (`dbx enable/disable` and the VS Code
+    // extension), then the global CLI config.
+    let enabledSource: LoadedConfig['enabledSource'] = 'default';
+    if (config.enabled !== undefined) {
+        enabledSource = 'config';
+    } else {
+        const workspaceEnabled = readWorkspaceEnabled(cwd);
+        if (workspaceEnabled !== undefined) {
             config = {
                 ...config,
-                enabled: { scope: 'global', disabled: !globalEnabled },
+                enabled: { scope: 'workspace', disabled: !workspaceEnabled },
             };
+            enabledSource = 'setting';
+        } else {
+            const globalEnabled = readGlobalEnabled();
+            if (globalEnabled !== undefined) {
+                config = {
+                    ...config,
+                    enabled: { scope: 'global', disabled: !globalEnabled },
+                };
+                enabledSource = 'global';
+            }
         }
     }
     const pkg = readJsonAt<PackageJson>(cwd, 'package.json');
@@ -721,5 +752,6 @@ export async function loadToolchainConfig(
         managed,
         plugin,
         ...(pluginPath ? { pluginPath } : {}),
+        enabledSource,
     };
 }

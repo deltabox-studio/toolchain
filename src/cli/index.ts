@@ -459,10 +459,33 @@ export async function runCli(
     // Register only the providers allowed by `toolchain.registry.providers`, so
     // a denied provider cannot appear in help/completion. Hooks are skipped:
     // this is a metadata-only load (the command action loads the real context).
-    const registration = await loadToolchainConfig(process.cwd(), {
-        ...configLoaderOptions(selection),
-        skipHooks: true,
-    });
+    let registration: Awaited<ReturnType<typeof loadToolchainConfig>>;
+    try {
+        registration = await loadToolchainConfig(process.cwd(), {
+            ...configLoaderOptions(selection),
+            skipHooks: true,
+        });
+    } catch (error) {
+        // A strict load failure must still be a clean, scriptable error (and
+        // must not take down `--help`/`--version` with an uncaught stack).
+        const message = error instanceof Error ? error.message : String(error);
+        if (rest3.includes('--json')) {
+            const sync = rest3.includes('sync');
+            logger.raw(
+                JSON.stringify(
+                    { ...(sync ? { results: [], upToDate: false } : {}), error: message },
+                    null,
+                    4
+                )
+            );
+        } else {
+            logger.error(
+                getLogOverrides().level === 'debug' && error instanceof Error ? error : message
+            );
+        }
+        process.exitCode = 1;
+        return;
+    }
     const commands = builtinCommands(registration.config);
     const commandNames = builtinCommandNames(commands);
     // The notice is human output on stdout; never let it corrupt machine output.
@@ -490,7 +513,10 @@ export async function runCli(
         if (error instanceof ConfigProgramError) {
             logger.error(error.message);
         } else {
-            logger.error(error instanceof Error ? error : String(error));
+            const showStack = getLogOverrides().level === 'debug' && error instanceof Error;
+            logger.error(
+                showStack ? error : error instanceof Error ? error.message : String(error)
+            );
         }
         // Opt-in only: `helpOnError` keeps short, scriptable failures by default.
         if (error instanceof ConfigProgramError && program.helpOnError) {

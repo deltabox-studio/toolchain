@@ -142,7 +142,7 @@ List the tooling providers (Vite+, ...) and their commands.
 
 Print whether the toolchain is enabled for this project (and the scope).
 
-- `--json` — Print the resolved state as JSON.
+- `--json` - Print the resolved state as JSON. This includes `enabled`, `scope`, `source` (`config`, `setting`, `global` or `default`) and `global`.
 
 ## `dbx enable`
 

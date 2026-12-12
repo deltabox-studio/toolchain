@@ -152,6 +152,12 @@ export interface ToolchainCommandContext extends CliCommandContext {
      */
     configError?: string;
     /**
+     * Where the effective `toolchain.enabled` value came from: the project
+     * config, a workspace `.vscode/settings.json`, the global CLI config, or the
+     * enabled default.
+     */
+    enabledSource?: 'config' | 'setting' | 'global' | 'default';
+    /**
      * The managed-file sync tasks `dbx sync` runs. Supplied by the CLI (which
      * aggregates the packages) so a package command such as `migrate` can
      * regenerate managed files without depending on every sync package. Absent

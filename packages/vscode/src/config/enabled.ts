@@ -44,7 +44,7 @@ export function resolveEnabledState(
             enabled: configured,
             globalEnabled,
             workspaceEnabled: workspace.value,
-            source: 'config',
+            source: config?.source ?? 'config',
         };
     }
     return {

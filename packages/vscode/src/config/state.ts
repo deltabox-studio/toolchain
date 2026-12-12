@@ -52,12 +52,17 @@ export function createEnabledState(): EnabledState {
                 source?: unknown;
             };
             if (typeof parsed.enabled !== 'boolean') return;
-            if (parsed.source === 'default') {
+            // A workspace setting is read directly by the extension, so the CLI
+            // does not need to duplicate it here.
+            if (parsed.source === 'default' || parsed.source === 'setting') {
                 enabledConfig = undefined;
                 return;
             }
             const scope = parsed.scope === 'global' ? 'global' : 'workspace';
-            enabledConfig = { enabled: { scope, disabled: !parsed.enabled } };
+            enabledConfig = {
+                enabled: { scope, disabled: !parsed.enabled },
+                source: parsed.source === 'global' ? 'global' : 'config',
+            };
         } catch {
             // No config / CLI failure: fall back to the VS Code setting.
         }

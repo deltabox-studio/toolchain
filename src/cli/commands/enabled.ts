@@ -35,7 +35,9 @@ export function enabledCommands() {
                         JSON.stringify(
                             {
                                 ...resolved,
-                                source: context.config.enabled === undefined ? 'default' : 'config',
+                                source:
+                                    context.enabledSource ??
+                                    (context.config.enabled === undefined ? 'default' : 'config'),
                                 global: readGlobalEnabled() ?? null,
                             },
                             null,
@@ -64,12 +66,12 @@ export function enabledCommands() {
                 if (opts.global && opts.workspace) {
                     throw new Error('--global and --workspace are mutually exclusive.');
                 }
-                const configSetting = context.config.enabled;
+                const configSetting = context.enabledSource === 'config';
                 if (global) {
                     writeGlobalEnabled(true, opts.vscodeScope as string | undefined);
                 } else {
                     writeWorkspaceEnabled(root, true, opts.vscodeScope as string | undefined);
-                    if (configSetting !== undefined) {
+                    if (configSetting) {
                         logger.warn(
                             'enable: the project config sets `toolchain.enabled`, which takes precedence over `.vscode/settings.json`.'
                         );
@@ -99,12 +101,12 @@ export function enabledCommands() {
                 if (opts.global && opts.workspace) {
                     throw new Error('--global and --workspace are mutually exclusive.');
                 }
-                const configSetting = context.config.enabled;
+                const configSetting = context.enabledSource === 'config';
                 if (global) {
                     writeGlobalEnabled(false, opts.vscodeScope as string | undefined);
                 } else {
                     writeWorkspaceEnabled(root, false, opts.vscodeScope as string | undefined);
-                    if (configSetting !== undefined) {
+                    if (configSetting) {
                         logger.warn(
                             'disable: the project config sets `toolchain.enabled`, which takes precedence over `.vscode/settings.json`.'
                         );

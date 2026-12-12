@@ -8,6 +8,8 @@ export type EnabledScope = 'global' | 'workspace';
 /** The `toolchain.enabled` config value (resolved by the CLI). */
 export interface EnabledConfigValue {
     enabled?: boolean | { disabled?: boolean; scope: EnabledScope };
+    /** Where the value came from (project config or the global CLI config). */
+    source?: 'config' | 'global';
 }
 
 /** The subset of VS Code's `inspect('enabled')` result the resolver needs. */
@@ -26,7 +28,7 @@ export interface ResolvedEnabledState {
     /** The workspace-scoped VS Code setting. */
     workspaceEnabled: boolean;
     /** Where the effective value came from. */
-    source: 'config' | 'setting' | 'default';
+    source: 'config' | 'setting' | 'global' | 'default';
 }
 
 export interface EnabledState {

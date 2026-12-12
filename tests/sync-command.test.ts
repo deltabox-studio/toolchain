@@ -82,6 +82,34 @@ describe('sync command without a managed config', () => {
             error: 'cannot import dbx.config.ts',
         });
     });
+
+    it('emits a JSON error envelope when a sync task throws', async () => {
+        const cwd = tmp();
+        fs.writeFileSync(path.join(cwd, 'package.json'), '{"name":"app"}\n');
+        const raw = vi.spyOn(logger, 'raw').mockImplementation(() => {});
+        vi.spyOn(logger, 'error').mockImplementation(() => {});
+        vi.spyOn(logger, 'warn').mockImplementation(() => {});
+
+        await syncCommand().run?.(
+            { json: true },
+            {
+                ...context(cwd),
+                managed: true,
+                config: { lint: { oxc: { rules: { 'no-console': 'warn' } } } },
+            }
+        );
+
+        expect(process.exitCode).toBe(1);
+        expect(raw).toHaveBeenCalledTimes(1);
+        const printed = JSON.parse(raw.mock.calls[0]![0] as string) as {
+            results: unknown[];
+            upToDate: boolean;
+            error: string;
+        };
+        expect(printed.results).toEqual([]);
+        expect(printed.upToDate).toBe(false);
+        expect(printed.error).toMatch(/linter dependency/i);
+    });
 });
 
 describe('sync command flag combinations', () => {
@@ -181,5 +209,48 @@ describe('sync --recursive project diagnostics', () => {
         error.mockClear();
         await syncCommand().run?.({ recursive: true, quiet: true }, context(cwd));
         expect(error).not.toHaveBeenCalled();
+    });
+
+    it('includes nested config failures in the JSON envelope', async () => {
+        const cwd = tmp();
+        fs.writeFileSync(
+            path.join(cwd, 'package.json'),
+            JSON.stringify({ name: 'root', private: true, workspaces: ['packages/*'] })
+        );
+        fs.writeFileSync(
+            path.join(cwd, 'dbx.config.json'),
+            JSON.stringify({ toolchain: { project: { name: 'root' } } })
+        );
+        const good = path.join(cwd, 'packages', 'good');
+        const bad = path.join(cwd, 'packages', 'bad');
+        fs.mkdirSync(good, { recursive: true });
+        fs.mkdirSync(bad, { recursive: true });
+        fs.writeFileSync(path.join(good, 'package.json'), '{"name":"good"}\n');
+        fs.writeFileSync(
+            path.join(good, 'dbx.config.json'),
+            JSON.stringify({ toolchain: { project: { name: 'good' } } })
+        );
+        fs.writeFileSync(path.join(bad, 'package.json'), '{"name":"bad"}\n');
+        fs.writeFileSync(
+            path.join(bad, 'dbx.config.json'),
+            '{ "toolchain": { "project": { "name": "bad" },'
+        );
+
+        const raw = vi.spyOn(logger, 'raw').mockImplementation(() => {});
+        vi.spyOn(logger, 'error').mockImplementation(() => {});
+
+        await syncCommand().run?.({ recursive: true, check: true, json: true }, context(cwd));
+
+        expect(process.exitCode).toBe(1);
+        expect(raw).toHaveBeenCalledTimes(1);
+        const printed = JSON.parse(raw.mock.calls[0]![0] as string) as {
+            results: { dir: string }[];
+            upToDate: boolean;
+            error: string;
+            failures: { dir: string; error: string }[];
+        };
+        expect(printed.upToDate).toBe(false);
+        expect(printed.error).toContain('packages/bad');
+        expect(printed.failures).toEqual([{ dir: 'packages/bad', error: expect.any(String) }]);
     });
 });

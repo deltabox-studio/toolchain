@@ -570,6 +570,29 @@ describe('dbx projects --max-depth', () => {
         }
     });
 
+    it('prints the validation error without an internal stack trace', async () => {
+        const previous = process.exitCode;
+        const error = vi.spyOn(logger, 'error').mockImplementation(() => {});
+        try {
+            await runCli([
+                'node',
+                'dbx',
+                '--no-update-check',
+                'projects',
+                '--max-depth',
+                'abcd',
+                '--no-write',
+            ]);
+            expect(process.exitCode).toBe(1);
+            const printed = error.mock.calls.at(-1)?.[0];
+            expect(typeof printed).toBe('string');
+            expect(String(printed)).toContain('invalid --max-depth');
+        } finally {
+            process.exitCode = previous;
+            error.mockRestore();
+        }
+    });
+
     it('scans only the root at depth 0', () => {
         const cwd = projectTree();
         const raw = vi.spyOn(logger, 'raw').mockImplementation(() => {});
@@ -680,5 +703,48 @@ describe('passthrough pre-scan', () => {
             argv: ['node', 'dbx', 'vite', '--no-update-check'],
             updateCheck: true,
         });
+    });
+});
+
+describe('strict config startup errors', () => {
+    it('reports a malformed config cleanly and keeps --json machine-readable', async () => {
+        const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'dbx-strict-cli-'));
+        fs.mkdirSync(path.join(cwd, '.git'));
+        fs.writeFileSync(path.join(cwd, 'package.json'), '{"name":"broken"}\n');
+        fs.writeFileSync(
+            path.join(cwd, 'dbx.config.json'),
+            '{ "toolchain": { "project": { "name": "broken" },'
+        );
+        const previousCwd = process.cwd();
+        const previousExit = process.exitCode;
+        const error = vi.spyOn(logger, 'error').mockImplementation(() => {});
+        const raw = vi.spyOn(logger, 'raw').mockImplementation(() => {});
+        try {
+            process.chdir(cwd);
+
+            await runCli(['node', 'dbx', '--strict', '--no-update-check', '--help']);
+            expect(process.exitCode).toBe(1);
+            const printed = error.mock.calls.at(-1)?.[0];
+            expect(typeof printed).toBe('string');
+            expect(String(printed)).toMatch(/JSON/);
+
+            process.exitCode = undefined;
+            raw.mockClear();
+            await runCli(['node', 'dbx', '--strict', '--no-update-check', 'sync', '--json']);
+            const envelope = JSON.parse(String(raw.mock.calls.at(-1)?.[0])) as {
+                results: unknown[];
+                upToDate: boolean;
+                error: string;
+            };
+            expect(envelope.results).toEqual([]);
+            expect(envelope.upToDate).toBe(false);
+            expect(envelope.error).toMatch(/JSON/);
+        } finally {
+            process.chdir(previousCwd);
+            process.exitCode = previousExit;
+            error.mockRestore();
+            raw.mockRestore();
+            fs.rmSync(cwd, { recursive: true, force: true });
+        }
     });
 });
