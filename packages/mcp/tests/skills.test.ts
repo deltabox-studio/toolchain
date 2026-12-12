@@ -57,6 +57,55 @@ describe('official skill', () => {
         expect(skill).toContain('dbx sync --check');
     });
 
+    it('advertises toolchain features and commit loading in the frontmatter', () => {
+        const skill = renderOfficialSkill();
+        const frontmatter = skill.slice(4, skill.indexOf('\n---', 4)).toLowerCase();
+        for (const keyword of [
+            'ci',
+            'config',
+            'changelog',
+            'versioning',
+            'formatting',
+            'linting',
+            'tsconfig',
+            'catalogs',
+            'load this skill once',
+            'before the first commit in a batch',
+        ]) {
+            expect(frontmatter).toContain(keyword);
+        }
+    });
+
+    it('teaches safe, semantic commit messages', () => {
+        const skill = renderOfficialSkill();
+        expect(skill).toContain('Load this skill once before the first commit in a batch');
+        expect(skill).toContain('same guidance for every commit in that batch');
+        expect(skill).toContain('Only add a description when requested');
+        expect(skill).toContain('single subject');
+        expect(skill).toContain('header-max-length');
+        expect(skill).toContain('body-max-line-length');
+        expect(skill).toContain('100 characters');
+        expect(skill).toContain('Conventional Commits');
+        expect(skill).toContain('commitlint.config.mjs');
+        expect(skill).toContain('backticks');
+        expect(skill).toContain('`src/index.ts`');
+        expect(skill).toContain('`--json`');
+        expect(skill).toContain('git commit -F message.txt');
+        expect(skill).toContain("git commit -F - <<'EOF'");
+        expect(skill).toContain('BOM');
+        expect(skill).toContain('PowerShell');
+        expect(skill).toContain('guide/changelog/writing-commit-messages');
+    });
+
+    it('scopes dbx commands to projects that use the toolchain', () => {
+        const skill = renderOfficialSkill();
+        expect(skill).toContain(
+            'If no config exists or the toolchain is disabled, do not run `dbx`'
+        );
+        expect(skill).toContain('guidance applies even when the project does not use dbx');
+        expect(skill).toContain('only run dbx');
+    });
+
     it('uses the running extension setting scope', () => {
         process.env[VSCODE_SCOPE_ENV] = 'deltabox.dev';
         try {

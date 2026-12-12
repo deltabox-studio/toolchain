@@ -75,6 +75,19 @@ tells the agent to inspect the project first:
 - The enabled `toolchain` sections, so conventions such as commitlint/changelog
   commit messages are respected.
 
+The skill also covers the toolchain feature areas even when a request does not
+mention dbx: `ci`, config, changelogs/versioning, formatting/linting, `tsconfig`,
+catalogs, templates, providers, MCP/skills and migrations. It tells agents to
+load the skill once before the first commit in a batch and reuse it for the
+rest. Use Conventional Commits when the user prefers them or the project
+configures commitlint, default to a subject-only commit unless the user asks for
+a description, keep the message within the repository's commit length limits,
+wrap references such as `npm`, `src/index.ts` and `--json` in backticks, and
+prefer a message file (`git commit -F`) over inline shell strings to avoid BOMs
+and shell escaping. It also makes clear that dbx
+commands are only used when the project actually uses the toolchain and is
+enabled; the commit guidance applies regardless.
+
 ```sh
 dbx skills                                  # list the install status per agent
 dbx skills --official                       # install for every builtin agent
