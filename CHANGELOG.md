@@ -1,8 +1,78 @@
 # Changelog
 
-## 3.1.0 (December 2026)
+## 3.1.1 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Vscode
+- Always show builtin providers and templates ([#c6dd01a](https://github.com/deltabox-studio/toolchain/commit/c6dd01a) by [T0chi](https://github.com/T0chi))
+
+#### Changelog
+<ul>
+<li>
+<details>
+<summary>Make release notes first-release safe (<a href="https://github.com/deltabox-studio/toolchain/commit/6071e4dc2c40d3ee25cd276108272063e64997be">#6071e4d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Extract release bodies through a tested CLI helper that only uses tag versions present in CHANGELOG.md, skips the current version, and falls back to the newest entry when there is no prior release.
+
+</details>
+
+</details>
+</li>
+</ul>
+<ul>
+<li>
+<details>
+<summary>Group breaking changes first (<a href="https://github.com/deltabox-studio/toolchain/commit/24dcb9824a79afdb10193861dcf2c7a7c2703ff2">#24dcb98</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Detect subject and BREAKING CHANGE footer breaks, group them under Breaking Changes ahead of feat/fix, and keep the grouping with custom commit formatters and --format-only.
+
+</details>
+</li>
+</ul>
+
+<details>
+<summary>Documentation</summary>
+
+- Add the v3 migration guide link [skip ci] ([#5e79cf9](https://github.com/deltabox-studio/toolchain/commit/5e79cf9) by [T0chi](https://github.com/T0chi))
+- Auto-generate sidebar and reorganize guides ([#887e703](https://github.com/deltabox-studio/toolchain/commit/887e703) by [T0chi](https://github.com/T0chi))
+<ul>
+<li>
+<details>
+<summary>Document release-notes extraction (<a href="https://github.com/deltabox-studio/toolchain/commit/1367353039eddb52c88d144a21cd83cc9167d20f">#1367353</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Document dbx changelog --release-notes, the last-released-version matching and the first-release fallback.
+
+</details>
+
+</details>
+</li>
+</ul>
+<ul>
+<li>
+<details>
+<summary>Document breaking changes group order (<a href="https://github.com/deltabox-studio/toolchain/commit/56c214e33f5b66c9717f49c11b2aacedfca3eeb5">#56c214e</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Note the default Breaking Changes -> feat -> fix order and that breaking grouping works with custom commit formatters.
+
+</details>
+</li>
+</ul>
+
+<details>
+<summary>Chores</summary>
+
+- Revert "chore: merge dev into main" ([#f668e4f](https://github.com/deltabox-studio/toolchain/commit/f668e4f) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.1.0 (December 2026)
 
 <details>
 <summary>New features</summary>
@@ -97,9 +167,6 @@
 - `toolchain-vscode-dev`
   - `@vscode/test-cli` `^0.0.15` → `^0.0.16`
 
-<!-- release:end -->
-
-
 ## 3.0.0 (December 2026)
 
 This is a correctness and cleanup release.
@@ -107,8 +174,6 @@ This is a correctness and cleanup release.
 Release notes [here](https://github.com/deltabox-studio/toolchain/releases/tag/v3.0.0).
 See v2 to v3 migration guide at [toolchain.dbx.studio](https://toolchain.dbx.studio/guide/migrations/v2-v3).
 Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHANGELOG.md#300-december-2026).
-
-<!-- release:start -->
 
 <details>
 <summary>Chores</summary>
