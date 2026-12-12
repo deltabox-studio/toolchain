@@ -307,13 +307,14 @@ function isStaticPreview(start: string): boolean {
 /** Validate the asset paths copied into the runtime image. */
 function runtimeAssets(assets: string[] | undefined): string[] {
     return (assets ?? []).map(asset => {
-        const normalized = asset
-            .replace(/\\/g, '/')
-            .replace(/^\.?\//, '')
-            .replace(/\/+$/, '');
+        const portable = asset.replace(/\\/g, '/');
+        // Validate the path as written: stripping the leading slash first would
+        // silently turn an absolute path (`/etc/passwd`) into a relative one.
+        const normalized = portable.replace(/^\.\//, '').replace(/\/+$/, '');
         if (
             !normalized ||
-            path.posix.isAbsolute(normalized) ||
+            path.posix.isAbsolute(portable) ||
+            /^[a-zA-Z]:/.test(portable) ||
             normalized.split('/').includes('..')
         ) {
             throw new Error(`invalid Docker asset path "${asset}" (must be relative to the root).`);

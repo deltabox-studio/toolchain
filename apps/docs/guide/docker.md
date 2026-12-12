@@ -65,6 +65,10 @@ const written = writeDockerFiles({
 (scaffolding passes it for a fresh project). There is no `docker` config section
 and no sync task: the generated files are yours to maintain.
 
+`assets` (the extra files/directories copied into the runtime image) must be
+relative to the project root: an absolute path (including a Windows drive path)
+or a `..` segment is rejected rather than silently rebased.
+
 ## Images
 
 - **Vite+ projects** build with
