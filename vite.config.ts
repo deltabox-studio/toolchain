@@ -1,5 +1,4 @@
 import { execSync } from 'node:child_process';
-import { rmSync } from 'node:fs';
 
 import { defineConfig } from 'vite-plus';
 
@@ -53,14 +52,6 @@ export default defineConfig({
                             stdio: 'inherit',
                             windowsHide: true,
                         });
-                        // The intro is baked into CHANGELOG.md by the changelog
-                        // run; the version commit must not keep the one-time
-                        // source file on dev/main.
-                        if (process.env.CI) {
-                            rmSync(new URL('CHANGELOG.v3-intro.md', import.meta.url), {
-                                force: true,
-                            });
-                        }
                     },
                 },
                 // Generate each workspace `tsconfig.json` from its
@@ -134,9 +125,6 @@ export default defineConfig({
                 ci: {
                     changelog: {
                         vscode: true,
-                        // One-time v3 intro for the stable changelog entry and
-                        // the GitHub Release body.
-                        intro: { file: 'CHANGELOG.v3-intro.md', target: '.' },
                         // Publishable workspaces are versioned individually: only a
                         // package with commits gets a bump + changelog entry.
                         versioning: {
