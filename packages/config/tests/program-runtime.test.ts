@@ -116,6 +116,29 @@ describe('program create', () => {
         expect(seen).toEqual(['run']);
     });
 
+    it('prints the program version for a global --version after a command', async () => {
+        const out: string[] = [];
+        const program = createConfigProgram(
+            [
+                {
+                    name: 'serve',
+                    description: 'Serve.',
+                    run: () => {
+                        throw new Error('the command must not run');
+                    },
+                },
+            ],
+            {
+                name: 'dbx',
+                version: '1.2.3',
+                globalOptions: [{ flags: '-V, --version', description: 'Version.' }],
+                writeOut: text => out.push(text),
+            }
+        );
+        await program.invokeAsync(['serve', '--version']);
+        expect(out.at(-1)).toBe('1.2.3\n');
+    });
+
     it('supports a program root command with no subcommands', async () => {
         const seen: unknown[] = [];
         const program = engine().cli.program.create(cmd =>
@@ -543,6 +566,12 @@ describe('spaced command names', () => {
         expect(help).toContain('project init');
         expect(help).toContain('project init monorepo');
         expect(help).not.toContain('template list');
+    });
+
+    it('reports the bad nested operand instead of the namespace', () => {
+        const { instance } = program();
+        expect(() => instance.invoke(['project', 'nope'])).toThrow(/unknown command "nope"/);
+        expect(() => instance.invoke(['template', 'nope'])).toThrow(/unknown command "nope"/);
     });
 });
 

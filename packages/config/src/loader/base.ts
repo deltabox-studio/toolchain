@@ -66,6 +66,15 @@ function loaderSources(options: AnyLoadInput): ConfigSource[] {
     return [...new Set(['file', ...list])] as ConfigSource[];
 }
 
+/** Whether a resolved config carries a value from a source (not an empty object). */
+function hasSourceValue(value: unknown): boolean {
+    if (value === undefined) return false;
+    if (value === null) return true;
+    if (Array.isArray(value)) return true;
+    if (typeof value === 'object') return Object.keys(value as object).length > 0;
+    return true;
+}
+
 function parseLoaded(options: AnyLoadInput, value: unknown): unknown {
     if (!parsesConfig(options)) {
         const overrides = (options as LoadConfigOptions<unknown>).overrides;
@@ -78,10 +87,50 @@ function parseLoaded(options: AnyLoadInput, value: unknown): unknown {
         value && typeof value === 'object' && !Array.isArray(value)
             ? (value as Record<string, unknown>)
             : undefined;
-    // A primitive/array file value has no paths for the collector to merge; keep
-    // the old direct validation contract instead of dropping it.
+    // A primitive/array file value has no paths for the collector to merge, so
+    // resolve the env/CLI layers separately and use them when they provide a
+    // value; otherwise fall back to the (validated) file value.
     if (base === undefined && value !== undefined) {
         const target = (parse.parser ?? parse.schema) as { parse?: (input: unknown) => unknown };
+        const run = parseConfig as unknown as (
+            parser: unknown,
+            overrides?: unknown,
+            options?: ParseConfigOptions
+        ) => unknown;
+        const parseOptions: ParseConfigOptions = {
+            ...(parse.envPrefix !== undefined ? { envPrefix: parse.envPrefix } : {}),
+            ...(parse.envPathOf ? { envPathOf: parse.envPathOf } : {}),
+            ...(parse.include !== undefined ? { include: parse.include } : {}),
+            ...(parse.exclude !== undefined ? { exclude: parse.exclude } : {}),
+            ...(parse.filter ? { filter: parse.filter } : {}),
+            ...(parse.maxDepth !== undefined ? { maxDepth: parse.maxDepth } : {}),
+            ...(parse.envSource ? { envSource: parse.envSource } : {}),
+            ...(parse.argv ? { argv: parse.argv } : {}),
+            ...(parse.errorOptions ? { errorOptions: parse.errorOptions } : {}),
+            source: loaderSources(options),
+        };
+        // Resolve without validating first: an absent source yields `{}`, which
+        // must fall back to the file value instead of failing primitive/array
+        // validation for an unrelated shape.
+        const layered = run(parse.parser ?? parse.schema, parse.overrides, {
+            ...parseOptions,
+            validate: false,
+        });
+        if (hasSourceValue(layered)) {
+            // The collector names a root primitive/array leaf `config`; unwrap it
+            // so env/CLI results match the raw shape the file branch returns.
+            const sourceValue =
+                layered &&
+                typeof layered === 'object' &&
+                !Array.isArray(layered) &&
+                Object.keys(layered).length === 1 &&
+                'config' in layered
+                    ? (layered as { config: unknown }).config
+                    : layered;
+            // Validate against the schema directly: the collector cannot validate
+            // a root primitive/array shape (it wraps the leaf in `{ config }`).
+            return typeof target?.parse === 'function' ? target.parse(sourceValue) : sourceValue;
+        }
         return typeof target?.parse === 'function' ? target.parse(value) : value;
     }
     const overrides = parse.overrides;

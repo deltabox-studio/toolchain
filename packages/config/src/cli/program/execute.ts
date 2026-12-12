@@ -4,7 +4,7 @@
 
 import { spawn, spawnSync } from 'node:child_process';
 
-import type { CliCommandContext } from '@deltabox/toolchain/shared/types';
+import type { CliCommandContext, CliOption } from '@deltabox/toolchain/shared/types';
 
 import { ConfigProgramError, renderCommandHelp, renderProgramHelp } from '../format.js';
 import { formatForInvocation, formatForSyncInvocation } from './format-state.js';
@@ -112,6 +112,22 @@ export async function executeAsync<TContext extends CliCommandContext>(
     }
     if (command.version && hasTokenBeforeSeparator(rest, ['--version', '-V'])) {
         writeProgramOut(state, command.version);
+        return;
+    }
+    // A global `-V, --version` after a command is merged into that command's
+    // options, so the command would otherwise run and silently ignore it. A
+    // command may define its own `--version <value>` option (eg. changelog), in
+    // which case the option belongs to the command, not the program.
+    const ownsVersionOption = (command.options ?? []).some((option: CliOption) =>
+        /(^|[\s,])--version(\s|,|$)/.test(option.flags)
+    );
+    if (
+        !ownsVersionOption &&
+        state.version !== undefined &&
+        hasTokenBeforeSeparator(rest, ['--version', '-V']) &&
+        globals.some(option => /(^|[\s,])--version(\s|,|$)/.test(option.flags))
+    ) {
+        writeProgramOut(state, state.version);
         return;
     }
     const parsed = parseCommandArgs(withGlobalOptions(command, globals), rest, format);
@@ -229,6 +245,22 @@ export function executeSync<TContext extends CliCommandContext>(
     }
     if (command.version && hasTokenBeforeSeparator(rest, ['--version', '-V'])) {
         writeProgramOut(state, command.version);
+        return;
+    }
+    // A global `-V, --version` after a command is merged into that command's
+    // options, so the command would otherwise run and silently ignore it. A
+    // command may define its own `--version <value>` option (eg. changelog), in
+    // which case the option belongs to the command, not the program.
+    const ownsVersionOption = (command.options ?? []).some((option: CliOption) =>
+        /(^|[\s,])--version(\s|,|$)/.test(option.flags)
+    );
+    if (
+        !ownsVersionOption &&
+        state.version !== undefined &&
+        hasTokenBeforeSeparator(rest, ['--version', '-V']) &&
+        globals.some(option => /(^|[\s,])--version(\s|,|$)/.test(option.flags))
+    ) {
+        writeProgramOut(state, state.version);
         return;
     }
     const parsed = parseCommandArgs(withGlobalOptions(command, globals), rest, format);
