@@ -167,15 +167,94 @@ function removeSetting(target: Record<string, unknown>, key: string): void {
     }
 }
 
+/** Whether a setting path contains glob syntax. */
+function hasGlob(pattern: string): boolean {
+    return /[*?]/.test(pattern);
+}
+
+/**
+ * Convert a setting-path glob to an anchored RegExp.
+ *
+ * `[` and `]` are literal (VS Code language keys use them), `*` matches within
+ * one path segment, `**` matches across segments, and `?` matches one
+ * non-dot character.
+ */
+function settingGlob(pattern: string): RegExp {
+    let source = '';
+    for (let index = 0; index < pattern.length; index++) {
+        const char = pattern[index]!;
+        if (char === '*') {
+            if (pattern[index + 1] === '*') {
+                source += '.*';
+                index += 1;
+            } else {
+                source += '[^.]*';
+            }
+        } else if (char === '?') {
+            source += '[^.]';
+        } else {
+            source += char.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
+        }
+    }
+    return new RegExp(`^${source}$`);
+}
+
+/** Remove every setting path matching a glob (a matching parent removes its children). */
+function removeGlobSetting(target: Record<string, unknown>, pattern: RegExp, prefix = ''): void {
+    for (const key of Object.keys(target)) {
+        const full = prefix ? `${prefix}.${key}` : key;
+        if (pattern.test(full)) {
+            delete target[key];
+            continue;
+        }
+        const value = target[key];
+        if (isPlainObject(value)) removeGlobSetting(value, pattern, full);
+    }
+}
+
+/** Keep only setting paths matching an include glob (or ancestors of a match). */
+function includeGlobSetting(
+    target: Record<string, unknown>,
+    patterns: RegExp[],
+    prefix = ''
+): Record<string, unknown> {
+    const out: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(target)) {
+        const full = prefix ? `${prefix}.${key}` : key;
+        if (patterns.some(pattern => pattern.test(full))) {
+            out[key] = value;
+            continue;
+        }
+        if (isPlainObject(value)) {
+            const nested = includeGlobSetting(value, patterns, full);
+            if (Object.keys(nested).length > 0) out[key] = nested;
+        }
+    }
+    return out;
+}
+
 /** Whether `fmt.vscode` / `lint.vscode` is enabled (`true` or an options object). */
 function vscodeEnabled(value: unknown): boolean {
     return value === true || isPlainObject(value);
 }
 
+/** Remove empty objects left behind after excluding their only remaining keys. */
+function pruneEmptyObjects(target: Record<string, unknown>): void {
+    for (const [key, value] of Object.entries(target)) {
+        if (!isPlainObject(value)) continue;
+        pruneEmptyObjects(value);
+        if (Object.keys(value).length === 0) delete target[key];
+    }
+}
+
 /**
- * Apply the `vscode` section's overrides/exclusions to the generated defaults.
- * `exclude` accepts exact setting keys (`editor.defaultFormatter`, `[typescript]`)
- * and dotted paths (`[typescript].editor.defaultFormatter`).
+ * Apply the `vscode` section's overrides/inclusions/exclusions to the generated
+ * defaults.
+ *
+ * `include` filters the generated defaults down to matching setting paths (or
+ * globs); `overrides` are applied after it and always win; `exclude` removes
+ * matching keys last. Patterns support `*` (one path segment), `**` (across
+ * segments) and `?` (one character); brackets in language keys are literal.
  */
 function applyVscodeOptions(
     patch: Record<string, unknown>,
@@ -183,10 +262,17 @@ function applyVscodeOptions(
 ): Record<string, unknown> {
     if (!isPlainObject(value)) return patch;
     const options = value as ToolchainVscodeSettings;
-    const out = options.overrides ? deepMerge(patch, options.overrides) : patch;
-    for (const key of options.exclude ?? []) {
-        removeSetting(out, key);
+    let out = patch;
+    const include = (options.include ?? []).filter(pattern => pattern.length > 0);
+    if (include.length > 0) {
+        out = includeGlobSetting(out, include.map(settingGlob));
     }
+    if (options.overrides) out = deepMerge(out, options.overrides);
+    for (const key of options.exclude ?? []) {
+        if (hasGlob(key)) removeGlobSetting(out, settingGlob(key));
+        else removeSetting(out, key);
+    }
+    pruneEmptyObjects(out);
     return out;
 }
 

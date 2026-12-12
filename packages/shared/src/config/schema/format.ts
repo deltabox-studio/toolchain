@@ -65,9 +65,17 @@ export const vscodeSettingsSchema = z
         overrides: jsonObjectOptions
             .describe('Settings deep-merged over the generated editor defaults.')
             .optional(),
+        include: z
+            .array(z.string())
+            .describe(
+                'Exact setting paths or glob patterns to keep from the generated defaults (eg. `[typescript*]`, `editor.*`).'
+            )
+            .optional(),
         exclude: z
             .array(z.string())
-            .describe('Exact setting keys (eg. `editor.defaultFormatter`) to omit.')
+            .describe(
+                'Exact setting keys/paths or glob patterns to omit (eg. `[typescript*]`, `editor.codeActionsOnSave`).'
+            )
             .optional(),
     })
     .meta({ id: 'ToolchainVscodeSettings' });
@@ -76,7 +84,7 @@ export const vscodeSettingsSchema = z
 const vscodeSetting = z
     .union([z.boolean(), vscodeSettingsSchema])
     .describe(
-        'Add project-scoped VS Code settings: `true`/`false` or `{ overrides, exclude }` ' +
+        'Add project-scoped VS Code settings: `true`/`false` or `{ overrides, include, exclude }` ' +
             '(existing keys are kept).'
     )
     .default(false)

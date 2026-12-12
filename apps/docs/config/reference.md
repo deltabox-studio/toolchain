@@ -2195,7 +2195,7 @@ Formatter configuration: Oxc/Biome configs, editor defaults and source-tool opti
 - **Type**: `boolean | ToolchainVscodeSettings`
 - **Default**: `false`
 
-Add project-scoped VS Code settings: `true`/`false` or `{ overrides, exclude }` (existing keys are kept).
+Add project-scoped VS Code settings: `true`/`false` or `{ overrides, include, exclude }` (existing keys are kept).
 
 #### `overrides`
 
@@ -2203,11 +2203,17 @@ Add project-scoped VS Code settings: `true`/`false` or `{ overrides, exclude }` 
 
 Settings deep-merged over the generated editor defaults.
 
+#### `include`
+
+- **Type**: `Array<string>`
+
+Exact setting paths or glob patterns to keep from the generated defaults (eg. `[typescript*]`, `editor.*`).
+
 #### `exclude`
 
 - **Type**: `Array<string>`
 
-Exact setting keys (eg. `editor.defaultFormatter`) to omit.
+Exact setting keys/paths or glob patterns to omit (eg. `[typescript*]`, `editor.codeActionsOnSave`).
 
 ### `oxc`
 
@@ -2259,7 +2265,7 @@ Linter configuration: Oxc/Biome configs, editor defaults and ESLint options.
 - **Type**: `boolean | ToolchainVscodeSettings`
 - **Default**: `false`
 
-Add project-scoped VS Code settings: `true`/`false` or `{ overrides, exclude }` (existing keys are kept).
+Add project-scoped VS Code settings: `true`/`false` or `{ overrides, include, exclude }` (existing keys are kept).
 
 #### `overrides`
 
@@ -2267,11 +2273,17 @@ Add project-scoped VS Code settings: `true`/`false` or `{ overrides, exclude }` 
 
 Settings deep-merged over the generated editor defaults.
 
+#### `include`
+
+- **Type**: `Array<string>`
+
+Exact setting paths or glob patterns to keep from the generated defaults (eg. `[typescript*]`, `editor.*`).
+
 #### `exclude`
 
 - **Type**: `Array<string>`
 
-Exact setting keys (eg. `editor.defaultFormatter`) to omit.
+Exact setting keys/paths or glob patterns to omit (eg. `[typescript*]`, `editor.codeActionsOnSave`).
 
 ### `oxc`
 

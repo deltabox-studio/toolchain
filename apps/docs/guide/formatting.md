@@ -214,23 +214,54 @@ deliberately small:
 - language blocks (`[javascript]`, `[typescript]`, ...)
 - `editor.codeActionsOnSave` (lint only)
 
-Use an options object to override or exclude individual keys:
+Use an options object to override, include or exclude individual settings:
+
+- `overrides` — deep-merged over the generated defaults.
+- `include` — keep only matching setting paths/globs from the generated defaults.
+- `exclude` — remove matching setting paths/globs after `overrides`.
+
+`include` and `exclude` accept exact keys or dotted paths, plus glob patterns:
+
+- `*` matches within one path segment (`[typescript*]` -> `[typescript]` and `[typescriptreact]`)
+- `**` matches across segments (`[**].editor.defaultFormatter` -> the formatter inside every language block)
+- `?` matches one character (`editor.?ormatOnSave` -> `editor.formatOnSave`)
+
+Brackets in VS Code language keys are literal, so `[*]` matches every generated
+language block. You do not need one entry per language.
 
 ```ts
 toolchain: {
     fmt: {
         oxc: {},
         vscode: {
+            // Keep the top-level formatter keys and every TypeScript/TSX block;
+            // drop the other generated language blocks and extra editor keys.
+            include: ['editor.defaultFormatter', 'editor.formatOnSave', '[typescript*]'],
             overrides: {
                 'editor.defaultFormatter': 'oxc.oxc-vscode',
                 '[typescript]': { 'editor.defaultFormatter': 'esbenp.prettier-vscode' },
             },
-            exclude: ['[javascript]'],
+            // Remove one key from every generated language block.
+            exclude: ['[**].editor.defaultFormatter'],
         },
     },
     lint: { oxc: {}, vscode: true },
 }
 ```
+
+More examples:
+
+| Goal                                                                       | Option                                        |
+| -------------------------------------------------------------------------- | --------------------------------------------- |
+| Drop every generated language block (keep the top-level keys)              | `exclude: ['[*]']`                            |
+| Drop only JavaScript/TypeScript blocks                                     | `exclude: ['[javascript*]', '[typescript*]']` |
+| Keep only the formatter selection; no language blocks or extra editor keys | `include: ['editor.defaultFormatter']`        |
+| Keep all generated defaults except the save hook                           | `exclude: ['editor.?ormatOnSave']`            |
+| Remove the formatter inside every language block                           | `exclude: ['[**].editor.defaultFormatter']`   |
+
+`include` filters the generated defaults before `overrides` are applied, so an
+override can still add a key that was not included. `exclude` runs last and can
+remove an overridden key. Language blocks left with no settings are pruned.
 
 These editor defaults are **not tracked** and existing keys are never
 overridden. (The separate Conventional Commits VS Code sync may track

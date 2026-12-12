@@ -3159,7 +3159,7 @@
                             "$ref": "#/$defs/ToolchainVscodeSettings"
                         }
                     ],
-                    "description": "Add project-scoped VS Code settings: `true`/`false` or `{ overrides, exclude }` (existing keys are kept)."
+                    "description": "Add project-scoped VS Code settings: `true`/`false` or `{ overrides, include, exclude }` (existing keys are kept)."
                 },
                 "oxc": {
                     "anyOf": [
@@ -3243,12 +3243,19 @@
                     "additionalProperties": {},
                     "description": "Settings deep-merged over the generated editor defaults."
                 },
+                "include": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Exact setting paths or glob patterns to keep from the generated defaults (eg. `[typescript*]`, `editor.*`)."
+                },
                 "exclude": {
                     "type": "array",
                     "items": {
                         "type": "string"
                     },
-                    "description": "Exact setting keys (eg. `editor.defaultFormatter`) to omit."
+                    "description": "Exact setting keys/paths or glob patterns to omit (eg. `[typescript*]`, `editor.codeActionsOnSave`)."
                 }
             },
             "additionalProperties": false
@@ -3266,7 +3273,7 @@
                             "$ref": "#/$defs/ToolchainVscodeSettings"
                         }
                     ],
-                    "description": "Add project-scoped VS Code settings: `true`/`false` or `{ overrides, exclude }` (existing keys are kept)."
+                    "description": "Add project-scoped VS Code settings: `true`/`false` or `{ overrides, include, exclude }` (existing keys are kept)."
                 },
                 "oxc": {
                     "anyOf": [

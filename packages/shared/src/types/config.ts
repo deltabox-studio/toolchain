@@ -1307,8 +1307,8 @@ export interface ChangelogConfig {
 
 export interface ToolchainFmtConfig {
     /**
-     * Add project-scoped VS Code settings: `true`/`false` or `{ overrides, exclude }` (existing keys
-     * are kept).
+     * Add project-scoped VS Code settings: `true`/`false` or `{ overrides, include, exclude }`
+     * (existing keys are kept).
      */
     vscode?: boolean | ToolchainVscodeSettings;
     /**
@@ -1352,14 +1352,22 @@ export interface ToolchainFmtConfig {
 export interface ToolchainVscodeSettings {
     /** Settings deep-merged over the generated editor defaults. */
     overrides?: JsonObject;
-    /** Exact setting keys (eg. `editor.defaultFormatter`) to omit. */
+    /**
+     * Exact setting paths or glob patterns to keep from the generated defaults (eg. `[typescript*]`,
+     * `editor.*`).
+     */
+    include?: Array<string>;
+    /**
+     * Exact setting keys/paths or glob patterns to omit (eg. `[typescript*]`,
+     * `editor.codeActionsOnSave`).
+     */
     exclude?: Array<string>;
 }
 
 export interface ToolchainLintConfig {
     /**
-     * Add project-scoped VS Code settings: `true`/`false` or `{ overrides, exclude }` (existing keys
-     * are kept).
+     * Add project-scoped VS Code settings: `true`/`false` or `{ overrides, include, exclude }`
+     * (existing keys are kept).
      */
     vscode?: boolean | ToolchainVscodeSettings;
     /**

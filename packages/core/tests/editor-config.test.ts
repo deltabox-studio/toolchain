@@ -154,10 +154,105 @@ describe('editorConfigSyncTask', () => {
         const settings = JSON.parse(
             fs.readFileSync(path.join(cwd, '.vscode/settings.json'), 'utf-8')
         );
-        expect(settings['[typescript]']).toBeDefined();
-        expect(settings['[typescript]']['editor.defaultFormatter']).toBeUndefined();
+        expect(settings['[typescript]']).toBeUndefined();
         expect(settings['[javascript]']['editor.defaultFormatter']).toBe('oxc.oxc-vscode');
         expect(settings['oxc.fmt.disableNestedConfig']).toBe(true);
+    });
+
+    it('supports glob exclusions for language blocks', async () => {
+        const cwd = makeTmp();
+        await editorConfigSyncTask().run(
+            context(cwd, {
+                fmt: { oxc: {}, vscode: { exclude: ['[typescript*]'] } },
+            })
+        );
+        const settings = JSON.parse(
+            fs.readFileSync(path.join(cwd, '.vscode/settings.json'), 'utf-8')
+        );
+        expect(settings['[typescript]']).toBeUndefined();
+        expect(settings['[typescriptreact]']).toBeUndefined();
+        expect(settings['[javascript]']).toBeDefined();
+        expect(settings['[javascriptreact]']).toBeDefined();
+        expect(settings['editor.defaultFormatter']).toBe('oxc.oxc-vscode');
+    });
+
+    it('supports nested glob exclusions', async () => {
+        const cwd = makeTmp();
+        await editorConfigSyncTask().run(
+            context(cwd, {
+                fmt: {
+                    oxc: {},
+                    vscode: { exclude: ['[typescript*].editor.defaultFormatter'] },
+                },
+            })
+        );
+        const settings = JSON.parse(
+            fs.readFileSync(path.join(cwd, '.vscode/settings.json'), 'utf-8')
+        );
+        expect(settings['[typescript]']).toBeUndefined();
+        expect(settings['[typescriptreact]']).toBeUndefined();
+        expect(settings['[javascript]']['editor.defaultFormatter']).toBe('oxc.oxc-vscode');
+    });
+
+    it('supports ? glob exclusions', async () => {
+        const cwd = makeTmp();
+        await editorConfigSyncTask().run(
+            context(cwd, {
+                fmt: { oxc: {}, vscode: { exclude: ['editor.?ormatOnSave'] } },
+            })
+        );
+        const settings = JSON.parse(
+            fs.readFileSync(path.join(cwd, '.vscode/settings.json'), 'utf-8')
+        );
+        expect(settings['editor.formatOnSave']).toBeUndefined();
+        expect(settings['editor.defaultFormatter']).toBe('oxc.oxc-vscode');
+    });
+
+    it('supports glob inclusions for language blocks', async () => {
+        const cwd = makeTmp();
+        await editorConfigSyncTask().run(
+            context(cwd, {
+                fmt: { oxc: {}, vscode: { include: ['[typescript*]'] } },
+            })
+        );
+        const settings = JSON.parse(
+            fs.readFileSync(path.join(cwd, '.vscode/settings.json'), 'utf-8')
+        );
+        expect(settings['[typescript]']).toEqual({ 'editor.defaultFormatter': 'oxc.oxc-vscode' });
+        expect(settings['[typescriptreact]']).toEqual({
+            'editor.defaultFormatter': 'oxc.oxc-vscode',
+        });
+        expect(settings['[javascript]']).toBeUndefined();
+        expect(settings['editor.defaultFormatter']).toBeUndefined();
+        expect(settings['editor.formatOnSave']).toBeUndefined();
+    });
+
+    it('combines includes, overrides and excludes in order', async () => {
+        const cwd = makeTmp();
+        await editorConfigSyncTask().run(
+            context(cwd, {
+                fmt: {
+                    oxc: {},
+                    vscode: {
+                        include: ['editor.*'],
+                        overrides: {
+                            'editor.defaultFormatter': 'custom.formatter',
+                            '[typescript]': { 'editor.defaultFormatter': 'custom.ts' },
+                        },
+                        exclude: ['editor.?ormatOnSave'],
+                    },
+                },
+            })
+        );
+        const settings = JSON.parse(
+            fs.readFileSync(path.join(cwd, '.vscode/settings.json'), 'utf-8')
+        );
+        // `editor.*` keeps the top-level editor keys and drops language blocks.
+        expect(settings['editor.defaultFormatter']).toBe('custom.formatter');
+        expect(settings['editor.formatOnSave']).toBeUndefined();
+        expect(settings['[javascript]']).toBeUndefined();
+        // Overrides always apply, even when their key was not included.
+        expect(settings['[typescript]']).toEqual({ 'editor.defaultFormatter': 'custom.ts' });
     });
 });
 
