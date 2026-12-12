@@ -2716,7 +2716,7 @@
                             "$ref": "#/$defs/ToolchainDependabotSecurityConfig"
                         }
                     ],
-                    "description": "Security updates: enable Dependabot security updates, group vulnerability PRs and apply a severity threshold. Requires a repository admin token for the generated workflow."
+                    "description": "Security updates: enable Dependabot security updates, group vulnerability PRs, apply a severity threshold and fail on open critical alerts. Requires a repository admin token for the generated workflow."
                 },
                 "allow": {
                     "anyOf": [
@@ -2997,7 +2997,7 @@
                 "workflow": {
                     "default": true,
                     "type": "boolean",
-                    "description": "Generate the workflow that enables Dependabot security updates and applies the severity threshold. Default true."
+                    "description": "Generate the workflow that enables Dependabot security updates, applies the severity threshold and fails on open critical alerts. Default true."
                 }
             },
             "additionalProperties": false,

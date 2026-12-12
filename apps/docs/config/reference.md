@@ -1395,7 +1395,7 @@ Dependabot update groups, keyed by group name.
 
 - **Type**: `boolean | ToolchainDependabotSecurityConfig`
 
-Security updates: enable Dependabot security updates, group vulnerability PRs and apply a severity threshold. Requires a repository admin token for the generated workflow.
+Security updates: enable Dependabot security updates, group vulnerability PRs, apply a severity threshold and fail on open critical alerts. Requires a repository admin token for the generated workflow.
 
 ##### `enabled`
 
@@ -1434,7 +1434,7 @@ Group security updates into one PR per ecosystem (default) or one PR per update.
 - **Type**: `boolean`
 - **Default**: `true`
 
-Generate the workflow that enables Dependabot security updates and applies the severity threshold. Default true.
+Generate the workflow that enables Dependabot security updates, applies the severity threshold and fails on open critical alerts. Default true.
 
 #### `allow`
 

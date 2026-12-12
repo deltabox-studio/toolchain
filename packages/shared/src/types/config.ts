@@ -1138,8 +1138,9 @@ export interface ToolchainDependabotConfig {
         }
     >;
     /**
-     * Security updates: enable Dependabot security updates, group vulnerability PRs and apply a
-     * severity threshold. Requires a repository admin token for the generated workflow.
+     * Security updates: enable Dependabot security updates, group vulnerability PRs, apply a severity
+     * threshold and fail on open critical alerts. Requires a repository admin token for the generated
+     * workflow.
      */
     security?: boolean | ToolchainDependabotSecurityConfig;
     /**
@@ -1234,8 +1235,8 @@ export interface ToolchainDependabotSecurityConfig {
         strategy?: 'grouped' | 'individual';
     };
     /**
-     * Generate the workflow that enables Dependabot security updates and applies the severity
-     * threshold. Default true.
+     * Generate the workflow that enables Dependabot security updates, applies the severity threshold
+     * and fails on open critical alerts. Default true.
      *
      * @default true
      */

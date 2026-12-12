@@ -47,6 +47,10 @@ so `ci.dependabot.security` does two things:
    dismisses alerts below that threshold so Dependabot does not open PRs for
    them.
 
+The generated workflow also fails when any open alert has `critical` severity,
+so a critical vulnerability cannot sit behind a green CI. Critical alerts are
+never dismissed by the severity threshold.
+
 ```ts [dbx.config.ts]
 toolchain: {
     ci: {

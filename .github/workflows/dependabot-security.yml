@@ -17,3 +17,13 @@ jobs:
         run: |-
           gh api -X PUT "repos/${GITHUB_REPOSITORY}/automated-security-fixes" \
             || echo "::warning::Could not enable Dependabot security updates; set the DBX_GITHUB_TOKEN secret with repository admin access."
+      - name: Fail on open critical alerts
+        env:
+          GH_TOKEN: "${{ secrets.DBX_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}"
+        run: |-
+          set -euo pipefail
+          count="$(gh api --paginate --slurp 'repos/${GITHUB_REPOSITORY}/dependabot/alerts?state=open&per_page=100' --jq '[.[][] | select(.security_advisory.severity == "critical")] | length')"
+          if [ "$count" -gt 0 ]; then
+            echo "::error::${count} open critical Dependabot alert(s); resolve them before merging."
+            exit 1
+          fi
