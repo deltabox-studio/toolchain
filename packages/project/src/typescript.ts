@@ -43,7 +43,7 @@ const CATALOG: Record<string, string> = {
     '@deltabox/toolchain': rootPkg.version,
     '@types/node': '~22.10.2',
     typescript: '~6.0.3',
-    'vite-plus': '1.2.0',
+    'vite-plus': '1.5.1',
 };
 
 /** The catalog a scaffolded root writes into its package-manager file. */
