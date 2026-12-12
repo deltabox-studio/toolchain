@@ -56,7 +56,16 @@ commit.
 Re-runs are idempotent: commits already listed in a workspace's own `CHANGELOG.md`
 are filtered out before the bump is derived. A workspace with no new commits is
 skipped entirely (no bump, no duplicate entry), and an old `feat` cannot re-bump a
-workspace as a minor on a later run.
+workspace as a minor on a later run. This also works when `commit.commitSha` is
+`false` or a custom formatter omits the hash: the writer keeps a hidden commit
+marker in the entry for idempotency.
+
+Scoped release tags (`@acme/a@1.0.0`) are matched to their own package when
+deciding whether a stable version already shipped; another package's release no
+longer marks `a`'s stable core as released. Unscoped `v1.0.0` tags keep counting
+as the shared/root release. If a package.json or changelog write fails mid-run,
+the run rolls back its version and changelog writes, so removing the obstruction
+and re-running completes the same bump instead of losing a workspace entry.
 
 ## `prerelease`
 

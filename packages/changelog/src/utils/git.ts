@@ -9,13 +9,24 @@ import type { AuthorInfo, BumpType, CommitRecord, IssueInfo } from '../types/ind
 import { isBreakingCommit } from './breaking.js';
 import { repoRoot } from './repo.js';
 
-/** Read the commits in a git range (optionally limited to path(s)), newest first. */
-export function readCommits(range: string, path?: string | string[]): CommitRecord[] {
+/**
+ * Read the commits in a git range (optionally limited to path(s)), newest first.
+ *
+ * Paths are repository-root relative, so `cwd` must be the repository root too:
+ * git resolves a pathspec against its working directory, and from a nested
+ * workspace `packages/a` would otherwise resolve to `packages/a/packages/a`.
+ */
+export function readCommits(
+    range: string,
+    path?: string | string[],
+    cwd: string = process.cwd()
+): CommitRecord[] {
     const format = '%H%x1f%s%x1f%b%x1f%an%x1f%ae%x1e';
     const paths = path === undefined ? [] : Array.isArray(path) ? path : [path];
     const args = ['log', '--no-merges', `--pretty=format:${format}`, range];
     if (paths.length > 0) args.push('--', ...paths);
     const log = execFileSync('git', args, {
+        cwd,
         encoding: 'utf8',
         stdio: ['ignore', 'pipe', 'pipe'],
         // Large ranges (or verbose bodies) can exceed Node's 1 MiB default.
@@ -92,42 +103,53 @@ export function lastReleaseRef(): string | undefined {
 
 const releaseTagCache = new Map<string, boolean>();
 
-/**
- * Whether a release tag (`v<version>`) exists locally or on `origin`. Tags are
- * how a release run records that a stable version already shipped, so a
- * disabled prerelease cycle can roll over to it exactly once.
- */
-export function hasReleaseTag(version: string, cwd?: string): boolean {
-    const tag = version.startsWith('v') ? version : `v${version}`;
-    const key = `${cwd ?? process.cwd()}::${tag}`;
-    const cached = releaseTagCache.get(key);
-    if (cached !== undefined) return cached;
-
-    let exists = false;
+/** Whether one tag exists locally or on `origin`. */
+function hasTag(tag: string, cwd?: string): boolean {
     try {
-        exists =
+        if (
             execFileSync('git', ['tag', '--list', tag], {
                 ...(cwd ? { cwd } : {}),
                 encoding: 'utf8',
                 stdio: ['ignore', 'pipe', 'ignore'],
-            }).trim() !== '';
+            }).trim() !== ''
+        ) {
+            return true;
+        }
     } catch {
         // no tags / not a repository
     }
-    if (!exists) {
-        try {
-            exists =
-                execFileSync('git', ['ls-remote', '--tags', 'origin', `refs/tags/${tag}`], {
-                    ...(cwd ? { cwd } : {}),
-                    encoding: 'utf8',
-                    stdio: ['ignore', 'pipe', 'ignore'],
-                    timeout: 5000,
-                }).trim() !== '';
-        } catch {
-            // no origin / offline: fall back to the local tags only
-        }
+    try {
+        return (
+            execFileSync('git', ['ls-remote', '--tags', 'origin', `refs/tags/${tag}`], {
+                ...(cwd ? { cwd } : {}),
+                encoding: 'utf8',
+                stdio: ['ignore', 'pipe', 'ignore'],
+                timeout: 5000,
+            }).trim() !== ''
+        );
+    } catch {
+        // no origin / offline: fall back to the local tags only
+        return false;
     }
+}
 
+/**
+ * Whether a release tag exists locally or on `origin`. Tags are how a release
+ * run records that a stable version already shipped, so a disabled prerelease
+ * cycle can roll over to it exactly once.
+ *
+ * Scoped monorepo tags (`@acme/a@1.0.0`) identify their package: pass the
+ * package name so another package's release does not count for `a`.
+ */
+export function hasReleaseTag(version: string, cwd?: string, packageName?: string): boolean {
+    const plain = version.replace(/^v/, '');
+    const tags = [`v${plain}`];
+    if (packageName) tags.push(`${packageName}@${plain}`);
+    const key = `${cwd ?? process.cwd()}::${tags.join('|')}`;
+    const cached = releaseTagCache.get(key);
+    if (cached !== undefined) return cached;
+
+    const exists = tags.some(tag => hasTag(tag, cwd));
     releaseTagCache.set(key, exists);
     return exists;
 }
@@ -860,7 +882,10 @@ export function deriveBump(records: CommitRecord[], breaking?: ChangelogBreaking
         // BREAKING CHANGE footer -> major. `breaking` can override detection.
         if (isBreakingCommit(record, breaking)) {
             type = 'major';
-        } else if (type !== 'major' && /^feat(\([^)]*\))?:/i.test(record.subject)) {
+        } else if (type !== 'major' && /^feat(?:\([^)]*\))?!?:/i.test(record.subject)) {
+            // A `feat!:` subject still carries the feat minor bump when breaking
+            // detection is disabled (or a custom matcher does not treat it as
+            // breaking).
             type = 'minor';
         }
     }

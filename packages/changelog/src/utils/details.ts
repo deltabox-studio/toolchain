@@ -525,13 +525,29 @@ function wrapDescriptions(lines: string[], toggle: DetailsToggle): string[] {
 
 function findSectionEnd(lines: string[], start: number): number {
     let end = start + 1;
-    while (
-        end < lines.length &&
-        !/^#{2,3}\s/.test(lines[end]!) &&
-        // Release markers delimit the entry, not a section: never swallow them
-        // into a collapsible block.
-        !lines[end]!.includes('<!-- release:')
-    ) {
+    while (end < lines.length) {
+        const line = lines[end]!;
+        // Headings and release markers delimit a section, never part of it.
+        if (/^#{2,3}\s/.test(line) || line.includes('<!-- release:')) break;
+        // An already-wrapped intro/outro/footer block (eg. `details.outro`)
+        // starts a new top-level block. A commit's own `<details>` is preceded
+        // by `<li>`, not a blank line, so it stays inside its section.
+        if (/^<details\b/i.test(line.trim()) && lines[end - 1]?.trim() === '') break;
+        // Plain unindented prose after a blank line is trailing entry text
+        // (intro/outro), not a bullet/description inside the section. Without
+        // this, the outro is absorbed by the last section and nested inside
+        // its `</details>`.
+        if (
+            line.trim() &&
+            !/^\s/.test(line) &&
+            !/^[-*+]\s+/.test(line) &&
+            !/^#{1,6}\s+/.test(line) &&
+            !/^<\/?(?:ul|li)\b/i.test(line.trim()) &&
+            !line.trim().startsWith('|') &&
+            lines[end - 1]?.trim() === ''
+        ) {
+            break;
+        }
         end += 1;
     }
     return end;

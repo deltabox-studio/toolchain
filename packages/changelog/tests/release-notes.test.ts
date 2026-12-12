@@ -178,6 +178,37 @@ describe('release notes', () => {
         expect(normalizeReleaseVersion('20261026.1')).toBeUndefined();
     });
 
+    it('reads linked and v-prefixed version headings', () => {
+        const headings = (current: string, previous: string) =>
+            [
+                '# Changelog',
+                '',
+                current,
+                '',
+                '- New thing',
+                '',
+                previous,
+                '',
+                '- Old thing',
+                '',
+            ].join('\n');
+
+        const linked = buildReleaseNotes(
+            headings(
+                '## [2.1.0](https://example.test/releases/2.1.0)',
+                '## [2.0.0](https://example.test/releases/2.0.0)'
+            ),
+            ['v2.0.0'],
+            '2.1.0'
+        );
+        expect(linked).toContain('- New thing');
+        expect(linked).not.toContain('- Old thing');
+
+        const prefixed = buildReleaseNotes(headings('## v2.1.0', '## v2.0.0'), ['v2.0.0'], '2.1.0');
+        expect(prefixed).toContain('- New thing');
+        expect(prefixed).not.toContain('- Old thing');
+    });
+
     it('parses --release-body and --release-body-wrap', () => {
         expect(parseArgsCli(['--release-body', '2.0.0']).releaseBody).toBe('2.0.0');
         expect(parseArgsCli(['--release-body-wrap']).releaseBodyWrap).toBe(true);
@@ -370,6 +401,41 @@ describe('grouped release notes', () => {
         expect(notes).toContain('- Stable change');
         expect(notes).not.toContain('- Previous stable');
         expect(notes).not.toContain('## Unreleased');
+    });
+
+    it('de-duplicates identical bullets when merging equal group summaries', () => {
+        const changelog = [
+            '# Changelog',
+            '',
+            '## 1.1.0 (December 2026)',
+            '',
+            '<details>',
+            '<summary>New features</summary>',
+            '',
+            '- Same bullet',
+            '',
+            '</details>',
+            '',
+            '## 1.1.0 (December 2026)',
+            '',
+            '<details>',
+            '<summary>New features</summary>',
+            '',
+            '- Same bullet',
+            '- Second bullet',
+            '',
+            '</details>',
+            '',
+            '## 1.0.0 (November 2026)',
+            '',
+            '- Old thing',
+            '',
+        ].join('\n');
+
+        const notes = buildReleaseNotes(changelog, ['v1.0.0'], '1.1.0', { group: true });
+        expect(notes.match(/- Same bullet/g)).toHaveLength(1);
+        expect(notes).toContain('- Second bullet');
+        expect(notes).not.toContain('- Old thing');
     });
 
     it('keeps only the newest Package changes footer', () => {

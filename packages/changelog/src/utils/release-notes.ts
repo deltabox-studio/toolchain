@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { ruleTitle } from './format.js';
 import { publishedReleaseTags } from './git.js';
 import { repoRoot } from './repo.js';
-import { isPrereleaseVersion } from './version.js';
+import { isPrereleaseVersion, VERSION_HEADING } from './version.js';
 
 /**
  * The default Conventional-Commits section order. Release bodies merge several
@@ -42,10 +42,27 @@ interface ChangelogEntry {
     legacyDetails: boolean;
 }
 
+/** A release tag split into its package identity (scoped tags) and version. */
+export interface ReleaseTag {
+    /** The package a scoped tag belongs to (`@acme/a`), absent for `v1.2.3`. */
+    packageName?: string;
+    version: string;
+}
+
+/** Split `v1.2.3` / `@scope/pkg@1.2.3-beta.1` into package + version. */
+export function splitReleaseTag(tag: string): ReleaseTag | undefined {
+    const trimmed = tag.trim();
+    const scoped = /^(.+?)@v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/.exec(trimmed);
+    if (scoped?.[1] && scoped[2]) {
+        return { packageName: scoped[1], version: scoped[2] };
+    }
+    const plain = /^v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/.exec(trimmed);
+    return plain?.[1] ? { version: plain[1] } : undefined;
+}
+
 /** Normalize a tag to its semver version (`v1.2.3`, `@scope/pkg@1.2.3-beta.1` -> `1.2.3-beta.1`). */
 export function normalizeReleaseVersion(tag: string): string | undefined {
-    const match = /(?:^|@)v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/.exec(tag.trim());
-    return match?.[1];
+    return splitReleaseTag(tag)?.version;
 }
 
 /** The `## <version>` and legacy `<details><summary><h2>` entries, newest first. */
@@ -54,7 +71,9 @@ function changelogEntries(changelog: string): ChangelogEntry[] {
     const patterns = [
         {
             legacyDetails: false,
-            regex: /^##\s+(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)(?:\s|$)/gm,
+            // Reuse the format parser so `## [1.1.0](url)` and `## v1.1.0` are
+            // recognized alongside plain headings.
+            regex: new RegExp(VERSION_HEADING.source, 'gm'),
         },
         {
             legacyDetails: true,
@@ -108,6 +127,8 @@ function entryBody(changelog: string, entry: ChangelogEntry): string {
     } else {
         body = body.replaceAll(RELEASE_START, '').replaceAll(RELEASE_END, '');
     }
+    // Hidden idempotency metadata must never leak into a release body.
+    body = body.replace(/<!--\s*dbx-commits:[\s\S]*?-->/gi, '');
     if (entry.legacyDetails) body = body.replace(/<\/details>\s*$/, '');
     return body.trim();
 }
@@ -226,6 +247,26 @@ function splitPackageChanges(text: string): { text: string; footer: string } {
     };
 }
 
+/** Join group bodies while dropping identical bullet lines (first occurrence wins). */
+function mergeGroupBodies(bodies: string[]): string {
+    const seen = new Set<string>();
+    const lines: string[] = [];
+    for (const body of bodies.filter(Boolean)) {
+        for (const line of body.split('\n')) {
+            if (/^[-*+]\s+/.test(line.trim())) {
+                const key = line.trim();
+                if (seen.has(key)) continue;
+                seen.add(key);
+            }
+            lines.push(line);
+        }
+    }
+    return lines
+        .join('\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+}
+
 /**
  * Merge several version bodies into one release body.
  *
@@ -273,14 +314,9 @@ function mergeBodies(bodies: string[]): string {
     for (const key of order) {
         const group = groups.get(key)!;
         parts.push(
-            [
-                '<details>',
-                group.summary,
-                '',
-                group.bodies.filter(Boolean).join('\n\n'),
-                '',
-                '</details>',
-            ].join('\n')
+            ['<details>', group.summary, '', mergeGroupBodies(group.bodies), '', '</details>'].join(
+                '\n'
+            )
         );
     }
     if (footers.length > 0) parts.push(footers.join('\n\n'));

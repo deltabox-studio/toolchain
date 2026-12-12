@@ -310,6 +310,44 @@ describe('changelog details', () => {
         expect(entry).toContain('<summary><strong>Footer</strong></summary>');
     });
 
+    it('places a plain or wrapped outro after the last section details', () => {
+        const sectionSummary = '<summary><strong>BREAKING CHANGES</strong></summary>';
+        const plain = applyDetailsToEntry(
+            renderChangelogEntry(
+                '1.0.0',
+                buildSummary(records),
+                undefined,
+                true,
+                '',
+                '',
+                'PLAIN OUTRO'
+            ),
+            resolveDetails(true)
+        );
+        const plainSectionClose = plain.indexOf('</details>', plain.indexOf(sectionSummary));
+        expect(plainSectionClose).toBeGreaterThan(-1);
+        expect(plain.indexOf('PLAIN OUTRO')).toBeGreaterThan(plainSectionClose);
+
+        const wrapped = applyDetailsToEntry(
+            renderChangelogEntry(
+                '1.0.0',
+                buildSummary(records),
+                undefined,
+                true,
+                '',
+                '',
+                'WRAPPED OUTRO',
+                { outro: true }
+            ),
+            resolveDetails({ outro: true })
+        );
+        const wrappedSectionClose = wrapped.indexOf('</details>', wrapped.indexOf(sectionSummary));
+        const outroSummary = '<summary><strong>Outro</strong></summary>';
+        expect(wrappedSectionClose).toBeGreaterThan(-1);
+        expect(wrapped.indexOf(outroSummary)).toBeGreaterThan(wrappedSectionClose);
+        expect(wrapped.indexOf('WRAPPED OUTRO')).toBeGreaterThan(wrapped.indexOf(outroSummary));
+    });
+
     it('renders inline Markdown in summaries as HTML', () => {
         const entry = applyDetailsToEntry(
             renderChangelogEntry('1.0.0', 'Body'),

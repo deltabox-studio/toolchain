@@ -11,7 +11,7 @@ import {
     resolveDetails,
     type DetailsToggle,
 } from './details.js';
-import { discoverWorkspaceDirs, repoRoot } from './repo.js';
+import { discoverWorkspaceDirs, isCommitReleased, releasedHashesIn, repoRoot } from './repo.js';
 
 /** `June 2026` for a date. */
 export function monthYear(date: Date): string {
@@ -20,6 +20,18 @@ export function monthYear(date: Date): string {
 
 /** A full semver (optionally with a prerelease/build suffix). */
 export const SEMVER_PATTERN = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+
+/**
+ * A version heading: `## 1.2.3`, `## [1.2.3]`, `## v1.2.3`,
+ * `## [1.2.3](url)`, prereleases and `(Month Year)`/date suffixes. Shared with
+ * the release-body reader so linked and `v`-prefixed headings are recognized.
+ */
+export const VERSION_HEADING =
+    /^##\s+\[?v?(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)(?:\]\([^)]*\)|\])?\s*(?:\(([^)]*)\))?\s*(?:-\s+.*)?\s*$/;
+
+/** A details-body version summary: `<summary><h2>1.2.3 (January 2026)</h2></summary>`. */
+export const VERSION_SUMMARY =
+    /^<summary><h2>\[?v?(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)(?:\]\([^)]*\)|\])?\s*(?:\(([^)]*)\))?\s*(?:-\s+.*)?<\/h2><\/summary>$/;
 
 /** The configured prerelease identifier (eg. `beta`, `rc`), without a counter. */
 const PRERELEASE_TAG = /^[0-9A-Za-z-]+$/;
@@ -217,12 +229,12 @@ ${bodyBlock}
  * newest entry keeps them, for release tooling).
  */
 export function insertNewEntry(existing: string, entry: string): string {
-    const version = /^##\s+(\S+)/m.exec(entry)?.[1];
-    if (version) {
-        const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        if (new RegExp(`^##\\s+${escaped}(?:\\s|$)`, 'm').test(existing)) return existing;
-    }
-    const stripped = existing
+    // Keep a leading UTF-8 BOM out of the header detection and put it back on
+    // the result, or a BOM'd file would get the new entry inserted before
+    // `# Changelog` (the first line would not look like the header).
+    const bom = existing.startsWith('\uFEFF') ? '\uFEFF' : '';
+    const content = bom ? existing.slice(1) : existing;
+    const stripped = content
         .split('\n')
         .filter(
             line =>
@@ -231,15 +243,48 @@ export function insertNewEntry(existing: string, entry: string): string {
         .join('\n')
         .trimEnd();
     const normalized = stripped.replace(/\n{3,}/g, '\n\n');
+
+    const version = /^##\s+(\S+)/m.exec(entry)?.[1];
+    if (version) {
+        const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const heading = new RegExp(`^##\\s+${escaped}(?:\\s|$)`, 'm').exec(normalized);
+        if (heading) {
+            const newHashes = releasedHashesIn(entry);
+            // A heading identical to the previous run means there is nothing to
+            // do. If the existing body does not contain the new commits (eg. a
+            // hand-written placeholder heading), replace the section instead of
+            // silently dropping them while still bumping the version.
+            const lineEnd = normalized.indexOf('\n', heading.index);
+            const rest = normalized.slice(lineEnd === -1 ? normalized.length : lineEnd + 1);
+            const nextHeading = /^##\s+/m.exec(rest);
+            const end =
+                nextHeading?.index === undefined
+                    ? normalized.length
+                    : (lineEnd === -1 ? normalized.length : lineEnd + 1) + nextHeading.index;
+            const section = normalized.slice(heading.index, end);
+            const released = releasedHashesIn(section);
+            const containsAll =
+                newHashes.size > 0 &&
+                [...newHashes].every(hash => isCommitReleased(hash, released));
+            if (containsAll || newHashes.size === 0) {
+                return existing;
+            }
+            const before = normalized.slice(0, heading.index).trimEnd();
+            const after = normalized.slice(end).replace(/^\n+/, '');
+            const merged = [before, entry.trimEnd(), after].filter(Boolean).join('\n\n');
+            return `${bom}${merged.trimEnd()}\n`;
+        }
+    }
+
     const lines = normalized.split('\n');
     const first = lines[0];
-    let content: string;
+    let body: string;
     if (first !== undefined && first.startsWith('# ')) {
-        content = [first, '', entry.trimEnd(), '', ...lines.slice(1)].join('\n');
+        body = [first, '', entry.trimEnd(), '', ...lines.slice(1)].join('\n');
     } else {
-        content = `${entry.trimEnd()}\n\n${normalized}`;
+        body = `${entry.trimEnd()}\n\n${normalized}`;
     }
-    return `${content.trimEnd()}\n`;
+    return `${bom}${body.trimEnd()}\n`;
 }
 
 export function prependChangelogEntry(file: string, entry: string): void {

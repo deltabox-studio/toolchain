@@ -96,4 +96,45 @@ describe('breaking-change grouping', () => {
         });
         expect(summary).toContain('### Breaking Changes');
     });
+
+    it('does not force a raw ! into Breaking Changes when breaking is disabled', () => {
+        const summary = buildSummary([record('fix!: drop node 18')], { breaking: false });
+        expect(summary).not.toContain('### Breaking Changes');
+        expect(summary).toContain('### Bug fixes');
+        expect(summary).toContain('Drop node 18');
+        expect(deriveBump([record('fix!: drop node 18')], false)).toBe('patch');
+    });
+
+    it('keeps the feat bump for feat! when breaking detection is disabled or custom', () => {
+        expect(deriveBump([record('feat!: redesign')], false)).toBe('minor');
+        expect(deriveBump([record('feat!: redesign')], { pattern: 'NEVER-MATCHES' })).toBe('minor');
+
+        const summary = buildSummary([record('feat!: redesign')], {
+            breaking: { pattern: 'NEVER-MATCHES' },
+        });
+        expect(summary).not.toContain('### Breaking Changes');
+        expect(summary).toContain('### New features');
+        expect(summary).toContain('Redesign');
+    });
+
+    it('honours a custom matcher instead of the raw !', () => {
+        const summary = buildSummary(
+            [record('feat!: redesign'), record('fix: normal', 'BREAKING CHANGE: api')],
+            { breaking: ({ body }) => body.includes('BREAKING CHANGE') }
+        );
+        expect(summary).toContain('### Breaking Changes');
+        expect(summary).toContain('Normal');
+        expect(summary).toContain('### New features');
+        expect(summary).toContain('Redesign');
+    });
+
+    it('keeps the fallback bump groups consistent without commitlint', () => {
+        const summary = buildSummary([record('feat!: redesign')], {
+            commitlint: false,
+            breaking: false,
+        });
+        expect(summary).toContain('### Minor changes');
+        expect(summary).not.toContain('### Major changes');
+        expect(summary).toContain('Redesign');
+    });
 });

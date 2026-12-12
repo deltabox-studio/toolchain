@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import {
@@ -15,8 +15,15 @@ import { parseCcSubject } from './format.js';
 import { deriveBump, hasReleaseTag, publishedReleaseTags, readCommits } from './git.js';
 import { relatedWorkspacePaths } from './graph.js';
 import { parseExistingChangelog } from './reformat.js';
-import { normalizeReleaseVersion } from './release-notes.js';
-import { globWorkspaces, isCommitReleased, readReleasedHashes, repoRoot } from './repo.js';
+import { splitReleaseTag } from './release-notes.js';
+import {
+    globWorkspaces,
+    isCommitReleased,
+    readReleasedHashes,
+    readTextWithBom,
+    repoRoot,
+    writeTextWithBom,
+} from './repo.js';
 import { resolveScopedOption } from './target.js';
 import {
     bumpPrerelease,
@@ -99,10 +106,13 @@ export function readPackageVersion(dir: string): string | undefined {
 /** Write `version` into a directory's `package.json` in place (minimal diff). */
 export function writePackageVersion(dir: string, version: string): void {
     const file = resolve(dir, 'package.json');
-    const content = readFileSync(file, 'utf8');
-    const next = content.replace(/("version"\s*:\s*)"[^"]*"/, `$1"${version}"`);
-    if (next !== content) {
-        writeFileSync(file, next, 'utf8');
+    // Preserve the file's encoding/BOM: the read path accepts UTF-16, so the
+    // write path must not silently rewrite it as UTF-8 (which would leave the
+    // changelog saying 1.1.0 while package.json still parses as 1.0.0).
+    const { text, bom } = readTextWithBom(file);
+    const next = text.replace(/("version"\s*:\s*)"[^"]*"/, `$1"${version}"`);
+    if (next !== text) {
+        writeTextWithBom(file, next, bom);
         logger.info(`  bumped ${file}`);
     }
 }
@@ -281,12 +291,25 @@ function changelogVersions(dir: string, cache: Map<string, Set<string>>): Set<st
     return versions;
 }
 
+/** The `package.json` name that scoped release tags refer to. */
+function packageNameOf(dir: string, cache: Map<string, string | undefined>): string | undefined {
+    if (cache.has(dir)) return cache.get(dir);
+    const pkg = readJsonFile<{ name?: unknown }>(resolve(dir, 'package.json'));
+    const name = typeof pkg?.name === 'string' && pkg.name.trim() ? pkg.name.trim() : undefined;
+    cache.set(dir, name);
+    return name;
+}
+
 /**
  * The default release-existence check. When GitHub is available, only
  * **published releases** count as stable: a failed release run can leave both
  * a `v<version>` tag and a changelog heading behind, but those must not make
  * the next run skip the same stable core. Without GitHub, fall back to the
  * changelog heading or a known local/remote tag. Results are cached for the run.
+ *
+ * Scoped monorepo tags (`@acme/a@1.0.0`) are matched to their own package, so
+ * `b`'s release cannot mark `a`'s stable core as already shipped. Unscoped
+ * `v<version>` tags keep working as before (root/shared releases).
  */
 export function createStableExists(
     root: string,
@@ -295,20 +318,28 @@ export function createStableExists(
     const published =
         publishedTags === undefined
             ? undefined
-            : new Set(
-                  publishedTags
-                      .map(tag => normalizeReleaseVersion(tag))
-                      .filter((version): version is string => version !== undefined)
-              );
+            : publishedTags.flatMap(tag => {
+                  const entry = splitReleaseTag(tag);
+                  return entry ? [entry] : [];
+              });
     const changelogCache = new Map<string, Set<string>>();
     const tagCache = new Map<string, boolean>();
+    const nameCache = new Map<string, string | undefined>();
     return (dir, version) => {
-        if (published) return published.has(version);
+        const packageName = packageNameOf(dir, nameCache);
+        if (published) {
+            return published.some(
+                entry =>
+                    entry.version === version &&
+                    (entry.packageName === undefined || entry.packageName === packageName)
+            );
+        }
         if (changelogVersions(dir, changelogCache).has(version)) return true;
-        let tagged = tagCache.get(version);
+        const key = `${dir}::${version}`;
+        let tagged = tagCache.get(key);
         if (tagged === undefined) {
-            tagged = hasReleaseTag(version, root);
-            tagCache.set(version, tagged);
+            tagged = hasReleaseTag(version, root, packageName);
+            tagCache.set(key, tagged);
         }
         return tagged;
     };
@@ -492,7 +523,7 @@ export function planVersions(options: PlanVersionsOptions): VersionPlan {
     // those of every workspace it depends on (see `relatedWorkspacePaths`).
     const commitsFor =
         options.commitsFor ??
-        ((dir: string) => readCommits(range, relatedWorkspacePaths(dir, root)));
+        ((dir: string) => readCommits(range, relatedWorkspacePaths(dir, root), root));
 
     const stableExists = options.stableExists ?? createStableExists(root);
     // A prerelease cycle that is being left behind finishes at its stable core

@@ -115,6 +115,97 @@ describe('individual changelog versioning end to end', () => {
         );
     });
 
+    it('runs from a nested workspace with root-relative git paths', () => {
+        const config: ChangelogConfig = { versioning: { target: 'individual' } };
+        process.chdir(path.join(root, 'packages', 'a'));
+
+        runChangelog([], config);
+
+        expect(versionOf(path.join(root, 'package.json'))).toBe('1.1.0');
+        expect(versionOf(path.join(root, 'packages', 'a', 'package.json'))).toBe('0.2.0');
+        expect(versionOf(path.join(root, 'packages', 'b', 'package.json'))).toBe('0.1.1');
+        expect(fs.readFileSync(path.join(root, 'packages', 'a', 'CHANGELOG.md'), 'utf8')).toContain(
+            '## 0.2.0'
+        );
+    });
+
+    it('keeps UTF-16 package.json encoding when writing the bumped version', () => {
+        const config: ChangelogConfig = { versioning: { target: 'individual' } };
+        for (const dir of ['packages/a', 'packages/b']) {
+            const file = path.join(root, dir, 'package.json');
+            const pkg = JSON.parse(fs.readFileSync(file, 'utf8')) as { version: string };
+            const next = { ...pkg, version: pkg.version };
+            fs.writeFileSync(
+                file,
+                Buffer.concat([
+                    Buffer.from([0xff, 0xfe]),
+                    Buffer.from(`${JSON.stringify(next, null, 4)}\n`, 'utf16le'),
+                ])
+            );
+        }
+
+        runChangelog([], config);
+
+        for (const [dir, version] of [
+            ['packages/a', '0.2.0'],
+            ['packages/b', '0.1.1'],
+        ] as const) {
+            const buffer = fs.readFileSync(path.join(root, dir, 'package.json'));
+            expect(buffer[0]).toBe(0xff);
+            expect(buffer[1]).toBe(0xfe);
+            const pkg = JSON.parse(buffer.subarray(2).toString('utf16le')) as { version: string };
+            expect(pkg.version).toBe(version);
+        }
+    });
+
+    it('rolls version writes back when a workspace changelog cannot be written', () => {
+        const config: ChangelogConfig = { versioning: { target: 'individual' } };
+        const blocked = path.join(root, 'packages', 'b', 'CHANGELOG.md');
+        fs.mkdirSync(blocked);
+
+        expect(() => runChangelog([], config)).toThrow();
+
+        expect(versionOf(path.join(root, 'package.json'))).toBe('1.0.0');
+        expect(versionOf(path.join(root, 'packages', 'a', 'package.json'))).toBe('0.1.0');
+        expect(versionOf(path.join(root, 'packages', 'b', 'package.json'))).toBe('0.1.0');
+        expect(fs.existsSync(path.join(root, 'CHANGELOG.md'))).toBe(false);
+        expect(fs.existsSync(path.join(root, 'packages', 'a', 'CHANGELOG.md'))).toBe(false);
+
+        fs.rmdirSync(blocked);
+        runChangelog([], config);
+
+        expect(versionOf(path.join(root, 'package.json'))).toBe('1.1.0');
+        expect(versionOf(path.join(root, 'packages', 'a', 'package.json'))).toBe('0.2.0');
+        expect(versionOf(path.join(root, 'packages', 'b', 'package.json'))).toBe('0.1.1');
+        expect(fs.readFileSync(path.join(root, 'packages', 'a', 'CHANGELOG.md'), 'utf8')).toContain(
+            '## 0.2.0'
+        );
+        expect(fs.readFileSync(path.join(root, 'packages', 'b', 'CHANGELOG.md'), 'utf8')).toContain(
+            '## 0.1.1'
+        );
+    });
+
+    it('stays idempotent when commit hashes are omitted from the rendered bullets', () => {
+        const config: ChangelogConfig = {
+            versioning: { target: 'individual', commit: { commitSha: false } },
+        };
+        runChangelog([], config);
+        const files = [
+            path.join(root, 'CHANGELOG.md'),
+            path.join(root, 'packages', 'a', 'CHANGELOG.md'),
+            path.join(root, 'packages', 'b', 'CHANGELOG.md'),
+        ];
+        const first = files.map(file => fs.readFileSync(file, 'utf8'));
+        expect(first[1]).not.toMatch(/#[0-9a-f]{7,40}\b/i);
+
+        runChangelog([], config);
+
+        expect(files.map(file => fs.readFileSync(file, 'utf8'))).toEqual(first);
+        expect(versionOf(path.join(root, 'package.json'))).toBe('1.1.0');
+        expect(versionOf(path.join(root, 'packages', 'a', 'package.json'))).toBe('0.2.0');
+        expect(versionOf(path.join(root, 'packages', 'b', 'package.json'))).toBe('0.1.1');
+    });
+
     it('reads root and workspace package.json files written with a UTF-8 BOM', () => {
         const config: ChangelogConfig = { versioning: { target: 'individual' } };
         for (const file of [
