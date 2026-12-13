@@ -1,8 +1,34 @@
 # Changelog
 
-## 3.1.2 (December 2026)
+## 3.1.3 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Changelog
+- Format the `3.0.0` entries ([#0850256](https://github.com/deltabox-studio/toolchain/commit/0850256) by [T0chi](https://github.com/T0chi))
+- Link `[bot]` authors to their app page ([#f797221](https://github.com/deltabox-studio/toolchain/commit/f797221) by [T0chi](https://github.com/T0chi))
+- Separate merged release-note group bodies ([#5c72143](https://github.com/deltabox-studio/toolchain/commit/5c72143) by [T0chi](https://github.com/T0chi))
+
+#### Release
+- Close truncated `details` blocks ([#5ef96f9](https://github.com/deltabox-studio/toolchain/commit/5ef96f9) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<details>
+<summary>Documentation</summary>
+
+- Refresh the `llms` bundle ([#496abf3](https://github.com/deltabox-studio/toolchain/commit/496abf3) by [T0chi](https://github.com/T0chi))
+- Use space-separated `dbx` commands in examples ([#92cc1ee](https://github.com/deltabox-studio/toolchain/commit/92cc1ee) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.1.2 (December 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -11,9 +37,6 @@
 - Keep collapsed commits inside their `details` section ([#db44681](https://github.com/deltabox-studio/toolchain/commit/db44681) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.1.1 (December 2026)
 
