@@ -2716,7 +2716,7 @@
                             "$ref": "#/$defs/ToolchainDependabotSecurityConfig"
                         }
                     ],
-                    "description": "Security updates: enable Dependabot security updates, group vulnerability PRs and apply a severity threshold. Requires a repository admin token for the generated workflow."
+                    "description": "Security updates: enable Dependabot security updates, group vulnerability PRs, apply a severity threshold and fail on open critical alerts. Requires a repository admin token for the generated workflow."
                 },
                 "allow": {
                     "anyOf": [
@@ -2997,7 +2997,7 @@
                 "workflow": {
                     "default": true,
                     "type": "boolean",
-                    "description": "Generate the workflow that enables Dependabot security updates and applies the severity threshold. Default true."
+                    "description": "Generate the workflow that enables Dependabot security updates, applies the severity threshold and fails on open critical alerts. Default true."
                 }
             },
             "additionalProperties": false,
@@ -3159,7 +3159,7 @@
                             "$ref": "#/$defs/ToolchainVscodeSettings"
                         }
                     ],
-                    "description": "Add project-scoped VS Code settings: `true`/`false` or `{ overrides, exclude }` (existing keys are kept)."
+                    "description": "Add project-scoped VS Code settings: `true`/`false` or `{ overrides, include, exclude }` (existing keys are kept)."
                 },
                 "oxc": {
                     "anyOf": [
@@ -3243,12 +3243,19 @@
                     "additionalProperties": {},
                     "description": "Settings deep-merged over the generated editor defaults."
                 },
+                "include": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Exact setting paths or glob patterns to keep from the generated defaults (eg. `[typescript*]`, `editor.*`)."
+                },
                 "exclude": {
                     "type": "array",
                     "items": {
                         "type": "string"
                     },
-                    "description": "Exact setting keys (eg. `editor.defaultFormatter`) to omit."
+                    "description": "Exact setting keys/paths or glob patterns to omit (eg. `[typescript*]`, `editor.codeActionsOnSave`)."
                 }
             },
             "additionalProperties": false
@@ -3266,7 +3273,7 @@
                             "$ref": "#/$defs/ToolchainVscodeSettings"
                         }
                     ],
-                    "description": "Add project-scoped VS Code settings: `true`/`false` or `{ overrides, exclude }` (existing keys are kept)."
+                    "description": "Add project-scoped VS Code settings: `true`/`false` or `{ overrides, include, exclude }` (existing keys are kept)."
                 },
                 "oxc": {
                     "anyOf": [
@@ -4245,7 +4252,7 @@
                 "force": {
                     "default": false,
                     "type": "boolean",
-                    "description": "Overwrite an existing skill file (default: keep it)."
+                    "description": "Overwrite an existing skill file even when it looks locally modified (default: refresh outdated official skills only)."
                 },
                 "enabled": {
                     "description": "Enable/disable this section (default: enabled when defined).",

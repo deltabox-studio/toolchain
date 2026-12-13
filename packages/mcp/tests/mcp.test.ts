@@ -250,6 +250,48 @@ describe('MCP installers', () => {
         expect(config).toContain('args = ["mcp", "serve"]');
     });
 
+    it('updates a Codex table whose header has a trailing comment', () => {
+        const cwd = makeTmp();
+        const configPath = path.join(cwd, '.codex', 'config.toml');
+        fs.mkdirSync(path.dirname(configPath), { recursive: true });
+        fs.writeFileSync(
+            configPath,
+            '[mcp_servers.deltabox] # keep this comment\ncommand = "old"\nargs = []\n'
+        );
+
+        installMcp({ provider: 'codex', cwd, skills: false });
+
+        const config = fs.readFileSync(configPath, 'utf-8');
+        expect(config.match(/\[mcp_servers\.deltabox\]/g)).toHaveLength(1);
+        expect(config).toContain('[mcp_servers.deltabox] # keep this comment');
+        expect(config).toContain('command = "dbx"');
+        expect(config).not.toContain('command = "old"');
+    });
+
+    it('recognises a quoted Codex table key', () => {
+        const cwd = makeTmp();
+        const configPath = path.join(cwd, '.codex', 'config.toml');
+        fs.mkdirSync(path.dirname(configPath), { recursive: true });
+        fs.writeFileSync(configPath, '[mcp_servers."deltabox"] # keep\ncommand = "old"\n');
+
+        installMcp({ provider: 'codex', cwd, skills: false });
+
+        const config = fs.readFileSync(configPath, 'utf-8');
+        expect(config.match(/mcp_servers/g)).toHaveLength(1);
+        expect(config).toContain('[mcp_servers."deltabox"] # keep');
+        expect(config).toContain('command = "dbx"');
+    });
+
+    it('resolves a relative custom dir against --cwd and rejects it for builtins', () => {
+        const cwd = makeTmp();
+        const result = installMcp({ provider: 'custom', cwd, dir: './tools/mcp', skills: false });
+        expect(result.configPath).toBe(path.join(cwd, 'tools', 'mcp', 'mcp.json'));
+
+        expect(() => installMcp({ provider: 'claude', cwd, dir: './tools/mcp' })).toThrow(
+            /only supported for the custom MCP provider/
+        );
+    });
+
     it('writes the OpenCode `mcp` shape', () => {
         const cwd = makeTmp();
         const result = installMcp({ provider: 'opencode', cwd });

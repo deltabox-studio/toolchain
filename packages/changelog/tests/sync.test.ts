@@ -386,6 +386,7 @@ describe('changelogSyncTask', () => {
         expect(workflow).toBeDefined();
         expect(workflow?.content.startsWith(WORKFLOW_HEADER)).toBe(true);
         expect(workflow?.content).toContain('automated-security-fixes');
+        expect(workflow?.content).toContain('Fail on open critical alerts');
         expect(workflow?.format).toBe(false);
     });
 

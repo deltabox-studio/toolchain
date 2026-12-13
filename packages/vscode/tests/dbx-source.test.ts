@@ -165,7 +165,7 @@ describe('dbx source selection', () => {
         expect(getDbxSource()).toBe('project');
     });
 
-    it('accepts the mapped Marketplace version of a stable extension', async () => {
+    it('accepts the current stable extension version', async () => {
         const project = projectWithDbx(BUNDLED_DBX_VERSION);
         extensionWithBundle('3.0.20');
         const manifest = path.join(project, '.dbx', 'toolchain', 'manifest.json');
@@ -173,7 +173,7 @@ describe('dbx source selection', () => {
             manifest,
             JSON.stringify({
                 files: [],
-                versions: { dbx: BUNDLED_DBX_VERSION, vscode: '3.0.0' },
+                versions: { dbx: BUNDLED_DBX_VERSION, vscode: '3.0.20' },
             })
         );
         mock.folders = [{ uri: { fsPath: project } }];

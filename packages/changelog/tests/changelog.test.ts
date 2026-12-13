@@ -71,6 +71,45 @@ describe('insertNewEntry', () => {
 
         expect(insertNewEntry(existing, entry)).toBe(existing);
     });
+
+    it('keeps a UTF-8 BOM and inserts after the header instead of before it', () => {
+        const existing = '\uFEFF# Changelog\n\n## 1.0.0 (December 2026)\n\n- old\n';
+        const entry = '## 1.1.0 (December 2026)\n\n- new\n';
+
+        const result = insertNewEntry(existing, entry);
+        expect(result.startsWith('\uFEFF# Changelog')).toBe(true);
+        expect(result.indexOf('## 1.1.0')).toBeGreaterThan(result.indexOf('# Changelog'));
+        expect(result.indexOf('## 1.1.0')).toBeLessThan(result.indexOf('## 1.0.0'));
+    });
+
+    it('replaces a same-version placeholder section that does not contain the new commits', () => {
+        const hash = 'abc1234def5678';
+        const existing = [
+            '# Changelog',
+            '',
+            '## 1.1.0 (December 2026)',
+            '',
+            '- placeholder',
+            '',
+            '## 1.0.0 (November 2026)',
+            '',
+            '- old',
+            '',
+        ].join('\n');
+        const entry = [
+            '## 1.1.0 (December 2026)',
+            '',
+            '### New features',
+            '',
+            `- The new commit ([#${hash}](https://github.com/x/y/commit/${hash}) by A)`,
+            '',
+        ].join('\n');
+
+        const result = insertNewEntry(existing, entry);
+        expect(result).toContain('The new commit');
+        expect(result).toContain('## 1.0.0');
+        expect(result).not.toContain('- placeholder');
+    });
 });
 
 describe('changelog formatting', () => {

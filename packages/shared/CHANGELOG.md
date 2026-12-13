@@ -1,8 +1,42 @@
 # Changelog
 
-## 3.0.0 (December 2026)
+## 3.1.0 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>New features</summary>
+
+#### Changelog
+- Fail the security workflow on `critical` alerts ([#2e2778b](https://github.com/deltabox-studio/toolchain/commit/2e2778b) by [T0chi](https://github.com/T0chi))
+
+#### Config
+- Add `include` and globs to `fmt.vscode`/`lint.vscode` ([#a9b2070](https://github.com/deltabox-studio/toolchain/commit/a9b2070) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Mcp
+- Refresh outdated `deltabox-toolchain` skill installs ([#ccc7a94](https://github.com/deltabox-studio/toolchain/commit/ccc7a94) by [T0chi](https://github.com/T0chi))
+
+#### Cli
+- Honor `toolchain.enabled` and clean `--strict`/`--json` errors ([#c15bb6d](https://github.com/deltabox-studio/toolchain/commit/c15bb6d) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<details>
+<summary>Chores</summary>
+
+- Sync `.dbx/toolchain/manifest.json` versions ([#c5121be](https://github.com/deltabox-studio/toolchain/commit/c5121be) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.0.0 (December 2026)
 
 <details>
 <summary>Chores</summary>
@@ -10,9 +44,6 @@
 - Restore pre-release changelogs for the changelog CI ([#d1aab94](https://github.com/deltabox-studio/toolchain/commit/d1aab94) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.0.0-beta.15 (December 2026)
 

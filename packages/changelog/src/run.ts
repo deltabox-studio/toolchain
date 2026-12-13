@@ -534,38 +534,52 @@ function* changelogSteps(
         : undefined;
     if (pendingBefore) yield pendingBefore;
     yield;
-    for (const [dir, version] of plan.writes) writePackageVersion(dir, version);
-    syncManifestVersions(rootDir);
-    writeChangelogs(
-        next,
-        range,
-        records,
-        summary,
-        reformatAll,
-        options.packageChanges,
-        plan.entries,
-        commitlint,
-        groups,
-        breaking,
-        {
-            intro: introFor,
-            outro: outroFor,
-            commit: dir =>
-                resolveScopedOption<CommitFormatOptions | undefined>(
-                    versioning.commit as never,
-                    dir,
-                    rootDir
-                ),
-            provider: dir =>
-                resolveScopedOption<ChangelogProviderSetting | undefined>(
-                    versioning.provider as never,
-                    dir,
-                    rootDir
-                ),
-            release: options.releaseBodyWrap,
-        },
-        changelog
-    );
+    // Keep the version bump and the changelog writes atomic per run: if any
+    // changelog write fails, `writeChangelogs` restores its files and this
+    // rollback puts the package.json versions back, so the retry still sees the
+    // commits instead of filtering them as already released.
+    const versionBackups = new Map<string, Buffer>();
+    for (const dir of plan.writes.keys()) {
+        const file = resolve(dir, 'package.json');
+        if (existsSync(file)) versionBackups.set(file, readFileSync(file));
+    }
+    try {
+        for (const [dir, version] of plan.writes) writePackageVersion(dir, version);
+        syncManifestVersions(rootDir);
+        writeChangelogs(
+            next,
+            range,
+            records,
+            summary,
+            reformatAll,
+            options.packageChanges,
+            plan.entries,
+            commitlint,
+            groups,
+            breaking,
+            {
+                intro: introFor,
+                outro: outroFor,
+                commit: dir =>
+                    resolveScopedOption<CommitFormatOptions | undefined>(
+                        versioning.commit as never,
+                        dir,
+                        rootDir
+                    ),
+                provider: dir =>
+                    resolveScopedOption<ChangelogProviderSetting | undefined>(
+                        versioning.provider as never,
+                        dir,
+                        rootDir
+                    ),
+                release: options.releaseBodyWrap,
+            },
+            changelog
+        );
+    } catch (error) {
+        for (const [file, content] of versionBackups) writeFileSync(file, content);
+        throw error;
+    }
     const pendingHook = versioning.enabled
         ? runOptions.hooks?.afterVersion?.({
               cwd: repoRoot(),

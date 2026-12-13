@@ -245,10 +245,13 @@ export function readCurrentDependencies(): DependencyMap {
 }
 
 /** Read the package.json/catalog files at a git ref with one ls-tree + cat-file batch. */
-function readDependencyFilesAtRef(ref: string): Map<string, string> | undefined {
+function readDependencyFilesAtRef(ref: string, root: string): Map<string, string> | undefined {
     let tree: string;
     try {
-        tree = execFileSync('git', ['ls-tree', '-r', ref], {
+        // Paths are repository-root relative: list the full tree from the root
+        // even when the command was started in a nested workspace.
+        tree = execFileSync('git', ['ls-tree', '-r', '--full-tree', ref], {
+            cwd: root,
             encoding: 'utf8',
             stdio: ['ignore', 'pipe', 'ignore'],
             maxBuffer: 128 * 1024 * 1024,
@@ -288,6 +291,7 @@ function readDependencyFilesAtRef(ref: string): Map<string, string> | undefined 
     let output: Buffer;
     try {
         output = execFileSync('git', ['cat-file', '--batch'], {
+            cwd: root,
             input: `${shas.join('\n')}\n`,
             stdio: ['pipe', 'pipe', 'ignore'],
             maxBuffer: 128 * 1024 * 1024,
@@ -319,10 +323,13 @@ function readDependencyFilesAtRef(ref: string): Map<string, string> | undefined 
 const dependencyAtRefCache = new Map<string, DependencyMap | undefined>();
 
 /** The dependency state at a git ref, or undefined when the ref can't be read. */
-export function readDependenciesAtRef(ref: string): DependencyMap | undefined {
-    const key = `${process.cwd()}::${ref}`;
+export function readDependenciesAtRef(
+    ref: string,
+    root: string = repoRoot()
+): DependencyMap | undefined {
+    const key = `${root}::${ref}`;
     if (dependencyAtRefCache.has(key)) return dependencyAtRefCache.get(key);
-    const files = readDependencyFilesAtRef(ref);
+    const files = readDependencyFilesAtRef(ref, root);
     let result: DependencyMap | undefined;
     if (files) {
         const catalog: CatalogMap = new Map();
@@ -506,8 +513,9 @@ export function packageChangesForVersion(version: string, previousVersion: strin
     const nextRef = resolveVersionRef(version);
     const prevRef = resolveVersionRef(previousVersion);
     if (!nextRef || !prevRef) return '';
-    const next = readDependenciesAtRef(nextRef);
-    const prev = readDependenciesAtRef(prevRef);
+    const root = repoRoot();
+    const next = readDependenciesAtRef(nextRef, root);
+    const prev = readDependenciesAtRef(prevRef, root);
     if (!next || !prev) return '';
     return renderPackageChanges(diffDependencies(prev, next));
 }
@@ -516,7 +524,7 @@ export function packageChangesForVersion(version: string, previousVersion: strin
 export function packageChangesForCurrent(previousVersion: string): string {
     const prevRef = resolveVersionRef(previousVersion);
     if (!prevRef) return '';
-    const prev = readDependenciesAtRef(prevRef);
+    const prev = readDependenciesAtRef(prevRef, repoRoot());
     if (!prev) return '';
     return renderPackageChanges(diffDependencies(prev, readCurrentDependencies()));
 }

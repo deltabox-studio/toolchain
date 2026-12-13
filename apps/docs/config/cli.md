@@ -483,12 +483,12 @@ List the builtin MCP providers (Claude, Codex, VS Code, OpenCode, Pi).
 
 Check or install the official dbx toolchain skill for AI agents (docs lookup).
 
-- `--official` — Install the official dbx docs skill (only when missing).
+- `--official` — Install or refresh the official dbx docs skill (up-to-date files are kept).
 - `--provider ‹id›` — claude, codex, vscode, opencode, pi or custom (default: all builtin).
 - `--scope ‹scope›` — project (default) or global.
 - `--cwd ‹dir›` — Project root (default: cwd).
 - `--dir ‹dir›` — Custom directory (for --provider custom).
-- `--force` — Overwrite an existing skill file.
+- `--force` — Overwrite an existing skill even when it is current or locally modified.
 - `--json` — Print the status/results as JSON.
 
 ## `dbx vite`

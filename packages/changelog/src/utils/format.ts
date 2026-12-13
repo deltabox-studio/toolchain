@@ -171,7 +171,10 @@ export function groupItems(items: GroupedItem[], setting?: ChangelogGroupsSettin
     const rules = new Map<string, GroupedRule>();
     for (const item of items) {
         const { parsed } = item;
-        const type = item.breaking || parsed.breaking ? 'breaking' : parsed.type;
+        // An explicit `breaking` value from the configured detector wins over
+        // the raw `!` in the subject: `breaking: false` (or a custom matcher
+        // that does not match) must keep a `fix!:` item under Bug fixes.
+        const type = (item.breaking ?? parsed.breaking) ? 'breaking' : parsed.type;
         const rule =
             rules.get(type) ??
             ({ type, title: ruleTitle(type), ungrouped: [], scopes: new Map() } as GroupedRule);

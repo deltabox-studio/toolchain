@@ -52,6 +52,10 @@ dbx mcp install --provider custom --dir ./tools/mcp
 ...). `--no-skills` writes only the MCP config, and `--json` prints the exact
 paths that were written.
 
+`--dir` is only valid with `--provider custom`; passing it for a builtin provider
+is rejected. A relative custom `--dir` (and a relative `--cwd`) is resolved
+against the current working directory / the effective `--cwd` root.
+
 The VS Code extension exposes the same flow from **Install MCP server + skill...**
 (and the Home view's Quick Actions).
 
@@ -71,18 +75,35 @@ tells the agent to inspect the project first:
 - The enabled `toolchain` sections, so conventions such as commitlint/changelog
   commit messages are respected.
 
+The skill also covers the toolchain feature areas even when a request does not
+mention dbx: `ci`, config, changelogs/versioning, formatting/linting, `tsconfig`,
+catalogs, templates, providers, MCP/skills and migrations. It tells agents to
+load the skill once before the first commit in a batch and reuse it for the
+rest. Use Conventional Commits when the user prefers them or the project
+configures commitlint, default to a subject-only commit unless the user asks for
+a description, keep the message within the repository's commit length limits,
+wrap references such as `npm`, `src/index.ts` and `--json` in backticks, and
+prefer a message file (`git commit -F`) over inline shell strings to avoid BOMs
+and shell escaping. It also makes clear that dbx
+commands are only used when the project actually uses the toolchain and is
+enabled; the commit guidance applies regardless.
+
 ```sh
 dbx skills                                  # list the install status per agent
 dbx skills --official                       # install for every builtin agent
 dbx skills --official --provider claude     # one agent
 dbx skills --official --provider vscode --scope global
 dbx skills --official --provider custom --dir ./tools/agent
-dbx skills --official --force               # overwrite an existing skill
+dbx skills --official --force               # rewrite even a local edit
 ```
 
-Installs are idempotent: an existing skill file is left untouched unless
-`--force` is passed, so local edits are preserved. `--json` prints the status or
-write results.
+Installs are idempotent and content-aware: an up-to-date file is left untouched,
+an outdated official skill (different contents written before the current
+release) is refreshed, and a file written after the release is treated as a local
+edit and preserved unless `--force` is passed. `dbx skills` reports `outdated`
+and `modified` files, and its JSON includes each file's `updatedAt` write time.
+`--json` prints the status or write results. `--dir` is only valid with `--provider custom`, and a relative
+`--dir` is resolved against the effective `--cwd` root.
 
 ### Automatic installation
 
@@ -125,8 +146,8 @@ import {
     resolveMcpSkillsConfig,
 } from '@deltabox/toolchain/mcp';
 
-checkSkill({ agent: 'claude', cwd }); // { path, exists }
-installOfficialSkill({ agent: 'claude', cwd }); // writes only when missing
+checkSkill({ agent: 'claude', cwd }); // { path, exists, outdated, customized, updatedAt }
+installOfficialSkill({ agent: 'claude', cwd }); // installs or refreshes an outdated skill
 installSkill({ agent: 'vscode', scope: 'global', force: true });
 resolveMcpSkillsConfig(config); // the configured agents/scope, or undefined
 ```

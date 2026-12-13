@@ -3,9 +3,9 @@
  *
  * The skill is documentation-only: it points an agent at the published
  * `llms.txt` bundle so it reads the current docs before answering or editing.
- * Installation is additive and idempotent — an existing skill file is left
- * untouched unless `force` is set, so a user's edits are never overwritten by
- * accident.
+ * Installation is idempotent: up-to-date files are left untouched, outdated
+ * official skills are refreshed, and files edited after the official release are
+ * preserved unless `force` is set.
  */
 
 import fs from 'node:fs';
@@ -33,6 +33,16 @@ export const OFFICIAL_SKILL_NAME = 'deltabox-toolchain';
 
 /** The published documentation bundle the skill points an agent at. */
 export const OFFICIAL_SKILL_DOCS_URL = 'https://toolchain.dbx.studio/llms.txt';
+
+/**
+ * When the current official skill content was published.
+ *
+ * An installed file whose contents differ and whose write time is older than
+ * this date is an old official skill and is refreshed automatically. A file
+ * written after this date is treated as a local edit and preserved unless
+ * `force` is set. Bump this whenever {@link renderOfficialSkill} changes.
+ */
+export const OFFICIAL_SKILL_RELEASED_AT = '2026-12-12T00:00:00.000Z';
 
 /** A skill flavor: the official docs skill or the MCP tool skill. */
 export type McpSkillKind = 'official' | 'mcp';
@@ -63,16 +73,24 @@ export interface McpSkillStatus {
     /** The absolute `SKILL.md`/instructions path. */
     path: string;
     exists: boolean;
+    /** Whether the installed contents differ from the current skill. */
+    outdated: boolean;
+    /** Whether the file differs but was written after the official release (likely local edits). */
+    customized: boolean;
+    /** The installed file's last write time (ISO), when it exists. */
+    updatedAt?: string;
 }
 
 export interface InstallMcpSkillOptions extends McpSkillTarget {
-    /** Overwrite an existing skill file. @default `false` */
+    /** Overwrite an existing skill file even when it is current or customized. @default `false` */
     force?: boolean;
 }
 
 export interface InstallMcpSkillResult extends McpSkillStatus {
-    /** Whether this call wrote the file. */
+    /** Whether this call wrote the file (new or refreshed). */
     installed: boolean;
+    /** Whether an existing file was refreshed. */
+    updated: boolean;
 }
 
 /** The resolved `toolchain.mcp.skills` settings. */
@@ -134,17 +152,24 @@ export function renderOfficialSkill(): string {
         'name: deltabox-toolchain',
         'description: >',
         '  Official deltabox toolchain (`dbx`) guidance. Use when the user asks about',
-        '  dbx or the @deltabox packages: its CLI, configuration, Vite plugin, config',
-        '  generator, changelog/release automation, MCP server, templates, tsconfig',
-        '  or migrations. Read https://toolchain.dbx.studio/llms.txt first and',
-        '  follow the most relevant docs page before answering or editing files.',
+        '  `dbx`, the `@deltabox` packages or any toolchain feature: `ci`, configuration,',
+        '  `dbx.config.*`, the Vite plugin, config generation, changelogs, `commitlint`,',
+        '  versioning, releases, formatting (`fmt`) or linting (`lint`), `tsconfig`,',
+        '  catalogs, templates, providers, MCP/skills or migrations. Load this skill once',
+        '  before the first commit in a batch and reuse it for every commit in that',
+        '  batch, even outside a dbx project. Read',
+        '  https://toolchain.dbx.studio/llms.txt first and follow the most relevant docs',
+        '  page before answering or editing files.',
         '---',
         '',
         '# deltabox toolchain',
         '',
         `When the user asks about dbx or the deltabox toolchain, read`,
         `<${OFFICIAL_SKILL_DOCS_URL}> first (the complete docs bundle), then find and`,
-        'read the pages that match the request. Base the answer and any file edits on',
+        'read the pages that match the request. Use this skill for feature-only',
+        'questions too (CI, config, changelog/versioning, formatting/linting,',
+        'tsconfig, catalogs, templates, providers, MCP/skills, migrations), even',
+        'when the user does not mention dbx. Base the answer and any file edits on',
         'those docs, and prefer documented commands/options over guessing.',
         '',
         '## Inspect the project first',
@@ -157,8 +182,9 @@ export function renderOfficialSkill(): string {
         '   - Also check `.vscode/settings.json` for',
         `     \`"${vscodeEnabledSetting}"\`. A project-level \`toolchain.enabled\``,
         '     value takes precedence over that editor setting.',
-        '   - If no config exists or the toolchain is disabled, do not assume dbx',
-        '     manages the project.',
+        '   - If no config exists or the toolchain is disabled, do not run `dbx`',
+        '     commands or assume its generated files/conventions. The commit',
+        '     guidance below still applies.',
         '',
         '2. **Use the generated project graph when `.dbx/toolchain/` exists.**',
         '   - `.dbx/toolchain/projects.json` lists every discovered project with',
@@ -171,20 +197,64 @@ export function renderOfficialSkill(): string {
         '3. **Read the toolchain config to see which features are active.**',
         '   Sections are opt-in by presence (`toolchain.<section>`):',
         '   - `changelog` / `ci.changelog` enable changelog automation and',
-        '     commitlint. When the user asks to commit, follow the generated',
-        '     `commitlint.config.mjs` (Conventional Commits with its allowed types',
-        '     and scopes). Do not hand-edit `CHANGELOG.md`; `dbx changelog` owns it.',
-        '   - `fmt` / `lint`, `tsconfig`, `ci`, `templates`, `mcp` and the other',
-        '     sections have their own generated files and conventions.',
+        '     commitlint. When the user starts a commit batch, load this skill once',
+        '     before the first commit and follow the generated `commitlint.config.mjs`',
+        '     when present. Do not hand-edit `CHANGELOG.md`; `dbx changelog` owns it.',
+        '   - `fmt` / `lint`, `tsconfig`, `catalogs`, `ci`, `templates`,',
+        '     `providers`, `mcp`/skills, `migrate` and the other sections have',
+        '     their own generated files and conventions.',
         '   - `hooks` are lifecycle callbacks that may run during sync/versioning.',
+        '',
+        '## Committing',
+        '',
+        'Load this skill once before the first commit in a batch, then reuse the',
+        'same guidance for every commit in that batch; do not reload it per commit.',
+        'This guidance applies even when the project does not use dbx;',
+        'only run dbx commands when the toolchain is present and enabled.',
+        '',
+        '1. **Use Conventional Commits when expected.** When the user prefers',
+        '   Conventional Commits or the project has a `commitlint.config.mjs` (or',
+        '   another commitlint config), use `type(scope): subject` with the',
+        "   configured types and scopes. Otherwise follow the repository's",
+        '   existing commit style.',
+        '2. **Only add a description when requested.** Default to a single subject',
+        '   line. Add a body only when the user asks for one or the repository',
+        '   explicitly requires it; do not invent a description.',
+        '3. **Stay within the commit length limits.** Keep the subject within the',
+        "   repository's configured `header-max-length` (`@commitlint/config-conventional`",
+        '   defaults to 100 characters) and wrap any requested body to',
+        '   `body-max-line-length`. Run `commitlint` or the repository hook when unsure.',
+        '4. **Highlight references and nouns with backticks.** Wrap package names,',
+        '   paths, code identifiers, flags, commands, URLs, versions and similar',
+        '   references in the subject and body: `npm`, `src/index.ts`,',
+        '   `toolchain.enabled`, `dbx sync`, `--json`, `SomeType`, `funcName()`,',
+        '   `https://toolchain.dbx.studio`, `#fff`.',
+        '5. **Do not commit from a shell string.** Prefer a message file over',
+        '   inline `-m`: `git commit -F message.txt` or a quoted heredoc',
+        "   (`git commit -F - <<'EOF' ... EOF`). Shells (especially PowerShell)",
+        '   can add a BOM, treat backticks as escapes (`r`, `n`, `t`), or expand',
+        '   `$()`/`${}` before `git` sees the message. Strip curly quotes, em/en',
+        '   dashes, non-breaking spaces and zero-width characters first.',
+        '6. **Preview before committing.** Inspect `git diff --cached` and the',
+        '   final message for stray control characters, broken words or mojibake.',
+        '   When the project uses the changelog feature, `dbx changelog --dry-run`',
+        '   previews the rendered entry.',
+        '',
+        'See `guide/changelog/writing-commit-messages` for the full',
+        'shell-escaping guidance.',
         '',
         'Useful entry points in the bundle:',
         '',
-        '- `guide/cli` — commands, flags and programmatic routing.',
-        '- `guide/config-generator` — schemas, loaders and generated CLI programs.',
-        '- `guide/changelog` — changelog, versioning and release automation.',
-        '- `guide/mcp` — the MCP server and agent skills.',
-        '- `guide/migrations/v2-v3` — upgrading an existing project.',
+        '- `guide/cli` - commands, flags and programmatic routing.',
+        '- `guide/config-generator` - schemas, loaders and generated CLI programs.',
+        '- `guide/changelog` - changelog, versioning and release automation.',
+        '- `guide/changelog/writing-commit-messages` - safe, semantic commits.',
+        '- `guide/formatting` - formatter/linter selection and editor defaults.',
+        '- `guide/tsconfig` - generated tsconfig files and compiler options.',
+        '- `guide/catalogs` - package catalogs for Yarn, pnpm and Bun.',
+        '- `guide/ci` - generated CI, changelog, release and sync workflows.',
+        '- `guide/mcp` - the MCP server and agent skills.',
+        '- `guide/migrations/v2-v3` - upgrading an existing project.',
         '',
         'If a command or flag is still unclear, run `dbx <command> --help`.',
         '',
@@ -210,10 +280,13 @@ function resolveSkillTarget(target: McpSkillTarget): {
     if (custom && !target.dir) {
         throw new Error('the custom skill agent requires a `dir`.');
     }
+    if (!custom && target.dir) {
+        throw new Error('the `dir` option is only supported for the custom skill agent.');
+    }
     const kind = target.kind ?? 'official';
-    const base = custom
-        ? path.resolve(target.dir as string)
-        : path.resolve(target.cwd ?? process.cwd());
+    // A relative custom dir is relative to the effective `--cwd`/project root.
+    const cwd = path.resolve(target.cwd ?? process.cwd());
+    const base = custom ? path.resolve(cwd, target.dir as string) : cwd;
     return {
         provider,
         kind,
@@ -221,26 +294,73 @@ function resolveSkillTarget(target: McpSkillTarget): {
     };
 }
 
-/** Check whether a skill is already installed for an agent/location. */
+/** Compare skill text without treating CRLF/LF churn as a content change. */
+function normalizeSkillText(text: string): string {
+    return text.replace(/\r\n/g, '\n');
+}
+
+/** The expected body for a skill flavor. */
+function skillContent(kind: McpSkillKind, provider: McpProvider): string {
+    return kind === 'official' ? renderOfficialSkill() : renderSkill(provider.id);
+}
+
+/** Check whether a skill is installed and whether its contents are current. */
 export function checkSkill(target: McpSkillTarget): McpSkillStatus {
     const { provider, kind, file } = resolveSkillTarget(target);
-    return { agent: provider.id, kind, path: file, exists: fs.existsSync(file) };
+    if (!fs.existsSync(file)) {
+        return {
+            agent: provider.id,
+            kind,
+            path: file,
+            exists: false,
+            outdated: false,
+            customized: false,
+        };
+    }
+    const stat = fs.statSync(file);
+    const existing = fs.readFileSync(file, 'utf-8');
+    const differs =
+        normalizeSkillText(existing) !== normalizeSkillText(skillContent(kind, provider));
+    // An older official skill is safe to refresh. A file written after the
+    // official release is likely a local edit, so keep it unless forced.
+    const customized = differs && stat.mtimeMs > Date.parse(OFFICIAL_SKILL_RELEASED_AT);
+    return {
+        agent: provider.id,
+        kind,
+        path: file,
+        exists: true,
+        outdated: differs && !customized,
+        customized,
+        updatedAt: stat.mtime.toISOString(),
+    };
 }
 
 /**
- * Install a skill only when missing. Existing files are preserved unless
- * `force` is true.
+ * Install a skill when missing, outdated, or `force`d.
+ *
+ * Up-to-date files are left untouched. Outdated official files are refreshed;
+ * files modified after the official release are treated as local edits and are
+ * preserved unless `force` is true.
  */
 export function installSkill(options: InstallMcpSkillOptions): InstallMcpSkillResult {
     const status = checkSkill(options);
-    if (status.exists && options.force !== true) {
-        return { ...status, installed: false };
+    const shouldWrite = !status.exists || status.outdated || options.force === true;
+    if (!shouldWrite) {
+        return { ...status, installed: false, updated: false };
     }
     const { provider } = resolveSkillTarget(options);
-    const content = status.kind === 'official' ? renderOfficialSkill() : renderSkill(provider.id);
+    const content = skillContent(status.kind, provider);
     fs.mkdirSync(path.dirname(status.path), { recursive: true });
     fs.writeFileSync(status.path, content, 'utf-8');
-    return { ...status, exists: true, installed: true };
+    return {
+        ...status,
+        exists: true,
+        outdated: false,
+        customized: false,
+        updatedAt: new Date().toISOString(),
+        installed: true,
+        updated: status.exists,
+    };
 }
 
 /** Install the official docs skill (optionally forcing an overwrite). */
@@ -250,7 +370,7 @@ export function installOfficialSkill(
     return installSkill({ ...options, kind: 'official' });
 }
 
-/** Install multiple skill targets, skipping ones that already exist. */
+/** Install multiple skill targets, refreshing outdated files. */
 export function installSkills(
     targets: readonly Omit<InstallMcpSkillOptions, 'kind'>[]
 ): InstallMcpSkillResult[] {

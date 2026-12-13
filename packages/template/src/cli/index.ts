@@ -55,6 +55,50 @@ const KIND_OPTION = {
     description: 'project | workspace | application | folder | tooling | pipeline.',
 };
 
+/** The documented template kinds. */
+const TEMPLATE_KINDS: TemplateKind[] = [
+    'project',
+    'workspace',
+    'application',
+    'folder',
+    'tooling',
+    'pipeline',
+];
+
+/** The documented template source types. */
+const TEMPLATE_TYPES: Array<Template['source']['type']> = [
+    'builtin',
+    'local',
+    'npm',
+    'git',
+    'vite-plus',
+    'remote',
+];
+
+/** Parse `--kind`, rejecting an undocumented value. */
+function templateKindOption(value: unknown): TemplateKind | undefined {
+    if (value === undefined || value === null || value === '') return undefined;
+    const kind = String(value);
+    if (!TEMPLATE_KINDS.includes(kind as TemplateKind)) {
+        throw new Error(
+            `invalid template kind "${kind}" (expected: ${TEMPLATE_KINDS.join(' | ')}).`
+        );
+    }
+    return kind as TemplateKind;
+}
+
+/** Parse `--type`, rejecting an undocumented value. */
+function templateTypeOption(value: unknown): Template['source']['type'] | undefined {
+    if (value === undefined || value === null || value === '') return undefined;
+    const type = String(value);
+    if (!TEMPLATE_TYPES.includes(type as Template['source']['type'])) {
+        throw new Error(
+            `invalid template type "${type}" (expected: ${TEMPLATE_TYPES.join(' | ')}).`
+        );
+    }
+    return type as Template['source']['type'];
+}
+
 /** A JSON-friendly view of a template (drops functions + the local dir). */
 function toJson(template: Template): Record<string, unknown> {
     return {
@@ -236,9 +280,10 @@ export function templateCommands() {
                     throw new Error(`template.json already exists at ${file} (use --force).`);
                 }
                 const variables = parseVarDefs(opts.var as string[] | undefined);
+                const kind = templateKindOption(opts.kind) ?? 'folder';
                 const manifest: TemplateManifest = {
                     name: String(opts.name ?? path.basename(dir)),
-                    kind: (opts.kind as TemplateKind | undefined) ?? 'folder',
+                    kind,
                     ...(opts.description ? { description: String(opts.description) } : {}),
                     ...(variables.length ? { variables } : {}),
                     ...(opts.tag ? { tags: opts.tag as string[] } : {}),
@@ -321,10 +366,12 @@ export function templateCommands() {
             ],
             run: async (opts, context) => {
                 const source = parseSourceSpec(String(opts.source), context.cwd);
-                if (opts.type) source.type = opts.type as typeof source.type;
+                const type = templateTypeOption(opts.type);
+                if (type) source.type = type;
+                const kind = templateKindOption(opts.kind);
                 if (opts.name) source.name = String(opts.name);
                 if (opts.id) source.id = String(opts.id);
-                if (opts.kind) source.kind = opts.kind as NonNullable<typeof source.kind>;
+                if (kind) source.kind = kind;
                 if (opts.ref) source.ref = String(opts.ref);
                 if (opts.registry) source.registry = String(opts.registry);
                 if (opts.subdir) source.subdir = String(opts.subdir);
@@ -346,7 +393,12 @@ export function templateCommands() {
                         .sources.map(existing => existing.id)
                         .filter((id): id is string => Boolean(id)),
                 ]);
-                if (inferred && taken.has(inferred)) {
+                // Re-adding the exact same source updates it instead of failing
+                // on its own id.
+                const sameSource = readTemplateRegistry(context.cwd).sources.some(
+                    existing => existing.type === source.type && existing.locate === source.locate
+                );
+                if (inferred && taken.has(inferred) && !sameSource) {
                     if (canPrompt(opts as Record<string, unknown>)) {
                         const answer = await text({
                             message: `Template id "${inferred}" already exists. New id:`,
@@ -372,7 +424,7 @@ export function templateCommands() {
                 ) {
                     writeTemplateManifest(source.locate, {
                         name: source.name ?? path.basename(source.locate),
-                        kind: (opts.kind as TemplateKind | undefined) ?? 'folder',
+                        kind: kind ?? 'folder',
                     });
                 }
                 const registry = addTemplateSource(context.cwd, source);
@@ -690,7 +742,7 @@ export function templateCommands() {
                 if (!template && id) {
                     if (!opts.online) {
                         throw new Error(
-                            `template "${id}" not found; see \`dbx template list\` (pass --online to use a Vite+ template).`
+                            `template "${id}" not found; see \`dbx template list\` (pass --online to use an npm/git/Vite+ template).`
                         );
                     }
                     // An unlisted id with `--online` is a Vite+ template
@@ -710,11 +762,20 @@ export function templateCommands() {
                 }
                 // A name of `.` means "use the directory I am being created in".
                 if (name === '.') name = path.basename(path.resolve(out));
+                // A new `--out` directory is a new package: do not inherit the
+                // parent project's name or npm scope. Only a true in-place create
+                // keeps the configured identity.
+                const resolvedOut = path.resolve(context.cwd, out);
+                const inPlace = resolvedOut === path.resolve(context.cwd);
                 const tokens: Replacements = {
                     ...context.tokens,
-                    name: name ?? context.tokens.name ?? 'app',
+                    name:
+                        name ??
+                        (inPlace ? context.tokens.name : path.basename(resolvedOut)) ??
+                        'app',
                     ...(scope ? { scope } : {}),
                 };
+                if (!inPlace && !scope) tokens.scope = '';
                 const variables = parseVars(opts.var as string[] | undefined);
                 const actions = new Set<string>((opts.action as string[] | undefined) ?? []);
 
@@ -818,7 +879,9 @@ export function templateCommands() {
                     if (result.code) {
                         process.exitCode = result.code;
                         logger.error(
-                            `template "${template.id}" failed with exit code ${result.code}.`
+                            result.error
+                                ? `template "${template.id}" failed: ${result.error}`
+                                : `template "${template.id}" failed with exit code ${result.code}.`
                         );
                     }
                     return;

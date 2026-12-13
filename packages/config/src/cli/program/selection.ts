@@ -173,11 +173,24 @@ export function selectCommand(
                     const nested = level.filter(command =>
                         command.name.startsWith(`${namespace} `)
                     );
-                    if (
-                        nested.length > 0 &&
-                        (words.length === 1 || rest[1] === '--help' || rest[1] === '-H')
-                    ) {
-                        return { help: { path: [...path, namespace], ancestors, level: nested } };
+                    if (nested.length > 0) {
+                        if (words.length === 1 || rest[1] === '--help' || rest[1] === '-H') {
+                            return {
+                                help: { path: [...path, namespace], ancestors, level: nested },
+                            };
+                        }
+                        // The first token names a command namespace (`project`,
+                        // `template`, `mcp`) but not a complete command. Report
+                        // the bad operand instead of the namespace itself.
+                        const next = rest
+                            .slice(1)
+                            .find(arg => arg !== '--' && !arg.startsWith('-'));
+                        if (next !== undefined) {
+                            return { unknownCommand: { input: next, level: nested } };
+                        }
+                        return {
+                            help: { path: [...path, namespace], ancestors, level: nested },
+                        };
                     }
                 }
                 return { unknownCommand: { input: token, level } };

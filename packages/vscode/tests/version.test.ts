@@ -15,9 +15,11 @@ describe('extension version helpers', () => {
         expect(marketplaceVersion('3.0.1-beta.2')).toBe('3.0.1003');
     });
 
-    it('moves stable releases above the pre-release series', () => {
-        expect(marketplaceVersion('3.0.0')).toBe('3.0.20');
-        expect(marketplaceVersion('3.0.1')).toBe('3.0.1020');
+    it('uses stable versions directly', () => {
+        expect(marketplaceVersion('3.0.0')).toBe('3.0.0');
+        expect(marketplaceVersion('3.0.1')).toBe('3.0.1');
+        expect(marketplaceVersion('3.0.20')).toBe('3.0.20');
+        expect(marketplaceVersion('3.1.0')).toBe('3.1.0');
     });
 
     it('strips a pre-release suffix', () => {
@@ -33,6 +35,8 @@ describe('extension version helpers', () => {
     it('matches installed versions against the Marketplace mapping', () => {
         expect(extensionVersionMatches('3.0.0-beta.18', '3.0.19')).toBe(true);
         expect(extensionVersionMatches('3.0.0', '3.0.20')).toBe(true);
+        expect(extensionVersionMatches('3.0.20', '3.0.20')).toBe(true);
+        expect(extensionVersionMatches('3.1.0', '3.1.0')).toBe(true);
         expect(extensionVersionMatches('3.0.19', '3.0.19')).toBe(true);
         expect(extensionVersionMatches('3.0.0-beta.18', '3.0.20')).toBe(false);
     });

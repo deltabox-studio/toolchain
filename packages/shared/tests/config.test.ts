@@ -243,6 +243,32 @@ describe('dbx.config model', () => {
         });
     });
 
+    it('accepts include and exclude globs for VS Code editor settings', () => {
+        const parsed = dbxConfigSchema.parse({
+            toolchain: {
+                fmt: {
+                    vscode: {
+                        include: ['[typescript*]', 'editor.*'],
+                        exclude: ['editor.?ormatOnSave'],
+                    },
+                },
+                lint: { vscode: { include: ['[**]'], exclude: ['[**].editor.defaultFormatter'] } },
+            },
+        });
+        const fmt = parsed.toolchain?.fmt;
+        if (!fmt || typeof fmt === 'boolean') throw new Error('missing fmt');
+        expect(fmt.vscode).toMatchObject({
+            include: ['[typescript*]', 'editor.*'],
+            exclude: ['editor.?ormatOnSave'],
+        });
+        const lint = parsed.toolchain?.lint;
+        if (!lint || typeof lint === 'boolean') throw new Error('missing lint');
+        expect(lint.vscode).toMatchObject({
+            include: ['[**]'],
+            exclude: ['[**].editor.defaultFormatter'],
+        });
+    });
+
     it('keeps scoped entries in mixed bump arrays', () => {
         const parsed = dbxConfigSchema.parse({
             toolchain: {

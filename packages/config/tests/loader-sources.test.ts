@@ -201,6 +201,42 @@ describe('loader sources', () => {
         ).resolves.toMatchObject({ config: ['a', 'b'] });
     });
 
+    it('layers env and CLI over primitive and array file values', async () => {
+        const cwd = tempDir();
+        const tags = z.array(z.string()).meta({ envName: 'APP_TAGS', cliFlag: '--tags' });
+        writeConfig(cwd, ['file-a']);
+        await expect(
+            loadEnvConfig({
+                cwd,
+                names: ['config.json'],
+                parser: tags,
+                envPrefix: 'APP_',
+                envSource: { APP_TAGS: 'env-a,env-b' },
+            })
+        ).resolves.toMatchObject({ config: ['env-a', 'env-b'] });
+        await expect(
+            loadCliConfig({
+                cwd,
+                names: ['config.json'],
+                parser: tags,
+                envPrefix: 'APP_',
+                argv: ['--tags', 'cli-a'],
+            })
+        ).resolves.toMatchObject({ config: ['cli-a'] });
+
+        const name = z.string().meta({ envName: 'APP_NAME', cliFlag: '--name' });
+        writeConfig(cwd, 'file-string');
+        await expect(
+            loadCliConfig({
+                cwd,
+                names: ['config.json'],
+                parser: name,
+                envPrefix: 'APP_',
+                argv: ['--name', 'cli-name'],
+            })
+        ).resolves.toMatchObject({ config: 'cli-name' });
+    });
+
     it('merges overrides into a raw load without a parser', async () => {
         const cwd = tempDir();
         writeConfig(cwd, { host: 'file', nested: { port: 1 } });

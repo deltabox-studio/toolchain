@@ -89,7 +89,7 @@ const dependabotSecuritySchema = z
         workflow: z
             .boolean()
             .describe(
-                'Generate the workflow that enables Dependabot security updates and applies the severity threshold. ' +
+                'Generate the workflow that enables Dependabot security updates, applies the severity threshold and fails on open critical alerts. ' +
                     'Default true.'
             )
             .default(true)
@@ -134,7 +134,7 @@ export const dependabotConfigSchema = withEnabled(
         security: z
             .union([z.boolean(), dependabotSecuritySchema])
             .describe(
-                'Security updates: enable Dependabot security updates, group vulnerability PRs and apply a severity threshold. ' +
+                'Security updates: enable Dependabot security updates, group vulnerability PRs, apply a severity threshold and fail on open critical alerts. ' +
                     'Requires a repository admin token for the generated workflow.'
             )
             .optional(),

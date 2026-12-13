@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,6 +12,7 @@ import {
     planVersions,
     resolveVersioning,
 } from '../src/index.js';
+import { hasReleaseTag } from '../src/utils/git.js';
 import {
     bumpPrerelease,
     bumpVersion,
@@ -70,6 +72,55 @@ describe('createStableExists', () => {
 
             expect(createStableExists(root, [])(root, '3.0.0')).toBe(false);
             expect(createStableExists(root, ['v3.0.0'])(root, '3.0.0')).toBe(true);
+        } finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+
+    it('matches scoped published releases to their own package', () => {
+        const root = mkdtempSync(join(tmpdir(), 'dbx-stable-scoped-'));
+        const a = join(root, 'packages', 'a');
+        const b = join(root, 'packages', 'b');
+        try {
+            mkdirSync(a, { recursive: true });
+            mkdirSync(b, { recursive: true });
+            writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'root' }));
+            writeFileSync(join(a, 'package.json'), JSON.stringify({ name: '@acme/a' }));
+            writeFileSync(join(b, 'package.json'), JSON.stringify({ name: '@acme/b' }));
+
+            const exists = createStableExists(root, ['@acme/b@1.0.0']);
+            expect(exists(a, '1.0.0')).toBe(false);
+            expect(exists(b, '1.0.0')).toBe(true);
+            // An unscoped release still counts as the shared/root release.
+            expect(createStableExists(root, ['v1.0.0'])(a, '1.0.0')).toBe(true);
+        } finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+
+    it('finds the scoped local tag for the matching package only', () => {
+        const root = mkdtempSync(join(tmpdir(), 'dbx-stable-tag-'));
+        const a = join(root, 'packages', 'a');
+        const b = join(root, 'packages', 'b');
+        try {
+            mkdirSync(a, { recursive: true });
+            mkdirSync(b, { recursive: true });
+            writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'root' }));
+            writeFileSync(join(a, 'package.json'), JSON.stringify({ name: '@acme/a' }));
+            writeFileSync(join(b, 'package.json'), JSON.stringify({ name: '@acme/b' }));
+            execFileSync('git', ['init'], { cwd: root, stdio: 'ignore' });
+            execFileSync('git', ['config', 'user.name', 'Test'], { cwd: root });
+            execFileSync('git', ['config', 'user.email', 'test@example.com'], { cwd: root });
+            execFileSync('git', ['add', '-A'], { cwd: root });
+            execFileSync('git', ['commit', '-m', 'init'], { cwd: root, stdio: 'ignore' });
+            execFileSync('git', ['tag', '@acme/a@1.0.0'], { cwd: root });
+
+            expect(hasReleaseTag('1.0.0', root, '@acme/a')).toBe(true);
+            expect(hasReleaseTag('1.0.0', root, '@acme/b')).toBe(false);
+
+            const exists = createStableExists(root);
+            expect(exists(a, '1.0.0')).toBe(true);
+            expect(exists(b, '1.0.0')).toBe(false);
         } finally {
             rmSync(root, { recursive: true, force: true });
         }

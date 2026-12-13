@@ -84,12 +84,23 @@ export function withCliContext<TCommands extends readonly CliCommand[]>(
                         ...(loaded.plugin ? { plugin: true } : {}),
                         ...(loaded.pluginPath ? { pluginPath: loaded.pluginPath } : {}),
                         ...(loaded.error ? { configError: loaded.error } : {}),
+                        enabledSource: loaded.enabledSource,
                     };
                     await command.run(provided, context);
                     if (framed) outro(process.exitCode ? 'Failed' : 'Done');
                 } catch (error) {
                     if (onError && context) await onError(error, context);
-                    else logger.error(error instanceof Error ? error : String(error));
+                    else {
+                        const showStack =
+                            getLogOverrides().level === 'debug' && error instanceof Error;
+                        logger.error(
+                            showStack
+                                ? error
+                                : error instanceof Error
+                                  ? error.message
+                                  : String(error)
+                        );
+                    }
                     if (framed) outro('Failed');
                     process.exitCode = 1;
                 } finally {

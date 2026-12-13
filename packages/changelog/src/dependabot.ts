@@ -253,6 +253,21 @@ function securitySteps(security: NormalizedDependabotSecurity): Record<string, u
             ].join('\n'),
         });
     }
+
+    if (security.vulnerabilities) {
+        steps.push({
+            name: 'Fail on open critical alerts',
+            env: { GH_TOKEN: SECURITY_TOKEN },
+            run: [
+                'set -euo pipefail',
+                'count="$(gh api --paginate --slurp \'repos/${GITHUB_REPOSITORY}/dependabot/alerts?state=open&per_page=100\' --jq \'[.[][] | select(.security_advisory.severity == "critical")] | length\')"',
+                'if [ "$count" -gt 0 ]; then',
+                '  echo "::error::${count} open critical Dependabot alert(s); resolve them before merging."',
+                '  exit 1',
+                'fi',
+            ].join('\n'),
+        });
+    }
     return steps;
 }
 

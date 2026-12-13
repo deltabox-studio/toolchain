@@ -2,9 +2,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it, vi } from 'vite-plus/test';
 
-import { sectionConfig } from '@deltabox/toolchain/shared/config';
+import {
+    DEFAULT_VSCODE_SCOPE,
+    sectionConfig,
+    vscodeToolchainSetting,
+} from '@deltabox/toolchain/shared/config';
 
 import {
     findConfigFile,
@@ -14,6 +18,7 @@ import {
     loadToolchainConfig,
     mergeToolchainConfig,
 } from '../src/loader.js';
+import { writeGlobalEnabled } from '../src/provider-registry.js';
 
 function tmp(): string {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dbx-load-'));
@@ -93,6 +98,68 @@ describe('loadToolchainConfig', () => {
             toolchain: { enabled: { scope: 'global' } },
         });
         await expect(loadToolchainConfig(cwd)).rejects.toThrow(/workspace/);
+    });
+
+    it('tolerates a global-scoped enabled value and records the error', async () => {
+        const cwd = tmp();
+        writeJson(path.join(cwd, 'dbx.config.json'), {
+            toolchain: { enabled: { scope: 'global' } },
+        });
+        const loaded = await loadToolchainConfig(cwd, { tolerant: true });
+        expect(loaded.error).toMatch(/workspace/);
+        expect(loaded.config.enabled).toBeUndefined();
+        expect(loaded.enabledSource).toBe('default');
+    });
+
+    it('reads the workspace enabled value from .vscode/settings.json', async () => {
+        const cwd = tmp();
+        fs.mkdirSync(path.join(cwd, '.vscode'), { recursive: true });
+        writeJson(path.join(cwd, '.vscode', 'settings.json'), {
+            [vscodeToolchainSetting(DEFAULT_VSCODE_SCOPE, 'enabled')]: false,
+        });
+        const loaded = await loadToolchainConfig(cwd);
+        expect(loaded.config.enabled).toEqual({ scope: 'workspace', disabled: true });
+        expect(loaded.enabledSource).toBe('setting');
+    });
+
+    it('reads the workspace enabled value from an ancestor repository root', async () => {
+        const root = tmp();
+        const child = path.join(root, 'packages', 'app');
+        fs.mkdirSync(child, { recursive: true });
+        fs.mkdirSync(path.join(root, '.vscode'), { recursive: true });
+        writeJson(path.join(root, '.vscode', 'settings.json'), {
+            [vscodeToolchainSetting(DEFAULT_VSCODE_SCOPE, 'enabled')]: false,
+        });
+        const loaded = await loadToolchainConfig(child);
+        expect(loaded.config.enabled).toEqual({ scope: 'workspace', disabled: true });
+        expect(loaded.enabledSource).toBe('setting');
+    });
+
+    it('prefers the project config over the workspace setting', async () => {
+        const cwd = tmp();
+        writeJson(path.join(cwd, 'dbx.config.json'), {
+            toolchain: { enabled: { scope: 'workspace' } },
+        });
+        fs.mkdirSync(path.join(cwd, '.vscode'), { recursive: true });
+        writeJson(path.join(cwd, '.vscode', 'settings.json'), {
+            [vscodeToolchainSetting(DEFAULT_VSCODE_SCOPE, 'enabled')]: false,
+        });
+        const loaded = await loadToolchainConfig(cwd);
+        expect(loaded.config.enabled).toEqual({ scope: 'workspace' });
+        expect(loaded.enabledSource).toBe('config');
+    });
+
+    it('falls back to the global CLI value when no config or setting exists', async () => {
+        const home = tmp();
+        const spy = vi.spyOn(os, 'homedir').mockReturnValue(home);
+        try {
+            writeGlobalEnabled(false);
+            const loaded = await loadToolchainConfig(tmp());
+            expect(loaded.config.enabled).toEqual({ scope: 'global', disabled: true });
+            expect(loaded.enabledSource).toBe('global');
+        } finally {
+            spy.mockRestore();
+        }
     });
 
     it('runs the afterLoad hook for a JS config', async () => {

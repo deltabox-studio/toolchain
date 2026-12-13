@@ -58,14 +58,21 @@ export const rootPackConfig: PackUserConfig = {
         ...baseTsdownConfig.deps,
         alwaysBundle: [/^@deltabox\/toolchain\//],
         // Keep the optional `tsx` loader external: bundling a bare specifier
-        // bakes the *build machine's* absolute path into `dist`, which breaks the
-        // config loader's transpile fallback everywhere else.
+        // bakes the *build machine's* absolute path into `dist`, which breaks
+        // the config loader's transpile fallback everywhere else.
         neverBundle: [
             ...(Array.isArray(baseTsdownConfig.deps?.neverBundle)
                 ? baseTsdownConfig.deps.neverBundle
                 : []),
             /^tsx(\/|$)/,
         ],
+        // The private `vite-plugin-dbx` workspace has no published package.
+        // Bundle its declarations into the root `.d.ts` files instead of
+        // emitting a bare import that consumers cannot resolve.
+        dts: {
+            neverBundle: true,
+            alwaysBundle: [/^@deltabox\/toolchain\//, /^vite-plugin-dbx(?:\/|$)/],
+        },
     },
     // Keep the published CLI command name stable (`dbx`) instead of deriving it
     // from the package name.

@@ -128,7 +128,10 @@ breaking: 'conventional', // default
 ```
 
 The same setting is used for version bumps, changelog grouping and
-`--format-only` regrouping.
+`--format-only` regrouping. Disabling breaking detection does not change the
+commit type: `fix!:` stays under Bug fixes (patch) and `feat!:` stays under New
+features (minor) instead of forcing the breaking section or a major bump. A
+custom matcher is honored the same way.
 
 ## Manual `toolchain.changelog`
 

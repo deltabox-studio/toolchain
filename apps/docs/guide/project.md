@@ -125,11 +125,16 @@ section still generates correct tokens from its existing metadata.
   parent project's name — it uses the target directory's basename instead (pass
   `--name` to override). A workspace always needs an explicit `--name` (the
   root's name is not the workspace name).
+- **Names, scopes and workspace dirs are validated** before any file is written:
+  a `--name` (or a name derived from the `--out` basename) must be a lowercase npm
+  package name, a `--scope` must look like `@scope`, and workspace `--dir`
+  segments must be valid package-name segments.
 - **`--type` must be valid** (`project`, `monorepo-root` or `monorepo-workspace`)
-  when passed explicitly; an invalid value is rejected. A `project.type` in the
-  config still drives `dbx sync` detection, but scaffolding deliberately ignores
-  it (a scaffold launched from a monorepo root must not tag a workspace with the
-  root's type).
+  when passed explicitly; an invalid value is rejected. `dbx project config
+  --type` validates it the same way before writing any config. A `project.type`
+  in the config still drives `dbx sync` detection, but scaffolding deliberately
+  ignores it (a scaffold launched from a monorepo root must not tag a workspace
+  with the root's type).
 
 ```sh
 dbx project init --name my-app --scope @org --type project --out ./my-app

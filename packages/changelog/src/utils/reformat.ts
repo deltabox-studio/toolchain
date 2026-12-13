@@ -24,15 +24,7 @@ import {
     resolveVersionRef,
 } from './packages.js';
 import { changelogFiles, repoRoot } from './repo.js';
-import { renderChangelogEntry } from './version.js';
-
-/** A version heading: `## 1.2.3`, `## [1.2.3]`, `## v1.2.3`, prereleases, dates. */
-const VERSION_HEADING =
-    /^##\s+\[?v?(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)\]?\s*(?:\(([^)]*)\))?\s*(?:-\s+.*)?\s*$/;
-
-/** A details-body version summary: `<summary><h2>1.2.3 (January 2026)</h2></summary>`. */
-const VERSION_SUMMARY =
-    /^<summary><h2>\[?v?(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)\]?\s*(?:\(([^)]*)\))?\s*(?:-\s+.*)?<\/h2><\/summary>$/;
+import { renderChangelogEntry, VERSION_HEADING, VERSION_SUMMARY } from './version.js';
 
 /** Whether the changelog has a `## ` section that is not a version heading. */
 function hasUnsupportedHeading(content: string): boolean {
@@ -188,6 +180,8 @@ export function parseExistingChangelog(content: string): ExistingEntry[] {
         // `--format-only` run; treating it as intro/outro prose would nest a
         // new wrapper around it each time.
         if (/^<\/?(?:details|summary)\b/i.test(line.trim())) continue;
+        // Hidden idempotency metadata is maintained by the writer, not prose.
+        if (/^<!--\s*dbx-commits:/i.test(line.trim())) continue;
         if (line.includes('<!-- release:start -->')) {
             phase = 'body';
             continue;

@@ -786,12 +786,14 @@ Remove build artifacts (\*.tsbuildinfo, dist/).
 
 * `--cwd ‹dir›` — Directory to clean (default: cwd).
 * `--pattern ‹glob...›` — Override the match globs.
+* `--json` — Print the removed paths as JSON.
 
 ## `dbx cleanup turbo`
 
 Remove the turbo cache (.turbo/).
 
 * `--cwd ‹dir›` — Directory to clean (default: cwd).
+* `--json` — Print the removed paths as JSON.
 
 ## `dbx migrate`
 
@@ -895,12 +897,12 @@ List the builtin MCP providers (Claude, Codex, VS Code, OpenCode, Pi).
 
 Check or install the official dbx toolchain skill for AI agents (docs lookup).
 
-* `--official` — Install the official dbx docs skill (only when missing).
+* `--official` — Install or refresh the official dbx docs skill (up-to-date files are kept).
 * `--provider ‹id›` — claude, codex, vscode, opencode, pi or custom (default: all builtin).
 * `--scope ‹scope›` — project (default) or global.
 * `--cwd ‹dir›` — Project root (default: cwd).
 * `--dir ‹dir›` — Custom directory (for --provider custom).
-* `--force` — Overwrite an existing skill file.
+* `--force` — Overwrite an existing skill even when it is current or locally modified.
 * `--json` — Print the status/results as JSON.
 
 ## `dbx vite`
@@ -2560,7 +2562,7 @@ Dependabot update groups, keyed by group name.
 
 * **Type**: `boolean | ToolchainDependabotSecurityConfig`
 
-Security updates: enable Dependabot security updates, group vulnerability PRs and apply a severity threshold. Requires a repository admin token for the generated workflow.
+Security updates: enable Dependabot security updates, group vulnerability PRs, apply a severity threshold and fail on open critical alerts. Requires a repository admin token for the generated workflow.
 
 ##### `enabled`
 
@@ -2599,7 +2601,7 @@ Group security updates into one PR per ecosystem (default) or one PR per update.
 * **Type**: `boolean`
 * **Default**: `true`
 
-Generate the workflow that enables Dependabot security updates and applies the severity threshold. Default true.
+Generate the workflow that enables Dependabot security updates, applies the severity threshold and fails on open critical alerts. Default true.
 
 #### `allow`
 
@@ -3360,7 +3362,7 @@ Formatter configuration: Oxc/Biome configs, editor defaults and source-tool opti
 * **Type**: `boolean | ToolchainVscodeSettings`
 * **Default**: `false`
 
-Add project-scoped VS Code settings: `true`/`false` or `{ overrides, exclude }` (existing keys are kept).
+Add project-scoped VS Code settings: `true`/`false` or `{ overrides, include, exclude }` (existing keys are kept).
 
 #### `overrides`
 
@@ -3368,11 +3370,17 @@ Add project-scoped VS Code settings: `true`/`false` or `{ overrides, exclude }` 
 
 Settings deep-merged over the generated editor defaults.
 
+#### `include`
+
+* **Type**: `Array<string>`
+
+Exact setting paths or glob patterns to keep from the generated defaults (eg. `[typescript*]`, `editor.*`).
+
 #### `exclude`
 
 * **Type**: `Array<string>`
 
-Exact setting keys (eg. `editor.defaultFormatter`) to omit.
+Exact setting keys/paths or glob patterns to omit (eg. `[typescript*]`, `editor.codeActionsOnSave`).
 
 ### `oxc`
 
@@ -3424,7 +3432,7 @@ Linter configuration: Oxc/Biome configs, editor defaults and ESLint options.
 * **Type**: `boolean | ToolchainVscodeSettings`
 * **Default**: `false`
 
-Add project-scoped VS Code settings: `true`/`false` or `{ overrides, exclude }` (existing keys are kept).
+Add project-scoped VS Code settings: `true`/`false` or `{ overrides, include, exclude }` (existing keys are kept).
 
 #### `overrides`
 
@@ -3432,11 +3440,17 @@ Add project-scoped VS Code settings: `true`/`false` or `{ overrides, exclude }` 
 
 Settings deep-merged over the generated editor defaults.
 
+#### `include`
+
+* **Type**: `Array<string>`
+
+Exact setting paths or glob patterns to keep from the generated defaults (eg. `[typescript*]`, `editor.*`).
+
 #### `exclude`
 
 * **Type**: `Array<string>`
 
-Exact setting keys (eg. `editor.defaultFormatter`) to omit.
+Exact setting keys/paths or glob patterns to omit (eg. `[typescript*]`, `editor.codeActionsOnSave`).
 
 ### `oxc`
 
@@ -4194,7 +4208,7 @@ Custom directory to write the skill into (with `agents: ['custom']`).
 * **Type**: `boolean`
 * **Default**: `false`
 
-Overwrite an existing skill file (default: keep it).
+Overwrite an existing skill file even when it looks locally modified (default: refresh outdated official skills only).
 
 #### `enabled`
 
@@ -8151,11 +8165,15 @@ section still generates correct tokens from its existing metadata.
   parent project's name — it uses the target directory's basename instead (pass
   `--name` to override). A workspace always needs an explicit `--name` (the
   root's name is not the workspace name).
+* **Names, scopes and workspace dirs are validated** before any file is written:
+  a `--name` (or a name derived from the `--out` basename) must be a lowercase npm
+  package name, a `--scope` must look like `@scope`, and workspace `--dir`
+  segments must be valid package-name segments.
 * **`--type` must be valid** (`project`, `monorepo-root` or `monorepo-workspace`)
-  when passed explicitly; an invalid value is rejected. A `project.type` in the
-  config still drives `dbx sync` detection, but scaffolding deliberately ignores
-  it (a scaffold launched from a monorepo root must not tag a workspace with the
-  root's type).
+  when passed explicitly; an invalid value is rejected. `dbx project config --type` validates it the same way before writing any config. A `project.type`
+  in the config still drives `dbx sync` detection, but scaffolding deliberately
+  ignores it (a scaffold launched from a monorepo root must not tag a workspace
+  with the root's type).
 
 ```sh
 dbx project init --name my-app --scope @org --type project --out ./my-app
@@ -9335,7 +9353,7 @@ Every template declares a `kind`, used by `template list --kind` and
 ```sh
 dbx template list
 dbx template list --kind application   # filter by kind
-dbx template list --online             # also resolve npm/git sources
+dbx template list --online             # also resolve Vite+/npm/git sources
 dbx template list --registry           # only the .dbx/toolchain sources
 dbx template list --json               # machine-readable (used by the editor)
 
@@ -9345,7 +9363,9 @@ dbx create --template mytpl --name myapp --var port=4000
 ```
 
 With no `--template`, `create --kind <kind>` picks the first matching template.
-An unlisted `--template` id is treated as a Vite+ template (`vp create <id>`).
+Pass `--online` to treat an unlisted `--template` id as a Vite+ template
+(`vp create <id>`); without it an unknown id is rejected. The Vite+ builtins and
+npm/git sources also require `--online` (see [Online templates](#online-templates)).
 On an interactive terminal, a bare `dbx create` (no `--template`/`--kind`/`--name`)
 prompts for the template, name and scope instead (Ctrl-C cancels).
 
@@ -9390,7 +9410,9 @@ There is no Turbo (Vite Task replaces it). They ask for a **package manager**
 (default `yarn`) and write that manager's catalog file (see
 [Package catalogs](/guide/catalogs)).
 
-The `vite-plus*` builtins delegate to `vp create` and need network access.
+The `vite-plus*` builtins delegate to `vp create` and need network access. They
+are only listed, resolved and created when `--online` is passed, just like the
+npm/git sources (see [Online templates](#online-templates)).
 
 The root-oriented builtins (`project`, `application`, `monorepo`,
 `monorepo-example`, and the quality-of-life templates) write the Oxc `fmt` /
@@ -9535,6 +9557,15 @@ dbx template add git:https://github.com/myapp/tpl.git
 dbx template remove local:./templates    # drop a source
 ```
 
+`template init --kind` and `template add --type`/`--kind` accept only the
+documented kinds and source types (`project`, `workspace`, `application`,
+`folder`, `tooling`, `pipeline`; and `builtin`, `local`, `npm`, `git`,
+`vite-plus`, `remote`). An unknown value is rejected instead of being written.
+
+`dbx create --containerize` also writes Docker artifacts for a local template
+when its `package.json` has a runnable `scripts.start`; without one it warns and
+writes no Docker files.
+
 `template add` records them in `.dbx/toolchain/templates.json`; `template remove`
 takes an id or a `type:locate` key. Sources can also be declared in the config:
 
@@ -9595,7 +9626,9 @@ template.
 
 ## Online templates
 
-Online sources are resolved with `--online` (or `dbx template add`):
+Online sources are resolved with `--online` (or recorded with `dbx template add`).
+This applies to `template list`/`template info` and to `create`: without the flag
+a Vite+, npm or git template is not found and `vp` is never spawned.
 
 * **npm** — a published create package whose `package.json` has a
   `createConfig.templates` (or `dbx.templates`) manifest. Scoped
@@ -10138,7 +10171,9 @@ Highlighted files are the template-specific ones.
 ## Vite+ provider templates
 
 These are delegated to `vp create`; the exact files can change between Vite+
-versions. The trees below show the current built-in layouts.
+versions. The trees below show the current built-in layouts. They are online
+templates: list, inspect or create them with `--online` (without it they are not
+resolved and `vp` is never spawned).
 
 ### `vite-plus` (interactive)
 
@@ -10770,7 +10805,7 @@ code --install-extension deltabox.toolchain-vscode
 | Run Vite+ command...                                      | QuickPick over the Vite+ provider commands, run in a terminal.                                                                                                                                           |
 | Create Vite+ project...                                   | `vp create` in a terminal.                                                                                                                                                                               |
 | Install MCP server + skill...                             | `dbx mcp install` with a provider picker (Claude, Codex, VS Code, OpenCode, Pi or a custom directory).                                                                                                   |
-| Install official skill...                                 | `dbx skills --official` with a provider picker; adds the official dbx docs skill only when missing.                                                                                                      |
+| Install official skill...                                 | `dbx skills --official` with a provider picker; adds or refreshes the official dbx docs skill.                                                                                                           |
 | List MCP installations                                    | `dbx mcp list` — show where the MCP server + skill are installed.                                                                                                                                        |
 | Generate changelog                                        | Run `dbx changelog` in the selected project.                                                                                                                                                             |
 | Clean build artifacts                                     | Remove `dist/` and `*.tsbuildinfo` (`dbx cleanup`).                                                                                                                                                      |
@@ -11563,23 +11598,54 @@ deliberately small:
 * language blocks (`[javascript]`, `[typescript]`, ...)
 * `editor.codeActionsOnSave` (lint only)
 
-Use an options object to override or exclude individual keys:
+Use an options object to override, include or exclude individual settings:
+
+* `overrides` — deep-merged over the generated defaults.
+* `include` — keep only matching setting paths/globs from the generated defaults.
+* `exclude` — remove matching setting paths/globs after `overrides`.
+
+`include` and `exclude` accept exact keys or dotted paths, plus glob patterns:
+
+* `*` matches within one path segment (`[typescript*]` -> `[typescript]` and `[typescriptreact]`)
+* `**` matches across segments (`[**].editor.defaultFormatter` -> the formatter inside every language block)
+* `?` matches one character (`editor.?ormatOnSave` -> `editor.formatOnSave`)
+
+Brackets in VS Code language keys are literal, so `[*]` matches every generated
+language block. You do not need one entry per language.
 
 ```ts
 toolchain: {
     fmt: {
         oxc: {},
         vscode: {
+            // Keep the top-level formatter keys and every TypeScript/TSX block;
+            // drop the other generated language blocks and extra editor keys.
+            include: ['editor.defaultFormatter', 'editor.formatOnSave', '[typescript*]'],
             overrides: {
                 'editor.defaultFormatter': 'oxc.oxc-vscode',
                 '[typescript]': { 'editor.defaultFormatter': 'esbenp.prettier-vscode' },
             },
-            exclude: ['[javascript]'],
+            // Remove one key from every generated language block.
+            exclude: ['[**].editor.defaultFormatter'],
         },
     },
     lint: { oxc: {}, vscode: true },
 }
 ```
+
+More examples:
+
+| Goal                                                                       | Option                                        |
+| -------------------------------------------------------------------------- | --------------------------------------------- |
+| Drop every generated language block (keep the top-level keys)              | `exclude: ['[*]']`                            |
+| Drop only JavaScript/TypeScript blocks                                     | `exclude: ['[javascript*]', '[typescript*]']` |
+| Keep only the formatter selection; no language blocks or extra editor keys | `include: ['editor.defaultFormatter']`        |
+| Keep all generated defaults except the save hook                           | `exclude: ['editor.?ormatOnSave']`            |
+| Remove the formatter inside every language block                           | `exclude: ['[**].editor.defaultFormatter']`   |
+
+`include` filters the generated defaults before `overrides` are applied, so an
+override can still add a key that was not included. `exclude` runs last and can
+remove an overridden key. Language blocks left with no settings are pruned.
 
 These editor defaults are **not tracked** and existing keys are never
 overridden. (The separate Conventional Commits VS Code sync may track
@@ -12246,6 +12312,10 @@ const written = writeDockerFiles({
 (scaffolding passes it for a fresh project). There is no `docker` config section
 and no sync task: the generated files are yours to maintain.
 
+`assets` (the extra files/directories copied into the runtime image) must be
+relative to the project root: an absolute path (including a Windows drive path)
+or a `..` segment is rejected rather than silently rebased.
+
 ## Images
 
 * **Vite+ projects** build with
@@ -12359,6 +12429,10 @@ dbx mcp install --provider custom --dir ./tools/mcp
 ...). `--no-skills` writes only the MCP config, and `--json` prints the exact
 paths that were written.
 
+`--dir` is only valid with `--provider custom`; passing it for a builtin provider
+is rejected. A relative custom `--dir` (and a relative `--cwd`) is resolved
+against the current working directory / the effective `--cwd` root.
+
 The VS Code extension exposes the same flow from **Install MCP server + skill...**
 (and the Home view's Quick Actions).
 
@@ -12378,18 +12452,35 @@ tells the agent to inspect the project first:
 * The enabled `toolchain` sections, so conventions such as commitlint/changelog
   commit messages are respected.
 
+The skill also covers the toolchain feature areas even when a request does not
+mention dbx: `ci`, config, changelogs/versioning, formatting/linting, `tsconfig`,
+catalogs, templates, providers, MCP/skills and migrations. It tells agents to
+load the skill once before the first commit in a batch and reuse it for the
+rest. Use Conventional Commits when the user prefers them or the project
+configures commitlint, default to a subject-only commit unless the user asks for
+a description, keep the message within the repository's commit length limits,
+wrap references such as `npm`, `src/index.ts` and `--json` in backticks, and
+prefer a message file (`git commit -F`) over inline shell strings to avoid BOMs
+and shell escaping. It also makes clear that dbx
+commands are only used when the project actually uses the toolchain and is
+enabled; the commit guidance applies regardless.
+
 ```sh
 dbx skills                                  # list the install status per agent
 dbx skills --official                       # install for every builtin agent
 dbx skills --official --provider claude     # one agent
 dbx skills --official --provider vscode --scope global
 dbx skills --official --provider custom --dir ./tools/agent
-dbx skills --official --force               # overwrite an existing skill
+dbx skills --official --force               # rewrite even a local edit
 ```
 
-Installs are idempotent: an existing skill file is left untouched unless
-`--force` is passed, so local edits are preserved. `--json` prints the status or
-write results.
+Installs are idempotent and content-aware: an up-to-date file is left untouched,
+an outdated official skill (different contents written before the current
+release) is refreshed, and a file written after the release is treated as a local
+edit and preserved unless `--force` is passed. `dbx skills` reports `outdated`
+and `modified` files, and its JSON includes each file's `updatedAt` write time.
+`--json` prints the status or write results. `--dir` is only valid with `--provider custom`, and a relative
+`--dir` is resolved against the effective `--cwd` root.
 
 ### Automatic installation
 
@@ -12432,8 +12523,8 @@ import {
     resolveMcpSkillsConfig,
 } from '@deltabox/toolchain/mcp';
 
-checkSkill({ agent: 'claude', cwd }); // { path, exists }
-installOfficialSkill({ agent: 'claude', cwd }); // writes only when missing
+checkSkill({ agent: 'claude', cwd }); // { path, exists, outdated, customized, updatedAt }
+installOfficialSkill({ agent: 'claude', cwd }); // installs or refreshes an outdated skill
 installSkill({ agent: 'vscode', scope: 'global', force: true });
 resolveMcpSkillsConfig(config); // the configured agents/scope, or undefined
 ```
@@ -12753,7 +12844,10 @@ breaking: 'conventional', // default
 ```
 
 The same setting is used for version bumps, changelog grouping and
-`--format-only` regrouping.
+`--format-only` regrouping. Disabling breaking detection does not change the
+commit type: `fix!:` stays under Bug fixes (patch) and `feat!:` stays under New
+features (minor) instead of forcing the breaking section or a major bump. A
+custom matcher is honored the same way.
 
 ## Manual `toolchain.changelog`
 
@@ -12983,10 +13077,12 @@ Each setting accepts one entry or an array (`Arrayable`). An entry contains:
 | `exclude` | Skip workspaces whose repo-relative directory matches these globs.                                             |
 | `enabled` | Set `false` to skip the entry (default `true`).                                                                |
 
-Intro text is placed before the version body; outro text is appended after it.
-Entries are applied in config order, and multiple matching entries are joined
-with a blank line. Workspaces outside `ci.changelog.versioning.workspaces` (or
-the default workspace fallback) are skipped.
+Intro text is placed before the version body; outro text is appended after it,
+after the last section's `</details>` block, so it is never nested inside a
+section collapsible. Entries are applied in config order, and multiple matching
+entries are joined with a blank line. Workspaces outside
+`ci.changelog.versioning.workspaces` (or the default workspace fallback) are
+skipped.
 
 ```ts
 export default defineConfig({
@@ -13259,7 +13355,16 @@ commit.
 Re-runs are idempotent: commits already listed in a workspace's own `CHANGELOG.md`
 are filtered out before the bump is derived. A workspace with no new commits is
 skipped entirely (no bump, no duplicate entry), and an old `feat` cannot re-bump a
-workspace as a minor on a later run.
+workspace as a minor on a later run. This also works when `commit.commitSha` is
+`false` or a custom formatter omits the hash: the writer keeps a hidden commit
+marker in the entry for idempotency.
+
+Scoped release tags (`@acme/a@1.0.0`) are matched to their own package when
+deciding whether a stable version already shipped; another package's release no
+longer marks `a`'s stable core as released. Unscoped `v1.0.0` tags keep counting
+as the shared/root release. If a package.json or changelog write fails mid-run,
+the run rolls back its version and changelog writes, so removing the obstruction
+and re-running completes the same bump instead of losing a workspace entry.
 
 ## `prerelease`
 
@@ -13914,8 +14019,14 @@ the shell consumed without leaving a trace still cannot be recovered.
 ## Authoring safely
 
 * Prefer a **file over `-m`**: `git commit -F message.txt`, or a quoted heredoc
-  (`git commit -F - <<'EOF' ... EOF`) — nothing is re-interpreted. Avoid assembling
+  (`git commit -F - <<'EOF' ... EOF`) - nothing is re-interpreted. Avoid assembling
   multi-line messages inline in PowerShell.
+* **Default to a subject-only commit.** Only add a body/description when the user
+  asks for one or the repository requires it; do not invent a description.
+* **Respect the commit limits.** Keep the subject within the repository's
+  `commitlint` `header-max-length` (`@commitlint/config-conventional` defaults to
+  100 characters) and wrap any requested body to `body-max-line-length`. Run
+  `commitlint` or the repository hook when unsure.
 * When an AI/LLM drafts the message, strip **typographic characters** before
   committing: curly quotes (`’ “ ”`), em/en dashes (`— –`), non-breaking spaces,
   zero-width characters and emoji all survive into the changelog and can break
@@ -13923,6 +14034,7 @@ the shell consumed without leaving a trace still cannot be recovered.
 * **Preview the entry**: `dbx changelog --dry-run` prints the proposed entry —
   check it for stray `\`, `\r`, `\b`, `\t` or mojibake before releasing.
 * Prefer to highlight references and nouns like `npm`, `index.ts`, `some/path`, `https://hello.world`, `Vite`, `SomeType`, `funcName()`, `import { ... } from 'yes'`, `#fff`, `a-package-name`, and so on in the commit messages, for better readability for end-users.
+* Agents: load the official `deltabox-toolchain` skill once before the first commit in a batch and reuse it for the rest. It repeats this guidance and adds the project-availability rules for running `dbx` commands.
 
 ---
 
@@ -14225,6 +14337,10 @@ so `ci.dependabot.security` does two things:
    through the REST API. When a severity threshold is configured, it also
    dismisses alerts below that threshold so Dependabot does not open PRs for
    them.
+
+The generated workflow also fails when any open alert has `critical` severity,
+so a critical vulnerability cannot sit behind a green CI. Critical alerts are
+never dismissed by the severity threshold.
 
 ```ts [dbx.config.ts]
 toolchain: {
@@ -15191,7 +15307,7 @@ url: https://toolchain.dbx.studio/guide/migrations/v2-v3.md
 Release notes
 [here](https://github.com/deltabox-studio/toolchain/releases/tag/v3.0.0).
 Full changelog
-[here](https://github.com/deltabox-studio/toolchain/blob/main/CHANGELOG.md#300-november-2026).
+[here](https://github.com/deltabox-studio/toolchain/blob/main/CHANGELOG.md#300-december-2026).
 
 ## Table of contents
 
@@ -17099,6 +17215,10 @@ the repository at
 url: https://toolchain.dbx.studio/CHANGELOG.md
 ---
 # Changelog
+
+## 3.0.0 (December 2026)
+
+* Restore pre-release changelogs for the changelog CI ([#d1aab94](https://github.com/deltabox-studio/toolchain/commit/d1aab94) by [T0chi](https://github.com/T0chi))
 
 ## 3.0.0-beta.21 (December 2026)
 

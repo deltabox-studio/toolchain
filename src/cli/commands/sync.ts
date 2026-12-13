@@ -101,6 +101,7 @@ export function syncCommand() {
                         dir: string;
                         result: Awaited<ReturnType<typeof runSync>>;
                     }[] = [];
+                    const failures: { dir: string; error: string }[] = [];
                     const selection = getConfigSelection();
                     // Order every project (not only the config-bearing ones) so an
                     // opted-in configless workspace still syncs after its dependencies.
@@ -139,6 +140,7 @@ export function syncCommand() {
                                 );
                                 if (loaded.error) {
                                     reportConfigError(dir, loaded.error);
+                                    failures.push({ dir: relDir, error: loaded.error });
                                     process.exitCode = 1;
                                     continue;
                                 }
@@ -151,24 +153,32 @@ export function syncCommand() {
                                     }
                                     continue;
                                 }
-                                const result = await runSync({
-                                    tasks: defaultSyncTasks(),
-                                    only,
-                                    cwd: dir,
-                                    projectType: loaded.projectType,
-                                    config: loaded.config,
-                                    ownConfig: loaded.ownConfig,
-                                    tokens: loaded.tokens,
-                                    ...(loaded.plugin ? { plugin: true } : {}),
-                                    check,
-                                    quiet,
-                                    // The spinner reports progress; the per-task
-                                    // detail would repeat the same block per project.
-                                    log: () => {},
-                                    ...(format !== undefined ? { format } : {}),
-                                });
-                                results.push({ dir: relDir, result });
-                                if (check && !result.upToDate) process.exitCode = 1;
+                                try {
+                                    const result = await runSync({
+                                        tasks: defaultSyncTasks(),
+                                        only,
+                                        cwd: dir,
+                                        projectType: loaded.projectType,
+                                        config: loaded.config,
+                                        ownConfig: loaded.ownConfig,
+                                        tokens: loaded.tokens,
+                                        ...(loaded.plugin ? { plugin: true } : {}),
+                                        check,
+                                        quiet,
+                                        // The spinner reports progress; the per-task
+                                        // detail would repeat the same block per project.
+                                        log: () => {},
+                                        ...(format !== undefined ? { format } : {}),
+                                    });
+                                    results.push({ dir: relDir, result });
+                                    if (check && !result.upToDate) process.exitCode = 1;
+                                } catch (cause) {
+                                    const message =
+                                        cause instanceof Error ? cause.message : String(cause);
+                                    reportConfigError(dir, message);
+                                    failures.push({ dir: relDir, error: message });
+                                    process.exitCode = 1;
+                                }
                             }
                         },
                         {
@@ -201,14 +211,27 @@ export function syncCommand() {
                         process.exitCode = 1;
                     }
                     if (json) {
+                        const error =
+                            failures.length > 0
+                                ? failures
+                                      .map(entry =>
+                                          entry.dir === '.'
+                                              ? entry.error
+                                              : `${entry.dir}: ${entry.error}`
+                                      )
+                                      .join('; ')
+                                : unmanaged
+                                  ? 'no managed projects found'
+                                  : undefined;
                         logger.raw(
                             JSON.stringify(
                                 {
                                     results,
-                                    ...(unmanaged
+                                    ...(error !== undefined
                                         ? {
                                               upToDate: false,
-                                              error: 'no managed projects found',
+                                              error,
+                                              ...(failures.length > 0 ? { failures } : {}),
                                           }
                                         : {}),
                                 },
@@ -258,21 +281,35 @@ export function syncCommand() {
                     return;
                 }
 
-                const result = await withSpinner(
-                    () =>
-                        runSync({
-                            ...watchOptions(context),
-                            only,
-                            check,
-                            quiet,
-                            ...(format !== undefined ? { format } : {}),
-                        }),
-                    {
-                        start: 'Syncing...',
-                        success: 'Synced.',
-                        enabled: quiet ? false : undefined,
-                    }
-                );
+                let result: Awaited<ReturnType<typeof runSync>>;
+                try {
+                    result = await withSpinner(
+                        () =>
+                            runSync({
+                                ...watchOptions(context),
+                                only,
+                                check,
+                                quiet,
+                                ...(format !== undefined ? { format } : {}),
+                            }),
+                        {
+                            start: 'Syncing...',
+                            success: 'Synced.',
+                            enabled: quiet ? false : undefined,
+                        }
+                    );
+                } catch (cause) {
+                    // `--json` must always produce a machine-readable envelope,
+                    // including failures raised after the config loaded (eg. a
+                    // missing tooling dependency).
+                    if (!json) throw cause;
+                    const message = cause instanceof Error ? cause.message : String(cause);
+                    logger.raw(
+                        JSON.stringify({ results: [], upToDate: false, error: message }, null, 4)
+                    );
+                    process.exitCode = 1;
+                    return;
+                }
                 if (check && !result.upToDate) process.exitCode = 1;
 
                 // Keep the project graph fresh for the IDE/other tools (`--check`

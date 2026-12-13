@@ -31,7 +31,10 @@ export const mcpSkillsConfigSchema = withEnabled(
             .optional(),
         force: z
             .boolean()
-            .describe('Overwrite an existing skill file (default: keep it).')
+            .describe(
+                'Overwrite an existing skill file even when it looks locally modified ' +
+                    '(default: refresh outdated official skills only).'
+            )
             .default(false)
             .optional(),
     })

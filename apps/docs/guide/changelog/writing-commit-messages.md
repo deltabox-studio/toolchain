@@ -26,8 +26,14 @@ the shell consumed without leaving a trace still cannot be recovered.
 ## Authoring safely
 
 - Prefer a **file over `-m`**: `git commit -F message.txt`, or a quoted heredoc
-  (`git commit -F - <<'EOF' ... EOF`) — nothing is re-interpreted. Avoid assembling
+  (`git commit -F - <<'EOF' ... EOF`) - nothing is re-interpreted. Avoid assembling
   multi-line messages inline in PowerShell.
+- **Default to a subject-only commit.** Only add a body/description when the user
+  asks for one or the repository requires it; do not invent a description.
+- **Respect the commit limits.** Keep the subject within the repository's
+  `commitlint` `header-max-length` (`@commitlint/config-conventional` defaults to
+  100 characters) and wrap any requested body to `body-max-line-length`. Run
+  `commitlint` or the repository hook when unsure.
 - When an AI/LLM drafts the message, strip **typographic characters** before
   committing: curly quotes (`’ “ ”`), em/en dashes (`— –`), non-breaking spaces,
   zero-width characters and emoji all survive into the changelog and can break
@@ -35,3 +41,4 @@ the shell consumed without leaving a trace still cannot be recovered.
 - **Preview the entry**: `dbx changelog --dry-run` prints the proposed entry —
   check it for stray `\`, `\r`, `\b`, `\t` or mojibake before releasing.
 - Prefer to highlight references and nouns like `npm`, `index.ts`, `some/path`, `https://hello.world`, `Vite`, `SomeType`, `funcName()`, `import { ... } from 'yes'`, `#fff`, `a-package-name`, and so on in the commit messages, for better readability for end-users.
+- Agents: load the official `deltabox-toolchain` skill once before the first commit in a batch and reuse it for the rest. It repeats this guidance and adds the project-availability rules for running `dbx` commands.

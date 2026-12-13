@@ -4,6 +4,44 @@ import { resolve } from 'node:path';
 
 import { logger, readJson } from '@deltabox/toolchain/shared/node';
 
+/** The byte-order mark (or absence) of an existing text file. */
+export type TextFileBom = 'utf8' | 'utf16le' | 'utf16be' | undefined;
+
+/** Read text with the same BOM detection as the shared JSON readers. */
+export function readTextWithBom(file: string): { text: string; bom: TextFileBom } {
+    const buffer = readFileSync(file);
+    if (buffer.length >= 2 && buffer[0] === 0xff && buffer[1] === 0xfe) {
+        return { text: buffer.subarray(2).toString('utf16le'), bom: 'utf16le' };
+    }
+    if (buffer.length >= 2 && buffer[0] === 0xfe && buffer[1] === 0xff) {
+        const swapped = Buffer.from(buffer.subarray(2));
+        swapped.swap16();
+        return { text: swapped.toString('utf16le'), bom: 'utf16be' };
+    }
+    if (buffer.length >= 3 && buffer[0] === 0xef && buffer[1] === 0xbb && buffer[2] === 0xbf) {
+        return { text: buffer.subarray(3).toString('utf8'), bom: 'utf8' };
+    }
+    return { text: buffer.toString('utf8'), bom: undefined };
+}
+
+/** Write text back in its original encoding/BOM so a version write is lossless. */
+export function writeTextWithBom(file: string, text: string, bom: TextFileBom): void {
+    if (bom === 'utf16le') {
+        writeFileSync(
+            file,
+            Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(text, 'utf16le')])
+        );
+        return;
+    }
+    if (bom === 'utf16be') {
+        const encoded = Buffer.from(text, 'utf16le');
+        encoded.swap16();
+        writeFileSync(file, Buffer.concat([Buffer.from([0xfe, 0xff]), encoded]));
+        return;
+    }
+    writeFileSync(file, bom === 'utf8' ? `\uFEFF${text}` : text, 'utf8');
+}
+
 /**
  * Expand workspace globs into directories, honouring `!`-prefixed negations
  * (`['packages/*', '!packages/private-*']`). Node's `globSync` does not support
@@ -29,18 +67,33 @@ export function globWorkspaces(patterns: string[], root: string): string[] {
     return [...included];
 }
 
-/** Every commit hash already referenced by a changelog file. */
-export function readReleasedHashes(file: string): Set<string> {
+/**
+ * Every commit hash already referenced by a changelog text. Rendered links and
+ * bare `#hash` refs are used when present; the hidden `<!-- dbx-commits: ... -->`
+ * marker keeps idempotency working when `commitSha: false` or a custom formatter
+ * omits the hash from the visible bullet.
+ */
+export function releasedHashesIn(text: string): Set<string> {
     const hashes = new Set<string>();
-    try {
-        const text = readFileSync(file, 'utf8');
-        for (const [, hash] of text.matchAll(/#([0-9a-f]{7,40})\b/gi)) {
-            if (hash) hashes.add(hash.toLowerCase());
+    for (const [, hash] of text.matchAll(/#([0-9a-f]{7,40})\b/gi)) {
+        if (hash) hashes.add(hash.toLowerCase());
+    }
+    for (const [, values] of text.matchAll(/<!--\s*dbx-commits:\s*([^>]*?)-->/gi)) {
+        for (const hash of (values ?? '').split(/\s+/)) {
+            if (/^[0-9a-f]{7,40}$/i.test(hash)) hashes.add(hash.toLowerCase());
         }
-    } catch {
-        // A changelog we cannot read cannot vouch for any commit.
     }
     return hashes;
+}
+
+/** Every commit hash already referenced by a changelog file. */
+export function readReleasedHashes(file: string): Set<string> {
+    try {
+        return releasedHashesIn(readFileSync(file, 'utf8'));
+    } catch {
+        // A changelog we cannot read cannot vouch for any commit.
+        return new Set();
+    }
 }
 
 /** Whether a commit's full hash was already rendered (changelogs use short hashes). */
@@ -114,10 +167,10 @@ export function writeVersion(version: string): void {
     for (const dir of discoverWorkspaceDirs()) {
         const file = resolve(dir, 'package.json');
         if (!existsSync(file)) continue;
-        const content = readFileSync(file, 'utf8');
-        const next = content.replace(/("version"\s*:\s*)"[^"]*"/, `$1"${version}"`);
-        if (next !== content) {
-            writeFileSync(file, next, 'utf8');
+        const { text, bom } = readTextWithBom(file);
+        const next = text.replace(/("version"\s*:\s*)"[^"]*"/, `$1"${version}"`);
+        if (next !== text) {
+            writeTextWithBom(file, next, bom);
             logger.info(`  bumped ${file}`);
         }
     }

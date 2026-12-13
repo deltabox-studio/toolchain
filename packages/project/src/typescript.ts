@@ -43,7 +43,7 @@ const CATALOG: Record<string, string> = {
     '@deltabox/toolchain': rootPkg.version,
     '@types/node': '~22.10.2',
     typescript: '~6.0.3',
-    'vite-plus': '1.2.0',
+    'vite-plus': '1.5.1',
 };
 
 /** The catalog a scaffolded root writes into its package-manager file. */
@@ -1002,6 +1002,11 @@ export function renderGitignore(): string {
 /** Whether a value is a valid unscoped npm package name. */
 export function isValidPackageName(name: string): boolean {
     return /^[a-z0-9][a-z0-9._-]*$/.test(name) && name !== '.' && name !== '..';
+}
+
+/** Whether a value is a valid npm scope (`@scope`). */
+export function isValidNpmScope(scope: string): boolean {
+    return /^@[a-z0-9][a-z0-9._-]*$/.test(scope);
 }
 
 /** A filesystem path with symlinks resolved, or `undefined` when it cannot be. */

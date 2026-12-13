@@ -15,10 +15,12 @@ Each setting accepts one entry or an array (`Arrayable`). An entry contains:
 | `exclude` | Skip workspaces whose repo-relative directory matches these globs.                                             |
 | `enabled` | Set `false` to skip the entry (default `true`).                                                                |
 
-Intro text is placed before the version body; outro text is appended after it.
-Entries are applied in config order, and multiple matching entries are joined
-with a blank line. Workspaces outside `ci.changelog.versioning.workspaces` (or
-the default workspace fallback) are skipped.
+Intro text is placed before the version body; outro text is appended after it,
+after the last section's `</details>` block, so it is never nested inside a
+section collapsible. Entries are applied in config order, and multiple matching
+entries are joined with a blank line. Workspaces outside
+`ci.changelog.versioning.workspaces` (or the default workspace fallback) are
+skipped.
 
 ```ts
 export default defineConfig({

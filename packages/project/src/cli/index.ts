@@ -24,6 +24,8 @@ import {
     createWorkspaceFiles,
     findRootOxcFiles,
     isConfigExtension,
+    isValidNpmScope,
+    isValidPackageName,
     SCAFFOLD_CATALOG,
     upsertWorkspaceTsconfig,
     workspaceDirForTsconfig,
@@ -112,10 +114,9 @@ function projectDefaults(
     };
 }
 
-/** Whether `out` is the current project or a directory inside it. */
+/** Whether `out` is exactly the current project root (not a descendant). */
 function scaffoldInPlace(out: string, cwd: string): boolean {
-    const relative = path.relative(path.resolve(cwd), path.resolve(out));
-    return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
+    return path.resolve(out) === path.resolve(cwd);
 }
 
 /**
@@ -203,13 +204,45 @@ function resolveName(name: string, dir: string): string {
  * the workspace.
  */
 function resolveType(opts: Record<string, unknown>, fallback: ProjectType): ProjectType {
-    const type = (opts.type as string | undefined) ?? fallback;
+    return projectTypeOption(opts.type) ?? fallback;
+}
+
+/** Parse an optional `--type`, rejecting an undocumented value. */
+function projectTypeOption(value: unknown): ProjectType | undefined {
+    if (value === undefined || value === null || value === '') return undefined;
+    const type = String(value);
     if (!PROJECT_TYPES.includes(type as ProjectType)) {
         throw new Error(
             `invalid project type "${type}" (expected one of: ${PROJECT_TYPES.join(', ')}).`
         );
     }
     return type as ProjectType;
+}
+
+/** Reject an invalid package name before any file is written. */
+function validatePackageName(name: string): void {
+    if (!isValidPackageName(name)) {
+        throw new Error(
+            `invalid project name "${name}" (use a lowercase npm package name: letters, digits, ".", "_" or "-").`
+        );
+    }
+}
+
+/** Reject an invalid npm scope before any file is written. */
+function validateScope(scope: string | undefined): void {
+    if (scope !== undefined && !isValidNpmScope(scope)) {
+        throw new Error(`invalid npm scope "${scope}" (expected @scope with a lowercase name).`);
+    }
+}
+
+/** Reject a workspace directory whose segments cannot form a package path. */
+function validateWorkspaceDir(dir: string): void {
+    const invalid = dir.split('/').find(segment => !isValidPackageName(segment));
+    if (invalid !== undefined) {
+        throw new Error(
+            `invalid workspace directory "${dir}" (segments must be lowercase npm package name segments).`
+        );
+    }
 }
 
 /** The `tsconfig.extends` overrides to write into scaffolded tsconfig templates. */
@@ -249,6 +282,8 @@ export function projectCommands() {
                     (scaffoldInPlace(out, context.cwd)
                         ? tokenText(context.tokens.scope)
                         : undefined);
+                validatePackageName(name);
+                validateScope(scope);
                 const packageManager = scaffoldPackageManager(opts, context.tokens);
                 const files = createRootProjectFiles({
                     ...scaffoldDefaults(context, out),
@@ -315,6 +350,8 @@ export function projectCommands() {
                         ? tokenText(context.tokens.scope)
                         : undefined) ??
                     `@${name}`;
+                validatePackageName(name);
+                validateScope(scope);
                 const includeConfig = (opts.projectConfig as boolean | undefined) ?? true;
                 const rootType = resolveType(opts, 'monorepo-root');
                 const withExample = Boolean(opts.example);
@@ -402,6 +439,9 @@ export function projectCommands() {
                 const wsDir = ((opts.dir as string | undefined) ?? `packages/${name}`)
                     .replace(/\\/g, '/')
                     .replace(/\/+$/, '');
+                validatePackageName(name);
+                validateScope(scope);
+                validateWorkspaceDir(wsDir);
                 // Validate before writing anything: `--dir .` / `..` must never
                 // overwrite the monorepo root (or another package) with `--force`.
                 workspaceDirForTsconfig(wsDir);
@@ -485,6 +525,7 @@ export function projectCommands() {
                 const root = (opts.cwd as string | undefined) ?? context.cwd;
                 let language = configLanguageOption(opts.language);
                 const extension = configExtensionOption(opts.configExtension);
+                const type = projectTypeOption(opts.type);
                 let skipConfig = Boolean(opts.skipConfig);
 
                 if (
@@ -523,7 +564,7 @@ export function projectCommands() {
                             root,
                             ...(opts.include ? { include: opts.include as string[] } : {}),
                             ...(opts.exclude ? { exclude: opts.exclude as string[] } : {}),
-                            ...(opts.type ? { type: opts.type as ProjectType } : {}),
+                            ...(type ? { type } : {}),
                             force: Boolean(opts.force),
                             dryRun: Boolean(opts.dryRun),
                             ...(skipConfig ? { skipConfig: true } : {}),

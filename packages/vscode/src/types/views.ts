@@ -38,7 +38,7 @@ export interface HomeQuickAction {
 export interface HomeModel {
     enabled: boolean;
     /** Where the effective enabled value came from. */
-    enabledSource: 'config' | 'setting' | 'default';
+    enabledSource: 'config' | 'setting' | 'global' | 'default';
     /** The global-scoped auto-sync value (VS Code global setting). */
     globalEnabled: boolean;
     /** The workspace-scoped auto-sync value (VS Code workspace setting). */

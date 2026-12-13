@@ -163,7 +163,9 @@ describe('dependabot config', () => {
         expect(yaml).toContain('automated-security-fixes');
         expect(yaml).toContain('DBX_GITHUB_TOKEN');
         expect(yaml).toContain('security-events: write');
-        expect(yaml).not.toContain('dependabot/alerts');
+        expect(yaml).toContain('dependabot/alerts?state=open');
+        expect(yaml).toContain('security_advisory.severity == "critical"');
+        expect(yaml).toContain('open critical Dependabot alert');
         expect(yaml).not.toContain('DELETE');
     });
 
@@ -174,6 +176,7 @@ describe('dependabot config', () => {
 
         expect(yaml).toContain('DELETE');
         expect(yaml).not.toContain('-X PUT');
+        expect(yaml).not.toContain('Fail on open critical alerts');
     });
 
     it('renders the severity triage step', () => {
@@ -184,6 +187,7 @@ describe('dependabot config', () => {
         expect(yaml).toContain('dependabot/alerts?state=open');
         expect(yaml).toContain('IN("low", "medium")');
         expect(yaml).toContain('dismissed_reason=not_used');
+        expect(yaml).toContain('Fail on open critical alerts');
     });
 
     it('omits the workflow when security is disabled or opted out', () => {

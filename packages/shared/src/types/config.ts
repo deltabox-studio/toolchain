@@ -1138,8 +1138,9 @@ export interface ToolchainDependabotConfig {
         }
     >;
     /**
-     * Security updates: enable Dependabot security updates, group vulnerability PRs and apply a
-     * severity threshold. Requires a repository admin token for the generated workflow.
+     * Security updates: enable Dependabot security updates, group vulnerability PRs, apply a severity
+     * threshold and fail on open critical alerts. Requires a repository admin token for the generated
+     * workflow.
      */
     security?: boolean | ToolchainDependabotSecurityConfig;
     /**
@@ -1234,8 +1235,8 @@ export interface ToolchainDependabotSecurityConfig {
         strategy?: 'grouped' | 'individual';
     };
     /**
-     * Generate the workflow that enables Dependabot security updates and applies the severity
-     * threshold. Default true.
+     * Generate the workflow that enables Dependabot security updates, applies the severity threshold
+     * and fails on open critical alerts. Default true.
      *
      * @default true
      */
@@ -1307,8 +1308,8 @@ export interface ChangelogConfig {
 
 export interface ToolchainFmtConfig {
     /**
-     * Add project-scoped VS Code settings: `true`/`false` or `{ overrides, exclude }` (existing keys
-     * are kept).
+     * Add project-scoped VS Code settings: `true`/`false` or `{ overrides, include, exclude }`
+     * (existing keys are kept).
      */
     vscode?: boolean | ToolchainVscodeSettings;
     /**
@@ -1352,14 +1353,22 @@ export interface ToolchainFmtConfig {
 export interface ToolchainVscodeSettings {
     /** Settings deep-merged over the generated editor defaults. */
     overrides?: JsonObject;
-    /** Exact setting keys (eg. `editor.defaultFormatter`) to omit. */
+    /**
+     * Exact setting paths or glob patterns to keep from the generated defaults (eg. `[typescript*]`,
+     * `editor.*`).
+     */
+    include?: Array<string>;
+    /**
+     * Exact setting keys/paths or glob patterns to omit (eg. `[typescript*]`,
+     * `editor.codeActionsOnSave`).
+     */
     exclude?: Array<string>;
 }
 
 export interface ToolchainLintConfig {
     /**
-     * Add project-scoped VS Code settings: `true`/`false` or `{ overrides, exclude }` (existing keys
-     * are kept).
+     * Add project-scoped VS Code settings: `true`/`false` or `{ overrides, include, exclude }`
+     * (existing keys are kept).
      */
     vscode?: boolean | ToolchainVscodeSettings;
     /**
@@ -1852,7 +1861,8 @@ export interface ToolchainMcpSkillsConfig {
     /** Custom directory to write the skill into (with `agents: ['custom']`). */
     dir?: string;
     /**
-     * Overwrite an existing skill file (default: keep it).
+     * Overwrite an existing skill file even when it looks locally modified (default: refresh outdated
+     * official skills only).
      *
      * @default false
      */

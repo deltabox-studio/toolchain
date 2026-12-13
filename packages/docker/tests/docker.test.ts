@@ -26,6 +26,22 @@ afterEach(() => {
     for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
 });
 
+describe('runtime asset validation', () => {
+    it('rejects absolute asset paths instead of silently rebasing them', () => {
+        const cwd = project({ name: 'app', scripts: { start: 'node dist/index.js' } });
+        expect(() => resolveDockerPlan({ cwd, assets: ['/etc/passwd'] })).toThrow(
+            /invalid Docker asset path/
+        );
+        expect(() => resolveDockerPlan({ cwd, assets: ['C:\\Windows\\win.ini'] })).toThrow(
+            /invalid Docker asset path/
+        );
+        expect(() => resolveDockerPlan({ cwd, assets: ['../secret'] })).toThrow(
+            /invalid Docker asset path/
+        );
+        expect(resolveDockerPlan({ cwd, assets: ['./public/'] }).assets).toEqual(['public']);
+    });
+});
+
 describe('docker plans', () => {
     it('detects a Node server and renders a multi-stage Vite+ build', () => {
         const cwd = project({

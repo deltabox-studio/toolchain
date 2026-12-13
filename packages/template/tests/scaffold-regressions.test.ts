@@ -8,9 +8,12 @@ const runVpMock = vi.hoisted(() => vi.fn());
 
 vi.mock('vite-plugin-dbx', () => ({ runVp: runVpMock }));
 
+import { logger } from '@deltabox/toolchain/shared/node';
+
 import {
     BUILTIN_TEMPLATES,
     loadLocalTemplates,
+    loadTemplates,
     resolveTemplateSources,
     scaffoldTemplate,
     templateCommands,
@@ -340,6 +343,197 @@ describe('local template containment and source kind', () => {
             { cwd: root }
         );
         expect(template?.kind).toBe('application');
+    });
+});
+
+describe('online template opt-in', () => {
+    it('resolves git, Vite+ and online builtin sources only with --online', async () => {
+        const root = makeTmp();
+        const sources = [
+            { type: 'git' as const, locate: 'https://github.com/myapp/tpl', id: 'git-tpl' },
+            { type: 'vite-plus' as const, locate: 'vite:application', id: 'vp-app' },
+            { type: 'builtin' as const, locate: 'vite-plus-application' },
+        ];
+
+        expect(await resolveTemplateSources(sources, { cwd: root })).toEqual([]);
+        expect(
+            (await resolveTemplateSources(sources, { cwd: root, online: true })).map(
+                template => template.id
+            )
+        ).toEqual(['git-tpl', 'vp-app', 'vite-plus-application']);
+    });
+
+    it('hides the Vite+ builtins from the offline template list', async () => {
+        const root = makeTmp();
+        const offline = (await loadTemplates({ cwd: root })).map(template => template.id);
+        expect(offline).not.toContain('vite-plus-application');
+        expect(offline).toContain('project');
+
+        const online = (await loadTemplates({ cwd: root, online: true })).map(
+            template => template.id
+        );
+        expect(online).toContain('vite-plus-application');
+    });
+
+    it('rejects a builtin Vite+ create without --online and never spawns vp', async () => {
+        const command = templateCommands().find(candidate => candidate.name === 'create');
+        if (!command?.run) throw new Error('missing create command');
+        const out = makeTmp();
+
+        await expect(
+            command.run(
+                { template: 'vite-plus-application', name: 'app', out, json: true },
+                { cwd: out, projectType: 'project', config: {}, tokens: {} }
+            )
+        ).rejects.toThrow(/not found.*--online/);
+        expect(runVpMock).not.toHaveBeenCalled();
+    });
+
+    it('rejects a registered git template without --online and never spawns vp', async () => {
+        const root = makeTmp();
+        fs.mkdirSync(path.join(root, '.dbx', 'toolchain'), { recursive: true });
+        fs.writeFileSync(
+            path.join(root, '.dbx', 'toolchain', 'templates.json'),
+            JSON.stringify({
+                sources: [
+                    {
+                        type: 'git',
+                        locate: 'https://github.com/myapp/tpl',
+                        id: 'git-tpl',
+                    },
+                ],
+            })
+        );
+        const command = templateCommands().find(candidate => candidate.name === 'create');
+        if (!command?.run) throw new Error('missing create command');
+
+        await expect(
+            command.run(
+                { template: 'git-tpl', name: 'app', out: root, json: true },
+                { cwd: root, projectType: 'project', config: {}, tokens: {} }
+            )
+        ).rejects.toThrow(/not found.*--online/);
+        expect(runVpMock).not.toHaveBeenCalled();
+    });
+
+    it('spawns vp for a builtin Vite+ create when --online is passed', async () => {
+        const command = templateCommands().find(candidate => candidate.name === 'create');
+        if (!command?.run) throw new Error('missing create command');
+        const out = makeTmp();
+
+        await command.run(
+            { template: 'vite-plus-application', name: 'app', out, online: true, json: true },
+            { cwd: out, projectType: 'project', config: {}, tokens: {} }
+        );
+
+        expect(runVpMock).toHaveBeenCalledWith(
+            ['create', 'vite:application', 'app'],
+            expect.objectContaining({ allowNpx: true })
+        );
+    });
+});
+
+describe('Vite+ output directory handling', () => {
+    it('creates a missing --out directory before running vp and surfaces its error', async () => {
+        const root = makeTmp();
+        const out = path.join(root, 'brand-new');
+        runVpMock.mockImplementation(async (_args: string[], options: { cwd: string }) => {
+            expect(fs.existsSync(options.cwd)).toBe(true);
+            return {
+                code: 7,
+                stdout: '',
+                stderr: 'spawn vp ENOENT',
+                resolved: { exe: 'vp', args: [], source: 'global' },
+            };
+        });
+
+        const result = await scaffoldTemplate(builtin('vite-plus'), {
+            cwd: out,
+            tokens: { name: 'app' },
+        });
+
+        expect(result.code).toBe(7);
+        expect(result.error).toBe('spawn vp ENOENT');
+    });
+});
+
+describe('local template containerization', () => {
+    it('writes Docker artifacts when scripts.start names a runnable entry', async () => {
+        const root = makeTmp();
+        const tpl = path.join(root, 'tpl');
+        writeTemplate(
+            tpl,
+            { name: 'T' },
+            {
+                'package.json': JSON.stringify({
+                    name: 'tpl',
+                    scripts: { build: 'node build.js', start: 'node dist/index.js' },
+                }),
+            }
+        );
+        const [template] = loadLocalTemplates(root);
+        if (!template) throw new Error('missing local template');
+        const out = makeTmp();
+
+        const result = await scaffoldTemplate(template, {
+            cwd: out,
+            tokens: { name: 'app' },
+            containerize: true,
+        });
+
+        expect(fs.existsSync(path.join(out, 'Dockerfile'))).toBe(true);
+        expect(fs.existsSync(path.join(out, '.dockerignore'))).toBe(true);
+        expect(fs.existsSync(path.join(out, 'docker-compose.yaml'))).toBe(true);
+        expect(fs.readFileSync(path.join(out, 'Dockerfile'), 'utf-8')).toContain(
+            'CMD ["node", "dist/index.js"]'
+        );
+        expect(result.written).toContain(path.join(out, 'Dockerfile'));
+    });
+
+    it('warns instead of writing Docker artifacts without scripts.start', async () => {
+        const root = makeTmp();
+        const tpl = path.join(root, 'tpl');
+        writeTemplate(tpl, { name: 'T' }, { 'package.json': JSON.stringify({ name: 'tpl' }) });
+        const [template] = loadLocalTemplates(root);
+        if (!template) throw new Error('missing local template');
+        const out = makeTmp();
+        const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
+
+        try {
+            await scaffoldTemplate(template, {
+                cwd: out,
+                tokens: { name: 'app' },
+                containerize: true,
+            });
+            expect(fs.existsSync(path.join(out, 'Dockerfile'))).toBe(false);
+            expect(warn).toHaveBeenCalledWith(expect.stringMatching(/skipping --containerize/));
+        } finally {
+            warn.mockRestore();
+        }
+    });
+});
+
+describe('template source validation', () => {
+    it('rejects an invalid --kind or --type before persisting it', async () => {
+        const init = templateCommands().find(candidate => candidate.name === 'template init');
+        const add = templateCommands().find(candidate => candidate.name === 'template add');
+        if (!init?.run || !add?.run) throw new Error('missing template commands');
+        const root = makeTmp();
+        const dir = path.join(root, 'tpl');
+        const context = { cwd: root, projectType: 'project' as const, config: {}, tokens: {} };
+
+        await expect(init.run({ dir, kind: 'bogus' }, context)).rejects.toThrow(
+            /invalid template kind "bogus"/
+        );
+        expect(fs.existsSync(path.join(dir, 'template.json'))).toBe(false);
+
+        await expect(add.run({ source: './tpl', type: 'bogus' }, context)).rejects.toThrow(
+            /invalid template type "bogus"/
+        );
+        await expect(add.run({ source: './tpl', kind: 'bogus' }, context)).rejects.toThrow(
+            /invalid template kind "bogus"/
+        );
+        expect(fs.existsSync(path.join(root, '.dbx'))).toBe(false);
     });
 });
 

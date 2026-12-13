@@ -1,5 +1,172 @@
 # Changelog
 
+## 3.1.1 (December 2026)
+
+<!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Vscode
+- Always show builtin providers and templates ([#c6dd01a](https://github.com/deltabox-studio/toolchain/commit/c6dd01a) by [T0chi](https://github.com/T0chi))
+
+#### Changelog
+<ul>
+<li>
+<details>
+<summary>Make release notes first-release safe (<a href="https://github.com/deltabox-studio/toolchain/commit/6071e4dc2c40d3ee25cd276108272063e64997be">#6071e4d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Extract release bodies through a tested CLI helper that only uses tag versions present in CHANGELOG.md, skips the current version, and falls back to the newest entry when there is no prior release.
+
+</details>
+
+</details>
+</li>
+</ul>
+<ul>
+<li>
+<details>
+<summary>Group breaking changes first (<a href="https://github.com/deltabox-studio/toolchain/commit/24dcb9824a79afdb10193861dcf2c7a7c2703ff2">#24dcb98</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Detect subject and BREAKING CHANGE footer breaks, group them under Breaking Changes ahead of feat/fix, and keep the grouping with custom commit formatters and --format-only.
+
+</details>
+</li>
+</ul>
+
+<details>
+<summary>Documentation</summary>
+
+- Add the v3 migration guide link [skip ci] ([#5e79cf9](https://github.com/deltabox-studio/toolchain/commit/5e79cf9) by [T0chi](https://github.com/T0chi))
+- Auto-generate sidebar and reorganize guides ([#887e703](https://github.com/deltabox-studio/toolchain/commit/887e703) by [T0chi](https://github.com/T0chi))
+<ul>
+<li>
+<details>
+<summary>Document release-notes extraction (<a href="https://github.com/deltabox-studio/toolchain/commit/1367353039eddb52c88d144a21cd83cc9167d20f">#1367353</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Document dbx changelog --release-notes, the last-released-version matching and the first-release fallback.
+
+</details>
+
+</details>
+</li>
+</ul>
+<ul>
+<li>
+<details>
+<summary>Document breaking changes group order (<a href="https://github.com/deltabox-studio/toolchain/commit/56c214e33f5b66c9717f49c11b2aacedfca3eeb5">#56c214e</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+
+- Note the default Breaking Changes -> feat -> fix order and that breaking grouping works with custom commit formatters.
+
+</details>
+</li>
+</ul>
+
+<details>
+<summary>Chores</summary>
+
+- Revert "chore: merge dev into main" ([#f668e4f](https://github.com/deltabox-studio/toolchain/commit/f668e4f) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.1.0 (December 2026)
+
+<details>
+<summary>New features</summary>
+
+#### Changelog
+- Fail the security workflow on `critical` alerts ([#2e2778b](https://github.com/deltabox-studio/toolchain/commit/2e2778b) by [T0chi](https://github.com/T0chi))
+
+#### Mcp
+- Teach the official skill safe `commit` messages ([#dfc5192](https://github.com/deltabox-studio/toolchain/commit/dfc5192) by [T0chi](https://github.com/T0chi))
+
+#### Config
+- Add `include` and globs to `fmt.vscode`/`lint.vscode` ([#a9b2070](https://github.com/deltabox-studio/toolchain/commit/a9b2070) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Deps
+- Patch the open `Dependabot` alerts ([#e4871e3](https://github.com/deltabox-studio/toolchain/commit/e4871e3) by [T0chi](https://github.com/T0chi))
+
+#### Changelog
+- Guard `CHANGELOG.*.md` staging ([#f6a03e3](https://github.com/deltabox-studio/toolchain/commit/f6a03e3) by [T0chi](https://github.com/T0chi))
+- Correct nested `git` paths, scoped releases and `CHANGELOG.md` recovery ([#423b873](https://github.com/deltabox-studio/toolchain/commit/423b873) by [T0chi](https://github.com/T0chi))
+
+#### Vscode
+- Align extension versions with the `Marketplace` ([#8042bfd](https://github.com/deltabox-studio/toolchain/commit/8042bfd) by [T0chi](https://github.com/T0chi))
+
+#### Mcp
+- Refresh outdated `deltabox-toolchain` skill installs ([#ccc7a94](https://github.com/deltabox-studio/toolchain/commit/ccc7a94) by [T0chi](https://github.com/T0chi))
+- Preserve Codex `TOML` comments and scope `--dir` ([#3f28b51](https://github.com/deltabox-studio/toolchain/commit/3f28b51) by [T0chi](https://github.com/T0chi))
+
+#### Docker
+- Reject absolute `runtimeAssets` paths ([#2779b02](https://github.com/deltabox-studio/toolchain/commit/2779b02) by [T0chi](https://github.com/T0chi))
+
+#### Template
+- Require `--online` and validate `project`/`--out` inputs ([#ea7d49b](https://github.com/deltabox-studio/toolchain/commit/ea7d49b) by [T0chi](https://github.com/T0chi))
+
+#### Cli
+- Honor `toolchain.enabled` and clean `--strict`/`--json` errors ([#c15bb6d](https://github.com/deltabox-studio/toolchain/commit/c15bb6d) by [T0chi](https://github.com/T0chi))
+
+#### Config
+- Layer `env`/`CLI` values and correct `dbx` routing ([#b1a044c](https://github.com/deltabox-studio/toolchain/commit/b1a044c) by [T0chi](https://github.com/T0chi))
+
+#### Vite
+- Bundle the private plugin type declarations ([#2069929](https://github.com/deltabox-studio/toolchain/commit/2069929) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<details>
+<summary>Documentation</summary>
+
+- Refresh the `llms` bundle ([#6f23d18](https://github.com/deltabox-studio/toolchain/commit/6f23d18) by [T0chi](https://github.com/T0chi))
+- Refresh the `llms` bundle ([#95486c9](https://github.com/deltabox-studio/toolchain/commit/95486c9) by [T0chi](https://github.com/T0chi))
+- Add the v3 migration guide link ([#6fa7172](https://github.com/deltabox-studio/toolchain/commit/6fa7172) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<details>
+<summary>Chores</summary>
+
+- Sync `.dbx/toolchain/manifest.json` versions ([#c5121be](https://github.com/deltabox-studio/toolchain/commit/c5121be) by [T0chi](https://github.com/T0chi))
+- Remove the v3 changelog intro config ([#bef9292](https://github.com/deltabox-studio/toolchain/commit/bef9292) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+### Package changes
+
+#### Added
+- `@deltabox/toolchain`
+  - `resolutions:fast-uri@^4.0.0` `^4.2.4`
+  - `resolutions:glob@^10.4.5` `^15.0.3`
+  - `resolutions:glob@^13.0.0` `^15.0.3`
+  - `resolutions:glob@^13.0.6` `^15.0.3`
+  - `resolutions:minimatch@^10.2.2` `^11.0.13`
+  - `resolutions:minimatch@^10.2.5` `^11.0.13`
+  - `resolutions:minimatch@^10.2.6` `^11.0.13`
+  - `resolutions:minimatch@^11.0.5` `^11.0.13`
+  - `resolutions:minimatch@^9.0.4` `^11.0.13`
+  - `resolutions:minimatch@^9.0.5` `^11.0.13`
+  - `resolutions:node-gyp@latest` `13.2.0`
+  - `resolutions:tar@^7.5.7` `^8.1.8`
+  - `resolutions:vite@^5.4.14` `6.4.6`
+
+#### Updated
+- `@deltabox/toolchain`
+  - `eslint` `^10.14.0` → `^10.17.0`
+  - `glob` `^13.0.6` → `^15.0.3`
+  - `vite-plus` `1.2.0` → `1.5.1`
+- `toolchain-vscode`
+  - `@vscode/test-cli` `^0.0.15` → `^0.0.16`
+- `toolchain-vscode-dev`
+  - `@vscode/test-cli` `^0.0.15` → `^0.0.16`
+
 ## 3.0.0 (December 2026)
 
 This is a correctness and cleanup release.
@@ -8,17 +175,12 @@ Release notes [here](https://github.com/deltabox-studio/toolchain/releases/tag/v
 See v2 to v3 migration guide at [toolchain.dbx.studio](https://toolchain.dbx.studio/guide/migrations/v2-v3).
 Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHANGELOG.md#300-december-2026).
 
-<!-- release:start -->
-
 <details>
 <summary>Chores</summary>
 
 - Restore pre-release changelogs for the changelog CI ([#d1aab94](https://github.com/deltabox-studio/toolchain/commit/d1aab94) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.0.0-beta.33 (December 2026)
 

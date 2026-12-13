@@ -8,6 +8,7 @@ export * from './fmt/index.js';
 export * from './lint/index.js';
 export * from './types/index.js';
 export * from './editor-config.js';
+export * from './enabled.js';
 export * from './diagnostics.js';
 export * from './fmt-groups.js';
 export * from './format-managed.js';
