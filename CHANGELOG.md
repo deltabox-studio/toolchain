@@ -1,8 +1,21 @@
 # Changelog
 
-## 3.1.1 (December 2026)
+## 3.1.2 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Changelog
+- Keep collapsed commits inside their `details` section ([#db44681](https://github.com/deltabox-studio/toolchain/commit/db44681) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.1.1 (December 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -68,9 +81,6 @@
 - Revert "chore: merge dev into main" ([#f668e4f](https://github.com/deltabox-studio/toolchain/commit/f668e4f) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.1.0 (December 2026)
 
