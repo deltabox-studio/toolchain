@@ -252,6 +252,10 @@ function mergeGroupBodies(bodies: string[]): string {
     const seen = new Set<string>();
     const lines: string[] = [];
     for (const body of bodies.filter(Boolean)) {
+        // Bodies are trimmed `details` content. Separate them with a blank line:
+        // a collapsed commit ends with `</ul>`, and without the blank line the
+        // HTML block swallows the next heading or bullet during rendering.
+        if (lines.length > 0 && lines[lines.length - 1]!.trim() !== '') lines.push('');
         for (const line of body.split('\n')) {
             if (/^[-*+]\s+/.test(line.trim())) {
                 const key = line.trim();

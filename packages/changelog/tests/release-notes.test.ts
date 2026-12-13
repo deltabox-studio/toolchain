@@ -144,6 +144,66 @@ describe('release notes', () => {
         expect(notes).not.toContain('- Old thing');
     });
 
+    it('separates merged group bodies with a blank line', () => {
+        const commit = (title: string, description: string) => [
+            '<ul>',
+            '<li>',
+            '<details>',
+            `<summary>${title}</summary>`,
+            '',
+            `- ${description}`,
+            '',
+            '</details>',
+            '</li>',
+            '</ul>',
+        ];
+        const changelog = [
+            '# Changelog',
+            '',
+            '## 2.1.0 (October 2026)',
+            '',
+            '<details>',
+            '<summary>Bug fixes</summary>',
+            '',
+            ...commit('Fix one', 'The first description.'),
+            '',
+            '</details>',
+            '',
+            '<details>',
+            '<summary>Documentation</summary>',
+            '',
+            ...commit('Doc one', 'The first doc.'),
+            '',
+            '</details>',
+            '',
+            '## 2.0.1 (October 2026)',
+            '',
+            '<details>',
+            '<summary>Bug fixes</summary>',
+            '',
+            '#### Deps',
+            '- Patch deps',
+            '',
+            '</details>',
+            '',
+            '<details>',
+            '<summary>Documentation</summary>',
+            '',
+            '- Refresh the docs',
+            '',
+            '</details>',
+            '',
+            '## 2.0.0 (October 2026)',
+            '',
+            '- Older thing',
+            '',
+        ].join('\n');
+        const notes = buildReleaseNotes(changelog, ['v2.0.0'], '2.1.0');
+
+        expect(notes).toContain('</ul>\n\n#### Deps');
+        expect(notes).toContain('</ul>\n\n- Refresh the docs');
+    });
+
     it('keeps collapsed commit items inside their merged group', () => {
         const commit = (title: string, description: string) => [
             '<ul>',
