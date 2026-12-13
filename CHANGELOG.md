@@ -1,8 +1,21 @@
 # Changelog
 
-## 3.1.5 (December 2026)
+## 3.1.6 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Chores</summary>
+
+#### Release
+- Unify workspace versions at `3.1.5` ([#31170de](https://github.com/deltabox-studio/toolchain/commit/31170de) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.1.5 (December 2026)
 
 <details>
 <summary>Documentation</summary>
@@ -18,9 +31,6 @@
 - Enable toolchain extension in `.vscode/settings.json` by default ([#3c52e3f](https://github.com/deltabox-studio/toolchain/commit/3c52e3f) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.1.4 (December 2026)
 
