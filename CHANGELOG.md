@@ -1,8 +1,28 @@
 # Changelog
 
-## 3.1.4 (December 2026)
+## 3.1.5 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Documentation</summary>
+
+- Change `vscode` badge color ([#30d2474](https://github.com/deltabox-studio/toolchain/commit/30d2474) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<details>
+<summary>Chores</summary>
+
+#### Vscode
+- Enable toolchain extension in `.vscode/settings.json` by default ([#3c52e3f](https://github.com/deltabox-studio/toolchain/commit/3c52e3f) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.1.4 (December 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -18,9 +38,6 @@
 - Document nested and negated `vscode` setting patterns ([#68d3f6d](https://github.com/deltabox-studio/toolchain/commit/68d3f6d) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.1.3 (December 2026)
 
