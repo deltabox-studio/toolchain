@@ -194,6 +194,85 @@ describe('editorConfigSyncTask', () => {
         expect(settings['[javascript]']['editor.defaultFormatter']).toBe('oxc.oxc-vscode');
     });
 
+    it('matches glob exclusions against nested setting paths', async () => {
+        const cwd = makeTmp();
+        await editorConfigSyncTask().run(
+            context(cwd, {
+                fmt: {
+                    oxc: {},
+                    vscode: { exclude: ['*.fixAll', '*.formatOnSave', '*.formatOnSaveMode'] },
+                },
+                lint: {
+                    oxc: {},
+                    vscode: { exclude: ['*.fixAll', '*.formatOnSave', '*.formatOnSaveMode'] },
+                },
+            })
+        );
+        const settings = JSON.parse(
+            fs.readFileSync(path.join(cwd, '.vscode/settings.json'), 'utf-8')
+        );
+        expect(settings['editor.codeActionsOnSave']).toBeUndefined();
+        expect(settings['editor.formatOnSave']).toBeUndefined();
+        expect(settings['editor.formatOnSaveMode']).toBeUndefined();
+        // A different nested key still needs its own pattern.
+        expect(settings['oxc.fmt.disableNestedConfig']).toBe(true);
+    });
+
+    it('matches glob exclusions against nested dotted keys', async () => {
+        const cwd = makeTmp();
+        await editorConfigSyncTask().run(
+            context(cwd, {
+                fmt: { oxc: {}, vscode: { exclude: ['*.disableNestedConfig'] } },
+            })
+        );
+        const settings = JSON.parse(
+            fs.readFileSync(path.join(cwd, '.vscode/settings.json'), 'utf-8')
+        );
+        expect(settings['oxc.fmt.disableNestedConfig']).toBeUndefined();
+    });
+
+    it('supports ordered negated exclusions', async () => {
+        const cwd = makeTmp();
+        await editorConfigSyncTask().run(
+            context(cwd, {
+                fmt: { oxc: {} },
+                lint: {
+                    oxc: {},
+                    vscode: {
+                        exclude: [
+                            'editor.codeActionsOnSave',
+                            '!editor.codeActionsOnSave.source.fixAll.oxc',
+                        ],
+                    },
+                },
+            })
+        );
+        const settings = JSON.parse(
+            fs.readFileSync(path.join(cwd, '.vscode/settings.json'), 'utf-8')
+        );
+        expect(settings['editor.codeActionsOnSave']).toEqual({
+            'source.fixAll.oxc': 'explicit',
+        });
+    });
+
+    it('supports ordered negated inclusions', async () => {
+        const cwd = makeTmp();
+        await editorConfigSyncTask().run(
+            context(cwd, {
+                fmt: {
+                    oxc: {},
+                    vscode: { include: ['editor.*', '!editor.formatOnSave'] },
+                },
+            })
+        );
+        const settings = JSON.parse(
+            fs.readFileSync(path.join(cwd, '.vscode/settings.json'), 'utf-8')
+        );
+        expect(settings['editor.defaultFormatter']).toBe('oxc.oxc-vscode');
+        expect(settings['editor.formatOnSave']).toBeUndefined();
+        expect(settings['[javascript]']).toEqual({ 'editor.defaultFormatter': 'oxc.oxc-vscode' });
+    });
+
     it('supports ? glob exclusions', async () => {
         const cwd = makeTmp();
         await editorConfigSyncTask().run(
@@ -247,10 +326,10 @@ describe('editorConfigSyncTask', () => {
         const settings = JSON.parse(
             fs.readFileSync(path.join(cwd, '.vscode/settings.json'), 'utf-8')
         );
-        // `editor.*` keeps the top-level editor keys and drops language blocks.
+        // `editor.*` matches the nested formatter inside language blocks too.
         expect(settings['editor.defaultFormatter']).toBe('custom.formatter');
         expect(settings['editor.formatOnSave']).toBeUndefined();
-        expect(settings['[javascript]']).toBeUndefined();
+        expect(settings['[javascript]']).toEqual({ 'editor.defaultFormatter': 'oxc.oxc-vscode' });
         // Overrides always apply, even when their key was not included.
         expect(settings['[typescript]']).toEqual({ 'editor.defaultFormatter': 'custom.ts' });
     });
