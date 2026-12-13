@@ -11610,6 +11610,11 @@ Use an options object to override, include or exclude individual settings:
 * `**` matches across segments (`[**].editor.defaultFormatter` -> the formatter inside every language block)
 * `?` matches one character (`editor.?ormatOnSave` -> `editor.formatOnSave`)
 
+Exact paths match only that path. Glob patterns also match nested setting paths,
+so `*.fixAll` matches `editor.codeActionsOnSave.source.fixAll.oxc` without
+spelling out the full path. Prefix a pattern with `!` to undo an earlier match;
+patterns are applied in order.
+
 Brackets in VS Code language keys are literal, so `[*]` matches every generated
 language block. You do not need one entry per language.
 
@@ -11618,15 +11623,15 @@ toolchain: {
     fmt: {
         oxc: {},
         vscode: {
-            // Keep the top-level formatter keys and every TypeScript/TSX block;
-            // drop the other generated language blocks and extra editor keys.
-            include: ['editor.defaultFormatter', 'editor.formatOnSave', '[typescript*]'],
+            // Exact paths keep only these root keys; the override still adds
+            // the TypeScript block.
+            include: ['editor.defaultFormatter', 'editor.formatOnSave'],
             overrides: {
                 'editor.defaultFormatter': 'oxc.oxc-vscode',
                 '[typescript]': { 'editor.defaultFormatter': 'esbenp.prettier-vscode' },
             },
-            // Remove one key from every generated language block.
-            exclude: ['[**].editor.defaultFormatter'],
+            // Remove the save hook after the override (glob matches nested paths).
+            exclude: ['*.formatOnSave'],
         },
     },
     lint: { oxc: {}, vscode: true },
@@ -11635,13 +11640,24 @@ toolchain: {
 
 More examples:
 
-| Goal                                                                       | Option                                        |
-| -------------------------------------------------------------------------- | --------------------------------------------- |
-| Drop every generated language block (keep the top-level keys)              | `exclude: ['[*]']`                            |
-| Drop only JavaScript/TypeScript blocks                                     | `exclude: ['[javascript*]', '[typescript*]']` |
-| Keep only the formatter selection; no language blocks or extra editor keys | `include: ['editor.defaultFormatter']`        |
-| Keep all generated defaults except the save hook                           | `exclude: ['editor.?ormatOnSave']`            |
-| Remove the formatter inside every language block                           | `exclude: ['[**].editor.defaultFormatter']`   |
+| Goal                                                              | Option                                                                 |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Drop every generated language block (keep the top-level keys)     | `exclude: ['[*]']`                                                     |
+| Drop only JavaScript/TypeScript blocks                            | `exclude: ['[javascript*]', '[typescript*]']`                          |
+| Keep the formatter selection in the root and every language block | `include: ['*.defaultFormatter']`                                      |
+| Keep only the root formatter selection; drop language blocks      | `include: ['editor.defaultFormatter']`                                 |
+| Keep all generated defaults except the save hook                  | `exclude: ['*.formatOnSave']`                                          |
+| Include editor defaults except the save hook                      | `include: ['editor.*', '!editor.formatOnSave']`                        |
+| Restore one nested key after a broad exclusion                    | `exclude: ['*.fixAll', '!editor.codeActionsOnSave.source.fixAll.oxc']` |
+| Remove the formatter inside every language block                  | `exclude: ['[**].editor.defaultFormatter']`                            |
+
+To drop the generated fix-all/save hooks and the Oxc nested-config flag:
+
+```ts
+vscode: {
+    exclude: ['*.fixAll', '*.formatOnSave', '*.formatOnSaveMode', '*.disableNestedConfig'],
+}
+```
 
 `include` filters the generated defaults before `overrides` are applied, so an
 override can still add a key that was not included. `exclude` runs last and can
@@ -17215,6 +17231,14 @@ the repository at
 url: https://toolchain.dbx.studio/CHANGELOG.md
 ---
 # Changelog
+
+## 3.1.1 (December 2026)
+
+#### Changelog
+
+* Format the `3.0.0` entries ([#0850256](https://github.com/deltabox-studio/toolchain/commit/0850256) by [T0chi](https://github.com/T0chi))
+
+- Use space-separated `dbx` commands in examples ([#92cc1ee](https://github.com/deltabox-studio/toolchain/commit/92cc1ee) by [T0chi](https://github.com/T0chi))
 
 ## 3.1.0 (December 2026)
 
