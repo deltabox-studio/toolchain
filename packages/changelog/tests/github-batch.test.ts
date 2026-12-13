@@ -640,4 +640,19 @@ describe('batched GitHub metadata', () => {
         expect(calls().filter(args => args[0] !== 'auth')).toHaveLength(0);
         expect(utils.resolveAuthorInfo(record, 'myapp/offline').name).toBe('octocat');
     });
+
+    it('links bot authors to their app page', () => {
+        const record = commitRecord(
+            'd'.repeat(40),
+            'chore(deps): bump the group',
+            '',
+            'dependabot[bot]',
+            '49699333+dependabot[bot]@users.noreply.github.com'
+        );
+
+        expect(utils.resolveAuthorInfo(record, undefined)).toEqual({
+            name: 'dependabot[bot]',
+            url: 'https://github.com/apps/dependabot',
+        });
+    });
 });

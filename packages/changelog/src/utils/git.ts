@@ -657,7 +657,10 @@ export function resolveAuthorInfo(record: CommitRecord, repo: string | undefined
     let name = login ?? record.author;
     if (isEmail(name)) name = loginFromEmail(name) ?? name.split('@')[0] ?? name;
 
-    return { name, url: login ? `https://github.com/${login}` : undefined };
+    // GitHub App bots have no user profile; their page lives under `/apps`.
+    const bot = /^(.+)\[bot\]$/.exec(name) ?? (login ? /^(.+)\[bot\]$/.exec(login) : null);
+    const urlName = bot ? `apps/${bot[1]}` : login;
+    return { name, url: urlName ? `https://github.com/${urlName}` : undefined };
 }
 
 export function renderAuthor(author: AuthorInfo): string {
