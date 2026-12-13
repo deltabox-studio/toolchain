@@ -1,8 +1,20 @@
 # Changelog
 
-## 3.1.1 (December 2026)
+## 3.1.2 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Documentation</summary>
+
+- Document nested and negated `vscode` setting patterns ([#68d3f6d](https://github.com/deltabox-studio/toolchain/commit/68d3f6d) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.1.1 (December 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -18,9 +30,6 @@
 - Use space-separated `dbx` commands in examples ([#92cc1ee](https://github.com/deltabox-studio/toolchain/commit/92cc1ee) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.1.0 (December 2026)
 

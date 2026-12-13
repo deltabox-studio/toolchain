@@ -147,26 +147,6 @@ function addMissing(target: Record<string, unknown>, patch: Record<string, unkno
     }
 }
 
-/** Remove a setting by exact key or dotted path (`[typescript].editor...`). */
-function removeSetting(target: Record<string, unknown>, key: string): void {
-    if (Object.prototype.hasOwnProperty.call(target, key)) {
-        delete target[key];
-        return;
-    }
-    // Language keys (`[typescript]`) contain dots in their values, so try each
-    // split from the right until a nested object owns the remainder.
-    for (let index = key.length - 1; index > 0; index--) {
-        if (key[index] !== '.') continue;
-        const head = key.slice(0, index);
-        const tail = key.slice(index + 1);
-        const value = target[head];
-        if (isPlainObject(value)) {
-            removeSetting(value, tail);
-            return;
-        }
-    }
-}
-
 /** Whether a setting path contains glob syntax. */
 function hasGlob(pattern: string): boolean {
     return /[*?]/.test(pattern);
@@ -199,38 +179,82 @@ function settingGlob(pattern: string): RegExp {
     return new RegExp(`^${source}$`);
 }
 
-/** Remove every setting path matching a glob (a matching parent removes its children). */
-function removeGlobSetting(target: Record<string, unknown>, pattern: RegExp, prefix = ''): void {
-    for (const key of Object.keys(target)) {
-        const full = prefix ? `${prefix}.${key}` : key;
-        if (pattern.test(full)) {
-            delete target[key];
-            continue;
+/** Every dotted path within a setting path: the full path and each subpath. */
+function settingSubpaths(full: string): string[] {
+    const segments = full.split('.');
+    const paths: string[] = [];
+    for (let start = 0; start < segments.length; start++) {
+        for (let end = start + 1; end <= segments.length; end++) {
+            paths.push(segments.slice(start, end).join('.'));
         }
-        const value = target[key];
-        if (isPlainObject(value)) removeGlobSetting(value, pattern, full);
     }
+    return paths;
 }
 
-/** Keep only setting paths matching an include glob (or ancestors of a match). */
-function includeGlobSetting(
-    target: Record<string, unknown>,
-    patterns: RegExp[],
-    prefix = ''
-): Record<string, unknown> {
-    const out: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(target)) {
-        const full = prefix ? `${prefix}.${key}` : key;
-        if (patterns.some(pattern => pattern.test(full))) {
-            out[key] = value;
-            continue;
-        }
-        if (isPlainObject(value)) {
-            const nested = includeGlobSetting(value, patterns, full);
-            if (Object.keys(nested).length > 0) out[key] = nested;
+interface SettingPattern {
+    regex: RegExp;
+    negated: boolean;
+    /** Glob patterns match the path and its subpaths; exact paths stay exact. */
+    subpaths: boolean;
+}
+
+/** Compile exact paths/globs in order, including `!` negation. */
+function settingPatterns(patterns: readonly string[]): SettingPattern[] {
+    return patterns
+        .filter(pattern => pattern.length > 0)
+        .map(pattern => {
+            const negated = pattern.startsWith('!');
+            const body = negated ? pattern.slice(1) : pattern;
+            return {
+                regex: settingGlob(body),
+                negated,
+                subpaths: hasGlob(body),
+            };
+        });
+}
+
+/** Whether the setting path matches the pattern. */
+function matchesSettingPath(full: string, pattern: SettingPattern): boolean {
+    const paths = pattern.subpaths ? settingSubpaths(full) : [full];
+    return paths.some(path => pattern.regex.test(path));
+}
+
+/** Keep or drop a setting tree by applying patterns in order. */
+function filterSettingTree(
+    value: unknown,
+    full: string,
+    inheritedKeep: boolean,
+    patterns: readonly SettingPattern[],
+    include: boolean
+): unknown {
+    let keep = inheritedKeep;
+    for (const pattern of patterns) {
+        if (matchesSettingPath(full, pattern)) {
+            keep = pattern.negated ? !include : include;
         }
     }
-    return out;
+    if (!isPlainObject(value)) return keep ? value : undefined;
+
+    const out: Record<string, unknown> = {};
+    for (const [key, child] of Object.entries(value)) {
+        const childFull = full ? `${full}.${key}` : key;
+        const filtered = filterSettingTree(child, childFull, keep, patterns, include);
+        if (filtered !== undefined) out[key] = filtered;
+    }
+    return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** Apply an include/exclude list to the generated setting patch. */
+function applySettingPatterns(
+    target: Record<string, unknown>,
+    patterns: readonly string[],
+    include: boolean
+): Record<string, unknown> {
+    const compiled = settingPatterns(patterns);
+    if (compiled.length === 0) return target;
+    const initial = include ? !compiled.some(pattern => !pattern.negated) : true;
+    const filtered = filterSettingTree(target, '', initial, compiled, include);
+    return isPlainObject(filtered) ? filtered : {};
 }
 
 /** Whether `fmt.vscode` / `lint.vscode` is enabled (`true` or an options object). */
@@ -255,6 +279,7 @@ function pruneEmptyObjects(target: Record<string, unknown>): void {
  * globs); `overrides` are applied after it and always win; `exclude` removes
  * matching keys last. Patterns support `*` (one path segment), `**` (across
  * segments) and `?` (one character); brackets in language keys are literal.
+ * Prefix a pattern with `!` to undo an earlier match; patterns apply in order.
  */
 function applyVscodeOptions(
     patch: Record<string, unknown>,
@@ -264,14 +289,10 @@ function applyVscodeOptions(
     const options = value as ToolchainVscodeSettings;
     let out = patch;
     const include = (options.include ?? []).filter(pattern => pattern.length > 0);
-    if (include.length > 0) {
-        out = includeGlobSetting(out, include.map(settingGlob));
-    }
+    if (include.length > 0) out = applySettingPatterns(out, include, true);
     if (options.overrides) out = deepMerge(out, options.overrides);
-    for (const key of options.exclude ?? []) {
-        if (hasGlob(key)) removeGlobSetting(out, settingGlob(key));
-        else removeSetting(out, key);
-    }
+    const exclude = (options.exclude ?? []).filter(pattern => pattern.length > 0);
+    if (exclude.length > 0) out = applySettingPatterns(out, exclude, false);
     pruneEmptyObjects(out);
     return out;
 }
