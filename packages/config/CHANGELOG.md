@@ -498,6 +498,7 @@
 </details>
 </li>
 </ul>
+
 - Add scoped CLI generation and reorganize types ([#bfefaa4](https://github.com/deltabox-studio/toolchain/commit/bfefaa4) by [T0chi](https://github.com/T0chi))
 
 </details>
