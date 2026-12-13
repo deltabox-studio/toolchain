@@ -125,10 +125,10 @@ export default defineConfig({
                 ci: {
                     changelog: {
                         vscode: true,
-                        // Publishable workspaces are versioned individually: only a
-                        // package with commits gets a bump + changelog entry.
+                        // Publishable workspaces share the root version: every
+                        // release bumps the root and all workspaces together.
                         versioning: {
-                            target: 'individual',
+                            target: 'uniform',
                         },
                         // A stable release groups every beta since the last stable
                         // release into one body; each beta still gets its own delta.
