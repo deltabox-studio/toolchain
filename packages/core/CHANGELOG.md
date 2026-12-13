@@ -1,8 +1,21 @@
 # Changelog
 
-## 3.1.1 (December 2026)
+## 3.1.6 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Chores</summary>
+
+#### Release
+- Unify workspace versions at `3.1.5` ([#31170de](https://github.com/deltabox-studio/toolchain/commit/31170de) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.1.1 (December 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -11,9 +24,6 @@
 - Support nested and negated `vscode` setting patterns ([#b23a15e](https://github.com/deltabox-studio/toolchain/commit/b23a15e) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.1.0 (December 2026)
 

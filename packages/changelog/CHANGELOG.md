@@ -1,8 +1,21 @@
 # Changelog
 
-## 3.1.2 (December 2026)
+## 3.1.6 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Chores</summary>
+
+#### Release
+- Unify workspace versions at `3.1.5` ([#31170de](https://github.com/deltabox-studio/toolchain/commit/31170de) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.1.2 (December 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -12,9 +25,6 @@
 - Separate merged release-note group bodies ([#5c72143](https://github.com/deltabox-studio/toolchain/commit/5c72143) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.1.1 (December 2026)
 
