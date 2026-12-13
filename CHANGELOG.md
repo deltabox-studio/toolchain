@@ -19,8 +19,6 @@
 - Extract release bodies through a tested CLI helper that only uses tag versions present in CHANGELOG.md, skips the current version, and falls back to the newest entry when there is no prior release.
 
 </details>
-
-</details>
 </li>
 </ul>
 <ul>
@@ -33,6 +31,8 @@
 </details>
 </li>
 </ul>
+
+</details>
 
 <details>
 <summary>Documentation</summary>
@@ -47,8 +47,6 @@
 - Document dbx changelog --release-notes, the last-released-version matching and the first-release fallback.
 
 </details>
-
-</details>
 </li>
 </ul>
 <ul>
@@ -61,6 +59,8 @@
 </details>
 </li>
 </ul>
+
+</details>
 
 <details>
 <summary>Chores</summary>

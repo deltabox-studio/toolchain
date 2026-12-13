@@ -144,6 +144,47 @@ describe('release notes', () => {
         expect(notes).not.toContain('- Old thing');
     });
 
+    it('keeps collapsed commit items inside their merged group', () => {
+        const commit = (title: string, description: string) => [
+            '<ul>',
+            '<li>',
+            '<details>',
+            `<summary>${title}</summary>`,
+            '',
+            `- ${description}`,
+            '',
+            '</details>',
+            '</li>',
+            '</ul>',
+        ];
+        const changelog = [
+            '# Changelog',
+            '',
+            '## 2.0.0 (October 2026)',
+            '',
+            '<!-- release:start -->',
+            '',
+            '<details>',
+            '<summary>Bug fixes</summary>',
+            '',
+            ...commit('Fix one', 'The first description.'),
+            ...commit('Fix two', 'The second description.'),
+            '',
+            '</details>',
+            '',
+            '<!-- release:end -->',
+            '',
+        ].join('\n');
+        const notes = buildReleaseNotes(changelog, [], '2.0.0');
+
+        expect(notes.startsWith('<details>\n<summary>Bug fixes</summary>')).toBe(true);
+        expect(notes.match(/<ul>\n<li>\n<details>/g)).toHaveLength(2);
+        expect(notes).toContain('<summary>Fix one</summary>');
+        expect(notes).toContain('<summary>Fix two</summary>');
+        expect(notes).not.toContain('<li>\n</li>');
+        expect(notes).not.toContain('<ul>\n</ul>');
+    });
+
     it('includes the entry intro but drops text after the release markers', () => {
         const changelog = [
             '# Changelog',
