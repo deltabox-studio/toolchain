@@ -69,6 +69,37 @@ describe('changelog details', () => {
         expect(entry).not.toContain('See description');
     });
 
+    it('keeps every described commit inside its section details', () => {
+        const summary = [
+            '### Bug fixes',
+            '',
+            '- one ([#aaa1111](https://github.com/x/y/commit/aaa1111) by [T](https://github.com/T))',
+            '  - The first description.',
+            '',
+            '- two ([#bbb2222](https://github.com/x/y/commit/bbb2222) by [T](https://github.com/T))',
+            '  - The second description.',
+        ].join('\n');
+        const entry = applyDetailsToEntry(
+            renderChangelogEntry('1.0.0', summary),
+            resolveDetails({
+                types: true,
+                descriptions: true,
+                releaseNotes: false,
+                breaking: false,
+            })
+        );
+
+        const depths: number[] = [];
+        let depth = 0;
+        for (const line of entry.split('\n')) {
+            if (/^<details\b/.test(line)) depth += 1;
+            else if (line.startsWith('</details>')) depth -= 1;
+            else if (/<summary>.*#(?:aaa1111|bbb2222)/.test(line)) depths.push(depth);
+        }
+
+        expect(depths).toEqual([2, 2]);
+    });
+
     it('keeps the body opt-in and gates it at 10 commits', () => {
         const one = applyDetailsToEntry(
             renderChangelogEntry('1.0.0', buildSummary(records)),

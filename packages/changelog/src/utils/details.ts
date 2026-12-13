@@ -536,13 +536,14 @@ function findSectionEnd(lines: string[], start: number): number {
         // Plain unindented prose after a blank line is trailing entry text
         // (intro/outro), not a bullet/description inside the section. Without
         // this, the outro is absorbed by the last section and nested inside
-        // its `</details>`.
+        // its `</details>`. Structural tags such as a collapsed commit's
+        // `</details>` must stay inside the section instead of ending it.
         if (
             line.trim() &&
             !/^\s/.test(line) &&
             !/^[-*+]\s+/.test(line) &&
             !/^#{1,6}\s+/.test(line) &&
-            !/^<\/?(?:ul|li)\b/i.test(line.trim()) &&
+            !/^<\/?(?:details|summary|ul|li)\b/i.test(line.trim()) &&
             !line.trim().startsWith('|') &&
             lines[end - 1]?.trim() === ''
         ) {

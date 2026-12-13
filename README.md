@@ -131,7 +131,7 @@ yarn dbx --help
 
 ```sh
 # 1. Write a dbx.config.ts for the current project
-dbx project:config
+dbx project config
 
 # 2. Generate / refresh every managed file (adds .dbx/toolchain/manifest.json)
 dbx sync

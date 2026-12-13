@@ -83,7 +83,7 @@
         "references": []
     },
     "versions": {
-        "dbx": "3.1.1",
+        "dbx": "3.1.3",
         "vscode": "3.0.21"
     },
     "files": [

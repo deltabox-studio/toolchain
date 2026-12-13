@@ -1,8 +1,44 @@
 # Changelog
 
-## 3.1.1 (December 2026)
+## 3.1.3 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Changelog
+- Format the `3.0.0` entries ([#0850256](https://github.com/deltabox-studio/toolchain/commit/0850256) by [T0chi](https://github.com/T0chi))
+- Link `[bot]` authors to their app page ([#f797221](https://github.com/deltabox-studio/toolchain/commit/f797221) by [T0chi](https://github.com/T0chi))
+- Separate merged release-note group bodies ([#5c72143](https://github.com/deltabox-studio/toolchain/commit/5c72143) by [T0chi](https://github.com/T0chi))
+
+#### Release
+- Close truncated `details` blocks ([#5ef96f9](https://github.com/deltabox-studio/toolchain/commit/5ef96f9) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<details>
+<summary>Documentation</summary>
+
+- Refresh the `llms` bundle ([#496abf3](https://github.com/deltabox-studio/toolchain/commit/496abf3) by [T0chi](https://github.com/T0chi))
+- Use space-separated `dbx` commands in examples ([#92cc1ee](https://github.com/deltabox-studio/toolchain/commit/92cc1ee) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.1.2 (December 2026)
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Changelog
+- Keep collapsed commits inside their `details` section ([#db44681](https://github.com/deltabox-studio/toolchain/commit/db44681) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+## 3.1.1 (December 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -19,8 +55,6 @@
 - Extract release bodies through a tested CLI helper that only uses tag versions present in CHANGELOG.md, skips the current version, and falls back to the newest entry when there is no prior release.
 
 </details>
-
-</details>
 </li>
 </ul>
 <ul>
@@ -34,6 +68,8 @@
 </li>
 </ul>
 
+</details>
+
 <details>
 <summary>Documentation</summary>
 
@@ -45,8 +81,6 @@
 <summary>Document release-notes extraction (<a href="https://github.com/deltabox-studio/toolchain/commit/1367353039eddb52c88d144a21cd83cc9167d20f">#1367353</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Document dbx changelog --release-notes, the last-released-version matching and the first-release fallback.
-
-</details>
 
 </details>
 </li>
@@ -62,15 +96,14 @@
 </li>
 </ul>
 
+</details>
+
 <details>
 <summary>Chores</summary>
 
 - Revert "chore: merge dev into main" ([#f668e4f](https://github.com/deltabox-studio/toolchain/commit/f668e4f) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.1.0 (December 2026)
 
@@ -172,7 +205,9 @@
 This is a correctness and cleanup release.
 
 Release notes [here](https://github.com/deltabox-studio/toolchain/releases/tag/v3.0.0).
+
 See v2 to v3 migration guide at [toolchain.dbx.studio](https://toolchain.dbx.studio/guide/migrations/v2-v3).
+
 Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHANGELOG.md#300-december-2026).
 
 <details>
@@ -594,7 +629,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Bump the minor-and-patch group across 1 directory with 44 updates (<a href="https://github.com/deltabox-studio/toolchain/commit/9170a69e7873a4726aa7f30a90bda8a830946d7e">#9170a69</a> by [dependabot[bot]](https://github.com/dependabot[bot]))</summary>
+<summary>Bump the minor-and-patch group across 1 directory with 44 updates (<a href="https://github.com/deltabox-studio/toolchain/commit/9170a69e7873a4726aa7f30a90bda8a830946d7e">#9170a69</a> by <a href="https://github.com/apps/dependabot">dependabot[bot]</a>)</summary>
 
 - Bumps the minor-and-patch group with 44 updates in the / directory:
 - | Package | From | To | | --- | --- | --- | | [@commitlint/cli](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/cli) | `21.2.4` | `21.3.0` | | [@commitlint/config-conventional](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/config-conventional) | `21.2.4` | `21.3.0` | | [@commitlint/config-validator](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/config-validator) | `21.2.3` | `21.3.0` | | [@commitlint/ensure](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/ensure) | `21.2.4` | `21.3.0` | | [@commitlint/format](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/format) | `21.2.3` | `21.3.0` | | [@commitlint/is-ignored](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/is-ignored) | `21.2.3` | `21.3.0` | | [@commitlint/lint](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/lint) | `21.2.4` | `21.3.0` | | [@commitlint/load](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/load) | `21.2.4` | `21.3.0` | | [@commitlint/parse](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/parse) | `21.2.3` | `21.3.0` | | [@commitlint/read](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/read) | `21.2.3` | `21.3.0` | | [@commitlint/resolve-extends](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/resolve-extends) | `21.2.3` | `21.3.0` | | [@commitlint/rules](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/rules) | `21.2.4` | `21.3.0` | | [@commitlint/types](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/types) | `21.2.3` | `21.3.0` | | [@eslint-community/regexpp](https://github.com/eslint-community/regexpp) | `4.12.3` | `4.12.4` | | [@eslint/config-array](https://github.com/eslint/rewrite/tree/HEAD/packages/config-array) | `0.23.6` | `0.23.7` | | [@fastify/ajv-compiler](https://github.com/fastify/ajv-compiler) | `4.0.7` | `4.0.8` | | [@fastify/error](https://github.com/fastify/fastify-error) | `4.2.1` | `4.3.0` | | [@iconify-json/logos](https://github.com/iconify/icon-sets) | `1.2.20` | `1.2.21` | | [@iconify-json/simple-icons](https://github.com/iconify/icon-sets) | `1.2.100` | `1.2.105` | | [@types/lodash](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/HEAD/types/lodash) | `4.17.27` | `4.17.28` | | [@types/node](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/HEAD/types/node) | `22.20.5` | `22.20.7` | | [@vue/compiler-dom](https://github.com/vuejs/core/tree/HEAD/packages/compiler-dom) | `3.5.44` | `3.5.45` | | [@vue/shared](https://github.com/vuejs/core/tree/HEAD/packages/shared) | `3.5.44` | `3.5.45` | | [argue-cli](https://github.com/TrigenSoftware/Argue) | `3.2.0` | `3.2.1` | | [cross-spawn](https://github.com/moxystudio/node-cross-spawn) | `7.0.6` | `7.1.2` | | [csstype](https://github.com/frenic/csstype) | `3.2.3` | `3.2.4` | | [find-my-way](https://github.com/delvedor/find-my-way) | `9.10.1` | `9.10.2` | | [hast-util-to-html](https://github.com/syntax-tree/hast-util-to-html) | `9.0.5` | `9.0.7` | | [mdast-util-to-markdown](https://github.com/syntax-tree/mdast-util-to-markdown) | `2.2.3` | `2.2.5` | | [object-inspect](https://github.com/inspect-js/object-inspect) | `1.13.4` | `1.14.0` | | [package-manager-detector](https://github.com/made-in-common/package-manager-detector) | `1.9.0` | `1.10.0` | | [postcss](https://github.com/postcss/postcss) | `8.5.33` | `8.5.34` | | [set-cookie-parser](https://github.com/nfriedly/set-cookie-parser) | `3.1.3` | `3.2.3` | | [source-map-js](https://github.com/7rulnik/source-map-js) | `1.2.2` | `1.3.0` | | [stringify-entities](https://github.com/wooorm/stringify-entities) | `4.0.4` | `4.0.5` | | [superjson](https://github.com/blitz-js/superjson) | `2.2.6` | `2.2.7` | | [tar](https://github.com/isaacs/node-tar) | `7.5.23` | `7.5.24` | | [tinybench](https://github.com/tinylibs/tinybench) | `6.2.2` | `6.2.5` | | [tinyexec](https://github.com/tinylibs/tinyexec) | `1.3.1` | `1.4.0` | | [typescript-eslint](https://github.com/typescript-eslint/typescript-eslint/tree/HEAD/packages/typescript-eslint) | `8.72.1` | `8.74.0` | | [undici](https://github.com/nodejs/undici) | `8.12.4` | `8.14.0` | | [vscode-languageserver-protocol](https://github.com/Microsoft/vscode-languageserver-node/tree/HEAD/protocol) | `3.18.5` | `3.18.7` | | [vscode-languageserver-types](https://github.com/Microsoft/vscode-languageserver-node/tree/HEAD/types) | `3.18.5` | `3.18.6` | | [ws](https://github.com/websockets/ws) | `8.23.0` | `8.23.1` |
@@ -1883,6 +1918,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </details>
 </li>
 </ul>
+
 - Update documentation ([#ba637c3](https://github.com/deltabox-studio/toolchain/commit/ba637c3) by [T0chi](https://github.com/T0chi))
 
 #### Cli
@@ -2142,6 +2178,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </details>
 </li>
 </ul>
+
 - Add scoped CLI generation and reorganize types ([#bfefaa4](https://github.com/deltabox-studio/toolchain/commit/bfefaa4) by [T0chi](https://github.com/T0chi))
 
 #### Shared
@@ -2218,6 +2255,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </details>
 </li>
 </ul>
+
 - Refresh generated llms bundles ([#b4f29e6](https://github.com/deltabox-studio/toolchain/commit/b4f29e6) by [T0chi](https://github.com/T0chi))
 - Document static config types in the overview ([#fd00295](https://github.com/deltabox-studio/toolchain/commit/fd00295) by [T0chi](https://github.com/T0chi))
 - Expand the v2 to v3 migration guide ([#854baaf](https://github.com/deltabox-studio/toolchain/commit/854baaf) by [T0chi](https://github.com/T0chi))
@@ -2391,7 +2429,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Bump the minor-and-patch group across 1 directory with 59 updates (<a href="https://github.com/deltabox-studio/toolchain/issues/45">#45</a>) (<a href="https://github.com/deltabox-studio/toolchain/commit/1c2276c">#1c2276c</a> by [dependabot[bot]](https://github.com/dependabot[bot]))</summary>
+<summary>Bump the minor-and-patch group across 1 directory with 59 updates (<a href="https://github.com/deltabox-studio/toolchain/issues/45">#45</a>) (<a href="https://github.com/deltabox-studio/toolchain/commit/1c2276c">#1c2276c</a> by <a href="https://github.com/apps/dependabot">dependabot[bot]</a>)</summary>
 
 - chore(deps): bump the minor-and-patch group across 1 directory with 59 updates
 - Bumps the minor-and-patch group with 59 updates in the / directory:

@@ -1,8 +1,28 @@
 # Changelog
 
-## 3.1.0 (December 2026)
+## 3.1.1 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Changelog
+- Format the `3.0.0` entries ([#0850256](https://github.com/deltabox-studio/toolchain/commit/0850256) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<details>
+<summary>Documentation</summary>
+
+- Use space-separated `dbx` commands in examples ([#92cc1ee](https://github.com/deltabox-studio/toolchain/commit/92cc1ee) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.1.0 (December 2026)
 
 <details>
 <summary>New features</summary>
@@ -38,9 +58,6 @@
 - Honor `toolchain.enabled` and clean `--strict`/`--json` errors ([#c15bb6d](https://github.com/deltabox-studio/toolchain/commit/c15bb6d) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.0.0 (December 2026)
 
@@ -620,6 +637,7 @@
 </details>
 </li>
 </ul>
+
 - Update documentation ([#ba637c3](https://github.com/deltabox-studio/toolchain/commit/ba637c3) by [T0chi](https://github.com/T0chi))
 
 #### Cli
@@ -784,6 +802,7 @@
 </details>
 </li>
 </ul>
+
 - Document static config types in the overview ([#fd00295](https://github.com/deltabox-studio/toolchain/commit/fd00295) by [T0chi](https://github.com/T0chi))
 - Expand the v2 to v3 migration guide ([#854baaf](https://github.com/deltabox-studio/toolchain/commit/854baaf) by [T0chi](https://github.com/T0chi))
 - Revamp the config generator guides ([#f54c5f1](https://github.com/deltabox-studio/toolchain/commit/f54c5f1) by [T0chi](https://github.com/T0chi))
@@ -849,7 +868,7 @@
 <ul>
 <li>
 <details>
-<summary>Bump the minor-and-patch group across 1 directory with 59 updates (<a href="https://github.com/deltabox-studio/toolchain/issues/45">#45</a>) (<a href="https://github.com/deltabox-studio/toolchain/commit/1c2276c">#1c2276c</a> by [dependabot[bot]](https://github.com/dependabot[bot]))</summary>
+<summary>Bump the minor-and-patch group across 1 directory with 59 updates (<a href="https://github.com/deltabox-studio/toolchain/issues/45">#45</a>) (<a href="https://github.com/deltabox-studio/toolchain/commit/1c2276c">#1c2276c</a> by <a href="https://github.com/apps/dependabot">dependabot[bot]</a>)</summary>
 
 - chore(deps): bump the minor-and-patch group across 1 directory with 59 updates
 - Bumps the minor-and-patch group with 59 updates in the / directory:

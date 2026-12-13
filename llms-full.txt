@@ -11140,7 +11140,7 @@ Oxfmt / Rolldown / tsdown toolchain.
 
 ### Resolution
 
-`dbx vite:*` resolves `vp` in this order:
+`dbx vite <command>` resolves `vp` in this order:
 
 1. the project-local shim (`node_modules/.bin/vp`),
 2. a global `vp` on `PATH`,
@@ -11269,11 +11269,11 @@ uses:
 
 | Language  | Binary                     | Example commands                      |
 | --------- | -------------------------- | ------------------------------------- |
-| Python    | `uv` (or `ruff`, `pytest`) | `dbx python:run`, `dbx python:sync`   |
-| C# / .NET | `dotnet`                   | `dbx dotnet:build`, `dbx dotnet:test` |
-| Java      | `mvn` / `gradle`           | `dbx maven:test`, `dbx gradle:build`  |
-| Rust      | `cargo`                    | `dbx rust:build`, `dbx rust:clippy`   |
-| Go        | `go`                       | `dbx go:test`, `dbx go:vet`           |
+| Python    | `uv` (or `ruff`, `pytest`) | `dbx python run`, `dbx python sync`   |
+| C# / .NET | `dotnet`                   | `dbx dotnet build`, `dbx dotnet test` |
+| Java      | `mvn` / `gradle`           | `dbx maven test`, `dbx gradle build`  |
+| Rust      | `cargo`                    | `dbx rust build`, `dbx rust clippy`   |
+| Go        | `go`                       | `dbx go test`, `dbx go vet`           |
 
 Each provider maps command names to a `binary` + `subcommand`; remaining operands
 are forwarded verbatim. Register one provider per binary, or use a runner such as
@@ -11289,22 +11289,22 @@ has one command surface even when the languages do not.
         "binary": "cargo",
         "commands": [
             {
-                "name": "rust:build",
+                "name": "rust build",
                 "subcommand": "build",
                 "description": "Build the Rust workspace."
             },
             {
-                "name": "rust:test",
+                "name": "rust test",
                 "subcommand": "test",
                 "description": "Run Rust tests."
             },
             {
-                "name": "rust:clippy",
+                "name": "rust clippy",
                 "subcommand": "clippy",
                 "description": "Lint with Clippy."
             },
             {
-                "name": "rust:fmt",
+                "name": "rust fmt",
                 "subcommand": "fmt",
                 "description": "Format Rust sources."
             }
@@ -11348,7 +11348,7 @@ policy applies to local registry paths:
         "binary": "node",
         "commands": [
             {
-                "name": "echo:version",
+                "name": "echo version",
                 "subcommand": "--version",
                 "description": "Print the Node version"
             }
@@ -12045,8 +12045,8 @@ Colour is on by default and follows `--no-color` / the [`logger` config](/guide/
 
 Nested commands use space-separated paths: `dbx project init`, `dbx template
 list`, `dbx mcp install`. The older colon forms (`dbx project:init`) remain
-available as hidden compatibility aliases; they are not shown in help or the
-generated reference. See the
+available as deprecated, hidden compatibility aliases; they are not shown in
+help or the generated reference. See the
 [v2 → v3 migration guide](/guide/migrations/v2-v3#command-names-use-spaces) for
 the full mapping.
 
@@ -15958,7 +15958,7 @@ The v3 line also adds a large set of capabilities on top of v2, grouped by area:
 * `helpOnError` on the program (and on `createCli` / `runCli`) opts back into
   printing the full help after invalid argv; the default now prints only the
   error message.
-* `dbx test:repo`, plus readable spinners and surfaced Vite+ passthrough errors.
+* `yarn test:repo`, plus readable spinners and surfaced Vite+ passthrough errors.
 
 ### Vite+, formatting and task running
 
@@ -17216,6 +17216,41 @@ url: https://toolchain.dbx.studio/CHANGELOG.md
 ---
 # Changelog
 
+## 3.1.0 (December 2026)
+
+#### Changelog
+
+* Fail the security workflow on `critical` alerts ([#2e2778b](https://github.com/deltabox-studio/toolchain/commit/2e2778b) by [T0chi](https://github.com/T0chi))
+
+#### Mcp
+
+* Teach the official skill safe `commit` messages ([#dfc5192](https://github.com/deltabox-studio/toolchain/commit/dfc5192) by [T0chi](https://github.com/T0chi))
+
+#### Config
+
+* Add `include` and globs to `fmt.vscode`/`lint.vscode` ([#a9b2070](https://github.com/deltabox-studio/toolchain/commit/a9b2070) by [T0chi](https://github.com/T0chi))
+
+#### Mcp
+
+* Refresh outdated `deltabox-toolchain` skill installs ([#ccc7a94](https://github.com/deltabox-studio/toolchain/commit/ccc7a94) by [T0chi](https://github.com/T0chi))
+* Preserve Codex `TOML` comments and scope `--dir` ([#3f28b51](https://github.com/deltabox-studio/toolchain/commit/3f28b51) by [T0chi](https://github.com/T0chi))
+
+#### Docker
+
+* Reject absolute `runtimeAssets` paths ([#2779b02](https://github.com/deltabox-studio/toolchain/commit/2779b02) by [T0chi](https://github.com/T0chi))
+
+#### Template
+
+* Require `--online` and validate `project`/`--out` inputs ([#ea7d49b](https://github.com/deltabox-studio/toolchain/commit/ea7d49b) by [T0chi](https://github.com/T0chi))
+
+#### Changelog
+
+* Correct nested `git` paths, scoped releases and `CHANGELOG.md` recovery ([#423b873](https://github.com/deltabox-studio/toolchain/commit/423b873) by [T0chi](https://github.com/T0chi))
+
+#### Cli
+
+* Honor `toolchain.enabled` and clean `--strict`/`--json` errors ([#c15bb6d](https://github.com/deltabox-studio/toolchain/commit/c15bb6d) by [T0chi](https://github.com/T0chi))
+
 ## 3.0.0 (December 2026)
 
 * Restore pre-release changelogs for the changelog CI ([#d1aab94](https://github.com/deltabox-studio/toolchain/commit/d1aab94) by [T0chi](https://github.com/T0chi))
@@ -17379,6 +17414,8 @@ url: https://toolchain.dbx.studio/CHANGELOG.md
 
 - Document the groups/sort program options, opt-in helpOnError, the dbx skills command and API, toolchain.mcp.skills automatic installation, and the VS Code skill installer action in the migration guide.
 
+* Update documentation ([#ba637c3](https://github.com/deltabox-studio/toolchain/commit/ba637c3) by [T0chi](https://github.com/T0chi))
+
 #### Cli
 
 * List the built-in help groups and their docs-sidebar order.
@@ -17454,6 +17491,11 @@ url: https://toolchain.dbx.studio/CHANGELOG.md
 - Prefer engine.cli.program.create and update v3 guides ([#325d2fd](https://github.com/deltabox-studio/toolchain/commit/325d2fd) by [T0chi](https://github.com/T0chi))
 
 * Document folder-tree template structures, the config-engine program/command APIs, schema-driven CLI metadata, and the new source-specific loaders. Refresh generated CLI/config pages and the llms bundles.
+
+- Document static config types in the overview ([#fd00295](https://github.com/deltabox-studio/toolchain/commit/fd00295) by [T0chi](https://github.com/T0chi))
+- Expand the v2 to v3 migration guide ([#854baaf](https://github.com/deltabox-studio/toolchain/commit/854baaf) by [T0chi](https://github.com/T0chi))
+- Revamp the config generator guides ([#f54c5f1](https://github.com/deltabox-studio/toolchain/commit/f54c5f1) by [T0chi](https://github.com/T0chi))
+- Add client and server config guide ([#5dcbedc](https://github.com/deltabox-studio/toolchain/commit/5dcbedc) by [T0chi](https://github.com/T0chi))
 
 #### Config
 

@@ -62,8 +62,8 @@ Colour is on by default and follows `--no-color` / the [`logger` config](/guide/
 
 Nested commands use space-separated paths: `dbx project init`, `dbx template
 list`, `dbx mcp install`. The older colon forms (`dbx project:init`) remain
-available as hidden compatibility aliases; they are not shown in help or the
-generated reference. See the
+available as deprecated, hidden compatibility aliases; they are not shown in
+help or the generated reference. See the
 [v2 → v3 migration guide](/guide/migrations/v2-v3#command-names-use-spaces) for
 the full mapping.
 

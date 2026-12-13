@@ -18,7 +18,7 @@ Oxfmt / Rolldown / tsdown toolchain.
 
 ### Resolution
 
-`dbx vite:*` resolves `vp` in this order:
+`dbx vite <command>` resolves `vp` in this order:
 
 1. the project-local shim (`node_modules/.bin/vp`),
 2. a global `vp` on `PATH`,
@@ -147,11 +147,11 @@ uses:
 
 | Language  | Binary                     | Example commands                      |
 | --------- | -------------------------- | ------------------------------------- |
-| Python    | `uv` (or `ruff`, `pytest`) | `dbx python:run`, `dbx python:sync`   |
-| C# / .NET | `dotnet`                   | `dbx dotnet:build`, `dbx dotnet:test` |
-| Java      | `mvn` / `gradle`           | `dbx maven:test`, `dbx gradle:build`  |
-| Rust      | `cargo`                    | `dbx rust:build`, `dbx rust:clippy`   |
-| Go        | `go`                       | `dbx go:test`, `dbx go:vet`           |
+| Python    | `uv` (or `ruff`, `pytest`) | `dbx python run`, `dbx python sync`   |
+| C# / .NET | `dotnet`                   | `dbx dotnet build`, `dbx dotnet test` |
+| Java      | `mvn` / `gradle`           | `dbx maven test`, `dbx gradle build`  |
+| Rust      | `cargo`                    | `dbx rust build`, `dbx rust clippy`   |
+| Go        | `go`                       | `dbx go test`, `dbx go vet`           |
 
 Each provider maps command names to a `binary` + `subcommand`; remaining operands
 are forwarded verbatim. Register one provider per binary, or use a runner such as
@@ -167,22 +167,22 @@ has one command surface even when the languages do not.
         "binary": "cargo",
         "commands": [
             {
-                "name": "rust:build",
+                "name": "rust build",
                 "subcommand": "build",
                 "description": "Build the Rust workspace."
             },
             {
-                "name": "rust:test",
+                "name": "rust test",
                 "subcommand": "test",
                 "description": "Run Rust tests."
             },
             {
-                "name": "rust:clippy",
+                "name": "rust clippy",
                 "subcommand": "clippy",
                 "description": "Lint with Clippy."
             },
             {
-                "name": "rust:fmt",
+                "name": "rust fmt",
                 "subcommand": "fmt",
                 "description": "Format Rust sources."
             }
@@ -226,7 +226,7 @@ policy applies to local registry paths:
         "binary": "node",
         "commands": [
             {
-                "name": "echo:version",
+                "name": "echo version",
                 "subcommand": "--version",
                 "description": "Print the Node version"
             }
