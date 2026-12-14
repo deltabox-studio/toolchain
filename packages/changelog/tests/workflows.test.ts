@@ -634,6 +634,15 @@ describe('workflow command fixes', () => {
         const files = renderWorkflows({ packageManager: 'yarn' }, { changelog: true });
         expect(files['changelog.yml']).toContain('git add -- "*package.json" "*CHANGELOG.md"');
         expect(files['changelog.yml']).toContain(
+            'if [ -f .dbx/toolchain/manifest.json ]; then git add -- .dbx/toolchain/manifest.json; fi'
+        );
+        expect(files['changelog.yml']).toContain(
+            "find . -name node_modules -prune -o -name .git -prune -o -path '*/.dbx/toolchain/manifest.json' -not -path './.dbx/toolchain/manifest.json' -exec git add -- {} +"
+        );
+        expect(files['changelog.yml']).not.toContain(
+            'git add -- .dbx/toolchain/manifest.json "**/.dbx/toolchain/manifest.json"'
+        );
+        expect(files['changelog.yml']).toContain(
             'if compgen -G "CHANGELOG.*.md" >/dev/null; then git add -A -- CHANGELOG.*.md; fi'
         );
         expect(files['changelog.yml']).not.toContain('git add -u');

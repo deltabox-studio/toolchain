@@ -49,7 +49,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -- "*package.json" "*CHANGELOG.md"
           if compgen -G "CHANGELOG.*.md" >/dev/null; then git add -A -- CHANGELOG.*.md; fi
-          git add -- .dbx/toolchain/manifest.json "**/.dbx/toolchain/manifest.json"
+          if [ -f .dbx/toolchain/manifest.json ]; then git add -- .dbx/toolchain/manifest.json; fi
+          find . -name node_modules -prune -o -name .git -prune -o -path '*/.dbx/toolchain/manifest.json' -not -path './.dbx/toolchain/manifest.json' -exec git add -- {} +
           if [ -f .yarnrc.yml ]; then git add .yarnrc.yml; fi
           git commit -m "chore: version packages ($(node -p "require('./package.json').version"))"
           git push origin main
