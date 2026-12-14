@@ -641,7 +641,10 @@ export function defaultWorkflows(
                                 'if compgen -G "CHANGELOG.*.md" >/dev/null; then git add -A -- CHANGELOG.*.md; fi',
                                 // The changelog run also refreshes the toolchain
                                 // versions recorded in every workspace manifest.
-                                'git add -- .dbx/toolchain/manifest.json "**/.dbx/toolchain/manifest.json"',
+                                // Stage only manifests that exist: `git add` fails
+                                // on an unmatched pathspec under `set -e`.
+                                'if [ -f .dbx/toolchain/manifest.json ]; then git add -- .dbx/toolchain/manifest.json; fi',
+                                "find . -name node_modules -prune -o -name .git -prune -o -path '*/.dbx/toolchain/manifest.json' -not -path './.dbx/toolchain/manifest.json' -exec git add -- {} +",
                                 // The changesets provider consumes changeset
                                 // files; stage their deletions/edits too.
                                 ...(tokens.changesets
