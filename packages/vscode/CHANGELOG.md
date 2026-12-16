@@ -1,8 +1,21 @@
 # Changelog
 
-## 3.1.6 (December 2026)
+## 3.1.9 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Changelog
+- Reformat existing changelog entries ([#f76f37b](https://github.com/deltabox-studio/toolchain/commit/f76f37b) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.1.6 (December 2026)
 
 <details>
 <summary>Chores</summary>
@@ -11,9 +24,6 @@
 - Unify workspace versions at `3.1.5` ([#31170de](https://github.com/deltabox-studio/toolchain/commit/31170de) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.0.21 (December 2026)
 
@@ -56,7 +66,7 @@
 <ul>
 <li>
 <details>
-<summary>Format action results and respect project dbx versions (<a href="https://github.com/deltabox-studio/toolchain/commit/5c79d2103e60417aed3143b5facc3072dd33c05f">#5c79d21</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Format action results and respect project dbx versions (<a href="https://github.com/deltabox-studio/toolchain/commit/5c79d21">#5c79d21</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Read dbx/extension versions from the selected CLI instead of the manifest
 - Skip manifest version writes when the project owns its dbx
@@ -78,7 +88,7 @@
 <ul>
 <li>
 <details>
-<summary>Keep the dev manifest in sync with version bumps (<a href="https://github.com/deltabox-studio/toolchain/commit/f62f2e8ce2134d362bd2df8ee41de79c0e642116">#f62f2e8</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Keep the dev manifest in sync with version bumps (<a href="https://github.com/deltabox-studio/toolchain/commit/f62f2e8">#f62f2e8</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - The version commit updates the stable extension package version but the generated dev shell kept the old version, so sync --check failed on the next CI run. Regenerate the dev manifest in an afterVersion hook so the version commit includes it.
 
@@ -97,7 +107,7 @@
 <ul>
 <li>
 <details>
-<summary>Run the bundled dbx entry point in CJS builds (<a href="https://github.com/deltabox-studio/toolchain/commit/103d1a23906de0e774add8aad0d55adfc2f2f672">#103d1a2</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Run the bundled dbx entry point in CJS builds (<a href="https://github.com/deltabox-studio/toolchain/commit/103d1a2">#103d1a2</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - The VSIX dbx bundle is CommonJS, so import.meta is empty and the direct-run check plus the config loader lost their file URL. Use __filename for the entry check and stop forcing import.meta to an empty object in the pack config.
 
@@ -115,7 +125,7 @@
 <ul>
 <li>
 <details>
-<summary>Refresh toolchain manifest versions (<a href="https://github.com/deltabox-studio/toolchain/commit/1b4174a6f0ca8bb7da9342d0dbc4e7c537672901">#1b4174a</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Refresh toolchain manifest versions (<a href="https://github.com/deltabox-studio/toolchain/commit/1b4174a">#1b4174a</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Record the 3.0.0-beta.27 CLI and 3.0.0-beta.15 VS Code extension versions in every committed manifest after the release bump.
 
@@ -134,7 +144,7 @@
 <ul>
 <li>
 <details>
-<summary>Refresh manifest versions on version bumps (<a href="https://github.com/deltabox-studio/toolchain/commit/1f9b265fb00504a661c6e25acabc72e7f0ed00a5">#1f9b265</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Refresh manifest versions on version bumps (<a href="https://github.com/deltabox-studio/toolchain/commit/1f9b265">#1f9b265</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Changelog version bumps update package.json files without running sync, leaving .dbx/toolchain/manifest.json versions stale. Refresh every workspace manifest after the bump and stage the manifests in the generated changelog workflow's version commit. Update the current manifests to the bumped toolchain versions.
 
@@ -153,7 +163,7 @@
 <ul>
 <li>
 <details>
-<summary>Split the shared barrel into subpaths (<a href="https://github.com/deltabox-studio/toolchain/commit/eaa870d70d99ab228a460db3d532301d73eda723">#eaa870d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Split the shared barrel into subpaths (<a href="https://github.com/deltabox-studio/toolchain/commit/eaa870d">#eaa870d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Remove the monolithic shared index entrypoint and emit one subpath per area (changelog, cli, config, defaults, fs, node, tooling, types, utils). The published package exposes the same narrow subpaths, and @deltabox/toolchain/shared is removed.
 - Update every workspace import to the owning subpath, replace duplicated deepMerge/capitalize/global-path helpers with the shared implementations, and let the VS Code extension bundle only shared/utils instead of pulling in the config schema and Zod. Update the v2-v3 migration guide and API docs.
@@ -171,7 +181,7 @@
 <ul>
 <li>
 <details>
-<summary>Add a single Show version command (<a href="https://github.com/deltabox-studio/toolchain/commit/fb7537603470942c402eb9a1424173e10a40f68b">#fb75376</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Add a single Show version command (<a href="https://github.com/deltabox-studio/toolchain/commit/fb75376">#fb75376</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Replace the separate CLI version and VS Code extension version commands/actions with one Show version action that runs dbx version, which reports both versions.
 
@@ -188,7 +198,7 @@
 <ul>
 <li>
 <details>
-<summary>Keep toolchain toggles out of the terminal (<a href="https://github.com/deltabox-studio/toolchain/commit/7cd7a19c38b5107e1f619114aa674873cb04c458">#7cd7a19</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Keep toolchain toggles out of the terminal (<a href="https://github.com/deltabox-studio/toolchain/commit/7cd7a19">#7cd7a19</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Enable/disable, show state and auto-sync toggles now run with terminal:false, matching the non-terminal action defaults instead of opening the reusable terminal. Add regression coverage for the command registrations and the scope toggle helper.
 
@@ -198,7 +208,7 @@
 <ul>
 <li>
 <details>
-<summary>Let the newly enabled extension win reconciliation (<a href="https://github.com/deltabox-studio/toolchain/commit/62e814d37e72e11479193c6ee52e919426ac22be">#62e814d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Let the newly enabled extension win reconciliation (<a href="https://github.com/deltabox-studio/toolchain/commit/62e814d">#62e814d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - When both the stable and dev toolchain settings were explicit, the stable extension always treated itself as the winner and immediately disabled the dev extension. Track which enabled setting changed most recently so the side the user just enabled wins, while the counterpart still clears its cache when it observes the resulting disable.
 
@@ -208,7 +218,7 @@
 <ul>
 <li>
 <details>
-<summary>Run root actions in the active project (<a href="https://github.com/deltabox-studio/toolchain/commit/fa4843e4fdb1c9892239b803b734fbd07855ce1b">#fa4843e</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Run root actions in the active project (<a href="https://github.com/deltabox-studio/toolchain/commit/fa4843e">#fa4843e</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Use the workspace folder containing the active editor (or the last active/open document) as the primary root instead of the first folder in a multi-root workspace. Descend into a checkout when a folder is only a parent, remember the active file, and route root-level commands, sync, providers, templates, MCP/Vite, enable-state checks, and format/lint through the resolved project root.
 
@@ -225,7 +235,7 @@
 <ul>
 <li>
 <details>
-<summary>Type manifest context and action output (<a href="https://github.com/deltabox-studio/toolchain/commit/f5344e00aa86c6d1c2655f849795e718e5994f5b">#f5344e0</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Type manifest context and action output (<a href="https://github.com/deltabox-studio/toolchain/commit/f5344e0">#f5344e0</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Rework the typed manifest builder/context metadata, move shared shorthand/path helpers, and add configurable action terminal routing with post-success result notifications. Keep deepMerge local to the extension so zod is not pulled into the bundled extension.
 
@@ -244,7 +254,7 @@
 <ul>
 <li>
 <details>
-<summary>Add general CLI info actions (<a href="https://github.com/deltabox-studio/toolchain/commit/f8931aed1b2e6af886375a92779af8a1d0d0a2e0">#f8931ae</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Add general CLI info actions (<a href="https://github.com/deltabox-studio/toolchain/commit/f8931ae">#f8931ae</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Add Show CLI help message (dbx -H), Show CLI version (dbx --version) and Show VS Code Extension version (dbx version --json) to the command palette and the Actions view's General group.
 
@@ -254,7 +264,7 @@
 <ul>
 <li>
 <details>
-<summary>Run manual actions in a reusable terminal (<a href="https://github.com/deltabox-studio/toolchain/commit/3cfc2f6e99cafd6979817cf5b9a51629f00dc67f">#3cfc2f6</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Run manual actions in a reusable terminal (<a href="https://github.com/deltabox-studio/toolchain/commit/3cfc2f6">#3cfc2f6</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Run manual CLI actions in a reusable deltabox toolchain terminal so the resolved command (including prompt-derived flags) and its output are visible immediately, while preserving exit codes and the action notification's cancellation. Keep background auto-sync and internal graph refreshes on the quiet output-channel path.
 
@@ -264,7 +274,7 @@
 <ul>
 <li>
 <details>
-<summary>Show the detected package manager in the Home status (<a href="https://github.com/deltabox-studio/toolchain/commit/e3edd837b0921f022288651ba995f1b83a9aca60">#e3edd83</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Show the detected package manager in the Home status (<a href="https://github.com/deltabox-studio/toolchain/commit/e3edd83">#e3edd83</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Use the project graph value when present and fall back to the root package.json packageManager field or lockfiles, so the Ready card still shows the detected manager when the graph is missing or stale. Keep the value visible with a non-wrapping status meta.
 
@@ -274,7 +284,7 @@
 <ul>
 <li>
 <details>
-<summary>Show cancellable notifications for actions (<a href="https://github.com/deltabox-studio/toolchain/commit/2d7540331688d0caccc456a68e30dd5687d11b6b">#2d75403</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Show cancellable notifications for actions (<a href="https://github.com/deltabox-studio/toolchain/commit/2d75403">#2d75403</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Show a cancellable notification with the action name, description and resolved prompt values while an Actions tree/palette action runs. Cancel aborts the CLI child, stops follow-up commands, suppresses the cancellation failure, and only one action runs at a time. Add deltabox.toolchain.showActionNotifications (default true).
 
@@ -291,7 +301,7 @@
 <ul>
 <li>
 <details>
-<summary>Hide spawned console windows (<a href="https://github.com/deltabox-studio/toolchain/commit/72c218926cc2aa15ee1ea5f6ad1916c1565827c4">#72c2189</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Hide spawned console windows (<a href="https://github.com/deltabox-studio/toolchain/commit/72c2189">#72c2189</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - The dev-manifest beforeSync hook shells out to yarn while the extension host runs the CLI. With inherited stdio and no windowsHide, Windows could create a console window for that helper, which looked like a random terminal popping up when the Dev extension manifest message appeared. Hide both the helper's and every spawned CLI child's console window.
 
@@ -301,7 +311,7 @@
 <ul>
 <li>
 <details>
-<summary>Render the project menu as a portal (<a href="https://github.com/deltabox-studio/toolchain/commit/c5bed8c289266d4c59bdecb973e37878f4250fba">#c5bed8c</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Render the project menu as a portal (<a href="https://github.com/deltabox-studio/toolchain/commit/c5bed8c">#c5bed8c</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - The project card has overflow hidden (and the collapsed list clips too), so the per-card menu was cut off at the card boundary. Use one fixed-position menu attached to the document body, placed from the trigger button and flipped above when it would overflow the viewport.
 
@@ -318,7 +328,7 @@
 <ul>
 <li>
 <details>
-<summary>Reformat existing changelogs (<a href="https://github.com/deltabox-studio/toolchain/commit/774df20122d105534ce09f6de7d0e90d180a08ae">#774df20</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Reformat existing changelogs (<a href="https://github.com/deltabox-studio/toolchain/commit/774df20">#774df20</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Apply the commit-item details format to every existing CHANGELOG.md with the new --format-only formatter.
 

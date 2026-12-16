@@ -69,6 +69,32 @@ describe('changelog details', () => {
         expect(entry).not.toContain('See description');
     });
 
+    it('separates a collapsed commit from the following markdown bullet', () => {
+        const entry = applyDetailsToEntry(
+            renderChangelogEntry(
+                '1.0.0',
+                [
+                    '### New features',
+                    '',
+                    '- With description ([#aaa1111](https://github.com/x/y/commit/aaa1111) by [T](https://github.com/T))',
+                    '  - The description body.',
+                    '- Plain bullet ([#bbb2222](https://github.com/x/y/commit/bbb2222) by [T](https://github.com/T))',
+                    '- Another plain bullet ([#ccc3333](https://github.com/x/y/commit/ccc3333) by [T](https://github.com/T))',
+                ].join('\n')
+            ),
+            resolveDetails({
+                releaseNotes: false,
+                breaking: false,
+                types: true,
+                descriptions: true,
+            })
+        );
+
+        expect(entry).toContain('</ul>\n\n- Plain bullet');
+        expect(entry).toContain('\n- Another plain bullet');
+        expect(entry).not.toContain('</ul>\n- Plain bullet');
+    });
+
     it('keeps every described commit inside its section details', () => {
         const summary = [
             '### Bug fixes',

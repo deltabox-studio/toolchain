@@ -1,8 +1,32 @@
 # Changelog
 
-## 3.1.7 (December 2026)
+## 3.1.9 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Changelog
+- Reformat existing changelog entries ([#f76f37b](https://github.com/deltabox-studio/toolchain/commit/f76f37b) by [T0chi](https://github.com/T0chi))
+- Preserve existing groups when commits are unavailable ([#f0fba3e](https://github.com/deltabox-studio/toolchain/commit/f0fba3e) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.1.8 (December 2026)
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Changelog
+- Separate collapsed commits from following markdown ([#c55f1aa](https://github.com/deltabox-studio/toolchain/commit/c55f1aa) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+## 3.1.7 (December 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -11,9 +35,6 @@
 - Stage only existing toolchain manifests ([#6a06e60](https://github.com/deltabox-studio/toolchain/commit/6a06e60) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.1.6 (December 2026)
 
@@ -90,7 +111,7 @@
 <ul>
 <li>
 <details>
-<summary>Order release body groups by CC default order (<a href="https://github.com/deltabox-studio/toolchain/commit/423c76207c577d5ecd4f3a2e5fe6a33aad1687a0">#423c762</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Order release body groups by CC default order (<a href="https://github.com/deltabox-studio/toolchain/commit/423c762">#423c762</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Grouped release bodies merge sections in first-encounter order, so Breaking Changes and New features could appear in the middle. Sort the default Conventional-Commits titles with breaking first, then feat, fix and the remaining default groups; custom titles keep their encounter order.
 
@@ -108,7 +129,7 @@
 <ul>
 <li>
 <details>
-<summary>Refresh toolchain manifest versions (<a href="https://github.com/deltabox-studio/toolchain/commit/1b4174a6f0ca8bb7da9342d0dbc4e7c537672901">#1b4174a</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Refresh toolchain manifest versions (<a href="https://github.com/deltabox-studio/toolchain/commit/1b4174a">#1b4174a</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Record the 3.0.0-beta.27 CLI and 3.0.0-beta.15 VS Code extension versions in every committed manifest after the release bump.
 
@@ -127,7 +148,7 @@
 <ul>
 <li>
 <details>
-<summary>Refresh manifest versions on version bumps (<a href="https://github.com/deltabox-studio/toolchain/commit/1f9b265fb00504a661c6e25acabc72e7f0ed00a5">#1f9b265</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Refresh manifest versions on version bumps (<a href="https://github.com/deltabox-studio/toolchain/commit/1f9b265">#1f9b265</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Changelog version bumps update package.json files without running sync, leaving .dbx/toolchain/manifest.json versions stale. Refresh every workspace manifest after the bump and stage the manifests in the generated changelog workflow's version commit. Update the current manifests to the bumped toolchain versions.
 
@@ -146,7 +167,7 @@
 <ul>
 <li>
 <details>
-<summary>Split the shared barrel into subpaths (<a href="https://github.com/deltabox-studio/toolchain/commit/eaa870d70d99ab228a460db3d532301d73eda723">#eaa870d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Split the shared barrel into subpaths (<a href="https://github.com/deltabox-studio/toolchain/commit/eaa870d">#eaa870d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Remove the monolithic shared index entrypoint and emit one subpath per area (changelog, cli, config, defaults, fs, node, tooling, types, utils). The published package exposes the same narrow subpaths, and @deltabox/toolchain/shared is removed.
 - Update every workspace import to the owning subpath, replace duplicated deepMerge/capitalize/global-path helpers with the shared implementations, and let the VS Code extension bundle only shared/utils instead of pulling in the config schema and Zod. Update the v2-v3 migration guide and API docs.
@@ -164,7 +185,7 @@
 <ul>
 <li>
 <details>
-<summary>Render nested summary links and markdown tables (<a href="https://github.com/deltabox-studio/toolchain/commit/7cbfb2239315080c3871073912e64f0de5ff8b84">#7cbfb22</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Render nested summary links and markdown tables (<a href="https://github.com/deltabox-studio/toolchain/commit/7cbfb22">#7cbfb22</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Markdown is not parsed inside &lt;summary&gt;, so convert balanced-bracket links such as [dependabot[bot]](...) to HTML instead of leaving them literal. Preserve Markdown table rows in commit descriptions rather than flattening them into one bullet, and rebuild already-flattened tables from the original commit body during --format-only.
 
@@ -183,7 +204,7 @@
 <ul>
 <li>
 <details>
-<summary>Fold descriptions into commit collapsibles (<a href="https://github.com/deltabox-studio/toolchain/commit/45481bb39a35de3e69c9c39672d18ccc6376751a">#45481bb</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Fold descriptions into commit collapsibles (<a href="https://github.com/deltabox-studio/toolchain/commit/45481bb">#45481bb</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Render a commit with a description as an HTML list item whose summary is the commit line and whose body is the description. This removes the separate See more/See description accordion, keeps inline Markdown/links in the summary, and round-trips the new HTML items through --format-only.
 
@@ -200,7 +221,7 @@
 <ul>
 <li>
 <details>
-<summary>Reformat existing changelogs (<a href="https://github.com/deltabox-studio/toolchain/commit/774df20122d105534ce09f6de7d0e90d180a08ae">#774df20</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Reformat existing changelogs (<a href="https://github.com/deltabox-studio/toolchain/commit/774df20">#774df20</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Apply the commit-item details format to every existing CHANGELOG.md with the new --format-only formatter.
 

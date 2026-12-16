@@ -190,6 +190,45 @@ describe('--format-only damaged descriptions', () => {
     });
 });
 
+describe('--format-only missing historical commits', () => {
+    it('preserves the existing group and scope when a commit hash is unavailable', () => {
+        const content = [
+            '# Changelog',
+            '',
+            '## 1.0.0 (January 2026)',
+            '',
+            '<details>',
+            '<summary>New features</summary>',
+            '',
+            '#### Core',
+            '<ul>',
+            '<li>',
+            '<details>',
+            '<summary>Add a thing (<a href="https://github.com/x/y/commit/0123456789abcdef0123456789abcdef01234567">#0123456</a> by <a href="https://github.com/T">T</a>)</summary>',
+            '',
+            '- A description.',
+            '',
+            '</details>',
+            '</li>',
+            '</ul>',
+            '',
+            '</details>',
+            '',
+        ].join('\n');
+        const out = reformatChangelogContent(content, 'x/y', true, false, undefined, undefined, {
+            releaseNotes: false,
+            breaking: false,
+            types: true,
+            descriptions: true,
+        });
+
+        expect(out).toContain('<summary>New features</summary>');
+        expect(out).toContain('#### Core');
+        expect(out).toContain('<summary>Add a thing');
+        expect(out).not.toContain('<summary>Chores</summary>');
+    });
+});
+
 describe('--format-only intro and outro preservation', () => {
     it('keeps a custom intro and outro paragraph across reformats', () => {
         const content = [

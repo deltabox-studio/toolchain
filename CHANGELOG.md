@@ -1,8 +1,32 @@
 # Changelog
 
-## 3.1.7 (December 2026)
+## 3.1.9 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Changelog
+- Reformat existing changelog entries ([#f76f37b](https://github.com/deltabox-studio/toolchain/commit/f76f37b) by [T0chi](https://github.com/T0chi))
+- Preserve existing groups when commits are unavailable ([#f0fba3e](https://github.com/deltabox-studio/toolchain/commit/f0fba3e) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.1.8 (December 2026)
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Changelog
+- Separate collapsed commits from following markdown ([#c55f1aa](https://github.com/deltabox-studio/toolchain/commit/c55f1aa) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+## 3.1.7 (December 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -11,9 +35,6 @@
 - Stage only existing toolchain manifests ([#6a06e60](https://github.com/deltabox-studio/toolchain/commit/6a06e60) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.1.6 (December 2026)
 
@@ -104,7 +125,7 @@
 <ul>
 <li>
 <details>
-<summary>Make release notes first-release safe (<a href="https://github.com/deltabox-studio/toolchain/commit/6071e4dc2c40d3ee25cd276108272063e64997be">#6071e4d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Make release notes first-release safe (<a href="https://github.com/deltabox-studio/toolchain/commit/6071e4d">#6071e4d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Extract release bodies through a tested CLI helper that only uses tag versions present in CHANGELOG.md, skips the current version, and falls back to the newest entry when there is no prior release.
 
@@ -114,7 +135,7 @@
 <ul>
 <li>
 <details>
-<summary>Group breaking changes first (<a href="https://github.com/deltabox-studio/toolchain/commit/24dcb9824a79afdb10193861dcf2c7a7c2703ff2">#24dcb98</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Group breaking changes first (<a href="https://github.com/deltabox-studio/toolchain/commit/24dcb98">#24dcb98</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Detect subject and BREAKING CHANGE footer breaks, group them under Breaking Changes ahead of feat/fix, and keep the grouping with custom commit formatters and --format-only.
 
@@ -132,7 +153,7 @@
 <ul>
 <li>
 <details>
-<summary>Document release-notes extraction (<a href="https://github.com/deltabox-studio/toolchain/commit/1367353039eddb52c88d144a21cd83cc9167d20f">#1367353</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Document release-notes extraction (<a href="https://github.com/deltabox-studio/toolchain/commit/1367353">#1367353</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Document dbx changelog --release-notes, the last-released-version matching and the first-release fallback.
 
@@ -142,7 +163,7 @@
 <ul>
 <li>
 <details>
-<summary>Document breaking changes group order (<a href="https://github.com/deltabox-studio/toolchain/commit/56c214e33f5b66c9717f49c11b2aacedfca3eeb5">#56c214e</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Document breaking changes group order (<a href="https://github.com/deltabox-studio/toolchain/commit/56c214e">#56c214e</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Note the default Breaking Changes -> feat -> fix order and that breaking grouping works with custom commit formatters.
 
@@ -280,7 +301,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Format action results and respect project dbx versions (<a href="https://github.com/deltabox-studio/toolchain/commit/5c79d2103e60417aed3143b5facc3072dd33c05f">#5c79d21</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Format action results and respect project dbx versions (<a href="https://github.com/deltabox-studio/toolchain/commit/5c79d21">#5c79d21</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Read dbx/extension versions from the selected CLI instead of the manifest
 - Skip manifest version writes when the project owns its dbx
@@ -302,7 +323,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Load the project transpiler for config imports (<a href="https://github.com/deltabox-studio/toolchain/commit/7b4aba236ef88b9cb1536ff741f820e063301516">#7b4aba2</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Load the project transpiler for config imports (<a href="https://github.com/deltabox-studio/toolchain/commit/7b4aba2">#7b4aba2</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - The bundled dbx CLI resolved tsx/jiti from the VSIX directory, which ships neither, so TS configs with .js -> .ts imports failed to load. Resolve the transpiler from the config file's project and use the config URL as the tsx/jiti parent URL.
 
@@ -321,7 +342,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Keep the dev manifest in sync with version bumps (<a href="https://github.com/deltabox-studio/toolchain/commit/f62f2e8ce2134d362bd2df8ee41de79c0e642116">#f62f2e8</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Keep the dev manifest in sync with version bumps (<a href="https://github.com/deltabox-studio/toolchain/commit/f62f2e8">#f62f2e8</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - The version commit updates the stable extension package version but the generated dev shell kept the old version, so sync --check failed on the next CI run. Regenerate the dev manifest in an afterVersion hook so the version commit includes it.
 
@@ -348,7 +369,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Run the bundled dbx entry point in CJS builds (<a href="https://github.com/deltabox-studio/toolchain/commit/103d1a23906de0e774add8aad0d55adfc2f2f672">#103d1a2</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Run the bundled dbx entry point in CJS builds (<a href="https://github.com/deltabox-studio/toolchain/commit/103d1a2">#103d1a2</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - The VSIX dbx bundle is CommonJS, so import.meta is empty and the direct-run check plus the config loader lost their file URL. Use __filename for the entry check and stop forcing import.meta to an empty object in the pack config.
 
@@ -367,7 +388,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Order release body groups by CC default order (<a href="https://github.com/deltabox-studio/toolchain/commit/423c76207c577d5ecd4f3a2e5fe6a33aad1687a0">#423c762</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Order release body groups by CC default order (<a href="https://github.com/deltabox-studio/toolchain/commit/423c762">#423c762</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Grouped release bodies merge sections in first-encounter order, so Breaking Changes and New features could appear in the middle. Sort the default Conventional-Commits titles with breaking first, then feat, fix and the remaining default groups; custom titles keep their encounter order.
 
@@ -384,7 +405,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Note release body group order (<a href="https://github.com/deltabox-studio/toolchain/commit/8a84b0342b723b10d0fe3fe1be126ac7d2cdccb3">#8a84b03</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Note release body group order (<a href="https://github.com/deltabox-studio/toolchain/commit/8a84b03">#8a84b03</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Document that grouped release bodies use the default Conventional-Commits group order.
 
@@ -403,7 +424,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Stage manifests with the version bump (<a href="https://github.com/deltabox-studio/toolchain/commit/6f0a21100fa3c197f220886005c2141e5ae2ad12">#6f0a211</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Stage manifests with the version bump (<a href="https://github.com/deltabox-studio/toolchain/commit/6f0a211">#6f0a211</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - The generated workflow only stages package.json and changelog files, so the refreshed .dbx/toolchain/manifest.json versions were left in the working tree. Stage the root and workspace manifests in the same commit.
 
@@ -415,7 +436,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Do not flag missing manifest versions as drift (<a href="https://github.com/deltabox-studio/toolchain/commit/8f16d2d4eb95fe75e3b3eca13e208fe48a0c42d7">#8f16d2d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Do not flag missing manifest versions as drift (<a href="https://github.com/deltabox-studio/toolchain/commit/8f16d2d">#8f16d2d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Only compare versions when the manifest already records them. A fixture or brand-new project has no versions field yet, and sync --check must not fail just because a write-mode sync would create it.
 
@@ -431,7 +452,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Refresh toolchain manifest versions (<a href="https://github.com/deltabox-studio/toolchain/commit/1b4174a6f0ca8bb7da9342d0dbc4e7c537672901">#1b4174a</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Refresh toolchain manifest versions (<a href="https://github.com/deltabox-studio/toolchain/commit/1b4174a">#1b4174a</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Record the 3.0.0-beta.27 CLI and 3.0.0-beta.15 VS Code extension versions in every committed manifest after the release bump.
 
@@ -450,7 +471,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Flag stale manifest versions in sync check (<a href="https://github.com/deltabox-studio/toolchain/commit/013781d7173a23aef1de2e13e592d801d27ad136">#013781d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Flag stale manifest versions in sync check (<a href="https://github.com/deltabox-studio/toolchain/commit/013781d">#013781d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - The versions field is manifest metadata, so check mode ignored it. Compare the desired versions with the manifest and report .dbx/toolchain/manifest.json as changed when a version bump left it stale.
 
@@ -462,7 +483,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Refresh manifest versions on version bumps (<a href="https://github.com/deltabox-studio/toolchain/commit/1f9b265fb00504a661c6e25acabc72e7f0ed00a5">#1f9b265</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Refresh manifest versions on version bumps (<a href="https://github.com/deltabox-studio/toolchain/commit/1f9b265">#1f9b265</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Changelog version bumps update package.json files without running sync, leaving .dbx/toolchain/manifest.json versions stale. Refresh every workspace manifest after the bump and stage the manifests in the generated changelog workflow's version commit. Update the current manifests to the bumped toolchain versions.
 
@@ -478,7 +499,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Document manifest version refresh and sync check (<a href="https://github.com/deltabox-studio/toolchain/commit/c5ec72e8002c1ae38b008c3d823126c9861f7075">#c5ec72e</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Document manifest version refresh and sync check (<a href="https://github.com/deltabox-studio/toolchain/commit/c5ec72e">#c5ec72e</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Explain that changelog bumps refresh the toolchain versions in every manifest and that sync --check reports stale values.
 
@@ -497,7 +518,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Split the shared barrel into subpaths (<a href="https://github.com/deltabox-studio/toolchain/commit/eaa870d70d99ab228a460db3d532301d73eda723">#eaa870d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Split the shared barrel into subpaths (<a href="https://github.com/deltabox-studio/toolchain/commit/eaa870d">#eaa870d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Remove the monolithic shared index entrypoint and emit one subpath per area (changelog, cli, config, defaults, fs, node, tooling, types, utils). The published package exposes the same narrow subpaths, and @deltabox/toolchain/shared is removed.
 - Update every workspace import to the owning subpath, replace duplicated deepMerge/capitalize/global-path helpers with the shared implementations, and let the VS Code extension bundle only shared/utils instead of pulling in the config schema and Zod. Update the v2-v3 migration guide and API docs.
@@ -515,7 +536,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Add recursive tuple and array cleaners (<a href="https://github.com/deltabox-studio/toolchain/commit/915e1d2447fc7b56bdbb91ff6a21923d999bfb1c">#915e1d2</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Add recursive tuple and array cleaners (<a href="https://github.com/deltabox-studio/toolchain/commit/915e1d2">#915e1d2</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Clean array/tuple intersections by rebuilding them element by element. Empty tuples stay empty, unknown-length arrays are appended once, and all-never arrays no longer degrade to never[].
 
@@ -527,7 +548,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Add a single Show version command (<a href="https://github.com/deltabox-studio/toolchain/commit/fb7537603470942c402eb9a1424173e10a40f68b">#fb75376</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Add a single Show version command (<a href="https://github.com/deltabox-studio/toolchain/commit/fb75376">#fb75376</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Replace the separate CLI version and VS Code extension version commands/actions with one Show version action that runs dbx version, which reports both versions.
 
@@ -544,7 +565,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Keep toolchain toggles out of the terminal (<a href="https://github.com/deltabox-studio/toolchain/commit/7cd7a19c38b5107e1f619114aa674873cb04c458">#7cd7a19</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Keep toolchain toggles out of the terminal (<a href="https://github.com/deltabox-studio/toolchain/commit/7cd7a19">#7cd7a19</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Enable/disable, show state and auto-sync toggles now run with terminal:false, matching the non-terminal action defaults instead of opening the reusable terminal. Add regression coverage for the command registrations and the scope toggle helper.
 
@@ -554,7 +575,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Let the newly enabled extension win reconciliation (<a href="https://github.com/deltabox-studio/toolchain/commit/62e814d37e72e11479193c6ee52e919426ac22be">#62e814d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Let the newly enabled extension win reconciliation (<a href="https://github.com/deltabox-studio/toolchain/commit/62e814d">#62e814d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - When both the stable and dev toolchain settings were explicit, the stable extension always treated itself as the winner and immediately disabled the dev extension. Track which enabled setting changed most recently so the side the user just enabled wins, while the counterpart still clears its cache when it observes the resulting disable.
 
@@ -564,7 +585,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Run root actions in the active project (<a href="https://github.com/deltabox-studio/toolchain/commit/fa4843e4fdb1c9892239b803b734fbd07855ce1b">#fa4843e</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Run root actions in the active project (<a href="https://github.com/deltabox-studio/toolchain/commit/fa4843e">#fa4843e</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Use the workspace folder containing the active editor (or the last active/open document) as the primary root instead of the first folder in a multi-root workspace. Descend into a checkout when a folder is only a parent, remember the active file, and route root-level commands, sync, providers, templates, MCP/Vite, enable-state checks, and format/lint through the resolved project root.
 
@@ -576,7 +597,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Render nested summary links and markdown tables (<a href="https://github.com/deltabox-studio/toolchain/commit/7cbfb2239315080c3871073912e64f0de5ff8b84">#7cbfb22</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Render nested summary links and markdown tables (<a href="https://github.com/deltabox-studio/toolchain/commit/7cbfb22">#7cbfb22</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Markdown is not parsed inside &lt;summary&gt;, so convert balanced-bracket links such as [dependabot[bot]](...) to HTML instead of leaving them literal. Preserve Markdown table rows in commit descriptions rather than flattening them into one bullet, and rebuild already-flattened tables from the original commit body during --format-only.
 
@@ -593,7 +614,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Type manifest context and action output (<a href="https://github.com/deltabox-studio/toolchain/commit/f5344e00aa86c6d1c2655f849795e718e5994f5b">#f5344e0</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Type manifest context and action output (<a href="https://github.com/deltabox-studio/toolchain/commit/f5344e0">#f5344e0</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Rework the typed manifest builder/context metadata, move shared shorthand/path helpers, and add configurable action terminal routing with post-success result notifications. Keep deepMerge local to the extension so zod is not pulled into the bundled extension.
 
@@ -610,7 +631,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Document action terminal settings (<a href="https://github.com/deltabox-studio/toolchain/commit/01f121d59c00cc56d02930799311b3bd26ca8d11">#01f121d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Document action terminal settings (<a href="https://github.com/deltabox-studio/toolchain/commit/01f121d">#01f121d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Explain terminal routing, short-action result notifications, and the new terminal settings.
 
@@ -622,7 +643,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Use proxy-compatible status badges (<a href="https://github.com/deltabox-studio/toolchain/commit/f6d5d9b38e04c1fc1ce4fb5d1bce26a165206cc8">#f6d5d9b</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Use proxy-compatible status badges (<a href="https://github.com/deltabox-studio/toolchain/commit/f6d5d9b">#f6d5d9b</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - GitHub's Camo image proxy currently times out on Shields' dynamic endpoints. Use GitHub's native Actions badge for the tests status and Badgen for the npm version so both render reliably.
 
@@ -638,7 +659,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Use shared VS Code scope constants (<a href="https://github.com/deltabox-studio/toolchain/commit/fea6903255b87b6cd1c6b23e4a372c46da43e187">#fea6903</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Use shared VS Code scope constants (<a href="https://github.com/deltabox-studio/toolchain/commit/fea6903">#fea6903</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Stop hardcoding the stable/dev toolchain setting scopes in the CLI enabled-command tests.
 
@@ -658,7 +679,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Update type-fest and workspace export paths (<a href="https://github.com/deltabox-studio/toolchain/commit/62ea71af607cece61e861ef4bd3c94301a89002a">#62ea71a</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Update type-fest and workspace export paths (<a href="https://github.com/deltabox-studio/toolchain/commit/62ea71a">#62ea71a</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Bump type-fest to v6 and align the generated workspace export paths.
 
@@ -683,10 +704,57 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Bump the minor-and-patch group across 1 directory with 44 updates (<a href="https://github.com/deltabox-studio/toolchain/commit/9170a69e7873a4726aa7f30a90bda8a830946d7e">#9170a69</a> by <a href="https://github.com/apps/dependabot">dependabot[bot]</a>)</summary>
+<summary>Bump the minor-and-patch group across 1 directory with 44 updates (<a href="https://github.com/deltabox-studio/toolchain/commit/9170a69">#9170a69</a> by <a href="https://github.com/apps/dependabot">dependabot[bot]</a>)</summary>
 
 - Bumps the minor-and-patch group with 44 updates in the / directory:
-- | Package | From | To | | --- | --- | --- | | [@commitlint/cli](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/cli) | `21.2.4` | `21.3.0` | | [@commitlint/config-conventional](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/config-conventional) | `21.2.4` | `21.3.0` | | [@commitlint/config-validator](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/config-validator) | `21.2.3` | `21.3.0` | | [@commitlint/ensure](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/ensure) | `21.2.4` | `21.3.0` | | [@commitlint/format](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/format) | `21.2.3` | `21.3.0` | | [@commitlint/is-ignored](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/is-ignored) | `21.2.3` | `21.3.0` | | [@commitlint/lint](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/lint) | `21.2.4` | `21.3.0` | | [@commitlint/load](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/load) | `21.2.4` | `21.3.0` | | [@commitlint/parse](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/parse) | `21.2.3` | `21.3.0` | | [@commitlint/read](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/read) | `21.2.3` | `21.3.0` | | [@commitlint/resolve-extends](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/resolve-extends) | `21.2.3` | `21.3.0` | | [@commitlint/rules](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/rules) | `21.2.4` | `21.3.0` | | [@commitlint/types](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/types) | `21.2.3` | `21.3.0` | | [@eslint-community/regexpp](https://github.com/eslint-community/regexpp) | `4.12.3` | `4.12.4` | | [@eslint/config-array](https://github.com/eslint/rewrite/tree/HEAD/packages/config-array) | `0.23.6` | `0.23.7` | | [@fastify/ajv-compiler](https://github.com/fastify/ajv-compiler) | `4.0.7` | `4.0.8` | | [@fastify/error](https://github.com/fastify/fastify-error) | `4.2.1` | `4.3.0` | | [@iconify-json/logos](https://github.com/iconify/icon-sets) | `1.2.20` | `1.2.21` | | [@iconify-json/simple-icons](https://github.com/iconify/icon-sets) | `1.2.100` | `1.2.105` | | [@types/lodash](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/HEAD/types/lodash) | `4.17.27` | `4.17.28` | | [@types/node](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/HEAD/types/node) | `22.20.5` | `22.20.7` | | [@vue/compiler-dom](https://github.com/vuejs/core/tree/HEAD/packages/compiler-dom) | `3.5.44` | `3.5.45` | | [@vue/shared](https://github.com/vuejs/core/tree/HEAD/packages/shared) | `3.5.44` | `3.5.45` | | [argue-cli](https://github.com/TrigenSoftware/Argue) | `3.2.0` | `3.2.1` | | [cross-spawn](https://github.com/moxystudio/node-cross-spawn) | `7.0.6` | `7.1.2` | | [csstype](https://github.com/frenic/csstype) | `3.2.3` | `3.2.4` | | [find-my-way](https://github.com/delvedor/find-my-way) | `9.10.1` | `9.10.2` | | [hast-util-to-html](https://github.com/syntax-tree/hast-util-to-html) | `9.0.5` | `9.0.7` | | [mdast-util-to-markdown](https://github.com/syntax-tree/mdast-util-to-markdown) | `2.2.3` | `2.2.5` | | [object-inspect](https://github.com/inspect-js/object-inspect) | `1.13.4` | `1.14.0` | | [package-manager-detector](https://github.com/made-in-common/package-manager-detector) | `1.9.0` | `1.10.0` | | [postcss](https://github.com/postcss/postcss) | `8.5.33` | `8.5.34` | | [set-cookie-parser](https://github.com/nfriedly/set-cookie-parser) | `3.1.3` | `3.2.3` | | [source-map-js](https://github.com/7rulnik/source-map-js) | `1.2.2` | `1.3.0` | | [stringify-entities](https://github.com/wooorm/stringify-entities) | `4.0.4` | `4.0.5` | | [superjson](https://github.com/blitz-js/superjson) | `2.2.6` | `2.2.7` | | [tar](https://github.com/isaacs/node-tar) | `7.5.23` | `7.5.24` | | [tinybench](https://github.com/tinylibs/tinybench) | `6.2.2` | `6.2.5` | | [tinyexec](https://github.com/tinylibs/tinyexec) | `1.3.1` | `1.4.0` | | [typescript-eslint](https://github.com/typescript-eslint/typescript-eslint/tree/HEAD/packages/typescript-eslint) | `8.72.1` | `8.74.0` | | [undici](https://github.com/nodejs/undici) | `8.12.4` | `8.14.0` | | [vscode-languageserver-protocol](https://github.com/Microsoft/vscode-languageserver-node/tree/HEAD/protocol) | `3.18.5` | `3.18.7` | | [vscode-languageserver-types](https://github.com/Microsoft/vscode-languageserver-node/tree/HEAD/types) | `3.18.5` | `3.18.6` | | [ws](https://github.com/websockets/ws) | `8.23.0` | `8.23.1` |
+
+| Package | From | To |
+| --- | --- | --- |
+| [@commitlint/cli](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/cli) | `21.2.4` | `21.3.0` |
+| [@commitlint/config-conventional](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/config-conventional) | `21.2.4` | `21.3.0` |
+| [@commitlint/config-validator](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/config-validator) | `21.2.3` | `21.3.0` |
+| [@commitlint/ensure](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/ensure) | `21.2.4` | `21.3.0` |
+| [@commitlint/format](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/format) | `21.2.3` | `21.3.0` |
+| [@commitlint/is-ignored](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/is-ignored) | `21.2.3` | `21.3.0` |
+| [@commitlint/lint](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/lint) | `21.2.4` | `21.3.0` |
+| [@commitlint/load](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/load) | `21.2.4` | `21.3.0` |
+| [@commitlint/parse](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/parse) | `21.2.3` | `21.3.0` |
+| [@commitlint/read](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/read) | `21.2.3` | `21.3.0` |
+| [@commitlint/resolve-extends](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/resolve-extends) | `21.2.3` | `21.3.0` |
+| [@commitlint/rules](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/rules) | `21.2.4` | `21.3.0` |
+| [@commitlint/types](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/types) | `21.2.3` | `21.3.0` |
+| [@eslint-community/regexpp](https://github.com/eslint-community/regexpp) | `4.12.3` | `4.12.4` |
+| [@eslint/config-array](https://github.com/eslint/rewrite/tree/HEAD/packages/config-array) | `0.23.6` | `0.23.7` |
+| [@fastify/ajv-compiler](https://github.com/fastify/ajv-compiler) | `4.0.7` | `4.0.8` |
+| [@fastify/error](https://github.com/fastify/fastify-error) | `4.2.1` | `4.3.0` |
+| [@iconify-json/logos](https://github.com/iconify/icon-sets) | `1.2.20` | `1.2.21` |
+| [@iconify-json/simple-icons](https://github.com/iconify/icon-sets) | `1.2.100` | `1.2.105` |
+| [@types/lodash](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/HEAD/types/lodash) | `4.17.27` | `4.17.28` |
+| [@types/node](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/HEAD/types/node) | `22.20.5` | `22.20.7` |
+| [@vue/compiler-dom](https://github.com/vuejs/core/tree/HEAD/packages/compiler-dom) | `3.5.44` | `3.5.45` |
+| [@vue/shared](https://github.com/vuejs/core/tree/HEAD/packages/shared) | `3.5.44` | `3.5.45` |
+| [argue-cli](https://github.com/TrigenSoftware/Argue) | `3.2.0` | `3.2.1` |
+| [cross-spawn](https://github.com/moxystudio/node-cross-spawn) | `7.0.6` | `7.1.2` |
+| [csstype](https://github.com/frenic/csstype) | `3.2.3` | `3.2.4` |
+| [find-my-way](https://github.com/delvedor/find-my-way) | `9.10.1` | `9.10.2` |
+| [hast-util-to-html](https://github.com/syntax-tree/hast-util-to-html) | `9.0.5` | `9.0.7` |
+| [mdast-util-to-markdown](https://github.com/syntax-tree/mdast-util-to-markdown) | `2.2.3` | `2.2.5` |
+| [object-inspect](https://github.com/inspect-js/object-inspect) | `1.13.4` | `1.14.0` |
+| [package-manager-detector](https://github.com/made-in-common/package-manager-detector) | `1.9.0` | `1.10.0` |
+| [postcss](https://github.com/postcss/postcss) | `8.5.33` | `8.5.34` |
+| [set-cookie-parser](https://github.com/nfriedly/set-cookie-parser) | `3.1.3` | `3.2.3` |
+| [source-map-js](https://github.com/7rulnik/source-map-js) | `1.2.2` | `1.3.0` |
+| [stringify-entities](https://github.com/wooorm/stringify-entities) | `4.0.4` | `4.0.5` |
+| [superjson](https://github.com/blitz-js/superjson) | `2.2.6` | `2.2.7` |
+| [tar](https://github.com/isaacs/node-tar) | `7.5.23` | `7.5.24` |
+| [tinybench](https://github.com/tinylibs/tinybench) | `6.2.2` | `6.2.5` |
+| [tinyexec](https://github.com/tinylibs/tinyexec) | `1.3.1` | `1.4.0` |
+| [typescript-eslint](https://github.com/typescript-eslint/typescript-eslint/tree/HEAD/packages/typescript-eslint) | `8.72.1` | `8.74.0` |
+| [undici](https://github.com/nodejs/undici) | `8.12.4` | `8.14.0` |
+| [vscode-languageserver-protocol](https://github.com/Microsoft/vscode-languageserver-node/tree/HEAD/protocol) | `3.18.5` | `3.18.7` |
+| [vscode-languageserver-types](https://github.com/Microsoft/vscode-languageserver-node/tree/HEAD/types) | `3.18.5` | `3.18.6` |
+| [ws](https://github.com/websockets/ws) | `8.23.0` | `8.23.1` |
+
 - Updates `@commitlint/cli` from 21.2.4 to 21.3.0
 - [Release notes](https://github.com/conventional-changelog/commitlint/releases)
 - [Changelog](https://github.com/conventional-changelog/commitlint/blob/master/@commitlint/cli/CHANGELOG.md)
@@ -902,7 +970,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Add general CLI info actions (<a href="https://github.com/deltabox-studio/toolchain/commit/f8931aed1b2e6af886375a92779af8a1d0d0a2e0">#f8931ae</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Add general CLI info actions (<a href="https://github.com/deltabox-studio/toolchain/commit/f8931ae">#f8931ae</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Add Show CLI help message (dbx -H), Show CLI version (dbx --version) and Show VS Code Extension version (dbx version --json) to the command palette and the Actions view's General group.
 
@@ -912,7 +980,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Run manual actions in a reusable terminal (<a href="https://github.com/deltabox-studio/toolchain/commit/3cfc2f6e99cafd6979817cf5b9a51629f00dc67f">#3cfc2f6</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Run manual actions in a reusable terminal (<a href="https://github.com/deltabox-studio/toolchain/commit/3cfc2f6">#3cfc2f6</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Run manual CLI actions in a reusable deltabox toolchain terminal so the resolved command (including prompt-derived flags) and its output are visible immediately, while preserving exit codes and the action notification's cancellation. Keep background auto-sync and internal graph refreshes on the quiet output-channel path.
 
@@ -922,7 +990,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Show the detected package manager in the Home status (<a href="https://github.com/deltabox-studio/toolchain/commit/e3edd837b0921f022288651ba995f1b83a9aca60">#e3edd83</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Show the detected package manager in the Home status (<a href="https://github.com/deltabox-studio/toolchain/commit/e3edd83">#e3edd83</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Use the project graph value when present and fall back to the root package.json packageManager field or lockfiles, so the Ready card still shows the detected manager when the graph is missing or stale. Keep the value visible with a non-wrapping status meta.
 
@@ -932,7 +1000,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Show cancellable notifications for actions (<a href="https://github.com/deltabox-studio/toolchain/commit/2d7540331688d0caccc456a68e30dd5687d11b6b">#2d75403</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Show cancellable notifications for actions (<a href="https://github.com/deltabox-studio/toolchain/commit/2d75403">#2d75403</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Show a cancellable notification with the action name, description and resolved prompt values while an Actions tree/palette action runs. Cancel aborts the CLI child, stops follow-up commands, suppresses the cancellation failure, and only one action runs at a time. Add deltabox.toolchain.showActionNotifications (default true).
 
@@ -944,7 +1012,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Fold descriptions into commit collapsibles (<a href="https://github.com/deltabox-studio/toolchain/commit/45481bb39a35de3e69c9c39672d18ccc6376751a">#45481bb</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Fold descriptions into commit collapsibles (<a href="https://github.com/deltabox-studio/toolchain/commit/45481bb">#45481bb</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Render a commit with a description as an HTML list item whose summary is the commit line and whose body is the description. This removes the separate See more/See description accordion, keeps inline Markdown/links in the summary, and round-trips the new HTML items through --format-only.
 
@@ -961,7 +1029,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Hide spawned console windows (<a href="https://github.com/deltabox-studio/toolchain/commit/72c218926cc2aa15ee1ea5f6ad1916c1565827c4">#72c2189</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Hide spawned console windows (<a href="https://github.com/deltabox-studio/toolchain/commit/72c2189">#72c2189</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - The dev-manifest beforeSync hook shells out to yarn while the extension host runs the CLI. With inherited stdio and no windowsHide, Windows could create a console window for that helper, which looked like a random terminal popping up when the Dev extension manifest message appeared. Hide both the helper's and every spawned CLI child's console window.
 
@@ -971,7 +1039,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Render the project menu as a portal (<a href="https://github.com/deltabox-studio/toolchain/commit/c5bed8c289266d4c59bdecb973e37878f4250fba">#c5bed8c</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Render the project menu as a portal (<a href="https://github.com/deltabox-studio/toolchain/commit/c5bed8c">#c5bed8c</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - The project card has overflow hidden (and the collapsed list clips too), so the per-card menu was cut off at the card boundary. Use one fixed-position menu attached to the document body, placed from the trigger button and flipped above when it would overflow the viewport.
 
@@ -983,7 +1051,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Drop signal listeners added by config imports (<a href="https://github.com/deltabox-studio/toolchain/commit/28a0e3c6266fd05eed75c56ff6da0e66d1f863a0">#28a0e3c</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Drop signal listeners added by config imports (<a href="https://github.com/deltabox-studio/toolchain/commit/28a0e3c">#28a0e3c</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Vite's config loader registers SIGINT/SIGTERM/SIGHUP handlers per imported module instance, and tsx gives every config import a fresh namespace. A recursive sync/check loads one config per project, tripping Node's max-listeners warning. Remove only the listeners added during each config import; the process keeps its own handlers.
 
@@ -1000,7 +1068,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 <ul>
 <li>
 <details>
-<summary>Reformat existing changelogs (<a href="https://github.com/deltabox-studio/toolchain/commit/774df20122d105534ce09f6de7d0e90d180a08ae">#774df20</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Reformat existing changelogs (<a href="https://github.com/deltabox-studio/toolchain/commit/774df20">#774df20</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Apply the commit-item details format to every existing CHANGELOG.md with the new --format-only formatter.
 
@@ -2487,7 +2555,69 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 - chore(deps): bump the minor-and-patch group across 1 directory with 59 updates
 - Bumps the minor-and-patch group with 59 updates in the / directory:
-- | Package | From | To | | --- | --- | --- | | [@commitlint/cli](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/cli) | `21.2.3` | `21.2.4` | | [@commitlint/config-conventional](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/config-conventional) | `21.2.3` | `21.2.4` | | [@types/vscode](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/HEAD/types/vscode) | `1.140.0` | `1.146.0` | | [vitepress-plugin-group-icons](https://github.com/yuyinws/vitepress-plugin-group-icons) | `1.8.1` | `1.8.2` | | [vitepress-plugin-llms](https://github.com/okineadev/vitepress-plugin-llms) | `1.14.0` | `1.15.0` | | [@babel/helper-string-parser](https://github.com/babel/babel/tree/HEAD/packages/babel-helper-string-parser) | `7.29.7` | `7.29.14` | | [@babel/parser](https://github.com/babel/babel/tree/HEAD/packages/babel-parser) | `7.29.9` | `7.29.14` | | [@babel/runtime](https://github.com/babel/babel/tree/HEAD/packages/babel-runtime) | `7.29.10` | `7.29.14` | | [@babel/types](https://github.com/babel/babel/tree/HEAD/packages/babel-types) | `7.29.8` | `7.29.14` | | [@clack/prompts](https://github.com/bombshell-dev/clack/tree/HEAD/packages/prompts) | `1.8.1` | `1.9.0` | | [@commitlint/ensure](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/ensure) | `21.2.3` | `21.2.4` | | [@commitlint/lint](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/lint) | `21.2.3` | `21.2.4` | | [@commitlint/load](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/load) | `21.2.3` | `21.2.4` | | [@commitlint/rules](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/rules) | `21.2.3` | `21.2.4` | | [@conventional-changelog/template](https://github.com/conventional-changelog/conventional-changelog/tree/HEAD/packages/template) | `1.4.0` | `1.4.1` | | [@eslint-community/regexpp](https://github.com/eslint-community/regexpp) | `4.12.2` | `4.12.3` | | [@eslint/config-array](https://github.com/eslint/rewrite/tree/HEAD/packages/config-array) | `0.23.5` | `0.23.6` | | [@fastify/deepmerge](https://github.com/fastify/deepmerge) | `3.2.2` | `3.2.4` | | [@fastify/fast-json-stringify-compiler](https://github.com/fastify/fast-json-stringify-compiler) | `5.1.1` | `5.2.0` | | [@fastify/forwarded](https://github.com/fastify/forwarded) | `3.1.1` | `3.1.2` | | [@fastify/proxy-addr](https://github.com/fastify/proxy-addr) | `5.1.2` | `5.1.3` | | [@iconify-json/logos](https://github.com/iconify/icon-sets) | `1.2.17` | `1.2.20` | | [@iconify-json/vscode-icons](https://github.com/iconify/icon-sets) | `1.2.93` | `1.2.99` | | [@jridgewell/resolve-uri](https://github.com/jridgewell/resolve-uri) | `3.1.2` | `3.1.3` | | [@rolldown/pluginutils](https://github.com/rolldown/plugins/tree/HEAD/packages/pluginutils) | `1.0.1` | `1.1.1` | | [@shikijs/vscode-textmate](https://github.com/shikijs/vscode-textmate) | `10.0.2` | `10.1.0` | | [@types/lodash](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/HEAD/types/lodash) | `4.17.26` | `4.17.27` | | [brace-expansion](https://github.com/juliangruber/brace-expansion) | `1.1.21` | `1.1.22` | | [conventional-commits-parser](https://github.com/conventional-changelog/conventional-changelog/tree/HEAD/packages/conventional-commits-parser) | `7.1.3` | `7.1.4` | | [cookie](https://github.com/jshttp/cookie) | `2.0.1` | `2.0.2` | | [dotenv](https://github.com/motdotla/dotenv) | `18.0.7` | `18.0.10` | | [enhanced-resolve](https://github.com/webpack/enhanced-resolve) | `5.26.0` | `5.27.0` | | [es-toolkit](https://github.com/toss/es-toolkit) | `1.52.0` | `1.53.2` | | [fast-json-stringify](https://github.com/fastify/fast-json-stringify) | `7.1.0` | `7.3.6` | | [fast-uri](https://github.com/fastify/fast-uri) | `3.1.8` | `3.1.9` | | [fastify](https://github.com/fastify/fastify) | `5.12.5` | `5.12.8` | | [find-my-way](https://github.com/delvedor/find-my-way) | `9.10.0` | `9.10.1` | | [graceful-fs](https://github.com/isaacs/node-graceful-fs) | `4.2.11` | `4.2.12` | | [is-core-module](https://github.com/inspect-js/is-core-module) | `2.17.0` | `2.18.0` | | [jiti](https://github.com/unjs/jiti) | `2.6.1` | `2.7.0` | | [light-my-request](https://github.com/fastify/light-my-request) | `6.8.0` | `6.8.1` | | [mdast-util-to-hast](https://github.com/syntax-tree/mdast-util-to-hast) | `13.2.1` | `13.2.2` | | [mdast-util-to-markdown](https://github.com/syntax-tree/mdast-util-to-markdown) | `2.2.0` | `2.2.3` | | [postcss](https://github.com/postcss/postcss) | `8.5.29` | `8.5.33` | | [ret](https://github.com/fent/ret.js) | `0.5.0` | `0.5.1` | | [semver](https://github.com/npm/node-semver) | `6.3.1` | `6.3.2` | | [sisteransi](https://github.com/terkelg/sisteransi) | `1.0.5` | `2.0.0` | | [tabbable](https://github.com/focus-trap/tabbable) | `6.5.0` | `6.5.2` | | [tapable](https://github.com/webpack/tapable) | `2.3.3` | `2.3.4` | | [tar](https://github.com/isaacs/node-tar) | `7.5.22` | `7.5.23` | | [thread-stream](https://github.com/mcollina/thread-stream) | `4.2.0` | `4.2.1` | | [undici](https://github.com/nodejs/undici) | `8.11.2` | `8.12.4` | | [unist-util-visit-parents](https://github.com/syntax-tree/unist-util-visit-parents) | `6.0.2` | `6.1.0` | | [unist-util-visit](https://github.com/syntax-tree/unist-util-visit) | `5.1.0` | `5.2.0` | | [vfile-message](https://github.com/vfile/vfile-message) | `4.0.3` | `4.0.4` | | [vue-tsc](https://github.com/vuejs/language-tools/tree/HEAD/packages/tsc) | `3.3.13` | `3.3.14` | | [vue](https://github.com/vuejs/core) | `3.5.44` | `3.5.45` | | [ws](https://github.com/websockets/ws) | `8.22.0` | `8.23.0` | | [zod](https://github.com/colinhacks/zod) | `4.6.5` | `4.6.7` |
+
+| Package | From | To |
+| --- | --- | --- |
+| [@commitlint/cli](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/cli) | `21.2.3` | `21.2.4` |
+| [@commitlint/config-conventional](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/config-conventional) | `21.2.3` | `21.2.4` |
+| [@types/vscode](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/HEAD/types/vscode) | `1.140.0` | `1.146.0` |
+| [vitepress-plugin-group-icons](https://github.com/yuyinws/vitepress-plugin-group-icons) | `1.8.1` | `1.8.2` |
+| [vitepress-plugin-llms](https://github.com/okineadev/vitepress-plugin-llms) | `1.14.0` | `1.15.0` |
+| [@babel/helper-string-parser](https://github.com/babel/babel/tree/HEAD/packages/babel-helper-string-parser) | `7.29.7` | `7.29.14` |
+| [@babel/parser](https://github.com/babel/babel/tree/HEAD/packages/babel-parser) | `7.29.9` | `7.29.14` |
+| [@babel/runtime](https://github.com/babel/babel/tree/HEAD/packages/babel-runtime) | `7.29.10` | `7.29.14` |
+| [@babel/types](https://github.com/babel/babel/tree/HEAD/packages/babel-types) | `7.29.8` | `7.29.14` |
+| [@clack/prompts](https://github.com/bombshell-dev/clack/tree/HEAD/packages/prompts) | `1.8.1` | `1.9.0` |
+| [@commitlint/ensure](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/ensure) | `21.2.3` | `21.2.4` |
+| [@commitlint/lint](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/lint) | `21.2.3` | `21.2.4` |
+| [@commitlint/load](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/load) | `21.2.3` | `21.2.4` |
+| [@commitlint/rules](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/rules) | `21.2.3` | `21.2.4` |
+| [@conventional-changelog/template](https://github.com/conventional-changelog/conventional-changelog/tree/HEAD/packages/template) | `1.4.0` | `1.4.1` |
+| [@eslint-community/regexpp](https://github.com/eslint-community/regexpp) | `4.12.2` | `4.12.3` |
+| [@eslint/config-array](https://github.com/eslint/rewrite/tree/HEAD/packages/config-array) | `0.23.5` | `0.23.6` |
+| [@fastify/deepmerge](https://github.com/fastify/deepmerge) | `3.2.2` | `3.2.4` |
+| [@fastify/fast-json-stringify-compiler](https://github.com/fastify/fast-json-stringify-compiler) | `5.1.1` | `5.2.0` |
+| [@fastify/forwarded](https://github.com/fastify/forwarded) | `3.1.1` | `3.1.2` |
+| [@fastify/proxy-addr](https://github.com/fastify/proxy-addr) | `5.1.2` | `5.1.3` |
+| [@iconify-json/logos](https://github.com/iconify/icon-sets) | `1.2.17` | `1.2.20` |
+| [@iconify-json/vscode-icons](https://github.com/iconify/icon-sets) | `1.2.93` | `1.2.99` |
+| [@jridgewell/resolve-uri](https://github.com/jridgewell/resolve-uri) | `3.1.2` | `3.1.3` |
+| [@rolldown/pluginutils](https://github.com/rolldown/plugins/tree/HEAD/packages/pluginutils) | `1.0.1` | `1.1.1` |
+| [@shikijs/vscode-textmate](https://github.com/shikijs/vscode-textmate) | `10.0.2` | `10.1.0` |
+| [@types/lodash](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/HEAD/types/lodash) | `4.17.26` | `4.17.27` |
+| [brace-expansion](https://github.com/juliangruber/brace-expansion) | `1.1.21` | `1.1.22` |
+| [conventional-commits-parser](https://github.com/conventional-changelog/conventional-changelog/tree/HEAD/packages/conventional-commits-parser) | `7.1.3` | `7.1.4` |
+| [cookie](https://github.com/jshttp/cookie) | `2.0.1` | `2.0.2` |
+| [dotenv](https://github.com/motdotla/dotenv) | `18.0.7` | `18.0.10` |
+| [enhanced-resolve](https://github.com/webpack/enhanced-resolve) | `5.26.0` | `5.27.0` |
+| [es-toolkit](https://github.com/toss/es-toolkit) | `1.52.0` | `1.53.2` |
+| [fast-json-stringify](https://github.com/fastify/fast-json-stringify) | `7.1.0` | `7.3.6` |
+| [fast-uri](https://github.com/fastify/fast-uri) | `3.1.8` | `3.1.9` |
+| [fastify](https://github.com/fastify/fastify) | `5.12.5` | `5.12.8` |
+| [find-my-way](https://github.com/delvedor/find-my-way) | `9.10.0` | `9.10.1` |
+| [graceful-fs](https://github.com/isaacs/node-graceful-fs) | `4.2.11` | `4.2.12` |
+| [is-core-module](https://github.com/inspect-js/is-core-module) | `2.17.0` | `2.18.0` |
+| [jiti](https://github.com/unjs/jiti) | `2.6.1` | `2.7.0` |
+| [light-my-request](https://github.com/fastify/light-my-request) | `6.8.0` | `6.8.1` |
+| [mdast-util-to-hast](https://github.com/syntax-tree/mdast-util-to-hast) | `13.2.1` | `13.2.2` |
+| [mdast-util-to-markdown](https://github.com/syntax-tree/mdast-util-to-markdown) | `2.2.0` | `2.2.3` |
+| [postcss](https://github.com/postcss/postcss) | `8.5.29` | `8.5.33` |
+| [ret](https://github.com/fent/ret.js) | `0.5.0` | `0.5.1` |
+| [semver](https://github.com/npm/node-semver) | `6.3.1` | `6.3.2` |
+| [sisteransi](https://github.com/terkelg/sisteransi) | `1.0.5` | `2.0.0` |
+| [tabbable](https://github.com/focus-trap/tabbable) | `6.5.0` | `6.5.2` |
+| [tapable](https://github.com/webpack/tapable) | `2.3.3` | `2.3.4` |
+| [tar](https://github.com/isaacs/node-tar) | `7.5.22` | `7.5.23` |
+| [thread-stream](https://github.com/mcollina/thread-stream) | `4.2.0` | `4.2.1` |
+| [undici](https://github.com/nodejs/undici) | `8.11.2` | `8.12.4` |
+| [unist-util-visit-parents](https://github.com/syntax-tree/unist-util-visit-parents) | `6.0.2` | `6.1.0` |
+| [unist-util-visit](https://github.com/syntax-tree/unist-util-visit) | `5.1.0` | `5.2.0` |
+| [vfile-message](https://github.com/vfile/vfile-message) | `4.0.3` | `4.0.4` |
+| [vue-tsc](https://github.com/vuejs/language-tools/tree/HEAD/packages/tsc) | `3.3.13` | `3.3.14` |
+| [vue](https://github.com/vuejs/core) | `3.5.44` | `3.5.45` |
+| [ws](https://github.com/websockets/ws) | `8.22.0` | `8.23.0` |
+| [zod](https://github.com/colinhacks/zod) | `4.6.5` | `4.6.7` |
+
 - Updates `@commitlint/cli` from 21.2.3 to 21.2.4
 - [Release notes](https://github.com/conventional-changelog/commitlint/releases)
 - [Changelog](https://github.com/conventional-changelog/commitlint/blob/master/@commitlint/cli/CHANGELOG.md)
@@ -3494,6 +3624,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </details>
 </li>
 </ul>
+
 - Add self-contained vendor types and `tsconfig` auto/`rewriteAlias` schemas ([#31c47a9](https://github.com/deltabox-studio/toolchain/commit/31c47a9) by [T0chi](https://github.com/T0chi))
 
 #### Changelog
@@ -3687,6 +3818,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </details>
 </li>
 </ul>
+
 - Refresh `llms-full.txt` ([#e075ff1](https://github.com/deltabox-studio/toolchain/commit/e075ff1) by [T0chi](https://github.com/T0chi))
 <ul>
 <li>
@@ -4454,6 +4586,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </details>
 </li>
 </ul>
+
 - Support metadata annotations in generated output ([#1417bb2](https://github.com/deltabox-studio/toolchain/commit/1417bb2) by [T0chi](https://github.com/T0chi))
 - Add fmt/lint sections and manual changelog config ([#16000e5](https://github.com/deltabox-studio/toolchain/commit/16000e5) by [T0chi](https://github.com/T0chi))
 - Inherit shared sections and add fmt/lint defaults ([#94add6f](https://github.com/deltabox-studio/toolchain/commit/94add6f) by [T0chi](https://github.com/T0chi))
@@ -4518,6 +4651,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </details>
 </li>
 </ul>
+
 - Add extension settings link to Home ([#f39cb35](https://github.com/deltabox-studio/toolchain/commit/f39cb35) by [T0chi](https://github.com/T0chi))
 - Add Select dbx version to the Home More actions ([#13ef688](https://github.com/deltabox-studio/toolchain/commit/13ef688) by [T0chi](https://github.com/T0chi))
 <ul>
@@ -4884,6 +5018,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </details>
 </li>
 </ul>
+
 - Use the default provider registry path and clarify template docs ([#017cfe6](https://github.com/deltabox-studio/toolchain/commit/017cfe6) by [T0chi](https://github.com/T0chi))
 
 #### Tsconfig
@@ -5001,6 +5136,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </details>
 </li>
 </ul>
+
 - Update README highlights and regenerate LLM docs ([#6380770](https://github.com/deltabox-studio/toolchain/commit/6380770) by [T0chi](https://github.com/T0chi))
 <ul>
 <li>
@@ -5094,6 +5230,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </details>
 </li>
 </ul>
+
 - Cover provider search paths, registry policy and remote sources ([#91a5859](https://github.com/deltabox-studio/toolchain/commit/91a5859) by [T0chi](https://github.com/T0chi))
 
 </details>
@@ -5273,6 +5410,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </details>
 </li>
 </ul>
+
 - Rename the "LLM context files" page to "LLMs" ([#9a9e8c7](https://github.com/deltabox-studio/toolchain/commit/9a9e8c7) by [T0chi](https://github.com/T0chi))
 
 </details>
@@ -6742,6 +6880,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </details>
 </li>
 </ul>
+
 - Update description and tags ([#64b64aa](https://github.com/deltabox-studio/toolchain/commit/64b64aa) by [T0chi](https://github.com/T0chi))
 
 </details>
@@ -6796,6 +6935,7 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </details>
 </li>
 </ul>
+
 - Update vscode extension preview ([#fd90dda](https://github.com/deltabox-studio/toolchain/commit/fd90dda) by [T0chi](https://github.com/T0chi))
 
 </details>

@@ -687,6 +687,14 @@ function normalizeDetailsSpacing(text: string): string {
         ) {
             out.push('');
         }
+        if (
+            line.trim() === '</ul>' &&
+            index + 1 < lines.length &&
+            lines[index + 1]!.trim() !== '' &&
+            !(nextTrim ?? '').startsWith('<')
+        ) {
+            out.push('');
+        }
     }
     return out.join('\n').replace(/\n{3,}/g, '\n\n');
 }

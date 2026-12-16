@@ -16,6 +16,7 @@ import {
     isMarkdownTable,
     parseCcSubject,
     renderGroups,
+    ruleTitle,
 } from './format.js';
 import { bulletHash, deriveVersionDate, readCommit, repoSlug } from './git.js';
 import {
@@ -145,6 +146,8 @@ export function parseExistingChangelog(content: string): ExistingEntry[] {
     let phase: 'intro' | 'body' | 'outro' = 'intro';
     const intro: string[] = [];
     const outro: string[] = [];
+    let currentGroup: string | undefined;
+    let currentScope: string | undefined;
     for (const line of normalizeHtmlCommitItems(content).split('\n')) {
         const heading = VERSION_SUMMARY.exec(line) ?? VERSION_HEADING.exec(line);
         if (heading) {
@@ -156,6 +159,8 @@ export function parseExistingChangelog(content: string): ExistingEntry[] {
                 version: heading[1]!,
                 bullets: [],
                 bodies: [],
+                groups: [],
+                scopes: [],
                 ...(heading[2]?.trim() ? { date: heading[2].trim() } : {}),
             };
             entries.push(current);
@@ -164,6 +169,8 @@ export function parseExistingChangelog(content: string): ExistingEntry[] {
             phase = 'intro';
             intro.length = 0;
             outro.length = 0;
+            currentGroup = undefined;
+            currentScope = undefined;
             continue;
         }
         if (/^##\s+/.test(line)) {
@@ -175,6 +182,17 @@ export function parseExistingChangelog(content: string): ExistingEntry[] {
             continue;
         }
         if (!current) continue;
+        const summary = /^<summary>([\s\S]*)<\/summary>$/i.exec(line.trim());
+        if (summary) {
+            const title = htmlSummaryToMarkdown(summary[1]!).replace(/\*\*/g, '').trim();
+            // Body/text wrappers are not commit groups; keep them out of the
+            // group context used when an original commit cannot be resolved.
+            if (title && !/^(?:release notes|intro|outro|footer)$/i.test(title)) {
+                currentGroup = title;
+                currentScope = undefined;
+            }
+            continue;
+        }
         // Generated `<details>`/`<summary>` scaffolding (section, body or
         // description wrappers) is re-rendered from its contents on every
         // `--format-only` run; treating it as intro/outro prose would nest a
@@ -214,9 +232,13 @@ export function parseExistingChangelog(content: string): ExistingEntry[] {
             collectingBody = false;
             continue;
         }
-        // Scope headings (`#### Core`) are regenerated from the commits, so
-        // drop them instead of leaking them into the entry outro.
-        if (/^####\s+/.test(line)) continue;
+        // Scope headings (`#### Core`) are regenerated from the commits, but
+        // keep them as fallback context for bullets whose commit is missing.
+        if (/^####\s+/.test(line)) {
+            const title = line.replace(/^####\s+/, '').trim();
+            currentScope = title ? title.charAt(0).toLowerCase() + title.slice(1) : undefined;
+            continue;
+        }
         if (inPackageChanges) continue;
         // Standalone prose in the body (eg. the `--outro` paragraph) is not a
         // commit bullet; keep it instead of dropping it on the next reformat.
@@ -227,6 +249,8 @@ export function parseExistingChangelog(content: string): ExistingEntry[] {
         if (/^[-*+]\s+/.test(line)) {
             current.bullets.push(line);
             current.bodies!.push([]);
+            current.groups!.push(currentGroup);
+            current.scopes!.push(currentScope);
             collectingBody = true;
             continue;
         }
@@ -305,6 +329,51 @@ function parseExistingBody(lines: string[]): string[][] {
     return paragraphs;
 }
 
+const DEFAULT_GROUP_TYPES = new Map(
+    [
+        'breaking',
+        'feat',
+        'fix',
+        'perf',
+        'refactor',
+        'docs',
+        'style',
+        'test',
+        'build',
+        'ci',
+        'chore',
+        'revert',
+    ].map(type => [ruleTitle(type).toLowerCase(), type] as const)
+);
+
+/** Map existing group titles back to CC types when commits are unavailable. */
+function groupTitleTypes(groups?: ChangelogGroupsSetting): Map<string, string> {
+    const map = new Map(DEFAULT_GROUP_TYPES);
+    if (!groups || typeof groups === 'function') return map;
+    const add = (type: string, title: unknown): void => {
+        if (typeof title !== 'string' || !title.trim()) return;
+        map.set(title.trim().toLowerCase(), type.toLowerCase());
+    };
+    if (Array.isArray(groups)) {
+        for (const entry of groups) {
+            if (typeof entry === 'string') add(entry, ruleTitle(entry));
+            else if (entry && typeof entry === 'object' && entry.type) add(entry.type, entry.title);
+        }
+        return map;
+    }
+    for (const [type, value] of Object.entries(groups)) {
+        if (value === false) continue;
+        if (value === true || value === undefined || value === null) {
+            add(type, ruleTitle(type));
+        } else if (typeof value === 'string') {
+            add(type, value);
+        } else if (value && typeof value === 'object' && 'title' in value) {
+            add(type, value.title);
+        }
+    }
+    return map;
+}
+
 /** Regroup an existing (flat) entry's bullets into the grouped format. */
 function reformatEntry(
     entry: ExistingEntry,
@@ -318,6 +387,7 @@ function reformatEntry(
 ): string {
     const resolved = resolveDetails(detailsValue, release);
     const details = resolved.lifecycle === 'before' ? resolved : undefined;
+    const groupTypes = groupTitleTypes(groups);
     const items: GroupedItem[] = [];
     for (const [index, line] of entry.bullets.entries()) {
         const stripped = line.replace(/^[-*+]\s+/, '');
@@ -334,7 +404,19 @@ function reformatEntry(
         // original commit is only used for grouping/breaking detection (and as
         // a fallback when the bullet has no subject of its own).
         const existing = parseCcSubject(withoutSuffix.replace(/\*\*/g, ''));
-        const parsed = original ? parseCcSubject(original.subject) : existing;
+        let parsed = original ? parseCcSubject(original.subject) : existing;
+        if (!original) {
+            // Old commits may no longer be reachable by the hash in the
+            // changelog. Preserve the existing group/scope context so a
+            // reformat does not collapse them into Chores/Other changes.
+            const groupType = groupTypes.get((entry.groups?.[index] ?? '').toLowerCase());
+            const scope = entry.scopes?.[index];
+            parsed = {
+                ...parsed,
+                ...(groupType ? { type: groupType } : {}),
+                ...(scope ? { scope } : {}),
+            };
+        }
         const subject = formatLine(
             escapeMarkdownHtml(capitalize(existing.rest.trim() || parsed.rest)),
             repo
