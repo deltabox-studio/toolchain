@@ -1,8 +1,22 @@
 # Changelog
 
-## 3.1.8 (December 2026)
+## 3.1.9 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Changelog
+- Reformat existing changelog entries ([#f76f37b](https://github.com/deltabox-studio/toolchain/commit/f76f37b) by [T0chi](https://github.com/T0chi))
+- Preserve existing groups when commits are unavailable ([#f0fba3e](https://github.com/deltabox-studio/toolchain/commit/f0fba3e) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.1.8 (December 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -11,9 +25,6 @@
 - Separate collapsed commits from following markdown ([#c55f1aa](https://github.com/deltabox-studio/toolchain/commit/c55f1aa) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.1.7 (December 2026)
 
@@ -35,7 +46,6 @@
 
 </details>
 
-
 ## 3.1.5 (December 2026)
 
 <details>
@@ -53,7 +63,6 @@
 
 </details>
 
-
 ## 3.1.4 (December 2026)
 
 <details>
@@ -70,7 +79,6 @@
 - Document nested and negated `vscode` setting patterns ([#68d3f6d](https://github.com/deltabox-studio/toolchain/commit/68d3f6d) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.1.3 (December 2026)
 
@@ -95,7 +103,6 @@
 
 </details>
 
-
 ## 3.1.2 (December 2026)
 
 <details>
@@ -105,7 +112,6 @@
 - Keep collapsed commits inside their `details` section ([#db44681](https://github.com/deltabox-studio/toolchain/commit/db44681) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.1.1 (December 2026)
 
@@ -173,7 +179,6 @@
 - Revert "chore: merge dev into main" ([#f668e4f](https://github.com/deltabox-studio/toolchain/commit/f668e4f) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.1.0 (December 2026)
 
@@ -270,7 +275,6 @@
 - `toolchain-vscode-dev`
   - `@vscode/test-cli` `^0.0.15` → `^0.0.16`
 
-
 ## 3.0.0 (December 2026)
 
 This is a correctness and cleanup release.
@@ -287,7 +291,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - Restore pre-release changelogs for the changelog CI ([#d1aab94](https://github.com/deltabox-studio/toolchain/commit/d1aab94) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.33 (December 2026)
 
@@ -311,7 +314,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 3.0.0-beta.32 (December 2026)
 
 <details>
@@ -330,7 +332,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </ul>
 
 </details>
-
 
 ## 3.0.0-beta.31 (December 2026)
 
@@ -359,7 +360,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 3.0.0-beta.30 (December 2026)
 
 <details>
@@ -378,7 +378,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </ul>
 
 </details>
-
 
 ## 3.0.0-beta.29 (December 2026)
 
@@ -415,7 +414,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </ul>
 
 </details>
-
 
 ## 3.0.0-beta.28 (December 2026)
 
@@ -464,7 +462,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 3.0.0-beta.27 (December 2026)
 
 <details>
@@ -511,7 +508,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </ul>
 
 </details>
-
 
 ## 3.0.0-beta.26 (December 2026)
 
@@ -698,7 +694,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 #### Updated
 - `@deltabox/toolchain`
   - `type-fest` `^5.10.0` → `^6.0.3`
-
 
 ## 3.0.0-beta.25 (December 2026)
 
@@ -966,7 +961,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 3.0.0-beta.24 (December 2026)
 
 <details>
@@ -1083,7 +1077,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </ul>
 
 </details>
-
 
 ## 3.0.0-beta.23 (December 2026)
 
@@ -1821,7 +1814,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - `@deltabox/toolchain-migrate`
   - `glob` `catalog:`
 
-
 ## 3.0.0-beta.22 (November 2026)
 
 <details>
@@ -1830,7 +1822,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - Update domain `toolchain.deltabox.studio` to `toolchain.dbx.studio` ([#966f975](https://github.com/deltabox-studio/toolchain/commit/966f975) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.21 (November 2026)
 
@@ -1850,7 +1841,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </ul>
 
 </details>
-
 
 ## 3.0.0-beta.20 (November 2026)
 
@@ -1873,7 +1863,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - Update skill name ([#004bbf9](https://github.com/deltabox-studio/toolchain/commit/004bbf9) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.19 (November 2026)
 
@@ -2120,7 +2109,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 3.0.0-beta.18 (November 2026)
 
 <details>
@@ -2159,7 +2147,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - Add a release bodies guide under the changelog section ([#e00a44b](https://github.com/deltabox-studio/toolchain/commit/e00a44b) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.17 (November 2026)
 
@@ -2215,7 +2202,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 3.0.0-beta.16 (November 2026)
 
 <details>
@@ -2239,7 +2225,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - `@deltabox/toolchain-docs`
   - `vite` `^6.4.5`
 
-
 ## 3.0.0-beta.15 (November 2026)
 
 <details>
@@ -2254,7 +2239,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 #### Updated
 - `@deltabox/toolchain`
   - `vite-plugin-dbx` `^3.0.0-beta.14` → `^3.0.0-beta.15`
-
 
 ## 3.0.0-beta.14 (November 2026)
 
@@ -2271,7 +2255,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 #### Updated
 - `@deltabox/toolchain`
   - `vite-plugin-dbx` `^3.0.0-beta.13` → `^3.0.0-beta.14`
-
 
 ## 3.0.0-beta.13 (November 2026)
 
@@ -2437,7 +2420,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - `@deltabox/toolchain`
   - `commander` `^14.0.0`
 
-
 ## 3.0.0-beta.12 (November 2026)
 
 <details>
@@ -2463,7 +2445,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 #### Updated
 - `@deltabox/toolchain`
   - `vite-plugin-dbx` `^3.0.0-beta.11` → `^3.0.0-beta.12`
-
 
 ## 3.0.0-beta.11 (November 2026)
 
@@ -2513,7 +2494,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - `@deltabox/toolchain`
   - `vite-plugin-dbx` `^3.0.0-beta.10` → `^3.0.0-beta.11`
 
-
 ## 3.0.0-beta.10 (November 2026)
 
 <details>
@@ -2539,7 +2519,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - `@deltabox/toolchain`
   - `vite-plugin-dbx` `^3.0.0-beta.9` → `^3.0.0-beta.10`
 
-
 ## 3.0.0-beta.9 (November 2026)
 
 <details>
@@ -2562,7 +2541,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 #### Updated
 - `@deltabox/toolchain`
   - `vite-plugin-dbx` `^3.0.0-beta.8` → `^3.0.0-beta.9`
-
 
 ## 3.0.0-beta.8 (November 2026)
 
@@ -2923,7 +2901,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
   - `vitepress-plugin-group-icons` `^1.8.1` → `^1.8.2`
   - `vitepress-plugin-llms` `^1.14.0` → `^1.15.0`
 
-
 ## 3.0.0-beta.7 (November 2026)
 
 <details>
@@ -2983,7 +2960,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - `@deltabox/toolchain-docs`
   - `vite` `^5.4.14` → `^6.4.5`
 
-
 ## 3.0.0-beta.6 (November 2026)
 
 <details>
@@ -2998,7 +2974,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 #### Updated
 - `@deltabox/toolchain`
   - `vite-plugin-dbx` `^3.0.0-beta.5` → `^3.0.0-beta.6`
-
 
 ## 3.0.0-beta.5 (November 2026)
 
@@ -3015,7 +2990,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 #### Updated
 - `@deltabox/toolchain`
   - `vite-plugin-dbx` `^3.0.0-beta.4` → `^3.0.0-beta.5`
-
 
 ## 3.0.0-beta.4 (November 2026)
 
@@ -3055,7 +3029,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - `@deltabox/toolchain`
   - `vite-plugin-dbx` `^3.0.0-beta.3` → `^3.0.0-beta.4`
 
-
 ## 3.0.0-beta.3 (November 2026)
 
 <details>
@@ -3081,7 +3054,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - `@deltabox/toolchain`
   - `vite-plugin-dbx` `^3.0.0-beta.1` → `^3.0.0-beta.3`
 
-
 ## 3.0.0-beta.2 (November 2026)
 
 <details>
@@ -3098,7 +3070,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - `@deltabox/toolchain`
   - `vite-plugin-dbx` `^2.6.1` → `^3.0.0-beta.1`
 
-
 ## 3.0.0-beta.1 (November 2026)
 
 <details>
@@ -3108,7 +3079,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - Load build configs on a clean checkout ([#22812b8](https://github.com/deltabox-studio/toolchain/commit/22812b8) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.0 (November 2026)
 
@@ -3594,7 +3564,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
   - `vite` `catalog:`
   - `vitest` `catalog:`
 
-
 ## 2.6.1 (November 2026)
 
 <details>
@@ -3616,7 +3585,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 2.6.0 (November 2026)
 
 <details>
@@ -3636,7 +3604,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </ul>
 
 </details>
-
 
 ## 2.5.0 (November 2026)
 
@@ -3933,7 +3900,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - `toolchain-vscode`
   - `vite` `catalog:`
 
-
 ## 2.4.0 (November 2026)
 
 <details>
@@ -4066,7 +4032,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - `@deltabox/toolchain-project`
   - `@clack/prompts` `catalog:`
 
-
 ## 2.3.4 (November 2026)
 
 <details>
@@ -4085,7 +4050,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </ul>
 
 </details>
-
 
 ## 2.3.3 (November 2026)
 
@@ -4123,7 +4087,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 2.3.2 (November 2026)
 
 <details>
@@ -4142,7 +4105,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </ul>
 
 </details>
-
 
 ## 2.3.1 (November 2026)
 
@@ -4232,7 +4194,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </ul>
 
 </details>
-
 
 ## 2.3.0 (November 2026)
 
@@ -4355,7 +4316,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
   - `eslint` `catalog:`
   - `prettier` `catalog:`
 
-
 ## 2.2.0 (November 2026)
 
 <details>
@@ -4400,7 +4360,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
   - `@vscode/test-cli` `^0.0.15`
   - `@vscode/test-electron` `^3.1.0`
 
-
 ## 2.1.3 (November 2026)
 
 <details>
@@ -4420,7 +4379,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 2.1.2 (November 2026)
 
 <details>
@@ -4430,7 +4388,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - Align Home action icons with provider commands ([#05fd6c8](https://github.com/deltabox-studio/toolchain/commit/05fd6c8) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 2.1.1 (October 2026)
 
@@ -4451,7 +4408,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 2.1.0 (October 2026)
 
 <details>
@@ -4470,7 +4426,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </ul>
 
 </details>
-
 
 ## 2.0.1 (October 2026)
 
@@ -4536,7 +4491,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 #### Added
 - `@deltabox/toolchain-docs`
   - `vite-plugin-vitepress-auto-sidebar` `^1.7.1`
-
 
 ## 2.0.0 (October 2026)
 
@@ -5324,7 +5278,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - `@deltabox/toolchain-project`
   - `@deltabox/toolchain-biome` `workspace:*`
 
-
 ## 1.11.4 (October 2026)
 
 <details>
@@ -5341,7 +5294,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - Rearranged views order ([#0620097](https://github.com/deltabox-studio/toolchain/commit/0620097) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.11.3 (October 2026)
 
@@ -5378,7 +5330,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 1.11.2 (October 2026)
 
 <details>
@@ -5387,7 +5338,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - Update `README.md` ([#3e7f4e1](https://github.com/deltabox-studio/toolchain/commit/3e7f4e1) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.11.1 (October 2026)
 
@@ -5489,7 +5439,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
   - `vitepress-carbon` `^1.7.0`
   - `vitepress-plugin-group-icons` `^1.8.1`
 
-
 ## 1.11.0 (October 2026)
 
 <details>
@@ -5576,7 +5525,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 1.10.4 (October 2026)
 
 <details>
@@ -5585,7 +5533,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - Removed video preview dimensions ([#322b4b1](https://github.com/deltabox-studio/toolchain/commit/322b4b1) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.10.3 (October 2026)
 
@@ -5629,7 +5576,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 1.10.2 (October 2026)
 
 <details>
@@ -5639,7 +5585,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - Updated extension description & more ([#48993f0](https://github.com/deltabox-studio/toolchain/commit/48993f0) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.10.1 (October 2026)
 
@@ -5662,7 +5607,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </ul>
 
 </details>
-
 
 ## 1.10.0 (October 2026)
 
@@ -5760,7 +5704,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 1.9.2 (October 2026)
 
 <details>
@@ -5769,7 +5712,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - Added `llms` entry to the sidebar ([#098cc7e](https://github.com/deltabox-studio/toolchain/commit/098cc7e) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.9.1 (October 2026)
 
@@ -5789,7 +5731,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </ul>
 
 </details>
-
 
 ## 1.9.0 (October 2026)
 
@@ -5844,7 +5785,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </ul>
 
 </details>
-
 
 ## 1.8.0 (October 2026)
 
@@ -6066,7 +6006,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
   - `@deltabox/toolchain-core` `workspace:*`
   - `glob` `catalog:`
 
-
 ## 1.7.8 (October 2026)
 
 <details>
@@ -6097,7 +6036,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
   - `typescript` `catalog:`
   - `vitest` `catalog:`
 
-
 ## 1.7.7 (October 2026)
 
 <details>
@@ -6107,7 +6045,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - Upload `release-vscode.yml` pipeline ([#3080357](https://github.com/deltabox-studio/toolchain/commit/3080357) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.7.6 (October 2026)
 
@@ -6128,7 +6065,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 1.7.5 (October 2026)
 
 <details>
@@ -6137,7 +6073,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - Revert `extend` value to `tsconfig.base.json` for vscode workspace's `tsconfig.default.json` ([#96e021e](https://github.com/deltabox-studio/toolchain/commit/96e021e) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.7.4 (October 2026)
 
@@ -6148,7 +6083,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - Extending root `tsconfig.json` instead of root `tsconfig.base.json` ([#9aa9669](https://github.com/deltabox-studio/toolchain/commit/9aa9669) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.7.3 (October 2026)
 
@@ -6177,7 +6111,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 1.7.2 (October 2026)
 
 <details>
@@ -6203,7 +6136,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - Remove `azure-pipelines.yml` ([#7965965](https://github.com/deltabox-studio/toolchain/commit/7965965) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.7.1 (October 2026)
 
@@ -6234,7 +6166,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
   - `tsdown` `catalog:`
   - `typescript` `catalog:`
   - `vitest` `catalog:`
-
 
 ## 1.7.0 (October 2026)
 
@@ -6284,7 +6215,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 1.6.1 (October 2026)
 
 <details>
@@ -6303,7 +6233,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </ul>
 
 </details>
-
 
 ## 1.6.0 (October 2026)
 
@@ -6407,7 +6336,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 1.5.0 (October 2026)
 
 <details>
@@ -6426,7 +6354,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </ul>
 
 </details>
-
 
 ## 1.4.1 (October 2026)
 
@@ -6458,7 +6385,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </ul>
 
 </details>
-
 
 ## 1.4.0 (October 2026)
 
@@ -6633,7 +6559,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - `@deltabox/toolchain`
   - `vite-plus` `^1.2.0` → `>=1`
 
-
 ## 1.3.1 (October 2026)
 
 <details>
@@ -6644,7 +6569,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - Update features descriptions ([#e9c0a6d](https://github.com/deltabox-studio/toolchain/commit/e9c0a6d) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.3.0 (October 2026)
 
@@ -6823,7 +6747,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - `@deltabox/toolchain-shared`
   - `picocolors` `catalog:`
 
-
 ## 1.2.8 (October 2026)
 
 <details>
@@ -6842,7 +6765,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 1.2.7 (October 2026)
 
 <details>
@@ -6860,7 +6782,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </ul>
 
 </details>
-
 
 ## 1.2.6 (October 2026)
 
@@ -6898,7 +6819,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 1.2.5 (October 2026)
 
 <details>
@@ -6918,7 +6838,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 1.2.4 (October 2026)
 
 <details>
@@ -6927,7 +6846,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - Update documentation ([#3880aaa](https://github.com/deltabox-studio/toolchain/commit/3880aaa) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.2.3 (October 2026)
 
@@ -6938,7 +6856,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 1.2.2 (October 2026)
 
 <details>
@@ -6947,7 +6864,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - Update config generator documentation ([#8305ef8](https://github.com/deltabox-studio/toolchain/commit/8305ef8) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.2.1 (October 2026)
 
@@ -6968,7 +6884,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - Update description and tags ([#64b64aa](https://github.com/deltabox-studio/toolchain/commit/64b64aa) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.2.0 (October 2026)
 
@@ -7025,7 +6940,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 1.1.24 (October 2026)
 
 <details>
@@ -7035,7 +6949,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 1.1.23 (October 2026)
 
 <details>
@@ -7044,7 +6957,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - Using different logo for the hero ([#552172d](https://github.com/deltabox-studio/toolchain/commit/552172d) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.1.22 (October 2026)
 
@@ -7065,7 +6977,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </ul>
 
 </details>
-
 
 ## 1.1.21 (October 2026)
 
@@ -7102,7 +7013,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 1.1.20 (October 2026)
 
 <details>
@@ -7122,7 +7032,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 1.1.19 (October 2026)
 
 <details>
@@ -7141,7 +7050,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </ul>
 
 </details>
-
 
 ## 1.1.18 (October 2026)
 
@@ -7176,7 +7084,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 1.1.17 (October 2026)
 
 <details>
@@ -7196,7 +7103,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 1.1.16 (October 2026)
 
 <details>
@@ -7207,7 +7113,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 1.1.15 (October 2026)
 
 <details>
@@ -7216,7 +7121,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - Formatted `README.md` ([#4485c48](https://github.com/deltabox-studio/toolchain/commit/4485c48) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.1.14 (October 2026)
 
@@ -7227,7 +7131,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 1.1.13 (October 2026)
 
 <details>
@@ -7237,7 +7140,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 1.1.12 (October 2026)
 
 <details>
@@ -7246,7 +7148,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - Disable npm provenance (unsupported from a private repo) ([#f118193](https://github.com/deltabox-studio/toolchain/commit/f118193) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.1.11 (October 2026)
 
@@ -7267,7 +7168,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 1.1.10 (October 2026)
 
 <details>
@@ -7276,7 +7176,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - Removed unnecessary shields ([#1efbe68](https://github.com/deltabox-studio/toolchain/commit/1efbe68) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.1.9 (October 2026)
 
@@ -7295,7 +7194,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 1.1.8 (October 2026)
 
 <details>
@@ -7304,7 +7202,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - Hide the site title next to the navbar logo ([#c7935ec](https://github.com/deltabox-studio/toolchain/commit/c7935ec) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.1.7 (October 2026)
 
@@ -7315,7 +7212,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 1.1.6 (October 2026)
 
 <details>
@@ -7324,7 +7220,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - Use `box2d.svg` for the navbar/hero logo and `box2d_bg.svg` for the favicon ([#2c7a094](https://github.com/deltabox-studio/toolchain/commit/2c7a094) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.1.5 (October 2026)
 
@@ -7335,7 +7230,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - Bump only the version field and stage only owned files ([#8b14cc9](https://github.com/deltabox-studio/toolchain/commit/8b14cc9) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.1.4 (October 2026)
 
@@ -7353,7 +7247,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 1.1.3 (October 2026)
 
 <details>
@@ -7364,7 +7257,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 1.1.2 (October 2026)
 
 <details>
@@ -7374,7 +7266,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - Fix `CHANGELOG.md` mojibake and add backticks to code refs ([#6b721eb](https://github.com/deltabox-studio/toolchain/commit/6b721eb) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.1.1 (October 2026)
 
@@ -7411,7 +7302,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 1.1.0 (October 2026)
 
 <details>
@@ -7444,7 +7334,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - `@deltabox/toolchain-vite`
   - `vite` `>=5`
 
-
 ## 1.0.8 (October 2026)
 
 <details>
@@ -7463,7 +7352,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 </ul>
 
 </details>
-
 
 ## 1.0.7 (October 2026)
 
@@ -7492,7 +7380,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 1.0.6 (October 2026)
 
 <details>
@@ -7509,7 +7396,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 1.0.5 (October 2026)
 
 <details>
@@ -7518,7 +7404,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - Update tagline ([#e1fa86e](https://github.com/deltabox-studio/toolchain/commit/e1fa86e) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.0.4 (October 2026)
 
@@ -7535,7 +7420,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - Fix grammar in the package description ([#8a199b8](https://github.com/deltabox-studio/toolchain/commit/8a199b8) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.0.3 (October 2026)
 
@@ -7554,7 +7438,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 
 </details>
 
-
 ## 1.0.2 (October 2026)
 
 <details>
@@ -7564,7 +7447,6 @@ Full changelog [here](https://github.com/deltabox-studio/toolchain/blob/main/CHA
 - Update the release workflow reference fixture ([#e7efe0a](https://github.com/deltabox-studio/toolchain/commit/e7efe0a) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 1.0.1 (October 2026)
 

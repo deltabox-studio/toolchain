@@ -1,8 +1,21 @@
 # Changelog
 
-## 3.1.6 (December 2026)
+## 3.1.9 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Changelog
+- Reformat existing changelog entries ([#f76f37b](https://github.com/deltabox-studio/toolchain/commit/f76f37b) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.1.6 (December 2026)
 
 <details>
 <summary>Chores</summary>
@@ -12,9 +25,6 @@
 
 </details>
 
-<!-- release:end -->
-
-
 ## 3.1.2 (December 2026)
 
 <details>
@@ -23,7 +33,6 @@
 - Document nested and negated `vscode` setting patterns ([#68d3f6d](https://github.com/deltabox-studio/toolchain/commit/68d3f6d) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.1.1 (December 2026)
 
@@ -41,7 +50,6 @@
 - Use space-separated `dbx` commands in examples ([#92cc1ee](https://github.com/deltabox-studio/toolchain/commit/92cc1ee) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.1.0 (December 2026)
 
@@ -80,7 +88,6 @@
 
 </details>
 
-
 ## 3.0.0 (December 2026)
 
 <details>
@@ -89,7 +96,6 @@
 - Restore pre-release changelogs for the changelog CI ([#d1aab94](https://github.com/deltabox-studio/toolchain/commit/d1aab94) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.21 (December 2026)
 
@@ -113,7 +119,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.20 (November 2026)
 
 <details>
@@ -133,7 +138,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.19 (December 2026)
 
 <details>
@@ -151,7 +155,6 @@
 </ul>
 
 </details>
-
 
 ## 3.0.0-beta.18 (December 2026)
 
@@ -189,7 +192,6 @@
 </ul>
 
 </details>
-
 
 ## 3.0.0-beta.17 (December 2026)
 
@@ -248,7 +250,6 @@
 </ul>
 
 </details>
-
 
 ## 3.0.0-beta.16 (December 2026)
 
@@ -524,7 +525,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.15 (November 2026)
 
 <details>
@@ -533,7 +533,6 @@
 - Update domain `toolchain.deltabox.studio` to `toolchain.dbx.studio` ([#966f975](https://github.com/deltabox-studio/toolchain/commit/966f975) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.14 (November 2026)
 
@@ -553,7 +552,6 @@
 </ul>
 
 </details>
-
 
 ## 3.0.0-beta.13 (November 2026)
 
@@ -713,7 +711,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.12 (November 2026)
 
 <details>
@@ -749,7 +746,6 @@
 - Add a release bodies guide under the changelog section ([#e00a44b](https://github.com/deltabox-studio/toolchain/commit/e00a44b) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.11 (November 2026)
 
@@ -793,7 +789,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.10 (November 2026)
 
 <details>
@@ -803,7 +798,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.9 (November 2026)
 
 <details>
@@ -812,7 +806,6 @@
 - Clarify vite-plus is a dev dependency ([#b7d5ce6](https://github.com/deltabox-studio/toolchain/commit/b7d5ce6) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.8 (November 2026)
 
@@ -857,7 +850,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.7 (November 2026)
 
 <details>
@@ -868,7 +860,6 @@
 - Update migration guide links ([#b58b9fb](https://github.com/deltabox-studio/toolchain/commit/b58b9fb) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.6 (November 2026)
 
@@ -887,7 +878,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.5 (November 2026)
 
 <details>
@@ -897,7 +887,6 @@
 - Bump setup-vp to v1.22.0 ([#9c32cae](https://github.com/deltabox-studio/toolchain/commit/9c32cae) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.4 (November 2026)
 
@@ -1247,7 +1236,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.3 (November 2026)
 
 <details>
@@ -1299,7 +1287,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.2 (November 2026)
 
 <details>
@@ -1317,7 +1304,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.1 (November 2026)
 
 <details>
@@ -1328,7 +1314,6 @@
 - Add the afterVersion lifecycle hook ([#c927eee](https://github.com/deltabox-studio/toolchain/commit/c927eee) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.0 (November 2026)
 
@@ -1461,7 +1446,6 @@
 
 </details>
 
-
 ## 2.6.1 (November 2026)
 
 <details>
@@ -1483,7 +1467,6 @@
 
 </details>
 
-
 ## 2.6.0 (November 2026)
 
 <details>
@@ -1503,7 +1486,6 @@
 </ul>
 
 </details>
-
 
 ## 2.5.0 (November 2026)
 
@@ -1641,7 +1623,6 @@
 
 </details>
 
-
 ## 2.4.0 (November 2026)
 
 <details>
@@ -1723,7 +1704,6 @@
 </ul>
 
 </details>
-
 
 ## 2.3.0 (November 2026)
 

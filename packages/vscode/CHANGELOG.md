@@ -1,8 +1,21 @@
 # Changelog
 
-## 3.1.6 (December 2026)
+## 3.1.9 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Changelog
+- Reformat existing changelog entries ([#f76f37b](https://github.com/deltabox-studio/toolchain/commit/f76f37b) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.1.6 (December 2026)
 
 <details>
 <summary>Chores</summary>
@@ -11,9 +24,6 @@
 - Unify workspace versions at `3.1.5` ([#31170de](https://github.com/deltabox-studio/toolchain/commit/31170de) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.0.21 (December 2026)
 
@@ -38,7 +48,6 @@
 
 </details>
 
-
 ## 3.0.0 (December 2026)
 
 <details>
@@ -47,7 +56,6 @@
 - Restore pre-release changelogs for the changelog CI ([#d1aab94](https://github.com/deltabox-studio/toolchain/commit/d1aab94) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.19 (December 2026)
 
@@ -71,7 +79,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.18 (December 2026)
 
 <details>
@@ -90,7 +97,6 @@
 </ul>
 
 </details>
-
 
 ## 3.0.0-beta.17 (December 2026)
 
@@ -111,7 +117,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.16 (December 2026)
 
 <details>
@@ -129,7 +134,6 @@
 </ul>
 
 </details>
-
 
 ## 3.0.0-beta.15 (December 2026)
 
@@ -149,7 +153,6 @@
 </ul>
 
 </details>
-
 
 ## 3.0.0-beta.14 (December 2026)
 
@@ -241,7 +244,6 @@
 </ul>
 
 </details>
-
 
 ## 3.0.0-beta.13 (December 2026)
 
@@ -335,7 +337,6 @@
 </ul>
 
 </details>
-
 
 ## 3.0.0-beta.12 (December 2026)
 
@@ -708,7 +709,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.11 (November 2026)
 
 <details>
@@ -717,7 +717,6 @@
 - Update domain `toolchain.deltabox.studio` to `toolchain.dbx.studio` ([#966f975](https://github.com/deltabox-studio/toolchain/commit/966f975) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.10 (November 2026)
 
@@ -750,7 +749,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.9 (November 2026)
 
 <details>
@@ -760,7 +758,6 @@
 - Resolve the workspace dbx plugin without an ESM require race ([#26803a6](https://github.com/deltabox-studio/toolchain/commit/26803a6) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.8 (November 2026)
 
@@ -779,7 +776,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.7 (November 2026)
 
 <details>
@@ -788,7 +784,6 @@
 - Align hooks and monorepo guidance with Vite+ ([#0aadd01](https://github.com/deltabox-studio/toolchain/commit/0aadd01) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.6 (November 2026)
 
@@ -824,7 +819,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.5 (November 2026)
 
 <details>
@@ -837,7 +831,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.4 (November 2026)
 
 <details>
@@ -847,7 +840,6 @@
 - Sync the extension reference ([#9824034](https://github.com/deltabox-studio/toolchain/commit/9824034) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.3 (November 2026)
 
@@ -859,7 +851,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.2 (November 2026)
 
 <details>
@@ -870,7 +861,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.1 (November 2026)
 
 <details>
@@ -880,7 +870,6 @@
 - Load build configs on a clean checkout ([#22812b8](https://github.com/deltabox-studio/toolchain/commit/22812b8) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.0 (November 2026)
 
@@ -945,7 +934,6 @@
 
 </details>
 
-
 ## 2.6.1 (November 2026)
 
 <details>
@@ -966,7 +954,6 @@
 </ul>
 
 </details>
-
 
 ## 2.5.0 (November 2026)
 
@@ -1074,7 +1061,6 @@
 
 </details>
 
-
 ## 2.4.0 (November 2026)
 
 <details>
@@ -1110,7 +1096,6 @@
 
 </details>
 
-
 ## 2.3.2 (November 2026)
 
 <details>
@@ -1129,7 +1114,6 @@
 </ul>
 
 </details>
-
 
 ## 2.3.1 (November 2026)
 
@@ -1173,7 +1157,6 @@
 </ul>
 
 </details>
-
 
 ## 2.3.0 (November 2026)
 

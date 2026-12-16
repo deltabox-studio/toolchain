@@ -1,8 +1,21 @@
 # Changelog
 
-## 3.1.6 (December 2026)
+## 3.1.9 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Changelog
+- Reformat existing changelog entries ([#f76f37b](https://github.com/deltabox-studio/toolchain/commit/f76f37b) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.1.6 (December 2026)
 
 <details>
 <summary>Chores</summary>
@@ -11,9 +24,6 @@
 - Unify workspace versions at `3.1.5` ([#31170de](https://github.com/deltabox-studio/toolchain/commit/31170de) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.0.1 (December 2026)
 
@@ -32,7 +42,6 @@
 
 </details>
 
-
 ## 3.0.0 (December 2026)
 
 <details>
@@ -41,7 +50,6 @@
 - Restore pre-release changelogs for the changelog CI ([#d1aab94](https://github.com/deltabox-studio/toolchain/commit/d1aab94) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.9 (December 2026)
 
@@ -61,7 +69,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.8 (December 2026)
 
 <details>
@@ -80,7 +87,6 @@
 </ul>
 
 </details>
-
 
 ## 3.0.0-beta.7 (December 2026)
 
@@ -102,7 +108,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.6 (December 2026)
 
 <details>
@@ -121,7 +126,6 @@
 </ul>
 
 </details>
-
 
 ## 3.0.0-beta.5 (December 2026)
 
@@ -244,7 +248,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.4 (November 2026)
 
 <details>
@@ -253,7 +256,6 @@
 - Update domain `toolchain.deltabox.studio` to `toolchain.dbx.studio` ([#966f975](https://github.com/deltabox-studio/toolchain/commit/966f975) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.3 (November 2026)
 
@@ -264,7 +266,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.2 (November 2026)
 
 <details>
@@ -274,7 +275,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.1 (November 2026)
 
 <details>
@@ -283,7 +283,6 @@
 - Make the workspace packages private ([#3b3c7d6](https://github.com/deltabox-studio/toolchain/commit/3b3c7d6) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.0 (November 2026)
 

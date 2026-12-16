@@ -1,8 +1,21 @@
 # Changelog
 
-## 3.1.6 (December 2026)
+## 3.1.9 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Changelog
+- Reformat existing changelog entries ([#f76f37b](https://github.com/deltabox-studio/toolchain/commit/f76f37b) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.1.6 (December 2026)
 
 <details>
 <summary>Chores</summary>
@@ -11,9 +24,6 @@
 - Unify workspace versions at `3.1.5` ([#31170de](https://github.com/deltabox-studio/toolchain/commit/31170de) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.0.2 (December 2026)
 
@@ -24,7 +34,6 @@
 - Format the `3.0.0` entries ([#0850256](https://github.com/deltabox-studio/toolchain/commit/0850256) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.1 (December 2026)
 
@@ -43,7 +52,6 @@
 
 </details>
 
-
 ## 3.0.0 (December 2026)
 
 <details>
@@ -52,7 +60,6 @@
 - Restore pre-release changelogs for the changelog CI ([#d1aab94](https://github.com/deltabox-studio/toolchain/commit/d1aab94) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.13 (December 2026)
 
@@ -73,7 +80,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.12 (December 2026)
 
 <details>
@@ -91,7 +97,6 @@
 </ul>
 
 </details>
-
 
 ## 3.0.0-beta.11 (November 2026)
 
@@ -112,7 +117,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.10 (November 2026)
 
 <details>
@@ -132,7 +136,6 @@
 </ul>
 
 </details>
-
 
 ## 3.0.0-beta.9 (December 2026)
 
@@ -169,7 +172,6 @@
 </ul>
 
 </details>
-
 
 ## 3.0.0-beta.8 (December 2026)
 
@@ -327,7 +329,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.7 (November 2026)
 
 <details>
@@ -336,7 +337,6 @@
 - Update domain `toolchain.deltabox.studio` to `toolchain.dbx.studio` ([#966f975](https://github.com/deltabox-studio/toolchain/commit/966f975) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.6 (November 2026)
 
@@ -467,7 +467,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.5 (November 2026)
 
 <details>
@@ -492,7 +491,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.4 (November 2026)
 
 <details>
@@ -502,7 +500,6 @@
 - Preserve markdown key narrowing with typed options ([#0cd420a](https://github.com/deltabox-studio/toolchain/commit/0cd420a) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.3 (November 2026)
 
@@ -553,7 +550,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.2 (November 2026)
 
 <details>
@@ -563,7 +559,6 @@
 
 </details>
 
-
 ## 3.0.0-beta.1 (November 2026)
 
 <details>
@@ -572,7 +567,6 @@
 - Align the READMEs and guides with v3 ([#c6487b8](https://github.com/deltabox-studio/toolchain/commit/c6487b8) by [T0chi](https://github.com/T0chi))
 
 </details>
-
 
 ## 3.0.0-beta.0 (November 2026)
 
@@ -658,7 +652,6 @@
 
 </details>
 
-
 ## 2.6.1 (November 2026)
 
 <details>
@@ -679,7 +672,6 @@
 </ul>
 
 </details>
-
 
 ## 2.5.0 (November 2026)
 
@@ -742,7 +734,6 @@
 
 </details>
 
-
 ## 2.4.0 (November 2026)
 
 <details>
@@ -760,7 +751,6 @@
 </ul>
 
 </details>
-
 
 ## 2.3.1 (November 2026)
 
@@ -804,7 +794,6 @@
 </ul>
 
 </details>
-
 
 ## 2.3.0 (November 2026)
 
