@@ -53,6 +53,10 @@ export interface ExistingEntry {
     bullets: string[];
     /** Nested description lines for each bullet (parallel to `bullets`). */
     bodies?: string[][];
+    /** Existing group title for each bullet (parallel to `bullets`). */
+    groups?: Array<string | undefined>;
+    /** Existing scope heading for each bullet (parallel to `bullets`). */
+    scopes?: Array<string | undefined>;
     /** Text rendered before `<!-- release:start -->`. */
     intro?: string;
     /** Text rendered after `<!-- release:end -->`. */
