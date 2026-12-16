@@ -1,8 +1,21 @@
 # Changelog
 
-## 3.1.7 (December 2026)
+## 3.1.8 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Changelog
+- Separate collapsed commits from following markdown ([#c55f1aa](https://github.com/deltabox-studio/toolchain/commit/c55f1aa) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.1.7 (December 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -11,9 +24,6 @@
 - Stage only existing toolchain manifests ([#6a06e60](https://github.com/deltabox-studio/toolchain/commit/6a06e60) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.1.6 (December 2026)
 
