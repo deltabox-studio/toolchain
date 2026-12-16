@@ -24,6 +24,7 @@
 
 </details>
 
+
 ## 3.1.1 (December 2026)
 
 <details>
@@ -40,6 +41,7 @@
 - Use space-separated `dbx` commands in examples ([#92cc1ee](https://github.com/deltabox-studio/toolchain/commit/92cc1ee) by [T0chi](https://github.com/T0chi))
 
 </details>
+
 
 ## 3.1.0 (December 2026)
 
@@ -78,6 +80,7 @@
 
 </details>
 
+
 ## 3.0.0 (December 2026)
 
 <details>
@@ -86,6 +89,7 @@
 - Restore pre-release changelogs for the changelog CI ([#d1aab94](https://github.com/deltabox-studio/toolchain/commit/d1aab94) by [T0chi](https://github.com/T0chi))
 
 </details>
+
 
 ## 3.0.0-beta.21 (December 2026)
 
@@ -96,7 +100,7 @@
 <ul>
 <li>
 <details>
-<summary>Format action results and respect project dbx versions (<a href="https://github.com/deltabox-studio/toolchain/commit/5c79d2103e60417aed3143b5facc3072dd33c05f">#5c79d21</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Format action results and respect project dbx versions (<a href="https://github.com/deltabox-studio/toolchain/commit/5c79d21">#5c79d21</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Read dbx/extension versions from the selected CLI instead of the manifest
 - Skip manifest version writes when the project owns its dbx
@@ -109,7 +113,8 @@
 
 </details>
 
-## 3.0.0-beta.20 (December 2026)
+
+## 3.0.0-beta.20 (November 2026)
 
 <details>
 <summary>Documentation</summary>
@@ -118,7 +123,7 @@
 <ul>
 <li>
 <details>
-<summary>Note release body group order (<a href="https://github.com/deltabox-studio/toolchain/commit/8a84b0342b723b10d0fe3fe1be126ac7d2cdccb3">#8a84b03</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Note release body group order (<a href="https://github.com/deltabox-studio/toolchain/commit/8a84b03">#8a84b03</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Document that grouped release bodies use the default Conventional-Commits group order.
 
@@ -128,6 +133,7 @@
 
 </details>
 
+
 ## 3.0.0-beta.19 (December 2026)
 
 <details>
@@ -136,7 +142,7 @@
 <ul>
 <li>
 <details>
-<summary>Document manifest version refresh and sync check (<a href="https://github.com/deltabox-studio/toolchain/commit/c5ec72e8002c1ae38b008c3d823126c9861f7075">#c5ec72e</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Document manifest version refresh and sync check (<a href="https://github.com/deltabox-studio/toolchain/commit/c5ec72e">#c5ec72e</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Explain that changelog bumps refresh the toolchain versions in every manifest and that sync --check reports stale values.
 
@@ -145,6 +151,7 @@
 </ul>
 
 </details>
+
 
 ## 3.0.0-beta.18 (December 2026)
 
@@ -155,7 +162,7 @@
 <ul>
 <li>
 <details>
-<summary>Split the shared barrel into subpaths (<a href="https://github.com/deltabox-studio/toolchain/commit/eaa870d70d99ab228a460db3d532301d73eda723">#eaa870d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Split the shared barrel into subpaths (<a href="https://github.com/deltabox-studio/toolchain/commit/eaa870d">#eaa870d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Remove the monolithic shared index entrypoint and emit one subpath per area (changelog, cli, config, defaults, fs, node, tooling, types, utils). The published package exposes the same narrow subpaths, and @deltabox/toolchain/shared is removed.
 - Update every workspace import to the owning subpath, replace duplicated deepMerge/capitalize/global-path helpers with the shared implementations, and let the VS Code extension bundle only shared/utils instead of pulling in the config schema and Zod. Update the v2-v3 migration guide and API docs.
@@ -173,7 +180,7 @@
 <ul>
 <li>
 <details>
-<summary>Document action terminal settings (<a href="https://github.com/deltabox-studio/toolchain/commit/01f121d59c00cc56d02930799311b3bd26ca8d11">#01f121d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Document action terminal settings (<a href="https://github.com/deltabox-studio/toolchain/commit/01f121d">#01f121d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Explain terminal routing, short-action result notifications, and the new terminal settings.
 
@@ -182,6 +189,7 @@
 </ul>
 
 </details>
+
 
 ## 3.0.0-beta.17 (December 2026)
 
@@ -192,7 +200,7 @@
 <ul>
 <li>
 <details>
-<summary>Run manual actions in a reusable terminal (<a href="https://github.com/deltabox-studio/toolchain/commit/3cfc2f6e99cafd6979817cf5b9a51629f00dc67f">#3cfc2f6</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Run manual actions in a reusable terminal (<a href="https://github.com/deltabox-studio/toolchain/commit/3cfc2f6">#3cfc2f6</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Run manual CLI actions in a reusable deltabox toolchain terminal so the resolved command (including prompt-derived flags) and its output are visible immediately, while preserving exit codes and the action notification's cancellation. Keep background auto-sync and internal graph refreshes on the quiet output-channel path.
 
@@ -202,7 +210,7 @@
 <ul>
 <li>
 <details>
-<summary>Show cancellable notifications for actions (<a href="https://github.com/deltabox-studio/toolchain/commit/2d7540331688d0caccc456a68e30dd5687d11b6b">#2d75403</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Show cancellable notifications for actions (<a href="https://github.com/deltabox-studio/toolchain/commit/2d75403">#2d75403</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Show a cancellable notification with the action name, description and resolved prompt values while an Actions tree/palette action runs. Cancel aborts the CLI child, stops follow-up commands, suppresses the cancellation failure, and only one action runs at a time. Add deltabox.toolchain.showActionNotifications (default true).
 
@@ -214,7 +222,7 @@
 <ul>
 <li>
 <details>
-<summary>Fold descriptions into commit collapsibles (<a href="https://github.com/deltabox-studio/toolchain/commit/45481bb39a35de3e69c9c39672d18ccc6376751a">#45481bb</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Fold descriptions into commit collapsibles (<a href="https://github.com/deltabox-studio/toolchain/commit/45481bb">#45481bb</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Render a commit with a description as an HTML list item whose summary is the commit line and whose body is the description. This removes the separate See more/See description accordion, keeps inline Markdown/links in the summary, and round-trips the new HTML items through --format-only.
 
@@ -231,7 +239,7 @@
 <ul>
 <li>
 <details>
-<summary>Reformat existing changelogs (<a href="https://github.com/deltabox-studio/toolchain/commit/774df20122d105534ce09f6de7d0e90d180a08ae">#774df20</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Reformat existing changelogs (<a href="https://github.com/deltabox-studio/toolchain/commit/774df20">#774df20</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Apply the commit-item details format to every existing CHANGELOG.md with the new --format-only formatter.
 
@@ -240,6 +248,7 @@
 </ul>
 
 </details>
+
 
 ## 3.0.0-beta.16 (December 2026)
 
@@ -515,6 +524,7 @@
 
 </details>
 
+
 ## 3.0.0-beta.15 (November 2026)
 
 <details>
@@ -523,6 +533,7 @@
 - Update domain `toolchain.deltabox.studio` to `toolchain.dbx.studio` ([#966f975](https://github.com/deltabox-studio/toolchain/commit/966f975) by [T0chi](https://github.com/T0chi))
 
 </details>
+
 
 ## 3.0.0-beta.14 (November 2026)
 
@@ -542,6 +553,7 @@
 </ul>
 
 </details>
+
 
 ## 3.0.0-beta.13 (November 2026)
 
@@ -701,6 +713,7 @@
 
 </details>
 
+
 ## 3.0.0-beta.12 (November 2026)
 
 <details>
@@ -736,6 +749,7 @@
 - Add a release bodies guide under the changelog section ([#e00a44b](https://github.com/deltabox-studio/toolchain/commit/e00a44b) by [T0chi](https://github.com/T0chi))
 
 </details>
+
 
 ## 3.0.0-beta.11 (November 2026)
 
@@ -779,6 +793,7 @@
 
 </details>
 
+
 ## 3.0.0-beta.10 (November 2026)
 
 <details>
@@ -788,6 +803,7 @@
 
 </details>
 
+
 ## 3.0.0-beta.9 (November 2026)
 
 <details>
@@ -796,6 +812,7 @@
 - Clarify vite-plus is a dev dependency ([#b7d5ce6](https://github.com/deltabox-studio/toolchain/commit/b7d5ce6) by [T0chi](https://github.com/T0chi))
 
 </details>
+
 
 ## 3.0.0-beta.8 (November 2026)
 
@@ -840,6 +857,7 @@
 
 </details>
 
+
 ## 3.0.0-beta.7 (November 2026)
 
 <details>
@@ -850,6 +868,7 @@
 - Update migration guide links ([#b58b9fb](https://github.com/deltabox-studio/toolchain/commit/b58b9fb) by [T0chi](https://github.com/T0chi))
 
 </details>
+
 
 ## 3.0.0-beta.6 (November 2026)
 
@@ -868,6 +887,7 @@
 
 </details>
 
+
 ## 3.0.0-beta.5 (November 2026)
 
 <details>
@@ -877,6 +897,7 @@
 - Bump setup-vp to v1.22.0 ([#9c32cae](https://github.com/deltabox-studio/toolchain/commit/9c32cae) by [T0chi](https://github.com/T0chi))
 
 </details>
+
 
 ## 3.0.0-beta.4 (November 2026)
 
@@ -891,7 +912,69 @@
 
 - chore(deps): bump the minor-and-patch group across 1 directory with 59 updates
 - Bumps the minor-and-patch group with 59 updates in the / directory:
-- | Package | From | To | | --- | --- | --- | | [@commitlint/cli](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/cli) | `21.2.3` | `21.2.4` | | [@commitlint/config-conventional](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/config-conventional) | `21.2.3` | `21.2.4` | | [@types/vscode](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/HEAD/types/vscode) | `1.140.0` | `1.146.0` | | [vitepress-plugin-group-icons](https://github.com/yuyinws/vitepress-plugin-group-icons) | `1.8.1` | `1.8.2` | | [vitepress-plugin-llms](https://github.com/okineadev/vitepress-plugin-llms) | `1.14.0` | `1.15.0` | | [@babel/helper-string-parser](https://github.com/babel/babel/tree/HEAD/packages/babel-helper-string-parser) | `7.29.7` | `7.29.14` | | [@babel/parser](https://github.com/babel/babel/tree/HEAD/packages/babel-parser) | `7.29.9` | `7.29.14` | | [@babel/runtime](https://github.com/babel/babel/tree/HEAD/packages/babel-runtime) | `7.29.10` | `7.29.14` | | [@babel/types](https://github.com/babel/babel/tree/HEAD/packages/babel-types) | `7.29.8` | `7.29.14` | | [@clack/prompts](https://github.com/bombshell-dev/clack/tree/HEAD/packages/prompts) | `1.8.1` | `1.9.0` | | [@commitlint/ensure](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/ensure) | `21.2.3` | `21.2.4` | | [@commitlint/lint](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/lint) | `21.2.3` | `21.2.4` | | [@commitlint/load](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/load) | `21.2.3` | `21.2.4` | | [@commitlint/rules](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/rules) | `21.2.3` | `21.2.4` | | [@conventional-changelog/template](https://github.com/conventional-changelog/conventional-changelog/tree/HEAD/packages/template) | `1.4.0` | `1.4.1` | | [@eslint-community/regexpp](https://github.com/eslint-community/regexpp) | `4.12.2` | `4.12.3` | | [@eslint/config-array](https://github.com/eslint/rewrite/tree/HEAD/packages/config-array) | `0.23.5` | `0.23.6` | | [@fastify/deepmerge](https://github.com/fastify/deepmerge) | `3.2.2` | `3.2.4` | | [@fastify/fast-json-stringify-compiler](https://github.com/fastify/fast-json-stringify-compiler) | `5.1.1` | `5.2.0` | | [@fastify/forwarded](https://github.com/fastify/forwarded) | `3.1.1` | `3.1.2` | | [@fastify/proxy-addr](https://github.com/fastify/proxy-addr) | `5.1.2` | `5.1.3` | | [@iconify-json/logos](https://github.com/iconify/icon-sets) | `1.2.17` | `1.2.20` | | [@iconify-json/vscode-icons](https://github.com/iconify/icon-sets) | `1.2.93` | `1.2.99` | | [@jridgewell/resolve-uri](https://github.com/jridgewell/resolve-uri) | `3.1.2` | `3.1.3` | | [@rolldown/pluginutils](https://github.com/rolldown/plugins/tree/HEAD/packages/pluginutils) | `1.0.1` | `1.1.1` | | [@shikijs/vscode-textmate](https://github.com/shikijs/vscode-textmate) | `10.0.2` | `10.1.0` | | [@types/lodash](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/HEAD/types/lodash) | `4.17.26` | `4.17.27` | | [brace-expansion](https://github.com/juliangruber/brace-expansion) | `1.1.21` | `1.1.22` | | [conventional-commits-parser](https://github.com/conventional-changelog/conventional-changelog/tree/HEAD/packages/conventional-commits-parser) | `7.1.3` | `7.1.4` | | [cookie](https://github.com/jshttp/cookie) | `2.0.1` | `2.0.2` | | [dotenv](https://github.com/motdotla/dotenv) | `18.0.7` | `18.0.10` | | [enhanced-resolve](https://github.com/webpack/enhanced-resolve) | `5.26.0` | `5.27.0` | | [es-toolkit](https://github.com/toss/es-toolkit) | `1.52.0` | `1.53.2` | | [fast-json-stringify](https://github.com/fastify/fast-json-stringify) | `7.1.0` | `7.3.6` | | [fast-uri](https://github.com/fastify/fast-uri) | `3.1.8` | `3.1.9` | | [fastify](https://github.com/fastify/fastify) | `5.12.5` | `5.12.8` | | [find-my-way](https://github.com/delvedor/find-my-way) | `9.10.0` | `9.10.1` | | [graceful-fs](https://github.com/isaacs/node-graceful-fs) | `4.2.11` | `4.2.12` | | [is-core-module](https://github.com/inspect-js/is-core-module) | `2.17.0` | `2.18.0` | | [jiti](https://github.com/unjs/jiti) | `2.6.1` | `2.7.0` | | [light-my-request](https://github.com/fastify/light-my-request) | `6.8.0` | `6.8.1` | | [mdast-util-to-hast](https://github.com/syntax-tree/mdast-util-to-hast) | `13.2.1` | `13.2.2` | | [mdast-util-to-markdown](https://github.com/syntax-tree/mdast-util-to-markdown) | `2.2.0` | `2.2.3` | | [postcss](https://github.com/postcss/postcss) | `8.5.29` | `8.5.33` | | [ret](https://github.com/fent/ret.js) | `0.5.0` | `0.5.1` | | [semver](https://github.com/npm/node-semver) | `6.3.1` | `6.3.2` | | [sisteransi](https://github.com/terkelg/sisteransi) | `1.0.5` | `2.0.0` | | [tabbable](https://github.com/focus-trap/tabbable) | `6.5.0` | `6.5.2` | | [tapable](https://github.com/webpack/tapable) | `2.3.3` | `2.3.4` | | [tar](https://github.com/isaacs/node-tar) | `7.5.22` | `7.5.23` | | [thread-stream](https://github.com/mcollina/thread-stream) | `4.2.0` | `4.2.1` | | [undici](https://github.com/nodejs/undici) | `8.11.2` | `8.12.4` | | [unist-util-visit-parents](https://github.com/syntax-tree/unist-util-visit-parents) | `6.0.2` | `6.1.0` | | [unist-util-visit](https://github.com/syntax-tree/unist-util-visit) | `5.1.0` | `5.2.0` | | [vfile-message](https://github.com/vfile/vfile-message) | `4.0.3` | `4.0.4` | | [vue-tsc](https://github.com/vuejs/language-tools/tree/HEAD/packages/tsc) | `3.3.13` | `3.3.14` | | [vue](https://github.com/vuejs/core) | `3.5.44` | `3.5.45` | | [ws](https://github.com/websockets/ws) | `8.22.0` | `8.23.0` | | [zod](https://github.com/colinhacks/zod) | `4.6.5` | `4.6.7` |
+
+| Package | From | To |
+| --- | --- | --- |
+| [@commitlint/cli](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/cli) | `21.2.3` | `21.2.4` |
+| [@commitlint/config-conventional](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/config-conventional) | `21.2.3` | `21.2.4` |
+| [@types/vscode](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/HEAD/types/vscode) | `1.140.0` | `1.146.0` |
+| [vitepress-plugin-group-icons](https://github.com/yuyinws/vitepress-plugin-group-icons) | `1.8.1` | `1.8.2` |
+| [vitepress-plugin-llms](https://github.com/okineadev/vitepress-plugin-llms) | `1.14.0` | `1.15.0` |
+| [@babel/helper-string-parser](https://github.com/babel/babel/tree/HEAD/packages/babel-helper-string-parser) | `7.29.7` | `7.29.14` |
+| [@babel/parser](https://github.com/babel/babel/tree/HEAD/packages/babel-parser) | `7.29.9` | `7.29.14` |
+| [@babel/runtime](https://github.com/babel/babel/tree/HEAD/packages/babel-runtime) | `7.29.10` | `7.29.14` |
+| [@babel/types](https://github.com/babel/babel/tree/HEAD/packages/babel-types) | `7.29.8` | `7.29.14` |
+| [@clack/prompts](https://github.com/bombshell-dev/clack/tree/HEAD/packages/prompts) | `1.8.1` | `1.9.0` |
+| [@commitlint/ensure](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/ensure) | `21.2.3` | `21.2.4` |
+| [@commitlint/lint](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/lint) | `21.2.3` | `21.2.4` |
+| [@commitlint/load](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/load) | `21.2.3` | `21.2.4` |
+| [@commitlint/rules](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/rules) | `21.2.3` | `21.2.4` |
+| [@conventional-changelog/template](https://github.com/conventional-changelog/conventional-changelog/tree/HEAD/packages/template) | `1.4.0` | `1.4.1` |
+| [@eslint-community/regexpp](https://github.com/eslint-community/regexpp) | `4.12.2` | `4.12.3` |
+| [@eslint/config-array](https://github.com/eslint/rewrite/tree/HEAD/packages/config-array) | `0.23.5` | `0.23.6` |
+| [@fastify/deepmerge](https://github.com/fastify/deepmerge) | `3.2.2` | `3.2.4` |
+| [@fastify/fast-json-stringify-compiler](https://github.com/fastify/fast-json-stringify-compiler) | `5.1.1` | `5.2.0` |
+| [@fastify/forwarded](https://github.com/fastify/forwarded) | `3.1.1` | `3.1.2` |
+| [@fastify/proxy-addr](https://github.com/fastify/proxy-addr) | `5.1.2` | `5.1.3` |
+| [@iconify-json/logos](https://github.com/iconify/icon-sets) | `1.2.17` | `1.2.20` |
+| [@iconify-json/vscode-icons](https://github.com/iconify/icon-sets) | `1.2.93` | `1.2.99` |
+| [@jridgewell/resolve-uri](https://github.com/jridgewell/resolve-uri) | `3.1.2` | `3.1.3` |
+| [@rolldown/pluginutils](https://github.com/rolldown/plugins/tree/HEAD/packages/pluginutils) | `1.0.1` | `1.1.1` |
+| [@shikijs/vscode-textmate](https://github.com/shikijs/vscode-textmate) | `10.0.2` | `10.1.0` |
+| [@types/lodash](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/HEAD/types/lodash) | `4.17.26` | `4.17.27` |
+| [brace-expansion](https://github.com/juliangruber/brace-expansion) | `1.1.21` | `1.1.22` |
+| [conventional-commits-parser](https://github.com/conventional-changelog/conventional-changelog/tree/HEAD/packages/conventional-commits-parser) | `7.1.3` | `7.1.4` |
+| [cookie](https://github.com/jshttp/cookie) | `2.0.1` | `2.0.2` |
+| [dotenv](https://github.com/motdotla/dotenv) | `18.0.7` | `18.0.10` |
+| [enhanced-resolve](https://github.com/webpack/enhanced-resolve) | `5.26.0` | `5.27.0` |
+| [es-toolkit](https://github.com/toss/es-toolkit) | `1.52.0` | `1.53.2` |
+| [fast-json-stringify](https://github.com/fastify/fast-json-stringify) | `7.1.0` | `7.3.6` |
+| [fast-uri](https://github.com/fastify/fast-uri) | `3.1.8` | `3.1.9` |
+| [fastify](https://github.com/fastify/fastify) | `5.12.5` | `5.12.8` |
+| [find-my-way](https://github.com/delvedor/find-my-way) | `9.10.0` | `9.10.1` |
+| [graceful-fs](https://github.com/isaacs/node-graceful-fs) | `4.2.11` | `4.2.12` |
+| [is-core-module](https://github.com/inspect-js/is-core-module) | `2.17.0` | `2.18.0` |
+| [jiti](https://github.com/unjs/jiti) | `2.6.1` | `2.7.0` |
+| [light-my-request](https://github.com/fastify/light-my-request) | `6.8.0` | `6.8.1` |
+| [mdast-util-to-hast](https://github.com/syntax-tree/mdast-util-to-hast) | `13.2.1` | `13.2.2` |
+| [mdast-util-to-markdown](https://github.com/syntax-tree/mdast-util-to-markdown) | `2.2.0` | `2.2.3` |
+| [postcss](https://github.com/postcss/postcss) | `8.5.29` | `8.5.33` |
+| [ret](https://github.com/fent/ret.js) | `0.5.0` | `0.5.1` |
+| [semver](https://github.com/npm/node-semver) | `6.3.1` | `6.3.2` |
+| [sisteransi](https://github.com/terkelg/sisteransi) | `1.0.5` | `2.0.0` |
+| [tabbable](https://github.com/focus-trap/tabbable) | `6.5.0` | `6.5.2` |
+| [tapable](https://github.com/webpack/tapable) | `2.3.3` | `2.3.4` |
+| [tar](https://github.com/isaacs/node-tar) | `7.5.22` | `7.5.23` |
+| [thread-stream](https://github.com/mcollina/thread-stream) | `4.2.0` | `4.2.1` |
+| [undici](https://github.com/nodejs/undici) | `8.11.2` | `8.12.4` |
+| [unist-util-visit-parents](https://github.com/syntax-tree/unist-util-visit-parents) | `6.0.2` | `6.1.0` |
+| [unist-util-visit](https://github.com/syntax-tree/unist-util-visit) | `5.1.0` | `5.2.0` |
+| [vfile-message](https://github.com/vfile/vfile-message) | `4.0.3` | `4.0.4` |
+| [vue-tsc](https://github.com/vuejs/language-tools/tree/HEAD/packages/tsc) | `3.3.13` | `3.3.14` |
+| [vue](https://github.com/vuejs/core) | `3.5.44` | `3.5.45` |
+| [ws](https://github.com/websockets/ws) | `8.22.0` | `8.23.0` |
+| [zod](https://github.com/colinhacks/zod) | `4.6.5` | `4.6.7` |
+
 - Updates `@commitlint/cli` from 21.2.3 to 21.2.4
 - [Release notes](https://github.com/conventional-changelog/commitlint/releases)
 - [Changelog](https://github.com/conventional-changelog/commitlint/blob/master/@commitlint/cli/CHANGELOG.md)
@@ -1164,6 +1247,7 @@
 
 </details>
 
+
 ## 3.0.0-beta.3 (November 2026)
 
 <details>
@@ -1215,6 +1299,7 @@
 
 </details>
 
+
 ## 3.0.0-beta.2 (November 2026)
 
 <details>
@@ -1232,6 +1317,7 @@
 
 </details>
 
+
 ## 3.0.0-beta.1 (November 2026)
 
 <details>
@@ -1242,6 +1328,7 @@
 - Add the afterVersion lifecycle hook ([#c927eee](https://github.com/deltabox-studio/toolchain/commit/c927eee) by [T0chi](https://github.com/T0chi))
 
 </details>
+
 
 ## 3.0.0-beta.0 (November 2026)
 
@@ -1374,6 +1461,7 @@
 
 </details>
 
+
 ## 2.6.1 (November 2026)
 
 <details>
@@ -1395,6 +1483,7 @@
 
 </details>
 
+
 ## 2.6.0 (November 2026)
 
 <details>
@@ -1415,6 +1504,7 @@
 
 </details>
 
+
 ## 2.5.0 (November 2026)
 
 <details>
@@ -1434,6 +1524,7 @@
 </details>
 </li>
 </ul>
+
 - Add self-contained vendor types and `tsconfig` auto/`rewriteAlias` schemas ([#31c47a9](https://github.com/deltabox-studio/toolchain/commit/31c47a9) by [T0chi](https://github.com/T0chi))
 
 #### Changelog
@@ -1550,6 +1641,7 @@
 
 </details>
 
+
 ## 2.4.0 (November 2026)
 
 <details>
@@ -1631,6 +1723,7 @@
 </ul>
 
 </details>
+
 
 ## 2.3.0 (November 2026)
 

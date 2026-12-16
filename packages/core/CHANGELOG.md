@@ -25,6 +25,7 @@
 
 </details>
 
+
 ## 3.1.0 (December 2026)
 
 <details>
@@ -50,6 +51,7 @@
 
 </details>
 
+
 ## 3.0.0 (December 2026)
 
 <details>
@@ -59,7 +61,8 @@
 
 </details>
 
-## 3.0.0-beta.10 (December 2026)
+
+## 3.0.0-beta.10 (November 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -68,7 +71,7 @@
 <ul>
 <li>
 <details>
-<summary>Do not flag missing manifest versions as drift (<a href="https://github.com/deltabox-studio/toolchain/commit/8f16d2d4eb95fe75e3b3eca13e208fe48a0c42d7">#8f16d2d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Do not flag missing manifest versions as drift (<a href="https://github.com/deltabox-studio/toolchain/commit/8f16d2d">#8f16d2d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Only compare versions when the manifest already records them. A fixture or brand-new project has no versions field yet, and sync --check must not fail just because a write-mode sync would create it.
 
@@ -84,7 +87,7 @@
 <ul>
 <li>
 <details>
-<summary>Refresh toolchain manifest versions (<a href="https://github.com/deltabox-studio/toolchain/commit/1b4174a6f0ca8bb7da9342d0dbc4e7c537672901">#1b4174a</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Refresh toolchain manifest versions (<a href="https://github.com/deltabox-studio/toolchain/commit/1b4174a">#1b4174a</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Record the 3.0.0-beta.27 CLI and 3.0.0-beta.15 VS Code extension versions in every committed manifest after the release bump.
 
@@ -93,6 +96,7 @@
 </ul>
 
 </details>
+
 
 ## 3.0.0-beta.9 (December 2026)
 
@@ -103,7 +107,7 @@
 <ul>
 <li>
 <details>
-<summary>Flag stale manifest versions in sync check (<a href="https://github.com/deltabox-studio/toolchain/commit/013781d7173a23aef1de2e13e592d801d27ad136">#013781d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Flag stale manifest versions in sync check (<a href="https://github.com/deltabox-studio/toolchain/commit/013781d">#013781d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - The versions field is manifest metadata, so check mode ignored it. Compare the desired versions with the manifest and report .dbx/toolchain/manifest.json as changed when a version bump left it stale.
 
@@ -115,7 +119,7 @@
 <ul>
 <li>
 <details>
-<summary>Refresh manifest versions on version bumps (<a href="https://github.com/deltabox-studio/toolchain/commit/1f9b265fb00504a661c6e25acabc72e7f0ed00a5">#1f9b265</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Refresh manifest versions on version bumps (<a href="https://github.com/deltabox-studio/toolchain/commit/1f9b265">#1f9b265</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Changelog version bumps update package.json files without running sync, leaving .dbx/toolchain/manifest.json versions stale. Refresh every workspace manifest after the bump and stage the manifests in the generated changelog workflow's version commit. Update the current manifests to the bumped toolchain versions.
 
@@ -124,6 +128,7 @@
 </ul>
 
 </details>
+
 
 ## 3.0.0-beta.8 (December 2026)
 
@@ -134,7 +139,7 @@
 <ul>
 <li>
 <details>
-<summary>Split the shared barrel into subpaths (<a href="https://github.com/deltabox-studio/toolchain/commit/eaa870d70d99ab228a460db3d532301d73eda723">#eaa870d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Split the shared barrel into subpaths (<a href="https://github.com/deltabox-studio/toolchain/commit/eaa870d">#eaa870d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Remove the monolithic shared index entrypoint and emit one subpath per area (changelog, cli, config, defaults, fs, node, tooling, types, utils). The published package exposes the same narrow subpaths, and @deltabox/toolchain/shared is removed.
 - Update every workspace import to the owning subpath, replace duplicated deepMerge/capitalize/global-path helpers with the shared implementations, and let the VS Code extension bundle only shared/utils instead of pulling in the config schema and Zod. Update the v2-v3 migration guide and API docs.
@@ -152,7 +157,7 @@
 <ul>
 <li>
 <details>
-<summary>Update type-fest and workspace export paths (<a href="https://github.com/deltabox-studio/toolchain/commit/62ea71af607cece61e861ef4bd3c94301a89002a">#62ea71a</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Update type-fest and workspace export paths (<a href="https://github.com/deltabox-studio/toolchain/commit/62ea71a">#62ea71a</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Bump type-fest to v6 and align the generated workspace export paths.
 
@@ -161,6 +166,7 @@
 </ul>
 
 </details>
+
 
 ## 3.0.0-beta.7 (December 2026)
 
@@ -171,7 +177,7 @@
 <ul>
 <li>
 <details>
-<summary>Reformat existing changelogs (<a href="https://github.com/deltabox-studio/toolchain/commit/774df20122d105534ce09f6de7d0e90d180a08ae">#774df20</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Reformat existing changelogs (<a href="https://github.com/deltabox-studio/toolchain/commit/774df20">#774df20</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Apply the commit-item details format to every existing CHANGELOG.md with the new --format-only formatter.
 
@@ -180,6 +186,7 @@
 </ul>
 
 </details>
+
 
 ## 3.0.0-beta.6 (December 2026)
 
@@ -482,6 +489,7 @@
 
 </details>
 
+
 ## 3.0.0-beta.5 (November 2026)
 
 <details>
@@ -491,6 +499,7 @@
 
 </details>
 
+
 ## 3.0.0-beta.4 (November 2026)
 
 <details>
@@ -499,6 +508,7 @@
 - Cleanup references ([#a0027cd](https://github.com/deltabox-studio/toolchain/commit/a0027cd) by [T0chi](https://github.com/T0chi))
 
 </details>
+
 
 ## 3.0.0-beta.3 (November 2026)
 
@@ -526,6 +536,7 @@
 
 </details>
 
+
 ## 3.0.0-beta.2 (November 2026)
 
 <details>
@@ -535,6 +546,7 @@
 
 </details>
 
+
 ## 3.0.0-beta.1 (November 2026)
 
 <details>
@@ -543,6 +555,7 @@
 - Align the READMEs and guides with v3 ([#c6487b8](https://github.com/deltabox-studio/toolchain/commit/c6487b8) by [T0chi](https://github.com/T0chi))
 
 </details>
+
 
 ## 3.0.0-beta.0 (November 2026)
 
@@ -628,6 +641,7 @@
 
 </details>
 
+
 ## 2.6.1 (November 2026)
 
 <details>
@@ -648,6 +662,7 @@
 </ul>
 
 </details>
+
 
 ## 2.5.0 (November 2026)
 
@@ -728,6 +743,7 @@
 
 </details>
 
+
 ## 2.4.0 (November 2026)
 
 <details>
@@ -775,6 +791,7 @@
 
 </details>
 
+
 ## 2.3.1 (November 2026)
 
 <details>
@@ -817,6 +834,7 @@
 </ul>
 
 </details>
+
 
 ## 2.3.0 (November 2026)
 

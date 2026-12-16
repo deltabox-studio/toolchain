@@ -25,6 +25,7 @@
 
 </details>
 
+
 ## 3.0.1 (December 2026)
 
 <details>
@@ -42,6 +43,7 @@
 
 </details>
 
+
 ## 3.0.0 (December 2026)
 
 <details>
@@ -50,6 +52,7 @@
 - Restore pre-release changelogs for the changelog CI ([#d1aab94](https://github.com/deltabox-studio/toolchain/commit/d1aab94) by [T0chi](https://github.com/T0chi))
 
 </details>
+
 
 ## 3.0.0-beta.13 (December 2026)
 
@@ -60,7 +63,7 @@
 <ul>
 <li>
 <details>
-<summary>Load the project transpiler for config imports (<a href="https://github.com/deltabox-studio/toolchain/commit/7b4aba236ef88b9cb1536ff741f820e063301516">#7b4aba2</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Load the project transpiler for config imports (<a href="https://github.com/deltabox-studio/toolchain/commit/7b4aba2">#7b4aba2</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - The bundled dbx CLI resolved tsx/jiti from the VSIX directory, which ships neither, so TS configs with .js -> .ts imports failed to load. Resolve the transpiler from the config file's project and use the config URL as the tsx/jiti parent URL.
 
@@ -70,6 +73,7 @@
 
 </details>
 
+
 ## 3.0.0-beta.12 (December 2026)
 
 <details>
@@ -78,7 +82,7 @@
 <ul>
 <li>
 <details>
-<summary>Refresh toolchain manifest versions (<a href="https://github.com/deltabox-studio/toolchain/commit/1b4174a6f0ca8bb7da9342d0dbc4e7c537672901">#1b4174a</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Refresh toolchain manifest versions (<a href="https://github.com/deltabox-studio/toolchain/commit/1b4174a">#1b4174a</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Record the 3.0.0-beta.27 CLI and 3.0.0-beta.15 VS Code extension versions in every committed manifest after the release bump.
 
@@ -88,7 +92,8 @@
 
 </details>
 
-## 3.0.0-beta.11 (December 2026)
+
+## 3.0.0-beta.11 (November 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -97,7 +102,7 @@
 <ul>
 <li>
 <details>
-<summary>Refresh manifest versions on version bumps (<a href="https://github.com/deltabox-studio/toolchain/commit/1f9b265fb00504a661c6e25acabc72e7f0ed00a5">#1f9b265</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Refresh manifest versions on version bumps (<a href="https://github.com/deltabox-studio/toolchain/commit/1f9b265">#1f9b265</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Changelog version bumps update package.json files without running sync, leaving .dbx/toolchain/manifest.json versions stale. Refresh every workspace manifest after the bump and stage the manifests in the generated changelog workflow's version commit. Update the current manifests to the bumped toolchain versions.
 
@@ -107,7 +112,8 @@
 
 </details>
 
-## 3.0.0-beta.10 (December 2026)
+
+## 3.0.0-beta.10 (November 2026)
 
 <details>
 <summary><strong>BREAKING CHANGES</strong></summary>
@@ -116,7 +122,7 @@
 <ul>
 <li>
 <details>
-<summary>Split the shared barrel into subpaths (<a href="https://github.com/deltabox-studio/toolchain/commit/eaa870d70d99ab228a460db3d532301d73eda723">#eaa870d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Split the shared barrel into subpaths (<a href="https://github.com/deltabox-studio/toolchain/commit/eaa870d">#eaa870d</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Remove the monolithic shared index entrypoint and emit one subpath per area (changelog, cli, config, defaults, fs, node, tooling, types, utils). The published package exposes the same narrow subpaths, and @deltabox/toolchain/shared is removed.
 - Update every workspace import to the owning subpath, replace duplicated deepMerge/capitalize/global-path helpers with the shared implementations, and let the VS Code extension bundle only shared/utils instead of pulling in the config schema and Zod. Update the v2-v3 migration guide and API docs.
@@ -127,6 +133,7 @@
 
 </details>
 
+
 ## 3.0.0-beta.9 (December 2026)
 
 <details>
@@ -136,7 +143,7 @@
 <ul>
 <li>
 <details>
-<summary>Drop signal listeners added by config imports (<a href="https://github.com/deltabox-studio/toolchain/commit/28a0e3c6266fd05eed75c56ff6da0e66d1f863a0">#28a0e3c</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Drop signal listeners added by config imports (<a href="https://github.com/deltabox-studio/toolchain/commit/28a0e3c">#28a0e3c</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Vite's config loader registers SIGINT/SIGTERM/SIGHUP handlers per imported module instance, and tsx gives every config import a fresh namespace. A recursive sync/check loads one config per project, tripping Node's max-listeners warning. Remove only the listeners added during each config import; the process keeps its own handlers.
 
@@ -153,7 +160,7 @@
 <ul>
 <li>
 <details>
-<summary>Reformat existing changelogs (<a href="https://github.com/deltabox-studio/toolchain/commit/774df20122d105534ce09f6de7d0e90d180a08ae">#774df20</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
+<summary>Reformat existing changelogs (<a href="https://github.com/deltabox-studio/toolchain/commit/774df20">#774df20</a> by <a href="https://github.com/T0chi">T0chi</a>)</summary>
 
 - Apply the commit-item details format to every existing CHANGELOG.md with the new --format-only formatter.
 
@@ -162,6 +169,7 @@
 </ul>
 
 </details>
+
 
 ## 3.0.0-beta.8 (December 2026)
 
@@ -319,6 +327,7 @@
 
 </details>
 
+
 ## 3.0.0-beta.7 (November 2026)
 
 <details>
@@ -327,6 +336,7 @@
 - Update domain `toolchain.deltabox.studio` to `toolchain.dbx.studio` ([#966f975](https://github.com/deltabox-studio/toolchain/commit/966f975) by [T0chi](https://github.com/T0chi))
 
 </details>
+
 
 ## 3.0.0-beta.6 (November 2026)
 
@@ -457,6 +467,7 @@
 
 </details>
 
+
 ## 3.0.0-beta.5 (November 2026)
 
 <details>
@@ -481,6 +492,7 @@
 
 </details>
 
+
 ## 3.0.0-beta.4 (November 2026)
 
 <details>
@@ -490,6 +502,7 @@
 - Preserve markdown key narrowing with typed options ([#0cd420a](https://github.com/deltabox-studio/toolchain/commit/0cd420a) by [T0chi](https://github.com/T0chi))
 
 </details>
+
 
 ## 3.0.0-beta.3 (November 2026)
 
@@ -540,6 +553,7 @@
 
 </details>
 
+
 ## 3.0.0-beta.2 (November 2026)
 
 <details>
@@ -549,6 +563,7 @@
 
 </details>
 
+
 ## 3.0.0-beta.1 (November 2026)
 
 <details>
@@ -557,6 +572,7 @@
 - Align the READMEs and guides with v3 ([#c6487b8](https://github.com/deltabox-studio/toolchain/commit/c6487b8) by [T0chi](https://github.com/T0chi))
 
 </details>
+
 
 ## 3.0.0-beta.0 (November 2026)
 
@@ -642,6 +658,7 @@
 
 </details>
 
+
 ## 2.6.1 (November 2026)
 
 <details>
@@ -662,6 +679,7 @@
 </ul>
 
 </details>
+
 
 ## 2.5.0 (November 2026)
 
@@ -724,6 +742,7 @@
 
 </details>
 
+
 ## 2.4.0 (November 2026)
 
 <details>
@@ -741,6 +760,7 @@
 </ul>
 
 </details>
+
 
 ## 2.3.1 (November 2026)
 
@@ -784,6 +804,7 @@
 </ul>
 
 </details>
+
 
 ## 2.3.0 (November 2026)
 
