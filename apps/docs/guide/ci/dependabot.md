@@ -18,7 +18,9 @@ the repository root with a **weekly** schedule. The `github-actions` entry also
 keeps pinned actions such as
 [`voidzero-dev/setup-vp`](https://viteplus.dev/guide/ci#automatic-version-updates),
 `actions/checkout` and `actions/setup-node` current, so a Vite+ CI setup does not
-drift.
+drift. Generated action versions are configurable through the workflow tokens
+(`checkoutVersion`, `setupNodeVersion`, `setupBunVersion`, `setupVpVersion`), so
+an action bump can be applied to the config without waiting for a dbx release.
 
 ```yaml [.github/dependabot.yml]
 version: 2
