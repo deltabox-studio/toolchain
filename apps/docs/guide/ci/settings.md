@@ -70,6 +70,20 @@ to that manager's default version unless you also set `packageManagerVersion`
 <code v-pre>{{ releasePrerelease }}</code> to decide whether to pass
 `gh release create --prerelease`; see [Releases](/guide/ci/releases#github-prereleases).
 
+GitHub action versions are tokens as well: `checkoutVersion` (`actions/checkout`,
+default `v7`), `setupNodeVersion` (`actions/setup-node`, default `v7`) and
+`setupBunVersion` (`oven-sh/setup-bun`, default `v2`). Set them per workflow to
+apply a Dependabot action bump without waiting for a dbx release:
+
+```ts [dbx.config.ts]
+toolchain: {
+    ci: {
+        ci: { tokens: { checkoutVersion: 'v7' } },
+        sync: { tokens: { checkoutVersion: 'v7' } },
+    },
+}
+```
+
 ## Vite+ projects
 
 For a Vite/Vite+ project the generated workflows install `vp` with the

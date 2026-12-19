@@ -1,8 +1,22 @@
 # Changelog
 
-## 3.1.9 (December 2026)
+## 3.1.10 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Tests</summary>
+
+#### Shared
+- Cover consumer stream and auto-detected TTY spinner ([#17b5513](https://github.com/deltabox-studio/toolchain/commit/17b5513) by [T0chi](https://github.com/T0chi))
+- Stabilize spinner frame timing ([#a62a1e3](https://github.com/deltabox-studio/toolchain/commit/a62a1e3) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.1.9 (December 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -11,9 +25,6 @@
 - Reformat existing changelog entries ([#f76f37b](https://github.com/deltabox-studio/toolchain/commit/f76f37b) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.1.6 (December 2026)
 

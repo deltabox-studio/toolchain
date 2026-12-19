@@ -1,8 +1,21 @@
 # Changelog
 
-## 3.1.9 (December 2026)
+## 3.1.10 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Changelog
+- Make generated action versions configurable ([#7cceee5](https://github.com/deltabox-studio/toolchain/commit/7cceee5) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.1.9 (December 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -12,9 +25,6 @@
 - Preserve existing groups when commits are unavailable ([#f0fba3e](https://github.com/deltabox-studio/toolchain/commit/f0fba3e) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.1.8 (December 2026)
 
