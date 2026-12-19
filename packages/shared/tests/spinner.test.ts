@@ -117,11 +117,13 @@ describe('withSpinner', () => {
     });
 
     it('updates the spinner message in place', async () => {
+        // Clack's spinner ticks every 80ms with Unicode frames and 120ms
+        // without them, so wait past both before changing the message.
         await withSpinner(
             async progress => {
-                await delay(100);
+                await delay(200);
                 progress.message('Step two...');
-                await delay(120);
+                await delay(200);
                 return 'done';
             },
             { start: 'Step one...', success: 'Done.', enabled: true }
