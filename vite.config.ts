@@ -184,7 +184,7 @@ export default defineConfig({
                                 steps: [
                                     {
                                         name: 'Checkout',
-                                        uses: 'actions/checkout@v5',
+                                        uses: 'actions/checkout@{{checkoutVersion}}',
                                         with: {
                                             'fetch-depth': 0,
                                             token: '${{ secrets.GITHUB_TOKEN }}',
@@ -192,11 +192,11 @@ export default defineConfig({
                                     },
                                     {
                                         name: 'Setup Node',
-                                        uses: 'actions/setup-node@v5',
+                                        uses: 'actions/setup-node@{{setupNodeVersion}}',
                                         with: {
                                             'node-version': '{{nodeVersion}}',
                                             'registry-url': 'https://registry.npmjs.org',
-                                            // v5 auto-caches before Corepack is enabled.
+                                            // setup-node v5+ auto-caches before Corepack is enabled.
                                             'package-manager-cache': false,
                                         },
                                     },
@@ -470,7 +470,7 @@ export default defineConfig({
                                 steps: [
                                     {
                                         name: 'Checkout',
-                                        uses: 'actions/checkout@v5',
+                                        uses: 'actions/checkout@{{checkoutVersion}}',
                                         with: {
                                             'fetch-depth': 0,
                                             token: '${{ secrets.GITHUB_TOKEN }}',
@@ -478,10 +478,10 @@ export default defineConfig({
                                     },
                                     {
                                         name: 'Setup Node',
-                                        uses: 'actions/setup-node@v5',
+                                        uses: 'actions/setup-node@{{setupNodeVersion}}',
                                         with: {
                                             'node-version': '{{nodeVersion}}',
-                                            // v5 auto-caches before Corepack is enabled.
+                                            // setup-node v5+ auto-caches before Corepack is enabled.
                                             'package-manager-cache': false,
                                         },
                                     },

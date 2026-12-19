@@ -187,8 +187,28 @@ describe('workflow config', () => {
             tokens: { vitePlus: true },
             config: { tokens: { vitePlus: false } },
         })!;
-        expect(optedOut).toContain('actions/setup-node@v5');
+        expect(optedOut).toContain('actions/setup-node@v7');
         expect(optedOut).not.toContain('setup-vp');
+    });
+
+    it('pins default action versions and allows overriding them with tokens', () => {
+        const defaults = renderWorkflow('ci', { tokens: DEFAULT_WORKFLOW_TOKENS })!;
+        expect(defaults).toContain('uses: actions/checkout@v7');
+        expect(defaults).toContain('uses: actions/setup-node@v7');
+
+        const pinned = renderWorkflow('ci', {
+            tokens: DEFAULT_WORKFLOW_TOKENS,
+            config: { tokens: { checkoutVersion: 'v7.0.1', setupNodeVersion: 'v7.2.0' } },
+        })!;
+        expect(pinned).toContain('uses: actions/checkout@v7.0.1');
+        expect(pinned).toContain('uses: actions/setup-node@v7.2.0');
+
+        const bun = renderWorkflow('ci', {
+            tokens: { packageManager: 'bun', packageManagerVersion: '1.3.0' },
+            config: { tokens: { checkoutVersion: 'v8', setupBunVersion: 'v3' } },
+        })!;
+        expect(bun).toContain('uses: actions/checkout@v8');
+        expect(bun).toContain('uses: oven-sh/setup-bun@v3');
     });
 
     it('injects setup-vp into a custom workflow setup for Vite+ projects', () => {
@@ -259,8 +279,8 @@ describe('workflow config', () => {
                 },
             },
         });
-        expect(yaml).toContain('uses: actions/checkout@v5');
-        expect(yaml).toContain('uses: actions/setup-node@v5');
+        expect(yaml).toContain('uses: actions/checkout@v7');
+        expect(yaml).toContain('uses: actions/setup-node@v7');
         expect(yaml).toContain('corepack prepare yarn@4.17.1 --activate');
         expect(yaml).toContain('yarn install --immutable');
         expect(yaml).toContain('yarn deploy');
@@ -400,7 +420,7 @@ describe('workflow config', () => {
                 },
             }
         );
-        expect(files['ci.yml']).toContain('uses: actions/checkout@v5');
+        expect(files['ci.yml']).toContain('uses: actions/checkout@v7');
         expect(files['ci.yml']).toContain('corepack prepare yarn@4.17.1 --activate');
     });
 

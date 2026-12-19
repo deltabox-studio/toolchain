@@ -57,6 +57,11 @@ export interface Workflow {
  */
 export const DEFAULT_SETUP_VP_VERSION = 'v1.22.0';
 
+/** Default action versions used by generated GitHub workflows. */
+export const DEFAULT_CHECKOUT_VERSION = 'v7';
+export const DEFAULT_SETUP_NODE_VERSION = 'v7';
+export const DEFAULT_SETUP_BUN_VERSION = 'v2';
+
 /** The default replacement values for the workflow templates. */
 export const DEFAULT_WORKFLOW_TOKENS = {
     nodeVersion: '22',
@@ -67,6 +72,9 @@ export const DEFAULT_WORKFLOW_TOKENS = {
     devBranch: 'main',
     tooling: 'dbx',
     commitlintConfig: 'commitlint.config.mjs',
+    checkoutVersion: DEFAULT_CHECKOUT_VERSION,
+    setupNodeVersion: DEFAULT_SETUP_NODE_VERSION,
+    setupBunVersion: DEFAULT_SETUP_BUN_VERSION,
     setupVpVersion: DEFAULT_SETUP_VP_VERSION,
     // Whether the project is a Vite/Vite+ project; the changelog sync task sets
     // this from the project files (and a consumer can override it per workflow).
@@ -227,13 +235,24 @@ function setupVpVersion(tokens: Replacements): string {
     return String(tokens.setupVpVersion ?? DEFAULT_SETUP_VP_VERSION);
 }
 
+/** Resolve a configured action version token, falling back to the default. */
+function actionVersion(tokens: Replacements, key: string, fallback: string): string {
+    const value = String(tokens[key] ?? '')
+        .trim()
+        .replace(/^@/, '');
+    return value || fallback;
+}
+
 /** The checkout + package-manager setup/install steps shared by every job. */
 function setupSteps(tokens: Replacements): WorkflowStep[] {
     const packageManager = String(tokens.packageManager ?? 'yarn');
     const version = packageManagerVersion(tokens);
+    const checkoutVersion = actionVersion(tokens, 'checkoutVersion', DEFAULT_CHECKOUT_VERSION);
+    const setupNodeVersion = actionVersion(tokens, 'setupNodeVersion', DEFAULT_SETUP_NODE_VERSION);
+    const setupBunVersion = actionVersion(tokens, 'setupBunVersion', DEFAULT_SETUP_BUN_VERSION);
     const checkout: WorkflowStep = {
         name: 'Checkout',
-        uses: 'actions/checkout@v5',
+        uses: `actions/checkout@${checkoutVersion}`,
         with: { 'fetch-depth': 0, token: '${{ secrets.GITHUB_TOKEN }}' },
     };
     // Vite+ ships `setup-vp`, which installs Vite+, the project's Node.js
@@ -252,11 +271,12 @@ function setupSteps(tokens: Replacements): WorkflowStep[] {
         checkout,
         {
             name: 'Setup Node',
-            uses: 'actions/setup-node@v5',
+            uses: `actions/setup-node@${setupNodeVersion}`,
             with: {
                 'node-version': String(tokens.nodeVersion),
-                // v5 auto-caches from `packageManager` before Corepack is
-                // enabled, so `yarn cache dir` fails on a Yarn 1 runner.
+                // setup-node v5+ auto-caches from `packageManager` before
+                // Corepack is enabled, so `yarn cache dir` fails on a Yarn 1
+                // runner.
                 'package-manager-cache': false,
             },
         },
@@ -267,7 +287,7 @@ function setupSteps(tokens: Replacements): WorkflowStep[] {
             ...setup,
             {
                 name: 'Setup Bun',
-                uses: 'oven-sh/setup-bun@v2',
+                uses: `oven-sh/setup-bun@${setupBunVersion}`,
                 with: { 'bun-version': version },
             },
             { name: 'Install dependencies', run: 'bun install --frozen-lockfile' },

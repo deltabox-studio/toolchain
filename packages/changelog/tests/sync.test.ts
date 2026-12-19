@@ -313,9 +313,37 @@ describe('changelogSyncTask', () => {
                 cwd,
             });
             const ci = files?.find(file => file.path === '.github/workflows/ci.yml');
-            expect(ci?.content).toContain('actions/setup-node@v5');
+            expect(ci?.content).toContain('actions/setup-node@v7');
             expect(ci?.content).toContain('corepack prepare yarn@4.17.1 --activate');
             expect(ci?.content).not.toContain('setup-vp');
+        } finally {
+            fs.rmSync(cwd, { recursive: true, force: true });
+        }
+    });
+
+    it('applies GitHub action version tokens from workflow config', async () => {
+        const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'dbx-action-tokens-'));
+        try {
+            fs.writeFileSync(path.join(cwd, 'package.json'), '{ "name": "plain" }', 'utf-8');
+            const files = await changelogSyncTask().run({
+                ...makeContext(
+                    {
+                        ci: {
+                            ci: {
+                                tokens: { checkoutVersion: 'v8', setupNodeVersion: 'v8.1.0' },
+                            },
+                            sync: { tokens: { checkoutVersion: 'v8' } },
+                        },
+                    },
+                    cwd
+                ),
+                cwd,
+            });
+            const ci = files?.find(file => file.path === '.github/workflows/ci.yml');
+            const sync = files?.find(file => file.path === '.github/workflows/sync.yml');
+            expect(ci?.content).toContain('actions/checkout@v8');
+            expect(ci?.content).toContain('actions/setup-node@v8.1.0');
+            expect(sync?.content).toContain('actions/checkout@v8');
         } finally {
             fs.rmSync(cwd, { recursive: true, force: true });
         }
