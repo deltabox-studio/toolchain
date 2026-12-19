@@ -1,3 +1,5 @@
+import { PassThrough } from 'node:stream';
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { logger, setLogConfig, setLogOverrides, stripAnsi } from '../src/cli/logger.js';
@@ -21,6 +23,24 @@ function capture(): { text(): string; raw(): string; restore(): void } {
 }
 
 const delay = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
+
+function captureStream(isTTY = true): {
+    stream: NodeJS.WriteStream;
+    text(): string;
+    raw(): string;
+} {
+    const chunks: string[] = [];
+    const stream = new PassThrough();
+    Object.assign(stream, { isTTY, columns: 80, rows: 24 });
+    stream.on('data', chunk => {
+        chunks.push(String(chunk));
+    });
+    return {
+        stream: stream as unknown as NodeJS.WriteStream,
+        text: () => stripAnsi(chunks.join('')),
+        raw: () => chunks.join(''),
+    };
+}
 
 describe('withSpinner', () => {
     let cap: ReturnType<typeof capture>;
@@ -82,6 +102,60 @@ describe('withSpinner', () => {
         // clack strips trailing dots from spinner messages.
         expect(cap.text()).toContain('Working');
         expect(cap.text()).toContain('Worked');
+    });
+
+    it('renders spinner frames to a consumer-supplied stream', async () => {
+        const stream = captureStream();
+        await withSpinner(
+            async () => {
+                await delay(200);
+                return 'result';
+            },
+            {
+                start: 'Stream work...',
+                success: 'Stream done.',
+                stream: stream.stream,
+                enabled: true,
+            }
+        );
+        expect(stream.text()).toContain('Stream work');
+        // The spinner renders to the supplied stream; the final summary still
+        // goes through the configured logger output.
+        expect(stream.text()).not.toContain('Stream done');
+        expect(cap.text()).not.toContain('Stream work');
+        expect(cap.text()).toContain('Stream done');
+    });
+
+    it('auto-detects a supplied TTY stream and environment', async () => {
+        const stream = captureStream(true);
+        await withSpinner(
+            async () => {
+                await delay(200);
+                return 'result';
+            },
+            {
+                start: 'Auto work...',
+                success: 'Auto done.',
+                stream: stream.stream,
+                env: {},
+            }
+        );
+        expect(stream.text()).toContain('Auto work');
+        expect(cap.text()).toContain('Auto done');
+    });
+
+    it('skips rendering for a supplied non-TTY stream without an override', async () => {
+        const stream = captureStream(false);
+        await expect(
+            withSpinner(async () => 'result', {
+                start: 'Hidden work...',
+                success: 'Hidden done.',
+                stream: stream.stream,
+                env: {},
+            })
+        ).resolves.toBe('result');
+        expect(stream.text()).toBe('');
+        expect(cap.text()).toBe('');
     });
 
     it('shows the failure message and rethrows', async () => {
