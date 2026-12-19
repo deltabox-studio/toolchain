@@ -1,8 +1,20 @@
 # Changelog
 
-## 3.1.9 (December 2026)
+## 3.1.10 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Documentation</summary>
+
+- Document workflow action version tokens ([#e1f585d](https://github.com/deltabox-studio/toolchain/commit/e1f585d) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.1.9 (December 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -11,9 +23,6 @@
 - Reformat existing changelog entries ([#f76f37b](https://github.com/deltabox-studio/toolchain/commit/f76f37b) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.1.6 (December 2026)
 

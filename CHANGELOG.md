@@ -1,8 +1,37 @@
 # Changelog
 
-## 3.1.9 (December 2026)
+## 3.1.10 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Changelog
+- Make generated action versions configurable ([#7cceee5](https://github.com/deltabox-studio/toolchain/commit/7cceee5) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<details>
+<summary>Documentation</summary>
+
+- Document workflow action version tokens ([#e1f585d](https://github.com/deltabox-studio/toolchain/commit/e1f585d) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<details>
+<summary>Tests</summary>
+
+#### Shared
+- Cover consumer stream and auto-detected TTY spinner ([#17b5513](https://github.com/deltabox-studio/toolchain/commit/17b5513) by [T0chi](https://github.com/T0chi))
+- Stabilize spinner frame timing ([#a62a1e3](https://github.com/deltabox-studio/toolchain/commit/a62a1e3) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.1.9 (December 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -12,9 +41,6 @@
 - Preserve existing groups when commits are unavailable ([#f0fba3e](https://github.com/deltabox-studio/toolchain/commit/f0fba3e) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.1.8 (December 2026)
 
