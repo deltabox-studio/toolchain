@@ -1,10 +1,22 @@
 # Changelog
 
+## 3.2.1 (December 2026)
+
+<!-- release:start -->
+
+<details>
+<summary>Documentation</summary>
+
+- Link 3.2.0 changelog entries to the new feature docs ([#c8e81f9](https://github.com/deltabox-studio/toolchain/commit/c8e81f9) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
 ## 3.2.0 (December 2026)
 
 See [Workflow settings](https://toolchain.dbx.studio/guide/ci/settings), [Dependabot updates](https://toolchain.dbx.studio/guide/ci/dependabot), [Releases](https://toolchain.dbx.studio/guide/ci/releases), [Issues](https://toolchain.dbx.studio/guide/ci/issues) and the [Changelog guide](https://toolchain.dbx.studio/guide/changelog/) for the new configuration options.
-
-<!-- release:start -->
 
 <details>
 <summary>New features</summary>
@@ -13,9 +25,6 @@ See [Workflow settings](https://toolchain.dbx.studio/guide/ci/settings), [Depend
 - Add shared tokens, job overrides, release presets and changelog filters ([#f4c427c](https://github.com/deltabox-studio/toolchain/commit/f4c427c) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.1.10 (December 2026)
 
