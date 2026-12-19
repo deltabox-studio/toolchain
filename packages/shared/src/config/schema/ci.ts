@@ -1,6 +1,12 @@
+import { z } from 'zod';
+
 import { changelogWorkflowSettingSchema } from './changelog.js';
 import { withEnabled } from './meta.js';
-import { workflowConfigSchema } from './workflow.js';
+import {
+    workflowConfigSchema,
+    workflowJobOverrideSchema,
+    workflowTokensSchema,
+} from './workflow.js';
 
 /**
  * GitHub Actions workflows written to `.github/workflows`. The section is
@@ -10,6 +16,19 @@ import { workflowConfigSchema } from './workflow.js';
  */
 export const ciConfigSchema = withEnabled(
     workflowConfigSchema.extend({
+        tokens: workflowTokensSchema
+            .describe(
+                'Shared workflow token overrides applied to every generated workflow ' +
+                    '(per-workflow `tokens` win).'
+            )
+            .optional(),
+        jobOverrides: z
+            .record(z.string(), workflowJobOverrideSchema)
+            .describe(
+                'Shared partial job overrides keyed by job id, applied to every generated ' +
+                    'workflow that defines that job.'
+            )
+            .optional(),
         changelog: changelogWorkflowSettingSchema
             .describe(
                 'The changelog/version workflow (`changelog.yml`) plus the changelog ' +

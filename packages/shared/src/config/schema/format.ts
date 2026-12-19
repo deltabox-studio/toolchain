@@ -68,13 +68,13 @@ export const vscodeSettingsSchema = z
         include: z
             .array(z.string())
             .describe(
-                'Exact setting paths or glob patterns to keep from the generated defaults (eg. `[typescript*]`, `editor.*`).'
+                'Exact setting paths or glob patterns to keep from the generated defaults (eg. `[typescript*]`, `editor.*`). Ordered: prefix a pattern with `!` to undo an earlier match.'
             )
             .optional(),
         exclude: z
             .array(z.string())
             .describe(
-                'Exact setting keys/paths or glob patterns to omit (eg. `[typescript*]`, `editor.codeActionsOnSave`).'
+                'Exact setting keys/paths or glob patterns to omit after `overrides` are applied (eg. `[typescript*]`, `editor.codeActionsOnSave`). Ordered: prefix a pattern with `!` to undo an earlier match.'
             )
             .optional(),
     })

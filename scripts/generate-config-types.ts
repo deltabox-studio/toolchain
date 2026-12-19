@@ -73,6 +73,22 @@ const overrides = {
     mainBranch?: string;
     /** Dev branch (\`{{devBranch}}\`). */
     devBranch?: string;
+    /** Use \`voidzero-dev/setup-vp\` for this workflow (default: detected from the project). */
+    vitePlus?: boolean;
+    /** Whether a prerelease suffix should be marked as a GitHub prerelease (\`auto\`, true or false). */
+    releasePrerelease?: boolean | 'auto';
+    /** Exact \`voidzero-dev/setup-vp\` version or commit SHA to pin. */
+    setupVpVersion?: string;
+    /** Exact \`actions/checkout\` version to pin (default \`v7\`). */
+    checkoutVersion?: string;
+    /** Exact \`actions/setup-node\` version to pin (default \`v7\`). */
+    setupNodeVersion?: string;
+    /** Exact \`oven-sh/setup-bun\` version to pin (default \`v2\`). */
+    setupBunVersion?: string;
+    /** GitHub Actions secret name for checkout/push/release tokens (default \`GITHUB_TOKEN\`). */
+    githubTokenSecret?: string;
+    /** GitHub Actions secret name for admin actions (default \`DBX_GITHUB_TOKEN\`). */
+    adminTokenSecret?: string;
     [key: string & {}]: string | number | boolean | undefined;
 }`,
     // The custom logger carries functions, so it needs the hand-written type.

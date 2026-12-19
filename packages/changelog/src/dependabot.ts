@@ -162,6 +162,99 @@ function rulesFor(
     return selected && selected.length > 0 ? selected : undefined;
 }
 
+/** Normalize a per-update schedule into the Dependabot YAML object shape. */
+function scheduleObject(
+    value:
+        | NonNullable<ToolchainDependabotConfig['updates']>[number]['schedule']
+        | string
+        | undefined
+): Record<string, unknown> {
+    if (typeof value === 'string') return { interval: value };
+    if (value && typeof value === 'object') return { ...(value as Record<string, unknown>) };
+    return { interval: 'weekly' };
+}
+
+/** Add the generated security group when needed and drop an empty groups map. */
+function resolveGroups(
+    groups: ToolchainDependabotConfig['groups'],
+    security: NormalizedDependabotSecurity
+): ToolchainDependabotConfig['groups'] | undefined {
+    const resolved =
+        security.enabled && security.vulnerabilities && security.strategy === 'grouped'
+            ? withSecurityGroup(groups)
+            : groups;
+    return resolved && Object.keys(resolved).length > 0 ? resolved : undefined;
+}
+
+/** Render advanced per-update fields shared by shorthand and explicit entries. */
+function advancedUpdateFields(entry: {
+    reviewers?: string[];
+    assignees?: string[];
+    milestone?: number;
+    targetBranch?: string;
+    versioningStrategy?: string;
+    rebaseStrategy?: 'auto' | 'disabled';
+    commitMessage?: {
+        prefix?: string;
+        prefixDevelopment?: string;
+        includeScope?: boolean;
+    };
+    registries?: string[];
+}): Record<string, unknown> {
+    const fields: Record<string, unknown> = {};
+    if (entry.reviewers && entry.reviewers.length > 0) fields.reviewers = entry.reviewers;
+    if (entry.assignees && entry.assignees.length > 0) fields.assignees = entry.assignees;
+    if (entry.milestone !== undefined) fields.milestone = entry.milestone;
+    if (entry.targetBranch) fields['target-branch'] = entry.targetBranch;
+    if (entry.versioningStrategy) fields['versioning-strategy'] = entry.versioningStrategy;
+    if (entry.rebaseStrategy) fields['rebase-strategy'] = entry.rebaseStrategy;
+    if (entry.commitMessage) {
+        const commitMessage: Record<string, unknown> = {};
+        if (entry.commitMessage.prefix) commitMessage.prefix = entry.commitMessage.prefix;
+        if (entry.commitMessage.prefixDevelopment) {
+            commitMessage['prefix-development'] = entry.commitMessage.prefixDevelopment;
+        }
+        if (entry.commitMessage.includeScope) commitMessage.include = 'scope';
+        if (Object.keys(commitMessage).length > 0) fields['commit-message'] = commitMessage;
+    }
+    if (entry.registries && entry.registries.length > 0) fields.registries = entry.registries;
+    return fields;
+}
+
+/** Render one update entry (shorthand or explicit). */
+function renderUpdate(
+    base: {
+        ecosystem: string;
+        directory?: string;
+        directories?: string[];
+        schedule?: ReturnType<typeof scheduleObject>;
+        labels?: string[];
+        openPullRequestsLimit?: number;
+        groups?: ToolchainDependabotConfig['groups'];
+        allow?: unknown[];
+        ignore?: unknown[];
+    },
+    extra: Record<string, unknown> = {}
+): Record<string, unknown> {
+    const labels = base.labels;
+    const groups = base.groups;
+    return {
+        'package-ecosystem': base.ecosystem,
+        ...(base.directories && base.directories.length > 0
+            ? { directories: base.directories }
+            : { directory: base.directory ?? '/' }),
+        schedule: base.schedule ?? { interval: 'weekly' },
+        ...(labels && labels.length > 0 ? { labels } : {}),
+        ...(base.openPullRequestsLimit
+            ? { 'open-pull-requests-limit': base.openPullRequestsLimit }
+            : {}),
+        ...(groups ? { groups } : {}),
+        ...(base.allow && base.allow.length > 0 ? { allow: base.allow } : {}),
+        ...(base.ignore && base.ignore.length > 0 ? { ignore: base.ignore } : {}),
+        ...extra,
+    };
+}
+
 /** Render the Dependabot config. */
 export function renderDependabot(setting: ToolchainDependabotConfig = {}): string {
     const schedule = setting.schedule ?? 'weekly';
@@ -172,30 +265,48 @@ export function renderDependabot(setting: ToolchainDependabotConfig = {}): strin
             ? [...new Set(setting.ecosystems)]
             : [...DEPENDABOT_ECOSYSTEMS];
     const security = normalizeDependabotSecurity(setting.security);
-    const groups =
-        security.enabled && security.vulnerabilities && security.strategy === 'grouped'
-            ? withSecurityGroup(setting.groups)
-            : setting.groups;
-    const hasGroups = Boolean(groups && Object.keys(groups).length > 0);
 
-    const updates = directories.flatMap(directory =>
-        ecosystems.map(ecosystem => {
-            const allow = rulesFor(setting.allow, ecosystem);
-            const ignore = rulesFor(setting.ignore, ecosystem);
-            return {
-                'package-ecosystem': ecosystem,
-                directory,
-                schedule: { interval: schedule },
-                ...(setting.labels && setting.labels.length > 0 ? { labels: setting.labels } : {}),
-                ...(setting.openPullRequestsLimit
-                    ? { 'open-pull-requests-limit': setting.openPullRequestsLimit }
-                    : {}),
-                ...(hasGroups ? { groups } : {}),
-                ...(allow ? { allow } : {}),
-                ...(ignore ? { ignore } : {}),
-            };
-        })
-    );
+    const explicit = setting.updates ?? [];
+    const updates =
+        explicit.length > 0
+            ? explicit.map(entry => {
+                  const groups = resolveGroups(entry.groups ?? setting.groups, security);
+                  const allow = entry.allow ?? rulesFor(setting.allow, entry.ecosystem);
+                  const ignore = entry.ignore ?? rulesFor(setting.ignore, entry.ecosystem);
+                  return renderUpdate(
+                      {
+                          ecosystem: entry.ecosystem,
+                          ...(entry.directory !== undefined ? { directory: entry.directory } : {}),
+                          ...(entry.directories !== undefined
+                              ? { directories: entry.directories }
+                              : {}),
+                          schedule: scheduleObject(entry.schedule ?? schedule),
+                          labels: entry.labels ?? setting.labels,
+                          openPullRequestsLimit:
+                              entry.openPullRequestsLimit ?? setting.openPullRequestsLimit,
+                          groups,
+                          allow,
+                          ignore,
+                      },
+                      advancedUpdateFields(entry)
+                  );
+              })
+            : directories.flatMap(directory =>
+                  ecosystems.map(ecosystem => {
+                      const allow = rulesFor(setting.allow, ecosystem);
+                      const ignore = rulesFor(setting.ignore, ecosystem);
+                      return renderUpdate({
+                          ecosystem,
+                          directory,
+                          schedule: scheduleObject(schedule),
+                          labels: setting.labels,
+                          openPullRequestsLimit: setting.openPullRequestsLimit,
+                          groups: resolveGroups(setting.groups, security),
+                          allow,
+                          ignore,
+                      });
+                  })
+              );
 
     return toYaml({ version: 2, updates } as unknown as Record<string, YamlValue>);
 }
@@ -207,28 +318,51 @@ const SECURITY_CRONS = {
     monthly: '0 6 1 * *',
 } as const;
 
+/** Options carrying the configured secret names for the security workflow. */
+export interface DependabotSecurityTokens {
+    adminTokenSecret?: unknown;
+    githubTokenSecret?: unknown;
+}
+
+function secretName(value: unknown, fallback: string): string {
+    const name = String(value ?? '')
+        .trim()
+        .replace(/[^A-Za-z0-9_]/g, '_');
+    return name || fallback;
+}
+
 /** The token expression used by the generated security workflow. */
-const SECURITY_TOKEN = '${{ secrets.DBX_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}';
+function securityToken(tokens: DependabotSecurityTokens): string {
+    const admin = secretName(tokens.adminTokenSecret, 'DBX_GITHUB_TOKEN');
+    const base = secretName(tokens.githubTokenSecret, 'GITHUB_TOKEN');
+    return admin === base
+        ? `\${{ secrets.${base} }}`
+        : `\${{ secrets.${admin} || secrets.${base} }}`;
+}
 
 /** The steps that enable/disable security updates and apply the severity filter. */
-function securitySteps(security: NormalizedDependabotSecurity): Record<string, unknown>[] {
+function securitySteps(
+    security: NormalizedDependabotSecurity,
+    token: string,
+    adminSecret: string
+): Record<string, unknown>[] {
     const steps: Record<string, unknown>[] = [];
     if (security.vulnerabilities) {
         steps.push({
             name: 'Enable Dependabot security updates',
-            env: { GH_TOKEN: SECURITY_TOKEN },
+            env: { GH_TOKEN: token },
             run: [
                 'gh api -X PUT "repos/${GITHUB_REPOSITORY}/automated-security-fixes" \\',
-                '  || echo "::warning::Could not enable Dependabot security updates; set the DBX_GITHUB_TOKEN secret with repository admin access."',
+                `  || echo "::warning::Could not enable Dependabot security updates; set the ${adminSecret} secret with repository admin access."`,
             ].join('\n'),
         });
     } else {
         steps.push({
             name: 'Disable Dependabot security updates',
-            env: { GH_TOKEN: SECURITY_TOKEN },
+            env: { GH_TOKEN: token },
             run: [
                 'gh api -X DELETE "repos/${GITHUB_REPOSITORY}/automated-security-fixes" \\',
-                '  || echo "::warning::Could not disable Dependabot security updates; set the DBX_GITHUB_TOKEN secret with repository admin access."',
+                `  || echo "::warning::Could not disable Dependabot security updates; set the ${adminSecret} secret with repository admin access."`,
             ].join('\n'),
         });
     }
@@ -238,7 +372,7 @@ function securitySteps(security: NormalizedDependabotSecurity): Record<string, u
         const filter = dismiss.map(value => `"${value}"`).join(', ');
         steps.push({
             name: 'Dismiss alerts below the configured severity',
-            env: { GH_TOKEN: SECURITY_TOKEN },
+            env: { GH_TOKEN: token },
             run: [
                 'set -euo pipefail',
                 'gh api --paginate "repos/${GITHUB_REPOSITORY}/dependabot/alerts?state=open&per_page=100" \\',
@@ -257,7 +391,7 @@ function securitySteps(security: NormalizedDependabotSecurity): Record<string, u
     if (security.vulnerabilities) {
         steps.push({
             name: 'Fail on open critical alerts',
-            env: { GH_TOKEN: SECURITY_TOKEN },
+            env: { GH_TOKEN: token },
             run: [
                 'set -euo pipefail',
                 'count="$(gh api --paginate --slurp \'repos/${GITHUB_REPOSITORY}/dependabot/alerts?state=open&per_page=100\' --jq \'[.[][] | select(.security_advisory.severity == "critical")] | length\')"',
@@ -277,11 +411,14 @@ function securitySteps(security: NormalizedDependabotSecurity): Record<string, u
  * security automation is disabled or its workflow is opted out.
  */
 export function renderDependabotSecurityWorkflow(
-    setting: ToolchainDependabotConfig = {}
+    setting: ToolchainDependabotConfig = {},
+    tokens: DependabotSecurityTokens = {}
 ): string | undefined {
     const security = normalizeDependabotSecurity(setting.security);
     if (!security.enabled || !security.workflow) return undefined;
     const schedule = setting.schedule ?? 'weekly';
+    const adminSecret = secretName(tokens.adminTokenSecret, 'DBX_GITHUB_TOKEN');
+    const token = securityToken(tokens);
     const workflow = {
         name: 'Dependabot security',
         on: {
@@ -295,7 +432,7 @@ export function renderDependabotSecurityWorkflow(
         jobs: {
             security: {
                 'runs-on': 'ubuntu-latest',
-                steps: securitySteps(security),
+                steps: securitySteps(security, token, adminSecret),
             },
         },
     };

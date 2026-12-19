@@ -341,6 +341,23 @@ export interface ReleaseNotesOptions {
     includePrereleases?: boolean;
     /** Explicit lower boundary version/tag (overrides release discovery). */
     since?: string;
+    /**
+     * Truncate the rendered body to at most this many characters. The cut
+     * prefers a line boundary and appends a short truncation marker.
+     */
+    maxLength?: number;
+}
+
+/** Truncate a release body to `maxLength` characters at a line boundary. */
+function truncateReleaseBody(body: string, maxLength: number | undefined): string {
+    if (!maxLength || maxLength <= 0 || body.length <= maxLength) return body;
+    const marker = '\n\n… (truncated)';
+    if (maxLength <= marker.length) return body.slice(0, maxLength);
+    const budget = maxLength - marker.length;
+    const cut = body.slice(0, budget);
+    const boundary = cut.lastIndexOf('\n');
+    const trimmed = (boundary > 0 ? cut.slice(0, boundary) : cut).trimEnd();
+    return `${trimmed}${marker}`;
 }
 
 /**
@@ -417,7 +434,7 @@ export function buildReleaseNotes(
         selected = entries.slice(0, 1);
     }
     const bodies = selected.map(entry => entryBody(changelog, entry)).filter(Boolean);
-    return mergeBodies(bodies);
+    return truncateReleaseBody(mergeBodies(bodies), options.maxLength);
 }
 
 /** Options for {@link releaseNotesFromGit}. */

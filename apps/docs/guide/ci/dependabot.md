@@ -98,6 +98,21 @@ setting. Create a `DBX_GITHUB_TOKEN` secret with `administration: write`
 repository setting. If the token is missing, the step logs a warning and leaves
 the setting untouched.
 
+The secret names are configurable with shared workflow tokens; set both to your
+own secret names and the generated security workflow uses them instead:
+
+```ts [dbx.config.ts]
+toolchain: {
+    ci: {
+        tokens: {
+            adminTokenSecret: 'MY_ADMIN_TOKEN', // default DBX_GITHUB_TOKEN
+            githubTokenSecret: 'MY_GITHUB_TOKEN', // default GITHUB_TOKEN
+        },
+        dependabot: { security: true },
+    },
+}
+```
+
 `severity` is applied by the generated workflow because `dependabot.yml` has no
 severity filter. It dismisses lower-severity alerts with the `not_used` reason;
 if you later lower the threshold, re-open those alerts manually. For native
@@ -114,6 +129,69 @@ dismissal to you.
 > updates, include `'*'` (or every package you want protected) so vulnerability
 > PRs are not restricted. `update-types` rules still only affect version
 > updates, so the usual major-version `ignore` does not suppress security fixes.
+
+## Per-ecosystem and per-directory updates
+
+The `schedule`/`directories`/`ecosystems` shorthand applies the same settings to
+every combination. For full control, set `updates`: an explicit list of update
+entries (one per ecosystem/directory) with standard Dependabot fields. When
+`updates` is present it replaces the `ecosystems` x `directories` shorthand;
+global `schedule`, `labels`, `openPullRequestsLimit`, `groups`, `allow` and
+`ignore` still act as defaults for entries that omit them.
+
+```ts [dbx.config.ts]
+toolchain: {
+    ci: {
+        dependabot: {
+            updates: [
+                {
+                    ecosystem: 'npm',
+                    directory: '/',
+                    schedule: {
+                        interval: 'weekly',
+                        day: 'monday',
+                        time: '09:00',
+                        timezone: 'America/New_York',
+                    },
+                    labels: ['dependencies'],
+                    openPullRequestsLimit: 10,
+                    reviewers: ['team-reviewers'],
+                    assignees: ['octocat'],
+                    milestone: 4,
+                    targetBranch: 'dev',
+                    versioningStrategy: 'increase',
+                    rebaseStrategy: 'disabled',
+                    commitMessage: {
+                        prefix: 'deps',
+                        prefixDevelopment: 'deps-dev',
+                        includeScope: true,
+                    },
+                    registries: ['private-npm'],
+                    groups: {
+                        minor: { 'update-types': ['minor', 'patch'] },
+                    },
+                },
+                {
+                    ecosystem: 'github-actions',
+                    directory: '/',
+                    schedule: 'monthly',
+                },
+                {
+                    ecosystem: 'docker',
+                    directories: ['/app', '/tools'],
+                },
+            ],
+        },
+    },
+}
+```
+
+Each entry supports `ecosystem`, `directory` (or `directories`), `schedule`
+(interval shorthand or the full object with `day`/`time`/`timezone`), `labels`,
+`openPullRequestsLimit`, `groups`, `allow`, `ignore`, `reviewers`, `assignees`,
+`milestone`, `targetBranch`, `versioningStrategy`, `rebaseStrategy`,
+`commitMessage` (`prefix`, `prefixDevelopment`, `includeScope`) and `registries`
+(names of registries defined in the top-level `registries` list).
 
 ## Options
 
@@ -157,23 +235,24 @@ toolchain: {
 }
 ```
 
-| Option                              | Default                     | What it does                                               |
-| ----------------------------------- | --------------------------- | ---------------------------------------------------------- |
-| `schedule`                          | `weekly`                    | `daily`, `weekly` or `monthly`.                            |
-| `directories`                       | `['/']`                     | Directories to scan.                                       |
-| `ecosystems`                        | `['github-actions', 'npm']` | Package ecosystems.                                        |
-| `labels`                            | none                        | Labels added to the update PRs.                            |
-| `openPullRequestsLimit`             | Dependabot default (5)      | Maximum open update PRs per entry.                         |
-| `groups`                            | none                        | Update groups (patterns / update types).                   |
-| `security`                          | off                         | Enable security updates (boolean or object).               |
-| `security.vulnerabilities`          | `true`                      | Open PRs for vulnerable dependencies.                      |
-| `security.vulnerabilities.severity` | `all`                       | Keep alerts at/above a severity, or the listed severities. |
-| `security.pr.strategy`              | `grouped`                   | `grouped` (one PR per ecosystem) or `individual`.          |
-| `security.workflow`                 | `true`                      | Generate the workflow that applies the setting.            |
-| `allow`                             | none                        | Allow rules (an array, or keyed by ecosystem).             |
-| `ignore`                            | none                        | Ignore rules (an array, or keyed by ecosystem).            |
-| `dir` / `filename`                  | `.github/dependabot.yml`    | Generated path overrides.                                  |
-| `enabled`                           | `true` when present         | Set `false` to opt out explicitly.                         |
+| Option                              | Default                     | What it does                                                |
+| ----------------------------------- | --------------------------- | ----------------------------------------------------------- |
+| `updates`                           | none                        | Explicit per-ecosystem update entries (replaces shorthand). |
+| `schedule`                          | `weekly`                    | `daily`, `weekly` or `monthly`.                             |
+| `directories`                       | `['/']`                     | Directories to scan.                                        |
+| `ecosystems`                        | `['github-actions', 'npm']` | Package ecosystems.                                         |
+| `labels`                            | none                        | Labels added to the update PRs.                             |
+| `openPullRequestsLimit`             | Dependabot default (5)      | Maximum open update PRs per entry.                          |
+| `groups`                            | none                        | Update groups (patterns / update types).                    |
+| `security`                          | off                         | Enable security updates (boolean or object).                |
+| `security.vulnerabilities`          | `true`                      | Open PRs for vulnerable dependencies.                       |
+| `security.vulnerabilities.severity` | `all`                       | Keep alerts at/above a severity, or the listed severities.  |
+| `security.pr.strategy`              | `grouped`                   | `grouped` (one PR per ecosystem) or `individual`.           |
+| `security.workflow`                 | `true`                      | Generate the workflow that applies the setting.             |
+| `allow`                             | none                        | Allow rules (an array, or keyed by ecosystem).              |
+| `ignore`                            | none                        | Ignore rules (an array, or keyed by ecosystem).             |
+| `dir` / `filename`                  | `.github/dependabot.yml`    | Generated path overrides.                                   |
+| `enabled`                           | `true` when present         | Set `false` to opt out explicitly.                          |
 
 A hand-written `.github/dependabot.yml` without the generated header is left
 untouched and reported as a conflict, exactly like a hand-written workflow.

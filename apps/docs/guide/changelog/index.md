@@ -100,6 +100,44 @@ configured order/titles when regrouping existing entries.
 changelog versions as one release body, use
 [`release.group`](/guide/changelog/release#grouped-release-bodies) instead.
 
+## Filtering commits
+
+`filters` hides commits from the generated changelog entry without changing the
+version bump. Entries are filtered by Conventional-Commits `type` or `scope`, a
+text/regex `pattern`, or the changed `path` globs. A commit matches a filter when
+every provided field matches.
+
+```ts
+ci: {
+    changelog: {
+        filters: {
+            // When non-empty, only commits matching an include filter are shown.
+            include: [{ type: ['feat', 'fix', 'perf'] }],
+            // Any matching ignore filter hides the commit.
+            ignore: [
+                { scope: 'deps' },
+                { pattern: '/wip|chore\(release\)/i' },
+                { path: ['docs/**', '**/*.md'] },
+            ],
+        },
+    },
+}
+```
+
+- `type` / `scope` accept a string or array (case-insensitive); `scope` only
+  matches commits that actually declare a scope.
+- `pattern` is a case-insensitive substring, or a JavaScript regular expression
+  written as `/source/flags`, tested against the subject + body.
+- `path` matches the files changed by the commit with globs (`*` within a
+  segment, `**` across segments, `?` one character); a plain path also matches
+  the directory's contents.
+
+Filters work on both `toolchain.changelog.filters` (manual runs) and
+`ci.changelog.filters` (CI + manual when inherited). They apply to newly
+generated entries; existing history rewritten by `--format-only` is not
+re-filtered. Version bumps, breaking-change detection and commitlint are never
+affected by filters.
+
 ## Release bodies
 
 `changelog.release` controls the body `dbx changelog --release-body <version>`

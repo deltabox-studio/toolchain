@@ -14,7 +14,16 @@ import {
 } from '@deltabox/toolchain/shared/config';
 import {
     type CustomWorkflowSettings,
+    type IssuesRulesOptions,
+    type IssuesWorkflowOptions,
+    type ReleaseGithubPublishOptions,
+    type ReleaseNpmPublishOptions,
+    type ReleasePrOptions,
+    type ReleasePublishOptions,
+    type ReleaseVscodePublishOptions,
+    type ReleaseWorkflowOptions,
     type VendorWorkflowConfig,
+    type WorkflowJobOverride,
     type WorkflowOptions,
     type WorkflowSetting,
     type WorkflowStep,
@@ -86,6 +95,9 @@ export const DEFAULT_WORKFLOW_TOKENS = {
     // Whether a release job should mark a prerelease version as a GitHub
     // prerelease. The changelog sync task sets this from `ci.release.prerelease`.
     releasePrerelease: 'auto',
+    // GitHub Actions secret names used by generated workflows.
+    githubTokenSecret: 'GITHUB_TOKEN',
+    adminTokenSecret: 'DBX_GITHUB_TOKEN',
 } as const;
 
 /** Default file name per workflow id. */
@@ -243,8 +255,21 @@ function actionVersion(tokens: Replacements, key: string, fallback: string): str
     return value || fallback;
 }
 
+/** Resolve a configured secret name token, falling back to the default. */
+function secretName(tokens: Replacements, key: string, fallback: string): string {
+    const value = String(tokens[key] ?? '')
+        .trim()
+        .replace(/[^A-Za-z0-9_]/g, '_');
+    return value || fallback;
+}
+
+/** The `${{ secrets.<name> }}` expression for the configured checkout/push token. */
+function githubToken(tokens: Replacements): string {
+    return `\${{ secrets.${secretName(tokens, 'githubTokenSecret', 'GITHUB_TOKEN')} }}`;
+}
+
 /** The checkout + package-manager setup/install steps shared by every job. */
-function setupSteps(tokens: Replacements): WorkflowStep[] {
+function setupSteps(tokens: Replacements, options: { registryUrl?: string } = {}): WorkflowStep[] {
     const packageManager = String(tokens.packageManager ?? 'yarn');
     const version = packageManagerVersion(tokens);
     const checkoutVersion = actionVersion(tokens, 'checkoutVersion', DEFAULT_CHECKOUT_VERSION);
@@ -253,7 +278,15 @@ function setupSteps(tokens: Replacements): WorkflowStep[] {
     const checkout: WorkflowStep = {
         name: 'Checkout',
         uses: `actions/checkout@${checkoutVersion}`,
-        with: { 'fetch-depth': 0, token: '${{ secrets.GITHUB_TOKEN }}' },
+        with: { 'fetch-depth': 0, token: githubToken(tokens) },
+    };
+    const nodeWith = {
+        'node-version': String(tokens.nodeVersion),
+        // setup-node v5+ auto-caches from `packageManager` before
+        // Corepack is enabled, so `yarn cache dir` fails on a Yarn 1
+        // runner.
+        'package-manager-cache': false,
+        ...(options.registryUrl ? { 'registry-url': options.registryUrl } : {}),
     };
     // Vite+ ships `setup-vp`, which installs Vite+, the project's Node.js
     // version and the package manager, then runs `vp install` (and caches).
@@ -265,6 +298,15 @@ function setupSteps(tokens: Replacements): WorkflowStep[] {
                 uses: `voidzero-dev/setup-vp@${setupVpVersion(tokens)}`,
                 with: { 'node-version': String(tokens.nodeVersion), cache: true },
             },
+            ...(options.registryUrl
+                ? [
+                      {
+                          name: 'Setup Node registry',
+                          uses: `actions/setup-node@${setupNodeVersion}`,
+                          with: nodeWith,
+                      } satisfies WorkflowStep,
+                  ]
+                : []),
         ];
     }
     const setup: WorkflowStep[] = [
@@ -272,13 +314,7 @@ function setupSteps(tokens: Replacements): WorkflowStep[] {
         {
             name: 'Setup Node',
             uses: `actions/setup-node@${setupNodeVersion}`,
-            with: {
-                'node-version': String(tokens.nodeVersion),
-                // setup-node v5+ auto-caches from `packageManager` before
-                // Corepack is enabled, so `yarn cache dir` fails on a Yarn 1
-                // runner.
-                'package-manager-cache': false,
-            },
+            with: nodeWith,
         },
     ];
 
@@ -316,6 +352,323 @@ function setupSteps(tokens: Replacements): WorkflowStep[] {
                     : 'yarn install --immutable',
         },
     ];
+}
+
+/** Escape a value for a shell double-quoted string. */
+function shellDouble(value: string): string {
+    return value
+        .replace(/\\/g, '\\\\')
+        .replace(/"/g, '\\"')
+        .replace(/\$/g, '\\$')
+        .replace(/`/g, '\\`');
+}
+
+/** Escape a value for a shell single-quoted string. */
+function shellSingle(value: string): string {
+    return `'${value.replace(/'/g, "'\\''")}'`;
+}
+
+/** Interpolate a `{version}` template into a double-quoted shell expression. */
+function shellVersionTemplate(template: string, variable = '$version'): string {
+    return template
+        .split('{version}')
+        .map(part => shellDouble(part))
+        .join(variable);
+}
+
+/** Indent a multi-line shell block. */
+function indentShell(value: string): string {
+    return value
+        .split('\n')
+        .map(line => `  ${line}`)
+        .join('\n');
+}
+
+/** Sanitize a secret name from config (or fall back). */
+function configSecret(value: string | undefined, fallback: string): string {
+    const name = String(value ?? '')
+        .trim()
+        .replace(/[^A-Za-z0-9_]/g, '_');
+    return name || fallback;
+}
+
+/** Build the release-PR step script from `ci.release.pr`. */
+function releasePrScript(tokens: Replacements, main: string, pr: ReleasePrOptions = {}): string[] {
+    const branchPrefix = pr.branchPrefix ?? 'release/';
+    const title = shellVersionTemplate(pr.title ?? 'release: {version}');
+    const base = pr.base ? `"${shellDouble(pr.base)}"` : main;
+    const args = [
+        `--base ${base}`,
+        '--head "$branch"',
+        `--title "${title}"`,
+        '--body "$notes"',
+        ...(pr.labels ?? []).map(label => `--label ${shellSingle(label)}`),
+        ...(pr.reviewers ?? []).map(reviewer => `--reviewer ${shellSingle(reviewer)}`),
+        ...(pr.assignees ?? []).map(assignee => `--assignee ${shellSingle(assignee)}`),
+        ...(pr.draft ? ['--draft'] : []),
+    ];
+    return [
+        'set -euo pipefail',
+        'version="$(node -p "require(\'./package.json\').version")"',
+        `branch="${shellDouble(branchPrefix)}$version"`,
+        'if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then',
+        '  echo "Release PR already open for $version."; exit 0',
+        'fi',
+        'git config user.name "github-actions[bot]"',
+        'git config user.email "41898282+github-actions[bot]@users.noreply.github.com"',
+        'git checkout -b "$branch"',
+        'git add -A',
+        'git commit -m "chore: version packages ($version)" || true',
+        'git push origin "$branch"',
+        `notes="$(${cli(tokens)} changelog --release-body "$version")"`,
+        '[ -n "$notes" ] || notes="Release $version"',
+        `gh pr create ${args.join(' ')}`,
+    ];
+}
+
+/** Normalize a boolean/object preset setting into its object form. */
+function normalizePreset<T extends object>(value: boolean | T | undefined): T | undefined {
+    if (value === undefined || value === false) return undefined;
+    return value === true ? ({} as T) : value;
+}
+
+/** Build the opt-in `publish` job appended to the release workflow. */
+function releasePublishJob(
+    tokens: Replacements,
+    publish: ReleasePublishOptions | undefined
+): WorkflowJob | undefined {
+    const npm = normalizePreset<ReleaseNpmPublishOptions>(publish?.npm);
+    const github = normalizePreset<ReleaseGithubPublishOptions>(publish?.githubRelease);
+    const vscode = publish?.vscode as ReleaseVscodePublishOptions | undefined;
+    if (!npm && !github && !vscode) return undefined;
+
+    const engine = cli(tokens);
+    const packageManager = String(tokens.packageManager ?? 'yarn');
+    const steps: WorkflowStep[] = [
+        ...setupSteps(tokens, npm ? { registryUrl: 'https://registry.npmjs.org' } : {}),
+        {
+            name: 'Resolve release version',
+            id: 'release',
+            run: [
+                'set -euo pipefail',
+                'version="$(node -p "require(\'./package.json\').version")"',
+                'echo "version=$version" >> "$GITHUB_OUTPUT"',
+                'if [[ "$version" == *-* ]]; then',
+                '  echo "prerelease=true" >> "$GITHUB_OUTPUT"',
+                'else',
+                '  echo "prerelease=false" >> "$GITHUB_OUTPUT"',
+                'fi',
+            ].join('\n'),
+        },
+    ];
+    if (npm || vscode) steps.push({ name: 'Build', run: `${packageManager} build` });
+
+    if (npm) {
+        const access = npm.access ?? 'public';
+        const provenance = npm.provenance !== false;
+        const tokenSecret = npm.tokenSecret === undefined ? 'NPM_TOKEN' : npm.tokenSecret;
+        const lines = [
+            'set -euo pipefail',
+            'version="${{ steps.release.outputs.version }}"',
+            'name="$(node -p "require(\'./package.json\').name")"',
+            'if npm view "$name@$version" version >/dev/null 2>&1; then',
+            '  echo "$name@$version is already published; skipping."',
+            '  exit 0',
+            'fi',
+        ];
+        if (npm.command) {
+            lines.push(...npm.command.split('\n'));
+        } else {
+            lines.push(
+                'if [[ "$version" == *-* ]]; then',
+                '  tag="${version#*-}"; tag="${tag%%.*}"',
+                'else',
+                '  tag="latest"',
+                'fi'
+            );
+            const args = [`--access ${access}`];
+            if (provenance) args.push('--provenance');
+            args.push(npm.tag ? `--tag ${shellSingle(npm.tag)}` : '--tag "$tag"');
+            lines.push(`args=(${args.join(' ')})`, 'npm publish "${args[@]}"');
+        }
+        const secret = tokenSecret ? configSecret(tokenSecret, 'NPM_TOKEN') : '';
+        steps.push({
+            name: 'Publish to npm',
+            ...(secret ? { env: { NODE_AUTH_TOKEN: `\${{ secrets.${secret} }}` } } : {}),
+            run: lines.join('\n'),
+        });
+    }
+
+    if (vscode) {
+        steps.push({ name: 'Package VS Code extension', run: vscode.packageCommand });
+        if (vscode.publishCommand || vscode.publishPrereleaseCommand) {
+            let run: string;
+            if (vscode.publishCommand && vscode.publishPrereleaseCommand) {
+                run = [
+                    'set -euo pipefail',
+                    'if [[ "${{ steps.release.outputs.prerelease }}" == "true" ]]; then',
+                    indentShell(vscode.publishPrereleaseCommand),
+                    'else',
+                    indentShell(vscode.publishCommand),
+                    'fi',
+                ].join('\n');
+            } else {
+                run = (vscode.publishCommand ?? vscode.publishPrereleaseCommand)!;
+            }
+            steps.push({ name: 'Publish VS Code extension', run });
+        }
+    }
+
+    if (github) {
+        const tokenSecret = github.tokenSecret
+            ? configSecret(github.tokenSecret, 'GITHUB_TOKEN')
+            : secretName(tokens, 'githubTokenSecret', 'GITHUB_TOKEN');
+        const tag = shellVersionTemplate(github.tag ?? 'v{version}');
+        const title = shellVersionTemplate(github.title ?? 'v{version}');
+        const assets = [...(github.assets ?? [])];
+        if (vscode?.asset) assets.push(vscode.asset);
+        const lines = [
+            'set -euo pipefail',
+            'version="${{ steps.release.outputs.version }}"',
+            `tag="${tag}"`,
+            `title="${title}"`,
+            'if gh release view "$tag" >/dev/null 2>&1; then',
+            '  echo "GitHub Release $tag already exists; skipping."',
+            '  exit 0',
+            'fi',
+        ];
+        if (github.generateNotes) {
+            lines.push('args=(--title "$title" --generate-notes)');
+        } else {
+            lines.push(
+                `notes="$(${engine} changelog --release-body "$version")"`,
+                '[ -n "$notes" ] || notes="Release $version"',
+                'printf \'%s\\n\' "$notes" > RELEASE_NOTES.md',
+                'args=(--title "$title" --notes-file RELEASE_NOTES.md)'
+            );
+        }
+        lines.push(
+            'prerelease="{{releasePrerelease}}"',
+            'if [ "$prerelease" = "true" ] || { [ "$prerelease" = "auto" ] && [[ "$version" == *-* ]]; }; then',
+            '  args+=(--prerelease)',
+            'fi'
+        );
+        if (github.draft) lines.push('args+=(--draft)');
+        lines.push(
+            'if ! git rev-parse "$tag" >/dev/null 2>&1; then',
+            '  git tag "$tag"',
+            'fi',
+            'git push origin "$tag" || true'
+        );
+        const assetArgs = assets.map(asset => `"${shellVersionTemplate(asset)}"`).join(' ');
+        lines.push('gh release create "$tag" "${args[@]}"' + (assetArgs ? ` ${assetArgs}` : ''));
+        steps.push({
+            name: 'Create the GitHub Release',
+            env: { GH_TOKEN: `\${{ secrets.${tokenSecret} }}` },
+            run: lines.join('\n'),
+        });
+    }
+
+    const environment = npm?.environment ?? github?.environment ?? vscode?.environment;
+    return {
+        name: 'publish',
+        'runs-on': 'ubuntu-latest',
+        if: "github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'chore: version packages') || contains(github.event.head_commit.message, 'release:')",
+        ...(environment ? { environment } : {}),
+        steps,
+    };
+}
+
+/** Escape a plain string for use inside a regular expression. */
+function escapeRegExp(value: string): string {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Build the issue-title normalization script from `ci.issues.rules`. */
+function issueTitleScript(rules: IssuesRulesOptions | undefined): string[] {
+    if (!rules) {
+        return [
+            'set -euo pipefail',
+            'labels=$(gh issue view "$ISSUE_NUMBER" --json labels -q \'.labels[].name\' || true)',
+            'title=$(gh issue view "$ISSUE_NUMBER" --json title -q \'.title\')',
+            'type=""',
+            'for label in $labels; do case "$label" in *bug*) type="bug" ;; esac; done',
+            'if [ -z "$type" ]; then for label in $labels; do case "$label" in *enhancement*|*feature*|*feat*) type="feat" ;; esac; done; fi',
+            'if [ -z "$type" ]; then echo "No bug/enhancement label on issue #$ISSUE_NUMBER; skipping."; exit 0; fi',
+            'prefix="[bug]"; [ "$type" = "feat" ] && prefix="[feat]"',
+            "stripped=$(printf '%s' \"$title\" | sed -E 's/^\\[(bug|feat)\\] *//i')",
+            'new_title="$prefix $stripped"',
+            'if [ "$new_title" = "$title" ]; then echo "Issue #$ISSUE_NUMBER title already conforms."; exit 0; fi',
+            'gh issue edit "$ISSUE_NUMBER" --title "$new_title"',
+        ];
+    }
+    const mapping = rules.labels ?? {
+        '*bug*': '[bug]',
+        '*enhancement*': '[feat]',
+        '*feature*': '[feat]',
+        '*feat*': '[feat]',
+    };
+    const entries = Object.entries(mapping);
+    const ignore = rules.ignoreLabels ?? [];
+    const prefixes = [...new Set(entries.map(([, prefix]) => prefix))];
+    const lines = [
+        'set -euo pipefail',
+        'shopt -s nocasematch',
+        'labels=$(gh issue view "$ISSUE_NUMBER" --json labels -q \'.labels[].name\' || true)',
+        'title=$(gh issue view "$ISSUE_NUMBER" --json title -q \'.title\')',
+    ];
+    if (ignore.length > 0) {
+        lines.push(
+            `ignore_patterns=(${ignore.map(value => shellSingle(value)).join(' ')})`,
+            'for label in $labels; do',
+            '  for pattern in "${ignore_patterns[@]}"; do',
+            '    if [[ "$label" == $pattern ]]; then',
+            '      echo "Issue #$ISSUE_NUMBER has an ignored label; skipping."; exit 0',
+            '    fi',
+            '  done',
+            'done'
+        );
+    }
+    lines.push(
+        `label_patterns=(${entries.map(([pattern]) => shellSingle(pattern)).join(' ')})`,
+        `label_prefixes=(${entries.map(([, prefix]) => shellSingle(prefix)).join(' ')})`,
+        'prefix=""',
+        'for label in $labels; do',
+        '  for i in "${!label_patterns[@]}"; do',
+        '    if [[ "$label" == ${label_patterns[$i]} ]]; then',
+        '      prefix="${label_prefixes[$i]}"',
+        '      break 2',
+        '    fi',
+        '  done',
+        'done',
+        'if [ -z "$prefix" ]; then echo "No matching label on issue #$ISSUE_NUMBER; skipping."; exit 0; fi'
+    );
+    if (prefixes.length > 0) {
+        const alternation = prefixes.map(prefix => escapeRegExp(prefix)).join('|');
+        lines.push(
+            `stripped=$(printf '%s' "$title" | sed -E ${shellSingle(`s/^(${alternation}) *//I`)})`
+        );
+    } else {
+        lines.push('stripped="$title"');
+    }
+    const template = rules.title ?? '{prefix} {title}';
+    const expression =
+        '"' +
+        template
+            .split(/(\{prefix\}|\{title\})/)
+            .map(part => {
+                if (part === '{prefix}') return '${prefix}';
+                if (part === '{title}') return '${stripped}';
+                return shellDouble(part);
+            })
+            .join('') +
+        '"';
+    lines.push(
+        `new_title=${expression}`,
+        'if [ "$new_title" = "$title" ]; then echo "Issue #$ISSUE_NUMBER title already conforms."; exit 0; fi',
+        'gh issue edit "$ISSUE_NUMBER" --title "$new_title"'
+    );
+    return lines;
 }
 
 /** Whether a step is an action (`uses`) matching a prefix. */
@@ -572,8 +925,16 @@ function injectProviderSetup(
 export interface DefaultWorkflowOptions {
     /** Include commitlint in the CI workflow. @default `true` */
     commitlint?: boolean;
+    /** Shared partial job overrides keyed by job id. */
+    jobOverrides?: Record<string, WorkflowJobOverride>;
     /** Config-defined workflows (enabled by presence; no boolean form). */
     custom?: Record<string, CustomWorkflowSettings>;
+    /** Release PR options (`ci.release.pr`). */
+    releasePr?: ReleasePrOptions;
+    /** Publishing presets (`ci.release.publish`). */
+    releasePublish?: ReleasePublishOptions;
+    /** Issue-title normalization rules (`ci.issues.rules`). */
+    issuesRules?: IssuesRulesOptions;
 }
 
 /** Build all default workflows for a set of tokens. */
@@ -586,6 +947,12 @@ export function defaultWorkflows(
     const dev = String(tokens.devBranch);
     const changelogName = dev === main ? 'Changelog' : `Changelog (${dev})`;
     const commitlint = options.commitlint !== false;
+    const tokenExpression = githubToken(tokens);
+    const publishJob = releasePublishJob(tokens, options.releasePublish);
+    const publishNpm = normalizePreset<ReleaseNpmPublishOptions>(options.releasePublish?.npm);
+    const publishNeedsIdToken = Boolean(
+        (publishNpm && publishNpm.provenance !== false) || options.releasePublish?.vscode
+    );
 
     return {
         ci: {
@@ -628,12 +995,12 @@ export function defaultWorkflows(
                 'generate-changelog': {
                     'runs-on': 'ubuntu-latest',
                     if: "!startsWith(github.event.head_commit.message, 'chore: version packages ') && !startsWith(github.event.head_commit.message, 'release: ')",
-                    env: { GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}' },
+                    env: { GITHUB_TOKEN: tokenExpression },
                     steps: [
                         ...setupSteps(tokens),
                         {
                             name: 'Generate changelog + bump versions',
-                            env: { GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}' },
+                            env: { GITHUB_TOKEN: tokenExpression },
                             run: [
                                 'set -euo pipefail',
                                 'after="${{ github.event.after }}"; [ -n "$after" ] || after="HEAD"',
@@ -644,7 +1011,7 @@ export function defaultWorkflows(
                         },
                         {
                             name: 'Commit + push changelog updates',
-                            env: { GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}' },
+                            env: { GITHUB_TOKEN: tokenExpression },
                             run: [
                                 'set -euo pipefail',
                                 'git diff --quiet && { echo "No changelog changes."; exit 0; }',
@@ -684,7 +1051,11 @@ export function defaultWorkflows(
         release: {
             name: 'Release',
             on: { push: { branches: [main] }, workflow_dispatch: null },
-            permissions: { contents: 'write', 'pull-requests': 'write' },
+            permissions: {
+                contents: 'write',
+                'pull-requests': 'write',
+                ...(publishNeedsIdToken ? { 'id-token': 'write' } : {}),
+            },
             concurrency: { group: 'release', 'cancel-in-progress': false },
             // The default job opens a release PR. A custom job that creates the
             // GitHub Release can use `{{releasePrerelease}}` (from
@@ -693,37 +1064,17 @@ export function defaultWorkflows(
                 'create-release-pr': {
                     'runs-on': 'ubuntu-latest',
                     if: "(github.event_name == 'push' || github.event_name == 'workflow_dispatch') && !startsWith(github.event.head_commit.message, 'chore: version packages ') && !startsWith(github.event.head_commit.message, 'release: ')",
-                    env: { GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}' },
+                    env: { GITHUB_TOKEN: tokenExpression },
                     steps: [
                         ...setupSteps(tokens),
                         {
                             name: 'Open release PR',
-                            env: { GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}' },
-                            run: [
-                                'set -euo pipefail',
-                                'version="$(node -p "require(\'./package.json\').version")"',
-                                'branch="release/$version"',
-                                'if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then',
-                                '  echo "Release PR already open for $version."; exit 0',
-                                'fi',
-                                'git config user.name "github-actions[bot]"',
-                                'git config user.email "41898282+github-actions[bot]@users.noreply.github.com"',
-                                'git checkout -b "$branch"',
-                                'git add -A',
-                                'git commit -m "chore: version packages ($version)" || true',
-                                'git push origin "$branch"',
-                                // The CLI extracts entries since the last published
-                                // release and falls back to the newest entry on a
-                                // first release, so unrelated tags cannot leak the
-                                // whole changelog into the PR body. Grouping is
-                                // opt-in through `changelog.release.group`.
-                                `notes="$(${engine} changelog --release-body "$version")"`,
-                                '[ -n "$notes" ] || notes="Release $version"',
-                                `gh pr create --base ${main} --head "$branch" --title "release: $version" --body "$notes"`,
-                            ].join('\n'),
+                            env: { GITHUB_TOKEN: tokenExpression },
+                            run: releasePrScript(tokens, main, options.releasePr).join('\n'),
                         },
                     ],
                 },
+                ...(publishJob ? { publish: publishJob } : {}),
             },
         },
         sync: {
@@ -756,20 +1107,7 @@ export function defaultWorkflows(
                                 GH_TOKEN: '${{ github.token }}',
                                 ISSUE_NUMBER: '${{ github.event.issue.number }}',
                             },
-                            run: [
-                                'set -euo pipefail',
-                                'labels=$(gh issue view "$ISSUE_NUMBER" --json labels -q \'.labels[].name\' || true)',
-                                'title=$(gh issue view "$ISSUE_NUMBER" --json title -q \'.title\')',
-                                'type=""',
-                                'for label in $labels; do case "$label" in *bug*) type="bug" ;; esac; done',
-                                'if [ -z "$type" ]; then for label in $labels; do case "$label" in *enhancement*|*feature*|*feat*) type="feat" ;; esac; done; fi',
-                                'if [ -z "$type" ]; then echo "No bug/enhancement label on issue #$ISSUE_NUMBER; skipping."; exit 0; fi',
-                                'prefix="[bug]"; [ "$type" = "feat" ] && prefix="[feat]"',
-                                "stripped=$(printf '%s' \"$title\" | sed -E 's/^\\[(bug|feat)\\] *//i')",
-                                'new_title="$prefix $stripped"',
-                                'if [ "$new_title" = "$title" ]; then echo "Issue #$ISSUE_NUMBER title already conforms."; exit 0; fi',
-                                'gh issue edit "$ISSUE_NUMBER" --title "$new_title"',
-                            ].join('\n'),
+                            run: issueTitleScript(options.issuesRules).join('\n'),
                         },
                     ],
                 },
@@ -786,8 +1124,37 @@ function stepGroups(
     return Array.isArray(config.steps) ? config.steps : [config.steps];
 }
 
+/** Merge partial job overrides into existing jobs (steps replace, objects shallow-merge). */
+function applyJobOverrides(
+    workflow: Workflow,
+    overrides: Record<string, WorkflowJobOverride> | undefined
+): void {
+    if (!overrides) return;
+    for (const [jobId, override] of Object.entries(overrides)) {
+        const job = workflow.jobs[jobId];
+        if (!job || !override) continue;
+        const merged: WorkflowJob = { ...job };
+        for (const [key, value] of Object.entries(override)) {
+            if (value === undefined) continue;
+            if (key === 'steps') {
+                merged.steps = value as WorkflowStep[];
+                continue;
+            }
+            const record = merged as unknown as Record<string, unknown>;
+            const current = record[key];
+            record[key] =
+                isPlainObject(current) && isPlainObject(value) ? { ...current, ...value } : value;
+        }
+        workflow.jobs[jobId] = merged;
+    }
+}
+
 /** Merge a consumer's {@link WorkflowOptions} over a default workflow. */
-export function applyWorkflowConfig(workflow: Workflow, config: WorkflowOptions = {}): Workflow {
+export function applyWorkflowConfig(
+    workflow: Workflow,
+    config: WorkflowOptions = {},
+    sharedJobOverrides?: Record<string, WorkflowJobOverride>
+): Workflow {
     const next: Workflow = structuredClone(workflow);
 
     if (config.pushBranches) {
@@ -807,6 +1174,8 @@ export function applyWorkflowConfig(workflow: Workflow, config: WorkflowOptions 
     if (config.jobs) {
         next.jobs = { ...next.jobs, ...(config.jobs as Record<string, WorkflowJob>) };
     }
+    applyJobOverrides(next, sharedJobOverrides);
+    applyJobOverrides(next, config.jobOverrides as Record<string, WorkflowJobOverride> | undefined);
 
     const jobIds = Object.keys(next.jobs);
     const defaultJob = jobIds[0];
@@ -825,7 +1194,9 @@ export interface RenderWorkflowOptions {
     /** Base replacement tokens (merged with the workflow's own `tokens`). */
     tokens: Replacements;
     /** The consumer's per-workflow config. */
-    config?: WorkflowOptions;
+    config?: WorkflowOptions | ReleaseWorkflowOptions | IssuesWorkflowOptions;
+    /** Shared partial job overrides keyed by job id. */
+    jobOverrides?: Record<string, WorkflowJobOverride>;
     /** Include commitlint in the CI workflow. @default `true` */
     commitlint?: boolean;
 }
@@ -838,9 +1209,20 @@ export function renderWorkflow(id: WorkflowId, options: RenderWorkflowOptions): 
     const config = options.config ?? {};
     if (config.enabled === false) return undefined;
     const tokens = workflowTokens(options);
-    const base = defaultWorkflows(tokens, { commitlint: options.commitlint !== false })[id];
+    const includeCommitlint = config.commitlint ?? options.commitlint !== false;
+    const releaseConfig = id === 'release' ? (config as ReleaseWorkflowOptions) : undefined;
+    const issuesConfig = id === 'issues' ? (config as IssuesWorkflowOptions) : undefined;
+    const base = defaultWorkflows(tokens, {
+        commitlint: includeCommitlint !== false,
+        ...(releaseConfig?.pr ? { releasePr: releaseConfig.pr } : {}),
+        ...(releaseConfig?.publish ? { releasePublish: releaseConfig.publish } : {}),
+        ...(issuesConfig?.rules ? { issuesRules: issuesConfig.rules } : {}),
+    })[id];
     // Resolve any `{{ }}` tokens that survived into the object (eg. extra steps).
-    const resolved = applyReplacementsDeep(applyWorkflowConfig(base, config), tokens);
+    const resolved = applyReplacementsDeep(
+        applyWorkflowConfig(base, config, options.jobOverrides),
+        tokens
+    );
     return toYaml(resolved as unknown as Record<string, YamlValue>);
 }
 
@@ -856,7 +1238,7 @@ export function renderCustomWorkflow(
     if (config.enabled === false) return undefined;
     const tokens = workflowTokens(options);
     const base: Workflow = { name: id, on: {}, jobs: {} };
-    const merged = applyWorkflowConfig(base, config);
+    const merged = applyWorkflowConfig(base, config, options.jobOverrides);
     if (config.setup === true) injectGithubSetup(merged, tokens);
     const resolved = applyReplacementsDeep(merged, tokens);
     const hasTriggers =

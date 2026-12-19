@@ -33,12 +33,62 @@ ci: {
 }
 ```
 
+## Extra extends and rules
+
+`commitlint.extends` adds configs after `@commitlint/config-conventional`, and
+`commitlint.rules` merges/overrides individual commitlint rules in the generated
+`commitlint.config.mjs`:
+
+```ts
+ci: {
+    changelog: {
+        commitlint: {
+            extends: ['@commitlint/config-angular'],
+            rules: {
+                'header-max-length': [2, 'always', 72],
+                'subject-case': [0],
+                'signed-off-by': [2, 'always', 'Signed-off-by:'],
+            },
+        },
+    },
+}
+```
+
+The generated file looks like:
+
+```js
+export default {
+    extends: ['@commitlint/config-conventional', '@commitlint/config-angular'],
+    rules: {
+        'type-enum': [2, 'always', [/* commitlint.types */]],
+        'scope-enum': [2, 'always', [/* commitlint.scopes */]],
+        'body-max-line-length': [0],
+        'footer-max-line-length': [0],
+        'header-max-length': [2, 'always', 72],
+        // ...
+    },
+};
+```
+
+Custom rules win over the generated defaults (for example overriding
+`type-enum` or `scope-enum`). `types` and `scopes` still generate the default
+enums and can be combined with `extends`/`rules`.
+
+### Commitlint in CI only
+
+`ci.ci.commitlint` controls the commitlint step in the CI workflow independently
+of the changelog pipeline. Set `ci.ci.commitlint: true` to run commitlint (and
+generate the config + commit hook) with only `ci.ci` enabled; set it to `false`
+to keep the changelog pipeline while skipping the CI check. See
+[Workflow settings](/guide/ci/settings#commitlint-in-the-ci-workflow).
+
 ## Disabling commitlint
 
 Set `ci.changelog.commitlint: false` (or `{ enabled: false }`) to generate
 changelogs **without** the Conventional-Commits rules. The changelog workflow is
 still generated, but dbx writes no `commitlint.config.mjs`, no commit hook and no
-commitlint step in the CI workflow.
+commitlint step in the CI workflow (unless `ci.ci.commitlint: true` opts the CI
+workflow back in).
 
 The changelog then falls back to a coarse grouping: commits are hoisted into
 `Major changes`, `Minor changes` and `Patch changes` buckets (breaking commits

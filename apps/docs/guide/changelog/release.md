@@ -88,6 +88,24 @@ local tags merged into `HEAD`.
 | `release.group`              | Enable grouped release bodies. **Default `false`.**                                       |
 | `release.includePrereleases` | Let a prerelease bound a stable release's body (only the changes since that beta).        |
 | `release.since`              | Explicit lower boundary version/tag (eg. `v1.2.0`); a missing version falls back to auto. |
+| `release.maxLength`          | Truncate the rendered body to at most this many characters at a line boundary.            |
+
+```ts [dbx.config.ts]
+toolchain: {
+    ci: {
+        changelog: {
+            release: {
+                maxLength: 120000, // stay under GitHub's 125000-character release body limit
+            },
+        },
+    },
+}
+```
+
+When the body exceeds `maxLength`, it is cut at the last line boundary that fits
+and ends with `… (truncated)`; `CHANGELOG.md` still keeps the full history. The
+limit applies to `dbx changelog --release-body` output, including the release PR
+body and the generated release workflow.
 
 ```ts [dbx.config.ts]
 toolchain: {
