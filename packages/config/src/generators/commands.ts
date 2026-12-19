@@ -7,6 +7,7 @@
 import type { CliCommand } from '@deltabox/toolchain/shared/types';
 
 import type { GenerateCliDocsOptions } from '../types/index.js';
+import { yamlScalar } from './yaml.js';
 
 /** Escape raw `<`/`>` so Vue does not parse option placeholders as tags. */
 function esc(value: string): string {
@@ -81,7 +82,7 @@ export function generateCliDocs(
     }
     const lines = [
         '---',
-        `title: ${title}`,
+        `title: ${yamlScalar(title)}`,
         `outline: [${outline.join(', ')}]`,
         '---',
         '',

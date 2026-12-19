@@ -372,6 +372,38 @@ describe('createConfigEngine', () => {
         expectTypeOf(withHook).toEqualTypeOf<Record<'index.md', string>>();
     });
 
+    it('quotes frontmatter titles when plain YAML would break', () => {
+        const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'dbx-frontmatter-title-'));
+        try {
+            const engine = createConfigEngine({ schema: z.object({}), root: cwd });
+            const colon = engine.markdown.file.generate({
+                title: 'API: Reference',
+                body: 'Body.',
+            });
+            expect(colon).toContain('title: "API: Reference"');
+            expect(colon).toContain('# API: Reference');
+
+            const ambiguous = engine.markdown.file.generate({
+                title: 'Notes #1',
+                outline: [2, 3],
+                body: 'Body.',
+            });
+            expect(ambiguous).toContain('title: "Notes #1"');
+            expect(ambiguous).toContain('outline: [2,3]');
+
+            const plain = engine.markdown.file.generate({ title: 'Docs', body: 'Hello.' });
+            expect(plain).toContain('title: Docs');
+
+            const cli = generateCliDocs([{ name: 'build', description: 'Build.', run: () => {} }], {
+                title: 'Commands: Reference',
+            });
+            expect(cli).toContain('title: "Commands: Reference"');
+            expect(cli).toContain('# Commands: Reference');
+        } finally {
+            fs.rmSync(cwd, { recursive: true, force: true });
+        }
+    });
+
     it('renders docs through engine.markdown', () => {
         const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'dbx-engine-docs-'));
         try {

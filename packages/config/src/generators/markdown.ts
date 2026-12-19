@@ -33,6 +33,7 @@ import { cliFlagLabel } from './cli.js';
 import { envNameOf, isEnvVariable } from './env-file.js';
 import { flattenBaseJsonSchema } from './json.js';
 import { resolveGeneratedFile } from './output.js';
+import { yamlScalar } from './yaml.js';
 
 interface EnvVarRow {
     name: string;
@@ -230,7 +231,7 @@ function frontmatterLines(
             ? value({ options: options as GenerateMarkdownOptions })
             : typeof value === 'string'
               ? value
-              : `title: ${title}\noutline: ${JSON.stringify(outline)}`;
+              : `title: ${yamlScalar(title)}\noutline: ${JSON.stringify(outline)}`;
     return ['---', ...body.split('\n'), '---', ''];
 }
 
