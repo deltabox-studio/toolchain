@@ -211,6 +211,162 @@ describe('workflow config', () => {
         expect(bun).toContain('uses: oven-sh/setup-bun@v3');
     });
 
+    it('overrides built-in job fields without replacing the job', () => {
+        const yaml = renderWorkflow('ci', {
+            tokens: DEFAULT_WORKFLOW_TOKENS,
+            config: {
+                jobOverrides: {
+                    ci: {
+                        'runs-on': 'self-hosted',
+                        'timeout-minutes': 20,
+                        env: { FOO: 'bar' },
+                        permissions: { contents: 'read' },
+                    },
+                },
+            },
+        })!;
+        expect(yaml).toContain('runs-on: self-hosted');
+        expect(yaml).toContain('timeout-minutes: 20');
+        expect(yaml).toMatch(/FOO:\s*"?bar"?/);
+        expect(yaml).toContain('contents: read');
+        expect(yaml).toContain('Verify generated files are in sync');
+    });
+
+    it('applies release PR options to the default release job', () => {
+        const yaml = renderWorkflow('release', {
+            tokens: DEFAULT_WORKFLOW_TOKENS,
+            config: {
+                pr: {
+                    labels: ['release'],
+                    reviewers: ['octocat'],
+                    assignees: ['hubot'],
+                    draft: true,
+                    base: 'stable',
+                    branchPrefix: 'release/v',
+                    title: 'Release {version}',
+                },
+            },
+        })!;
+        expect(yaml).toContain('branch="release/v$version"');
+        expect(yaml).toContain('--base "stable"');
+        expect(yaml).toContain('--title "Release $version"');
+        expect(yaml).toContain("--label 'release'");
+        expect(yaml).toContain("--reviewer 'octocat'");
+        expect(yaml).toContain("--assignee 'hubot'");
+        expect(yaml).toContain('--draft');
+        expect(yaml).not.toContain('publish:');
+    });
+
+    it('appends opt-in npm, GitHub Release and VS Code publishing presets', () => {
+        const yaml = renderWorkflow('release', {
+            tokens: { ...DEFAULT_WORKFLOW_TOKENS, nodeVersion: '24', packageManager: 'yarn' },
+            config: {
+                prerelease: 'auto',
+                publish: {
+                    npm: {
+                        access: 'public',
+                        provenance: true,
+                        tokenSecret: 'NPM_TOKEN',
+                        environment: 'release',
+                    },
+                    githubRelease: {
+                        draft: true,
+                        assets: ['dist/app.tgz', 'dist/v{version}.vsix'],
+                    },
+                    vscode: {
+                        packageCommand: 'yarn ext:package --out ext.vsix',
+                        publishCommand: 'yarn ext:publish',
+                        publishPrereleaseCommand: 'yarn ext:publish --pre-release',
+                        asset: 'ext-{version}.vsix',
+                    },
+                },
+            },
+        })!;
+        expect(yaml).toContain('  publish:');
+        expect(yaml).toContain(
+            "contains(github.event.head_commit.message, 'chore: version packages')"
+        );
+        expect(yaml).toContain('environment: release');
+        expect(yaml).toContain('id-token: write');
+        expect(yaml).toContain('Publish to npm');
+        expect(yaml).toContain('secrets.NPM_TOKEN');
+        expect(yaml).toContain('args=(--access public --provenance --tag "$tag")');
+        expect(yaml).toContain('Package VS Code extension');
+        expect(yaml).toContain('yarn ext:package --out ext.vsix');
+        expect(yaml).toContain('Publish VS Code extension');
+        expect(yaml).toContain('yarn ext:publish --pre-release');
+        expect(yaml).toContain('Create the GitHub Release');
+        expect(yaml).toContain('dist/app.tgz');
+        expect(yaml).toContain('dist/v$version.vsix');
+        expect(yaml).toContain('ext-$version.vsix');
+        expect(yaml).toContain('args=(--title "$title" --notes-file RELEASE_NOTES.md)');
+        expect(yaml).toContain('args+=(--draft)');
+        expect(yaml).toContain('prerelease="auto"');
+        expect(yaml).toContain('gh release create "$tag" "${args[@]}"');
+    });
+
+    it('supports GitHub auto-generated notes and tag/title templates in preset releases', () => {
+        const yaml = renderWorkflow('release', {
+            tokens: DEFAULT_WORKFLOW_TOKENS,
+            config: {
+                publish: {
+                    npm: false,
+                    githubRelease: {
+                        generateNotes: true,
+                        tag: 'pkg@{version}',
+                        title: 'Package {version}',
+                        environment: 'release',
+                    },
+                },
+            },
+        })!;
+        expect(yaml).toContain('tag="pkg@$version"');
+        expect(yaml).toContain('title="Package $version"');
+        expect(yaml).toContain('--generate-notes');
+        expect(yaml).not.toContain('--notes-file RELEASE_NOTES.md');
+        expect(yaml).not.toContain('Publish to npm');
+        expect(yaml).not.toContain('id-token: write');
+    });
+
+    it('applies ci.issues rules for labels, ignored labels and title templates', () => {
+        const yaml = renderWorkflow('issues', {
+            tokens: {},
+            config: {
+                rules: {
+                    labels: { '*bug*': '[bug]', docs: '[docs]' },
+                    ignoreLabels: ['skip', 'wontfix'],
+                    title: '[{prefix}] {title}',
+                },
+            },
+        })!;
+        expect(yaml).toContain('shopt -s nocasematch');
+        expect(yaml).toContain("ignore_patterns=('skip' 'wontfix')");
+        expect(yaml).toContain("label_patterns=('*bug*' 'docs')");
+        expect(yaml).toContain("label_prefixes=('[bug]' '[docs]')");
+        expect(yaml).toContain('new_title="[${prefix}] ${stripped}"');
+        expect(yaml).toContain('sed -E');
+        expect(yaml).not.toContain('prefix="[bug]"; [ "$type" = "feat" ]');
+    });
+
+    it('exposes per-workflow commitlint toggles and secret name tokens', () => {
+        const off = renderWorkflow('ci', {
+            tokens: DEFAULT_WORKFLOW_TOKENS,
+            config: { commitlint: false },
+        })!;
+        expect(off).not.toContain('Commitlint (Conventional Commits)');
+        const on = renderWorkflow('ci', {
+            tokens: DEFAULT_WORKFLOW_TOKENS,
+            config: { commitlint: true },
+        })!;
+        expect(on).toContain('Commitlint (Conventional Commits)');
+        const custom = renderWorkflow('ci', {
+            tokens: {},
+            config: { tokens: { githubTokenSecret: 'ALT_TOKEN' } },
+        })!;
+        expect(custom).toMatch(/token:\s*"?\$\{\{ secrets\.ALT_TOKEN \}\}"?/);
+        expect(custom).not.toContain('secrets.GITHUB_TOKEN');
+    });
+
     it('injects setup-vp into a custom workflow setup for Vite+ projects', () => {
         const yaml = renderCustomWorkflow('deploy', {
             tokens: { vitePlus: true },

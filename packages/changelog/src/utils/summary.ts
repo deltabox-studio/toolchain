@@ -16,6 +16,7 @@ import {
     wrapCustomDetails,
     type ResolvedDetails,
 } from './details.js';
+import { filterCommits, type CommitFilters } from './filters.js';
 import {
     capitalize,
     escapeMarkdownHtml,
@@ -72,6 +73,8 @@ export interface BuildSummaryOptions {
     breaking?: ChangelogBreakingSetting;
     /** Whether to use release body wrapping (Release Notes details). */
     release?: boolean;
+    /** Commit display filters (never affect the version bump). */
+    filters?: CommitFilters;
 }
 
 type BumpGroup = 'major' | 'minor' | 'patch';
@@ -254,21 +257,23 @@ function renderNewContributors(
 /** Render the grouped changelog summary for a set of commits. */
 export function buildSummary(records: CommitRecord[], options: BuildSummaryOptions = {}): string {
     const repo = repoSlug();
+    const displayed = filterCommits(records, options.filters);
+    if (displayed.length === 0) return '';
     // Resolve GitHub metadata in batched requests before rendering any commit.
     prefetchGitHubMetadata({
         ...(repo !== undefined ? { repo } : {}),
         ...(options.range !== undefined ? { range: options.range } : {}),
-        commits: records,
+        commits: displayed,
     });
     const resolved = resolveDetails(options.commit?.details, options.release === true);
     // `lifecycle: 'after'` applies details to the fully formatted entry instead.
     const details = resolved.lifecycle === 'after' ? resolveDetails(false) : resolved;
     const summary =
         options.commitlint === false
-            ? buildFallbackSummary(records, options.commit, options.breaking, details)
+            ? buildFallbackSummary(displayed, options.commit, options.breaking, details)
             : renderGroups(
                   groupItems(
-                      records.map(record => {
+                      displayed.map(record => {
                           // The CC rule + scope live in the nested group headings, so the
                           // commit line carries just the (capitalized) subject + credit.
                           return commitItem(record, repo, {
@@ -282,13 +287,13 @@ export function buildSummary(records: CommitRecord[], options: BuildSummaryOptio
                   ),
                   details
               );
-    const contributors = renderNewContributors(records, repo, options);
+    const contributors = renderNewContributors(displayed, repo, options);
     const body = contributors ? `${summary}\n\n${contributors}` : summary;
     const custom = wrapCustomDetails(body, details);
     if (
         details.enabled &&
         details.releaseNotes.enabled &&
-        detailsEnabled(details.releaseNotes, records.length)
+        detailsEnabled(details.releaseNotes, displayed.length)
     ) {
         return renderDetails(
             details.releaseNotes.title ?? '**Release notes**',

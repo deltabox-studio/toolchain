@@ -5,6 +5,7 @@ export * from './sync.js';
 export * from './templates.js';
 export { parseArgsCli } from './utils/args.js';
 export { isBreakingCommit } from './utils/breaking.js';
+export { type CommitFilter, type CommitFilters, filterCommits } from './utils/filters.js';
 export {
     escapeMarkdownHtml,
     formatBody,

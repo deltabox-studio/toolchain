@@ -313,8 +313,8 @@
                     "$ref": "#/$defs/ReleaseWorkflowSetting"
                 },
                 "issues": {
-                    "description": "The issue-title workflow (`issues.yml`).",
-                    "$ref": "#/$defs/WorkflowSetting"
+                    "description": "The issue-title workflow (`issues.yml`), including title rules.",
+                    "$ref": "#/$defs/IssuesWorkflowSetting"
                 },
                 "sync": {
                     "description": "The toolchain sync workflow (`sync.yml`).",
@@ -340,6 +340,20 @@
                         "$ref": "#/$defs/CustomWorkflowSettings"
                     },
                     "description": "Additional custom workflows, keyed by id (eg. `custom.my-workflow`). Each id writes `<dir>/<filename ?? id>.yml`."
+                },
+                "tokens": {
+                    "description": "Shared workflow token overrides applied to every generated workflow (per-workflow `tokens` win).",
+                    "$ref": "#/$defs/WorkflowTokens"
+                },
+                "jobOverrides": {
+                    "type": "object",
+                    "propertyNames": {
+                        "type": "string"
+                    },
+                    "additionalProperties": {
+                        "$ref": "#/$defs/WorkflowJobOverride"
+                    },
+                    "description": "Shared partial job overrides keyed by job id, applied to every generated workflow that defines that job."
                 },
                 "enabled": {
                     "description": "Enable/disable this section (default: enabled when defined).",
@@ -527,6 +541,16 @@
                     },
                     "description": "Extra complete jobs merged in."
                 },
+                "jobOverrides": {
+                    "type": "object",
+                    "propertyNames": {
+                        "type": "string"
+                    },
+                    "additionalProperties": {
+                        "$ref": "#/$defs/WorkflowJobOverride"
+                    },
+                    "description": "Partial job overrides keyed by existing job id (runner, timeout, env, permissions, strategy, ...)."
+                },
                 "tokens": {
                     "$ref": "#/$defs/WorkflowTokens"
                 },
@@ -543,6 +567,10 @@
                     "default": false,
                     "type": "boolean",
                     "description": "Inject the shared checkout/Node/Corepack/install steps into custom workflow jobs; built-in workflows already include them."
+                },
+                "commitlint": {
+                    "type": "boolean",
+                    "description": "Include the commitlint check in the `ci` workflow. Defaults to the `ci.changelog.commitlint` setting."
                 },
                 "enabled": {
                     "description": "Enable/disable this workflow (default: enabled when present).",
@@ -944,6 +972,104 @@
             },
             "description": "A complete GitHub Actions workflow job."
         },
+        "WorkflowJobOverride": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "description": "Job display name."
+                },
+                "runs-on": {
+                    "type": "string",
+                    "description": "The runner label or expression."
+                },
+                "if": {
+                    "type": "string",
+                    "description": "Conditional expression (`if:`)."
+                },
+                "needs": {
+                    "anyOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    ],
+                    "description": "Job id(s) this job depends on."
+                },
+                "environment": {
+                    "type": "string",
+                    "description": "A GitHub environment name."
+                },
+                "permissions": {
+                    "type": "object",
+                    "propertyNames": {
+                        "type": "string"
+                    },
+                    "additionalProperties": {
+                        "type": "string"
+                    },
+                    "description": "Job permissions."
+                },
+                "env": {
+                    "type": "object",
+                    "propertyNames": {
+                        "type": "string"
+                    },
+                    "additionalProperties": {
+                        "type": "string"
+                    },
+                    "description": "Environment variables."
+                },
+                "outputs": {
+                    "type": "object",
+                    "propertyNames": {
+                        "type": "string"
+                    },
+                    "additionalProperties": {
+                        "type": "string"
+                    },
+                    "description": "Job outputs."
+                },
+                "concurrency": {
+                    "type": "object",
+                    "properties": {},
+                    "additionalProperties": {},
+                    "description": "Job concurrency settings."
+                },
+                "timeout-minutes": {
+                    "type": "number",
+                    "description": "The job timeout in minutes."
+                },
+                "strategy": {
+                    "type": "object",
+                    "properties": {},
+                    "additionalProperties": {},
+                    "description": "A build matrix / strategy."
+                },
+                "services": {
+                    "type": "object",
+                    "properties": {},
+                    "additionalProperties": {},
+                    "description": "Service containers."
+                },
+                "steps": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/WorkflowStep"
+                    },
+                    "description": "The job steps."
+                }
+            },
+            "additionalProperties": {
+                "$ref": "#/$defs/ConfigJsonValue"
+            },
+            "description": "Partial job fields merged over an existing job (`runs-on`, timeout, env, permissions, strategy, ...). Writing `steps` replaces the job steps."
+        },
         "WorkflowTokens": {
             "type": "object",
             "properties": {
@@ -1018,6 +1144,26 @@
                 "setupVpVersion": {
                     "type": "string",
                     "description": "Exact `voidzero-dev/setup-vp` version or commit SHA to pin."
+                },
+                "checkoutVersion": {
+                    "type": "string",
+                    "description": "Exact `actions/checkout` version to pin (default `v7`)."
+                },
+                "setupNodeVersion": {
+                    "type": "string",
+                    "description": "Exact `actions/setup-node` version to pin (default `v7`)."
+                },
+                "setupBunVersion": {
+                    "type": "string",
+                    "description": "Exact `oven-sh/setup-bun` version to pin (default `v2`)."
+                },
+                "githubTokenSecret": {
+                    "type": "string",
+                    "description": "GitHub Actions secret name used for checkout/push/release tokens (default `GITHUB_TOKEN`)."
+                },
+                "adminTokenSecret": {
+                    "type": "string",
+                    "description": "GitHub Actions secret name used for admin actions such as Dependabot security updates (default `DBX_GITHUB_TOKEN`)."
                 }
             },
             "additionalProperties": {
@@ -1105,6 +1251,16 @@
                     },
                     "description": "Extra complete jobs merged in."
                 },
+                "jobOverrides": {
+                    "type": "object",
+                    "propertyNames": {
+                        "type": "string"
+                    },
+                    "additionalProperties": {
+                        "$ref": "#/$defs/WorkflowJobOverride"
+                    },
+                    "description": "Partial job overrides keyed by existing job id (runner, timeout, env, permissions, strategy, ...)."
+                },
                 "tokens": {
                     "$ref": "#/$defs/WorkflowTokens"
                 },
@@ -1122,6 +1278,17 @@
                     "type": "boolean",
                     "description": "Inject the shared checkout/Node/Corepack/install steps into custom workflow jobs; built-in workflows already include them."
                 },
+                "commitlint": {
+                    "anyOf": [
+                        {
+                            "type": "boolean"
+                        },
+                        {
+                            "$ref": "#/$defs/ChangelogCommitlintConfig"
+                        }
+                    ],
+                    "description": "commitlint config; set `false` to disable the Conventional-Commits pipeline."
+                },
                 "enabled": {
                     "description": "Enable/disable the changelog workflow and pipeline (default: enabled when present).",
                     "type": "boolean"
@@ -1133,17 +1300,6 @@
                 },
                 "branches": {
                     "$ref": "#/$defs/ChangelogBranchesConfig"
-                },
-                "commitlint": {
-                    "anyOf": [
-                        {
-                            "type": "boolean"
-                        },
-                        {
-                            "$ref": "#/$defs/ChangelogCommitlintConfig"
-                        }
-                    ],
-                    "description": "commitlint config; set `false` to disable the Conventional-Commits pipeline."
                 },
                 "versioning": {
                     "default": true,
@@ -1205,6 +1361,10 @@
                     ],
                     "description": "Conventional-Commits group order/titles: an ordered array of CC types or `{ type, title, order, hidden }`, a type->title/options record, or a callback (TS/JS configs only)."
                 },
+                "filters": {
+                    "description": "Commit display filters (`include`/`ignore` by type, scope, pattern or changed path). They only filter rendered changelog entries; version bumps still use every commit.",
+                    "$ref": "#/$defs/ChangelogFiltersConfig"
+                },
                 "breaking": {
                     "anyOf": [
                         {
@@ -1245,6 +1405,64 @@
             "additionalProperties": false,
             "description": "Changelog workflow + pipeline: versioning, VS Code settings and commitlint."
         },
+        "ChangelogCommitlintConfig": {
+            "type": "object",
+            "properties": {
+                "dir": {
+                    "type": "string",
+                    "description": "Directory the generated `commitlint.config.mjs` is written to (default: the project root). The generated commit hook and CI use `--config` to point at it."
+                },
+                "types": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Allowed commit types (commitlint)."
+                },
+                "scopes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Allowed commit scopes (commitlint)."
+                },
+                "extends": {
+                    "anyOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    ],
+                    "description": "Additional commitlint configs to extend after `@commitlint/config-conventional`."
+                },
+                "rules": {
+                    "type": "object",
+                    "propertyNames": {
+                        "type": "string"
+                    },
+                    "additionalProperties": {
+                        "$ref": "#/$defs/ConfigJsonValue"
+                    },
+                    "description": "Additional/overriding commitlint rules merged over the generated rules."
+                },
+                "enabled": {
+                    "description": "Enable commitlint (default true when the changelog is enabled). Set false to generate changelogs without the Conventional-Commits pipeline.",
+                    "type": "boolean"
+                },
+                "regenerate": {
+                    "description": "Regenerate this section's managed files during `dbx sync`. When false, existing files are left untouched and are neither written nor drift-checked.",
+                    "default": true,
+                    "type": "boolean"
+                }
+            },
+            "additionalProperties": false,
+            "description": "commitlint config, output location and allow-lists."
+        },
         "ChangelogBranchesConfig": {
             "type": "object",
             "properties": {
@@ -1282,40 +1500,6 @@
             },
             "additionalProperties": false,
             "description": "Branches the generated workflows target."
-        },
-        "ChangelogCommitlintConfig": {
-            "type": "object",
-            "properties": {
-                "dir": {
-                    "type": "string",
-                    "description": "Directory the generated `commitlint.config.mjs` is written to (default: the project root). The generated commit hook and CI use `--config` to point at it."
-                },
-                "types": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    },
-                    "description": "Allowed commit types (commitlint)."
-                },
-                "scopes": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    },
-                    "description": "Allowed commit scopes (commitlint)."
-                },
-                "enabled": {
-                    "description": "Enable commitlint (default true when the changelog is enabled). Set false to generate changelogs without the Conventional-Commits pipeline.",
-                    "type": "boolean"
-                },
-                "regenerate": {
-                    "description": "Regenerate this section's managed files during `dbx sync`. When false, existing files are left untouched and are neither written nor drift-checked.",
-                    "default": true,
-                    "type": "boolean"
-                }
-            },
-            "additionalProperties": false,
-            "description": "commitlint config, output location and allow-lists."
         },
         "ChangelogVersioningConfig": {
             "type": "object",
@@ -2450,9 +2634,89 @@
             "additionalProperties": false,
             "description": "One Conventional-Commits group."
         },
+        "ChangelogCommitFilterConfig": {
+            "type": "object",
+            "properties": {
+                "type": {
+                    "anyOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    ],
+                    "description": "Conventional-Commits type(s) to match (case-insensitive)."
+                },
+                "scope": {
+                    "anyOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    ],
+                    "description": "Conventional-Commits scope(s) to match (case-insensitive)."
+                },
+                "pattern": {
+                    "type": "string",
+                    "description": "Substring or regular expression (`/pattern/flags`) matched against the subject + body."
+                },
+                "path": {
+                    "anyOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    ],
+                    "description": "Glob(s) matched against the files changed by the commit."
+                }
+            },
+            "additionalProperties": false,
+            "description": "A commit display filter."
+        },
+        "ChangelogFiltersConfig": {
+            "type": "object",
+            "properties": {
+                "include": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/ChangelogCommitFilterConfig"
+                    },
+                    "description": "Only show commits matching at least one filter (when non-empty)."
+                },
+                "ignore": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/ChangelogCommitFilterConfig"
+                    },
+                    "description": "Hide commits matching any filter."
+                }
+            },
+            "additionalProperties": false,
+            "description": "Commit display filters (they never affect version bumps)."
+        },
         "ChangelogReleaseConfig": {
             "type": "object",
             "properties": {
+                "maxLength": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Truncate the release body to at most this many characters (eg. 120000 for GitHub's 125000-character release limit)."
+                },
                 "group": {
                     "default": false,
                     "type": "boolean",
@@ -2547,6 +2811,16 @@
                     },
                     "description": "Extra complete jobs merged in."
                 },
+                "jobOverrides": {
+                    "type": "object",
+                    "propertyNames": {
+                        "type": "string"
+                    },
+                    "additionalProperties": {
+                        "$ref": "#/$defs/WorkflowJobOverride"
+                    },
+                    "description": "Partial job overrides keyed by existing job id (runner, timeout, env, permissions, strategy, ...)."
+                },
                 "tokens": {
                     "$ref": "#/$defs/WorkflowTokens"
                 },
@@ -2563,6 +2837,10 @@
                     "default": false,
                     "type": "boolean",
                     "description": "Inject the shared checkout/Node/Corepack/install steps into custom workflow jobs; built-in workflows already include them."
+                },
+                "commitlint": {
+                    "type": "boolean",
+                    "description": "Include the commitlint check in the `ci` workflow. Defaults to the `ci.changelog.commitlint` setting."
                 },
                 "enabled": {
                     "description": "Enable/disable this workflow (default: enabled when present).",
@@ -2585,10 +2863,195 @@
                         }
                     ],
                     "description": "Mark a version with a prerelease suffix (eg. `3.0.0-beta.2`) as a GitHub prerelease when a release job creates it. `auto` (default) detects a semver suffix after `-`; `true` always marks; `false` never marks. Custom release jobs can read the `{{ releasePrerelease }}` token."
+                },
+                "pr": {
+                    "$ref": "#/$defs/ReleasePrOptions"
+                },
+                "publish": {
+                    "$ref": "#/$defs/ReleasePublishOptions"
                 }
             },
             "additionalProperties": false,
-            "description": "Release workflow overrides, including GitHub prerelease marking."
+            "description": "Release workflow overrides, including GitHub prerelease marking, release PR options and opt-in publishing presets."
+        },
+        "ReleasePrOptions": {
+            "type": "object",
+            "properties": {
+                "labels": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Labels added to the release PR."
+                },
+                "reviewers": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Reviewers requested on the release PR."
+                },
+                "assignees": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Assignees added to the release PR."
+                },
+                "draft": {
+                    "type": "boolean",
+                    "description": "Open the release PR as a draft."
+                },
+                "base": {
+                    "type": "string",
+                    "description": "Base branch of the release PR (default: `ci.changelog.branches.main`)."
+                },
+                "branchPrefix": {
+                    "type": "string",
+                    "description": "Prefix for the release branch name (default `release/`)."
+                },
+                "title": {
+                    "type": "string",
+                    "description": "Title of the release PR; `{version}` is replaced with the version (default `release: {version}`)."
+                }
+            },
+            "additionalProperties": false,
+            "description": "Release PR options."
+        },
+        "ReleasePublishOptions": {
+            "type": "object",
+            "properties": {
+                "npm": {
+                    "anyOf": [
+                        {
+                            "type": "boolean"
+                        },
+                        {
+                            "$ref": "#/$defs/ReleaseNpmPublishOptions"
+                        }
+                    ],
+                    "description": "Publish the root package to npm after the release PR merges (or on dispatch)."
+                },
+                "githubRelease": {
+                    "anyOf": [
+                        {
+                            "type": "boolean"
+                        },
+                        {
+                            "$ref": "#/$defs/ReleaseGithubPublishOptions"
+                        }
+                    ],
+                    "description": "Create a GitHub Release for the current version."
+                },
+                "vscode": {
+                    "$ref": "#/$defs/ReleaseVscodePublishOptions"
+                }
+            },
+            "additionalProperties": false,
+            "description": "Publishing presets appended to the release workflow."
+        },
+        "ReleaseNpmPublishOptions": {
+            "type": "object",
+            "properties": {
+                "access": {
+                    "type": "string",
+                    "enum": [
+                        "public",
+                        "restricted"
+                    ],
+                    "description": "npm publish access (default `public`)."
+                },
+                "provenance": {
+                    "type": "boolean",
+                    "description": "Pass `--provenance` to npm publish (default true)."
+                },
+                "tag": {
+                    "type": "string",
+                    "description": "npm dist-tag (default: the prerelease identifier for prerelease versions, otherwise npm's default `latest`)."
+                },
+                "command": {
+                    "type": "string",
+                    "description": "Override the publish command (runs after the already-published check, with `$version` available)."
+                },
+                "tokenSecret": {
+                    "type": "string",
+                    "description": "Secret name exposed as `NODE_AUTH_TOKEN` (default `NPM_TOKEN`; set an empty string when using npm trusted publishing without a token)."
+                },
+                "environment": {
+                    "type": "string",
+                    "description": "GitHub environment for the publish job."
+                }
+            },
+            "additionalProperties": false,
+            "description": "npm publish settings."
+        },
+        "ReleaseGithubPublishOptions": {
+            "type": "object",
+            "properties": {
+                "draft": {
+                    "type": "boolean",
+                    "description": "Create the GitHub Release as a draft."
+                },
+                "generateNotes": {
+                    "type": "boolean",
+                    "description": "Use GitHub auto-generated notes (`--generate-notes`) instead of `dbx changelog --release-body`."
+                },
+                "assets": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Files/globs to attach to the GitHub Release. Supports `{version}` in paths."
+                },
+                "environment": {
+                    "type": "string",
+                    "description": "GitHub environment for the publish job."
+                },
+                "title": {
+                    "type": "string",
+                    "description": "Release title; supports `{version}` (default `v{version}`)."
+                },
+                "tag": {
+                    "type": "string",
+                    "description": "Release tag; supports `{version}` (default `v{version}`)."
+                },
+                "tokenSecret": {
+                    "type": "string",
+                    "description": "Secret name for `GH_TOKEN` (default: the configured `githubTokenSecret`, ie. `GITHUB_TOKEN`)."
+                }
+            },
+            "additionalProperties": false,
+            "description": "GitHub Release settings."
+        },
+        "ReleaseVscodePublishOptions": {
+            "type": "object",
+            "properties": {
+                "packageCommand": {
+                    "type": "string",
+                    "description": "Command that packages the extension (eg. `yarn workspace my-ext run build:vsix`)."
+                },
+                "publishCommand": {
+                    "type": "string",
+                    "description": "Command that publishes the extension (eg. to the VS Code Marketplace)."
+                },
+                "publishPrereleaseCommand": {
+                    "type": "string",
+                    "description": "Command used instead of `publishCommand` for prerelease versions."
+                },
+                "asset": {
+                    "type": "string",
+                    "description": "Packaged extension file/glob attached to the GitHub Release. Supports `{version}`."
+                },
+                "environment": {
+                    "type": "string",
+                    "description": "GitHub environment for the publish job."
+                }
+            },
+            "required": [
+                "packageCommand"
+            ],
+            "additionalProperties": false,
+            "description": "VS Code extension packaging/publishing."
         },
         "ReleaseWorkflowSetting": {
             "anyOf": [
@@ -2611,11 +3074,169 @@
                     "$ref": "#/$defs/ReleaseWorkflowOptions"
                 }
             ],
-            "description": "`true`/`false`, a raw YAML string, a complete GitHub/GitLab/Azure workflow, or release workflow overrides (including `prerelease`)."
+            "description": "`true`/`false`, a raw YAML string, a complete GitHub/GitLab/Azure workflow, or release workflow overrides (including `prerelease`, `pr` and `publish`)."
+        },
+        "IssuesWorkflowOptions": {
+            "type": "object",
+            "properties": {
+                "provider": {
+                    "default": "github",
+                    "type": "string",
+                    "const": "github",
+                    "description": "Workflow vendor for a full `workflow` object."
+                },
+                "pushBranches": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Replace `on.push.branches`."
+                },
+                "pullRequestBranches": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Replace `on.pull_request.branches`."
+                },
+                "triggers": {
+                    "$ref": "#/$defs/WorkflowTriggers"
+                },
+                "extra": {
+                    "$ref": "#/$defs/WorkflowExtra"
+                },
+                "steps": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/WorkflowStepsConfig"
+                        },
+                        {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/WorkflowStepsConfig"
+                            }
+                        }
+                    ],
+                    "description": "Extra steps for a job (one group, or per-job groups)."
+                },
+                "jobs": {
+                    "type": "object",
+                    "propertyNames": {
+                        "type": "string"
+                    },
+                    "additionalProperties": {
+                        "$ref": "#/$defs/WorkflowJob"
+                    },
+                    "description": "Extra complete jobs merged in."
+                },
+                "jobOverrides": {
+                    "type": "object",
+                    "propertyNames": {
+                        "type": "string"
+                    },
+                    "additionalProperties": {
+                        "$ref": "#/$defs/WorkflowJobOverride"
+                    },
+                    "description": "Partial job overrides keyed by existing job id (runner, timeout, env, permissions, strategy, ...)."
+                },
+                "tokens": {
+                    "$ref": "#/$defs/WorkflowTokens"
+                },
+                "filename": {
+                    "type": "string",
+                    "description": "Override the generated workflow file name (eg. `deploy.yml`)."
+                },
+                "dir": {
+                    "default": ".github/workflows",
+                    "type": "string",
+                    "description": "Directory for the workflow file."
+                },
+                "setup": {
+                    "default": false,
+                    "type": "boolean",
+                    "description": "Inject the shared checkout/Node/Corepack/install steps into custom workflow jobs; built-in workflows already include them."
+                },
+                "commitlint": {
+                    "type": "boolean",
+                    "description": "Include the commitlint check in the `ci` workflow. Defaults to the `ci.changelog.commitlint` setting."
+                },
+                "enabled": {
+                    "description": "Enable/disable this workflow (default: enabled when present).",
+                    "type": "boolean"
+                },
+                "regenerate": {
+                    "description": "Regenerate this section's managed files during `dbx sync`. When false, existing files are left untouched and are neither written nor drift-checked.",
+                    "default": true,
+                    "type": "boolean"
+                },
+                "rules": {
+                    "$ref": "#/$defs/IssuesRulesOptions"
+                }
+            },
+            "additionalProperties": false,
+            "description": "Issues workflow overrides, including label/title rules."
+        },
+        "IssuesRulesOptions": {
+            "type": "object",
+            "properties": {
+                "labels": {
+                    "type": "object",
+                    "propertyNames": {
+                        "type": "string"
+                    },
+                    "additionalProperties": {
+                        "type": "string"
+                    },
+                    "description": "Label pattern (shell glob, eg. `*bug*`) to title prefix (`[bug]`). Checked in assignment order; first match wins."
+                },
+                "ignoreLabels": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Label patterns that disable renaming for the issue."
+                },
+                "title": {
+                    "type": "string",
+                    "description": "Title template with `{prefix}` and `{title}` placeholders (default `{prefix} {title}`)."
+                }
+            },
+            "additionalProperties": false,
+            "description": "Issue-title normalization rules."
+        },
+        "IssuesWorkflowSetting": {
+            "anyOf": [
+                {
+                    "type": "boolean"
+                },
+                {
+                    "type": "string"
+                },
+                {
+                    "$ref": "#/$defs/GitHubWorkflowSetting"
+                },
+                {
+                    "$ref": "#/$defs/GitLabWorkflowSetting"
+                },
+                {
+                    "$ref": "#/$defs/AzureWorkflowSetting"
+                },
+                {
+                    "$ref": "#/$defs/IssuesWorkflowOptions"
+                }
+            ],
+            "description": "`true`/`false`, a raw YAML string, a complete GitHub/GitLab/Azure workflow, or issues workflow overrides (including `rules`)."
         },
         "ToolchainDependabotConfig": {
             "type": "object",
             "properties": {
+                "updates": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/ToolchainDependabotUpdateConfig"
+                    },
+                    "description": "Explicit per-ecosystem/per-directory update entries. When set, replaces the `ecosystems` x `directories` shorthand (global schedule/labels/groups/allow/ignore still act as defaults for entries that omit them)."
+                },
                 "schedule": {
                     "default": "weekly",
                     "type": "string",
@@ -2924,6 +3545,278 @@
             "description": "Dependabot automation (`.github/dependabot.yml`, plus optional security updates). Opt-in by presence.",
             "see": "https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file"
         },
+        "ToolchainDependabotUpdateConfig": {
+            "type": "object",
+            "properties": {
+                "ecosystem": {
+                    "type": "string",
+                    "description": "Package ecosystem (eg. `npm`, `github-actions`, `docker`, `uv`)."
+                },
+                "directory": {
+                    "type": "string",
+                    "description": "Directory to scan (default `/`)."
+                },
+                "directories": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Multiple directories to scan (alternative to `directory`)."
+                },
+                "schedule": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "enum": [
+                                "daily",
+                                "weekly",
+                                "monthly"
+                            ],
+                            "description": "Update interval shorthand (`daily`, `weekly` or `monthly`)."
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "interval": {
+                                    "type": "string",
+                                    "description": "Update interval (`daily`, `weekly`, `monthly`, `quarterly`, `semiannually`, `yearly` or `cron`)."
+                                },
+                                "day": {
+                                    "type": "string",
+                                    "description": "Day of week for weekly updates (eg. `monday`)."
+                                },
+                                "time": {
+                                    "type": "string",
+                                    "description": "Time of day in `HH:MM` format."
+                                },
+                                "timezone": {
+                                    "type": "string",
+                                    "description": "IANA timezone (eg. `America/New_York`)."
+                                }
+                            },
+                            "required": [
+                                "interval"
+                            ],
+                            "additionalProperties": {
+                                "$ref": "#/$defs/ConfigJsonValue"
+                            },
+                            "description": "Full Dependabot schedule object."
+                        }
+                    ],
+                    "description": "Update schedule."
+                },
+                "labels": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Labels added to the update PRs."
+                },
+                "openPullRequestsLimit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100,
+                    "description": "Maximum open update PRs for this entry."
+                },
+                "groups": {
+                    "type": "object",
+                    "propertyNames": {
+                        "type": "string"
+                    },
+                    "additionalProperties": {
+                        "type": "object",
+                        "properties": {
+                            "applies-to": {
+                                "default": "version-updates",
+                                "type": "string",
+                                "enum": [
+                                    "version-updates",
+                                    "security-updates"
+                                ],
+                                "description": "Which update kind this group applies to."
+                            },
+                            "patterns": {
+                                "default": [
+                                    "*"
+                                ],
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                },
+                                "description": "Package name patterns."
+                            },
+                            "exclude-patterns": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                },
+                                "description": "Package name patterns to exclude."
+                            },
+                            "update-types": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                },
+                                "description": "Update types to group (eg. `[\"minor\", \"patch\"]`)."
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    "description": "Update groups for this entry."
+                },
+                "allow": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "dependency-name": {
+                                "type": "string",
+                                "description": "Dependency name or `*` pattern."
+                            },
+                            "dependency-type": {
+                                "type": "string",
+                                "enum": [
+                                    "direct",
+                                    "indirect",
+                                    "production",
+                                    "development"
+                                ],
+                                "description": "Restrict the rule to a dependency type."
+                            },
+                            "update-types": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                },
+                                "description": "Update types (eg. `version-update:semver-major`)."
+                            },
+                            "versions": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                },
+                                "description": "Version ranges to allow/ignore."
+                            }
+                        },
+                        "required": [
+                            "dependency-name"
+                        ],
+                        "additionalProperties": false
+                    },
+                    "description": "Allow rules for this entry."
+                },
+                "ignore": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "dependency-name": {
+                                "type": "string",
+                                "description": "Dependency name or `*` pattern."
+                            },
+                            "dependency-type": {
+                                "type": "string",
+                                "enum": [
+                                    "direct",
+                                    "indirect",
+                                    "production",
+                                    "development"
+                                ],
+                                "description": "Restrict the rule to a dependency type."
+                            },
+                            "update-types": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                },
+                                "description": "Update types (eg. `version-update:semver-major`)."
+                            },
+                            "versions": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                },
+                                "description": "Version ranges to allow/ignore."
+                            }
+                        },
+                        "required": [
+                            "dependency-name"
+                        ],
+                        "additionalProperties": false
+                    },
+                    "description": "Ignore rules for this entry."
+                },
+                "reviewers": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Reviewers requested on update PRs."
+                },
+                "assignees": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Assignees added to update PRs."
+                },
+                "milestone": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Milestone id applied to update PRs."
+                },
+                "targetBranch": {
+                    "type": "string",
+                    "description": "Branch update PRs target (default: default branch)."
+                },
+                "versioningStrategy": {
+                    "type": "string",
+                    "description": "Versioning strategy (eg. `increase`, `increase-if-necessary`, `lockfile-only`, `widen`)."
+                },
+                "rebaseStrategy": {
+                    "type": "string",
+                    "enum": [
+                        "auto",
+                        "disabled"
+                    ],
+                    "description": "Rebase strategy for update PRs."
+                },
+                "commitMessage": {
+                    "type": "object",
+                    "properties": {
+                        "prefix": {
+                            "type": "string",
+                            "description": "Prefix added to version-update commit messages."
+                        },
+                        "prefixDevelopment": {
+                            "type": "string",
+                            "description": "Prefix added to development-dependency commit messages."
+                        },
+                        "includeScope": {
+                            "type": "boolean",
+                            "description": "Include the dependency scope in commit messages (`include: scope`)."
+                        }
+                    },
+                    "additionalProperties": false,
+                    "description": "Dependabot commit-message options."
+                },
+                "registries": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Named registries (defined in the top-level `registries` list) used for this entry."
+                }
+            },
+            "required": [
+                "ecosystem"
+            ],
+            "additionalProperties": {
+                "$ref": "#/$defs/ConfigJsonValue"
+            },
+            "description": "One explicit Dependabot update entry."
+        },
         "ToolchainDependabotSecurityConfig": {
             "type": "object",
             "properties": {
@@ -3097,6 +3990,10 @@
                     ],
                     "description": "Conventional-Commits group order/titles: an ordered array of CC types or `{ type, title, order, hidden }`, a type->title/options record, or a callback (TS/JS configs only)."
                 },
+                "filters": {
+                    "description": "Commit display filters (`include`/`ignore` by type, scope, pattern or changed path). They only filter rendered changelog entries; version bumps still use every commit.",
+                    "$ref": "#/$defs/ChangelogFiltersConfig"
+                },
                 "breaking": {
                     "anyOf": [
                         {
@@ -3248,14 +4145,14 @@
                     "items": {
                         "type": "string"
                     },
-                    "description": "Exact setting paths or glob patterns to keep from the generated defaults (eg. `[typescript*]`, `editor.*`)."
+                    "description": "Exact setting paths or glob patterns to keep from the generated defaults (eg. `[typescript*]`, `editor.*`). Ordered: prefix a pattern with `!` to undo an earlier match."
                 },
                 "exclude": {
                     "type": "array",
                     "items": {
                         "type": "string"
                     },
-                    "description": "Exact setting keys/paths or glob patterns to omit (eg. `[typescript*]`, `editor.codeActionsOnSave`)."
+                    "description": "Exact setting keys/paths or glob patterns to omit after `overrides` are applied (eg. `[typescript*]`, `editor.codeActionsOnSave`). Ordered: prefix a pattern with `!` to undo an earlier match."
                 }
             },
             "additionalProperties": false

@@ -30,19 +30,69 @@ toolchain: {
 }
 ```
 
-| Option                | What it does                                                                    |
-| --------------------- | ------------------------------------------------------------------------------- |
-| `enabled`             | Enable/disable this workflow (default: enabled when present).                   |
-| `provider`            | Vendor for a complete `workflow` object (default `github`).                     |
-| `pushBranches`        | Replace `on.push.branches`.                                                     |
-| `pullRequestBranches` | Replace `on.pull_request.branches`.                                             |
-| `triggers`            | Merge extra `on.*` triggers.                                                    |
-| `extra`               | Merge extra top-level keys (`permissions`, `concurrency`, `env`, ...).          |
-| `steps`               | Inject steps before/after a job's generated steps (one group or per-job).       |
-| `jobs`                | Merge extra complete jobs.                                                      |
-| `tokens`              | Override workflow tokens (`nodeVersion`, `packageManager`, `yarnVersion`, ...). |
-| `filename`            | Override the generated file name (default `ci.yml`, `release.yml`, ...).        |
-| `dir`                 | Override the output directory (default `.github/workflows`).                    |
+| Option                | What it does                                                                                                      |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `enabled`             | Enable/disable this workflow (default: enabled when present).                                                     |
+| `provider`            | Vendor for a complete `workflow` object (default `github`).                                                       |
+| `pushBranches`        | Replace `on.push.branches`.                                                                                       |
+| `pullRequestBranches` | Replace `on.pull_request.branches`.                                                                               |
+| `triggers`            | Merge extra `on.*` triggers.                                                                                      |
+| `extra`               | Merge extra top-level keys (`permissions`, `concurrency`, `env`, ...).                                            |
+| `steps`               | Inject steps before/after a job's generated steps (one group or per-job).                                         |
+| `jobs`                | Merge extra complete jobs (replaces a built-in job with the same id).                                             |
+| `jobOverrides`        | Patch existing built-in jobs by id (`runs-on`, timeout, env, permissions, strategy, ...); `steps` replaces steps. |
+| `tokens`              | Override workflow tokens (`nodeVersion`, `packageManager`, `yarnVersion`, ...).                                   |
+| `commitlint`          | Include/exclude the commitlint check in the `ci` workflow (defaults to `ci.changelog.commitlint`).                |
+| `filename`            | Override the generated file name (default `ci.yml`, `release.yml`, ...).                                          |
+| `dir`                 | Override the output directory (default `.github/workflows`).                                                      |
+
+## Shared tokens and job overrides
+
+`ci.tokens` applies token overrides to **every** generated workflow, so shared
+settings live in one place instead of being repeated per workflow. Per-workflow
+`tokens` win over `ci.tokens`, which wins over project defaults:
+
+```ts [dbx.config.ts]
+toolchain: {
+    ci: {
+        tokens: {
+            nodeVersion: '24',
+            checkoutVersion: 'v7',
+            githubTokenSecret: 'MY_PAT',
+            adminTokenSecret: 'MY_ADMIN_TOKEN',
+        },
+        jobOverrides: {
+            ci: {
+                'runs-on': 'self-hosted',
+                'timeout-minutes': 20,
+                env: { FORCE_COLOR: '1' },
+            },
+        },
+        ci: { tokens: { nodeVersion: '20' } }, // per-workflow override wins
+        release: {
+            jobOverrides: {
+                'create-release-pr': { permissions: { contents: 'write', 'pull-requests': 'write' } },
+            },
+        },
+    },
+}
+```
+
+`ci.jobOverrides` patches matching jobs in every workflow that defines that job
+id; a workflow's own `jobOverrides` win. Unlike `jobs` (which adds or replaces a
+complete job), `jobOverrides` keeps the generated steps and only changes the
+fields you list. Nested objects such as `env` and `permissions` are merged; a
+`steps` override replaces the job's steps.
+
+Shared tokens apply to built-in, custom and `provider` vendor workflows:
+
+- In the example, `ci.yml` gets Node 20 while every other workflow gets Node 24,
+  and the `ci` job runs on `self-hosted` with a 20-minute timeout.
+- Secret name tokens change the generated `secrets.*` references:
+  `githubTokenSecret` (default `GITHUB_TOKEN`) is used for checkout, push and
+  release tokens, while `adminTokenSecret` (default `DBX_GITHUB_TOKEN`) is used by
+  the Dependabot security workflow. Keep both names valid GitHub secret names
+  (letters, digits, underscores).
 
 ## Steps
 
@@ -72,17 +122,44 @@ to that manager's default version unless you also set `packageManagerVersion`
 
 GitHub action versions are tokens as well: `checkoutVersion` (`actions/checkout`,
 default `v7`), `setupNodeVersion` (`actions/setup-node`, default `v7`) and
-`setupBunVersion` (`oven-sh/setup-bun`, default `v2`). Set them per workflow to
-apply a Dependabot action bump without waiting for a dbx release:
+`setupBunVersion` (`oven-sh/setup-bun`, default `v2`). Set them once in
+`ci.tokens` to apply a Dependabot action bump to every workflow without waiting
+for a dbx release:
 
 ```ts [dbx.config.ts]
 toolchain: {
     ci: {
-        ci: { tokens: { checkoutVersion: 'v7' } },
-        sync: { tokens: { checkoutVersion: 'v7' } },
+        tokens: { checkoutVersion: 'v7' },
+        ci: true,
+        sync: true,
+        release: true,
     },
 }
 ```
+
+The per-workflow form (`ci: { tokens: { checkoutVersion: 'v8' } }`) still works
+when one workflow must differ.
+
+## Commitlint in the CI workflow
+
+The commitlint check in `ci.yml` follows `ci.changelog.commitlint` (enabled by
+default when the changelog pipeline exists). Override it for the CI workflow
+alone with `ci.ci.commitlint`:
+
+```ts [dbx.config.ts]
+toolchain: {
+    ci: {
+        // Run commitlint in CI without the changelog/release pipeline.
+        ci: { commitlint: true },
+        // ...or keep the changelog pipeline but skip the CI commitlint check.
+        // ci: { commitlint: false },
+    },
+}
+```
+
+Setting `ci.ci.commitlint: true` also generates `commitlint.config.mjs` and the
+local `commit-msg` hook (using `ci.changelog.commitlint` options when present),
+so the CI workflow has a config to run against.
 
 ## Vite+ projects
 

@@ -20,4 +20,21 @@ describe('renderCommitlintConfig', () => {
         expect(out).toContain('// allowed commit scopes');
         expect(out).toContain("                'api',");
     });
+
+    it('extends additional configs and merges custom rules', () => {
+        const out = renderCommitlintConfig({
+            extends: ['@commitlint/config-angular', '@commitlint/config-conventional'],
+            rules: {
+                'header-max-length': [2, 'always', 72],
+                'subject-case': [0],
+                'signed-off-by': [2, 'always', 'Signed-off-by:'],
+            },
+        });
+        expect(out).toContain(
+            "extends: ['@commitlint/config-conventional', '@commitlint/config-angular'],"
+        );
+        expect(out).toContain("'header-max-length': [2, 'always', 72],");
+        expect(out).toContain("'subject-case': [0],");
+        expect(out).toContain("'signed-off-by': [2, 'always', 'Signed-off-by:'],");
+    });
 });

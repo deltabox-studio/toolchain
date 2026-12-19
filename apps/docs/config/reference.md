@@ -396,6 +396,12 @@ Steps appended at the end.
 
 Extra complete jobs merged in.
 
+#### `jobOverrides`
+
+- **Type**: `Record<string, WorkflowJobOverride>`
+
+Partial job overrides keyed by existing job id (runner, timeout, env, permissions, strategy, ...).
+
 #### `tokens`
 
 - **Type**: `WorkflowTokens`
@@ -498,6 +504,42 @@ Whether a version with a prerelease suffix (eg. `3.0.0-beta.2`) should be marked
 
 Exact `voidzero-dev/setup-vp` version or commit SHA to pin.
 
+##### `checkoutVersion`
+
+- **Type**: `string`
+
+Exact `actions/checkout` version to pin (default `v7`).
+
+##### `setupNodeVersion`
+
+- **Type**: `string`
+
+Exact `actions/setup-node` version to pin (default `v7`).
+
+##### `setupBunVersion`
+
+- **Type**: `string`
+
+Exact `oven-sh/setup-bun` version to pin (default `v2`).
+
+##### `githubTokenSecret`
+
+- **Type**: `string`
+
+GitHub Actions secret name used for checkout/push/release tokens (default `GITHUB_TOKEN`).
+
+##### `adminTokenSecret`
+
+- **Type**: `string`
+
+GitHub Actions secret name used for admin actions such as Dependabot security updates (default `DBX_GITHUB_TOKEN`).
+
+#### `commitlint`
+
+- **Type**: `boolean`
+
+Include the commitlint check in the `ci` workflow. Defaults to the `ci.changelog.commitlint` setting.
+
 #### `regenerate`
 
 - **Type**: `boolean`
@@ -554,6 +596,12 @@ Extra steps for a job (one group, or per-job groups).
 
 Extra complete jobs merged in.
 
+#### `jobOverrides`
+
+- **Type**: `Record<string, WorkflowJobOverride>`
+
+Partial job overrides keyed by existing job id (runner, timeout, env, permissions, strategy, ...).
+
 #### `tokens`
 
 - **Type**: `WorkflowTokens`
@@ -579,6 +627,55 @@ Directory for the workflow file.
 - **Default**: `false`
 
 Inject the shared checkout/Node/Corepack/install steps into custom workflow jobs; built-in workflows already include them.
+
+#### `commitlint`
+
+- **Type**: `boolean | ChangelogCommitlintConfig`
+
+commitlint config; set `false` to disable the Conventional-Commits pipeline.
+
+##### `dir`
+
+- **Type**: `string`
+
+Directory the generated `commitlint.config.mjs` is written to (default: the project root). The generated commit hook and CI use `--config` to point at it.
+
+##### `types`
+
+- **Type**: `Array<string>`
+
+Allowed commit types (commitlint).
+
+##### `scopes`
+
+- **Type**: `Array<string>`
+
+Allowed commit scopes (commitlint).
+
+##### `extends`
+
+- **Type**: `string | Array<string>`
+
+Additional commitlint configs to extend after `@commitlint/config-conventional`.
+
+##### `rules`
+
+- **Type**: `Record<string, ConfigJsonValue>`
+
+Additional/overriding commitlint rules merged over the generated rules.
+
+##### `enabled`
+
+- **Type**: `boolean`
+
+Enable commitlint (default true when the changelog is enabled). Set false to generate changelogs without the Conventional-Commits pipeline.
+
+##### `regenerate`
+
+- **Type**: `boolean`
+- **Default**: `true`
+
+Regenerate this section's managed files during `dbx sync`. When false, existing files are left untouched and are neither written nor drift-checked.
 
 #### `enabled`
 
@@ -611,43 +708,6 @@ Branch glob(s) the CI + release workflows run on, and the release PR base.
 - **Type**: `string | Array<string>`
 
 Branch glob(s) the changelog/version workflow runs on. No default: when omitted it reuses `main` (so a single-branch repo needs no `dev`).
-
-#### `commitlint`
-
-- **Type**: `boolean | ChangelogCommitlintConfig`
-
-commitlint config; set `false` to disable the Conventional-Commits pipeline.
-
-##### `dir`
-
-- **Type**: `string`
-
-Directory the generated `commitlint.config.mjs` is written to (default: the project root). The generated commit hook and CI use `--config` to point at it.
-
-##### `types`
-
-- **Type**: `Array<string>`
-
-Allowed commit types (commitlint).
-
-##### `scopes`
-
-- **Type**: `Array<string>`
-
-Allowed commit scopes (commitlint).
-
-##### `enabled`
-
-- **Type**: `boolean`
-
-Enable commitlint (default true when the changelog is enabled). Set false to generate changelogs without the Conventional-Commits pipeline.
-
-##### `regenerate`
-
-- **Type**: `boolean`
-- **Default**: `true`
-
-Regenerate this section's managed files during `dbx sync`. When false, existing files are left untouched and are neither written nor drift-checked.
 
 #### `versioning`
 
@@ -1193,6 +1253,48 @@ Sort position; lower comes first (or callback; TS/JS configs only).
 
 Omit this group from the rendered changelog (or callback; TS/JS only).
 
+#### `filters`
+
+- **Type**: `ChangelogFiltersConfig`
+
+Commit display filters (`include`/`ignore` by type, scope, pattern or changed path). They only filter rendered changelog entries; version bumps still use every commit.
+
+##### `include`
+
+- **Type**: `Array<ChangelogCommitFilterConfig>`
+
+Only show commits matching at least one filter (when non-empty).
+
+###### `type`
+
+- **Type**: `string | Array<string>`
+
+Conventional-Commits type(s) to match (case-insensitive).
+
+###### `scope`
+
+- **Type**: `string | Array<string>`
+
+Conventional-Commits scope(s) to match (case-insensitive).
+
+###### `pattern`
+
+- **Type**: `string`
+
+Substring or regular expression (`/pattern/flags`) matched against the subject + body.
+
+###### `path`
+
+- **Type**: `string | Array<string>`
+
+Glob(s) matched against the files changed by the commit.
+
+##### `ignore`
+
+- **Type**: `Array<ChangelogCommitFilterConfig>`
+
+Hide commits matching any filter.
+
 #### `breaking`
 
 - **Type**: `boolean | 'conventional' | 'any' | object | ((commit: ChangelogBreakingCommit) => boolean)`
@@ -1216,6 +1318,12 @@ A substring matched against the subject and body.
 - **Type**: `ChangelogReleaseConfig`
 
 Release-body aggregation options, used by `dbx changelog --release-body` and the generated release workflow.
+
+##### `maxLength`
+
+- **Type**: `number`
+
+Truncate the release body to at most this many characters (eg. 120000 for GitHub's 125000-character release limit).
 
 ##### `group`
 
@@ -1286,6 +1394,12 @@ Extra steps for a job (one group, or per-job groups).
 
 Extra complete jobs merged in.
 
+#### `jobOverrides`
+
+- **Type**: `Record<string, WorkflowJobOverride>`
+
+Partial job overrides keyed by existing job id (runner, timeout, env, permissions, strategy, ...).
+
 #### `tokens`
 
 - **Type**: `WorkflowTokens`
@@ -1312,6 +1426,12 @@ Directory for the workflow file.
 
 Inject the shared checkout/Node/Corepack/install steps into custom workflow jobs; built-in workflows already include them.
 
+#### `commitlint`
+
+- **Type**: `boolean`
+
+Include the commitlint check in the `ci` workflow. Defaults to the `ci.changelog.commitlint` setting.
+
 #### `enabled`
 
 - **Type**: `boolean`
@@ -1332,11 +1452,310 @@ Regenerate this section's managed files during `dbx sync`. When false, existing 
 
 Mark a version with a prerelease suffix (eg. `3.0.0-beta.2`) as a GitHub prerelease when a release job creates it. `auto` (default) detects a semver suffix after `-`; `true` always marks; `false` never marks. Custom release jobs can read the `{{ releasePrerelease }}` token.
 
+#### `pr`
+
+- **Type**: `ReleasePrOptions`
+
+Release PR options.
+
+##### `labels`
+
+- **Type**: `Array<string>`
+
+Labels added to the release PR.
+
+##### `reviewers`
+
+- **Type**: `Array<string>`
+
+Reviewers requested on the release PR.
+
+##### `assignees`
+
+- **Type**: `Array<string>`
+
+Assignees added to the release PR.
+
+##### `draft`
+
+- **Type**: `boolean`
+
+Open the release PR as a draft.
+
+##### `base`
+
+- **Type**: `string`
+
+Base branch of the release PR (default: `ci.changelog.branches.main`).
+
+##### `branchPrefix`
+
+- **Type**: `string`
+
+Prefix for the release branch name (default `release/`).
+
+##### `title`
+
+- **Type**: `string`
+
+Title of the release PR; `{version}` is replaced with the version (default `release: {version}`).
+
+#### `publish`
+
+- **Type**: `ReleasePublishOptions`
+
+Publishing presets appended to the release workflow.
+
+##### `npm`
+
+- **Type**: `boolean | ReleaseNpmPublishOptions`
+
+Publish the root package to npm after the release PR merges (or on dispatch).
+
+###### `access`
+
+- **Type**: `'public' | 'restricted'`
+
+npm publish access (default `public`).
+
+###### `provenance`
+
+- **Type**: `boolean`
+
+Pass `--provenance` to npm publish (default true).
+
+###### `tag`
+
+- **Type**: `string`
+
+npm dist-tag (default: the prerelease identifier for prerelease versions, otherwise npm's default `latest`).
+
+###### `command`
+
+- **Type**: `string`
+
+Override the publish command (runs after the already-published check, with `$version` available).
+
+###### `tokenSecret`
+
+- **Type**: `string`
+
+Secret name exposed as `NODE_AUTH_TOKEN` (default `NPM_TOKEN`; set an empty string when using npm trusted publishing without a token).
+
+###### `environment`
+
+- **Type**: `string`
+
+GitHub environment for the publish job.
+
+##### `githubRelease`
+
+- **Type**: `boolean | ReleaseGithubPublishOptions`
+
+Create a GitHub Release for the current version.
+
+###### `draft`
+
+- **Type**: `boolean`
+
+Create the GitHub Release as a draft.
+
+###### `generateNotes`
+
+- **Type**: `boolean`
+
+Use GitHub auto-generated notes (`--generate-notes`) instead of `dbx changelog --release-body`.
+
+###### `assets`
+
+- **Type**: `Array<string>`
+
+Files/globs to attach to the GitHub Release. Supports `{version}` in paths.
+
+###### `environment`
+
+- **Type**: `string`
+
+GitHub environment for the publish job.
+
+###### `title`
+
+- **Type**: `string`
+
+Release title; supports `{version}` (default `v{version}`).
+
+###### `tag`
+
+- **Type**: `string`
+
+Release tag; supports `{version}` (default `v{version}`).
+
+###### `tokenSecret`
+
+- **Type**: `string`
+
+Secret name for `GH_TOKEN` (default: the configured `githubTokenSecret`, ie. `GITHUB_TOKEN`).
+
+##### `vscode`
+
+- **Type**: `ReleaseVscodePublishOptions`
+
+VS Code extension packaging/publishing.
+
+###### `packageCommand`
+
+- **Required**
+- **Type**: `string`
+
+Command that packages the extension (eg. `yarn workspace my-ext run build:vsix`).
+
+###### `publishCommand`
+
+- **Type**: `string`
+
+Command that publishes the extension (eg. to the VS Code Marketplace).
+
+###### `publishPrereleaseCommand`
+
+- **Type**: `string`
+
+Command used instead of `publishCommand` for prerelease versions.
+
+###### `asset`
+
+- **Type**: `string`
+
+Packaged extension file/glob attached to the GitHub Release. Supports `{version}`.
+
+###### `environment`
+
+- **Type**: `string`
+
+GitHub environment for the publish job.
+
 ### `issues`
 
-- **Type**: `WorkflowSetting`
+- **Type**: `IssuesWorkflowSetting`
 
-The issue-title workflow (`issues.yml`).
+The issue-title workflow (`issues.yml`), including title rules.
+
+#### `provider`
+
+- **Type**: `'github'`
+- **Default**: `"github"`
+
+Workflow vendor for a full `workflow` object.
+
+#### `pushBranches`
+
+- **Type**: `Array<string>`
+
+Replace `on.push.branches`.
+
+#### `pullRequestBranches`
+
+- **Type**: `Array<string>`
+
+Replace `on.pull_request.branches`.
+
+#### `triggers`
+
+- **Type**: `WorkflowTriggers`
+
+Extra `on.*` workflow triggers.
+
+#### `extra`
+
+- **Type**: `WorkflowExtra`
+
+Extra top-level workflow keys (`permissions`, `concurrency`, `env`, ...).
+
+#### `steps`
+
+- **Type**: `WorkflowStepsConfig | Array<WorkflowStepsConfig>`
+
+Extra steps for a job (one group, or per-job groups).
+
+#### `jobs`
+
+- **Type**: `Record<string, WorkflowJob>`
+
+Extra complete jobs merged in.
+
+#### `jobOverrides`
+
+- **Type**: `Record<string, WorkflowJobOverride>`
+
+Partial job overrides keyed by existing job id (runner, timeout, env, permissions, strategy, ...).
+
+#### `tokens`
+
+- **Type**: `WorkflowTokens`
+
+Per-workflow token overrides (`nodeVersion`, `packageManager`, ...).
+
+#### `filename`
+
+- **Type**: `string`
+
+Override the generated workflow file name (eg. `deploy.yml`).
+
+#### `dir`
+
+- **Type**: `string`
+- **Default**: `".github/workflows"`
+
+Directory for the workflow file.
+
+#### `setup`
+
+- **Type**: `boolean`
+- **Default**: `false`
+
+Inject the shared checkout/Node/Corepack/install steps into custom workflow jobs; built-in workflows already include them.
+
+#### `commitlint`
+
+- **Type**: `boolean`
+
+Include the commitlint check in the `ci` workflow. Defaults to the `ci.changelog.commitlint` setting.
+
+#### `enabled`
+
+- **Type**: `boolean`
+
+Enable/disable this workflow (default: enabled when present).
+
+#### `regenerate`
+
+- **Type**: `boolean`
+- **Default**: `true`
+
+Regenerate this section's managed files during `dbx sync`. When false, existing files are left untouched and are neither written nor drift-checked.
+
+#### `rules`
+
+- **Type**: `IssuesRulesOptions`
+
+Issue-title normalization rules.
+
+##### `labels`
+
+- **Type**: `Record<string, string>`
+
+Label pattern (shell glob, eg. `*bug*`) to title prefix (`[bug]`). Checked in assignment order; first match wins.
+
+##### `ignoreLabels`
+
+- **Type**: `Array<string>`
+
+Label patterns that disable renaming for the issue.
+
+##### `title`
+
+- **Type**: `string`
+
+Title template with `{prefix}` and `{title}` placeholders (default `{prefix} {title}`).
 
 ### `sync`
 
@@ -1350,6 +1769,208 @@ The toolchain sync workflow (`sync.yml`).
 - **See**: https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
 
 Dependabot version-update automation (`.github/dependabot.yml`).
+
+#### `updates`
+
+- **Type**: `Array<ToolchainDependabotUpdateConfig>`
+
+Explicit per-ecosystem/per-directory update entries. When set, replaces the `ecosystems` x `directories` shorthand (global schedule/labels/groups/allow/ignore still act as defaults for entries that omit them).
+
+##### `ecosystem`
+
+- **Required**
+- **Type**: `string`
+
+Package ecosystem (eg. `npm`, `github-actions`, `docker`, `uv`).
+
+##### `directory`
+
+- **Type**: `string`
+
+Directory to scan (default `/`).
+
+##### `directories`
+
+- **Type**: `Array<string>`
+
+Multiple directories to scan (alternative to `directory`).
+
+##### `schedule`
+
+- **Type**: `'daily' | 'weekly' | 'monthly' | object`
+
+Update schedule.
+
+###### `interval`
+
+- **Required**
+- **Type**: `string`
+
+Update interval (`daily`, `weekly`, `monthly`, `quarterly`, `semiannually`, `yearly` or `cron`).
+
+###### `day`
+
+- **Type**: `string`
+
+Day of week for weekly updates (eg. `monday`).
+
+###### `time`
+
+- **Type**: `string`
+
+Time of day in `HH:MM` format.
+
+###### `timezone`
+
+- **Type**: `string`
+
+IANA timezone (eg. `America/New_York`).
+
+##### `labels`
+
+- **Type**: `Array<string>`
+
+Labels added to the update PRs.
+
+##### `openPullRequestsLimit`
+
+- **Type**: `number`
+
+Maximum open update PRs for this entry.
+
+##### `groups`
+
+- **Type**: `Record<string, object>`
+
+Update groups for this entry.
+
+##### `allow`
+
+- **Type**: `Array<object>`
+
+Allow rules for this entry.
+
+###### `dependency-name`
+
+- **Required**
+- **Type**: `string`
+
+Dependency name or `*` pattern.
+
+###### `dependency-type`
+
+- **Type**: `'direct' | 'indirect' | 'production' | 'development'`
+
+Restrict the rule to a dependency type.
+
+###### `update-types`
+
+- **Type**: `Array<string>`
+
+Update types (eg. `version-update:semver-major`).
+
+###### `versions`
+
+- **Type**: `Array<string>`
+
+Version ranges to allow/ignore.
+
+##### `ignore`
+
+- **Type**: `Array<object>`
+
+Ignore rules for this entry.
+
+###### `dependency-name`
+
+- **Required**
+- **Type**: `string`
+
+Dependency name or `*` pattern.
+
+###### `dependency-type`
+
+- **Type**: `'direct' | 'indirect' | 'production' | 'development'`
+
+Restrict the rule to a dependency type.
+
+###### `update-types`
+
+- **Type**: `Array<string>`
+
+Update types (eg. `version-update:semver-major`).
+
+###### `versions`
+
+- **Type**: `Array<string>`
+
+Version ranges to allow/ignore.
+
+##### `reviewers`
+
+- **Type**: `Array<string>`
+
+Reviewers requested on update PRs.
+
+##### `assignees`
+
+- **Type**: `Array<string>`
+
+Assignees added to update PRs.
+
+##### `milestone`
+
+- **Type**: `number`
+
+Milestone id applied to update PRs.
+
+##### `targetBranch`
+
+- **Type**: `string`
+
+Branch update PRs target (default: default branch).
+
+##### `versioningStrategy`
+
+- **Type**: `string`
+
+Versioning strategy (eg. `increase`, `increase-if-necessary`, `lockfile-only`, `widen`).
+
+##### `rebaseStrategy`
+
+- **Type**: `'auto' | 'disabled'`
+
+Rebase strategy for update PRs.
+
+##### `commitMessage`
+
+- **Type**: `object`
+
+Dependabot commit-message options.
+
+###### `prefix`
+
+- **Type**: `string`
+
+Prefix added to version-update commit messages.
+
+###### `prefixDevelopment`
+
+- **Type**: `string`
+
+Prefix added to development-dependency commit messages.
+
+###### `includeScope`
+
+- **Type**: `boolean`
+
+Include the dependency scope in commit messages (`include: scope`).
+
+##### `registries`
+
+- **Type**: `Array<string>`
+
+Named registries (defined in the top-level `registries` list) used for this entry.
 
 #### `schedule`
 
@@ -1531,6 +2152,18 @@ Regenerate this section's managed files during `dbx sync`. When false, existing 
 
 Additional custom workflows, keyed by id (eg. `custom.my-workflow`). Each id writes `<dir>/<filename ?? id>.yml`.
 
+### `tokens`
+
+- **Type**: `WorkflowTokens`
+
+Shared workflow token overrides applied to every generated workflow (per-workflow `tokens` win).
+
+### `jobOverrides`
+
+- **Type**: `Record<string, WorkflowJobOverride>`
+
+Shared partial job overrides keyed by job id, applied to every generated workflow that defines that job.
+
 ### `enabled`
 
 - **Type**: `boolean`
@@ -1571,6 +2204,18 @@ Allowed commit types (commitlint).
 - **Type**: `Array<string>`
 
 Allowed commit scopes (commitlint).
+
+#### `extends`
+
+- **Type**: `string | Array<string>`
+
+Additional commitlint configs to extend after `@commitlint/config-conventional`.
+
+#### `rules`
+
+- **Type**: `Record<string, ConfigJsonValue>`
+
+Additional/overriding commitlint rules merged over the generated rules.
 
 #### `enabled`
 
@@ -2129,6 +2774,48 @@ Sort position; lower comes first (or callback; TS/JS configs only).
 
 Omit this group from the rendered changelog (or callback; TS/JS only).
 
+### `filters`
+
+- **Type**: `ChangelogFiltersConfig`
+
+Commit display filters (`include`/`ignore` by type, scope, pattern or changed path). They only filter rendered changelog entries; version bumps still use every commit.
+
+#### `include`
+
+- **Type**: `Array<ChangelogCommitFilterConfig>`
+
+Only show commits matching at least one filter (when non-empty).
+
+##### `type`
+
+- **Type**: `string | Array<string>`
+
+Conventional-Commits type(s) to match (case-insensitive).
+
+##### `scope`
+
+- **Type**: `string | Array<string>`
+
+Conventional-Commits scope(s) to match (case-insensitive).
+
+##### `pattern`
+
+- **Type**: `string`
+
+Substring or regular expression (`/pattern/flags`) matched against the subject + body.
+
+##### `path`
+
+- **Type**: `string | Array<string>`
+
+Glob(s) matched against the files changed by the commit.
+
+#### `ignore`
+
+- **Type**: `Array<ChangelogCommitFilterConfig>`
+
+Hide commits matching any filter.
+
 ### `breaking`
 
 - **Type**: `boolean | 'conventional' | 'any' | object | ((commit: ChangelogBreakingCommit) => boolean)`
@@ -2152,6 +2839,12 @@ A substring matched against the subject and body.
 - **Type**: `ChangelogReleaseConfig`
 
 Release-body aggregation options, used by `dbx changelog --release-body` and the generated release workflow.
+
+#### `maxLength`
+
+- **Type**: `number`
+
+Truncate the release body to at most this many characters (eg. 120000 for GitHub's 125000-character release limit).
 
 #### `group`
 
@@ -2207,13 +2900,13 @@ Settings deep-merged over the generated editor defaults.
 
 - **Type**: `Array<string>`
 
-Exact setting paths or glob patterns to keep from the generated defaults (eg. `[typescript*]`, `editor.*`).
+Exact setting paths or glob patterns to keep from the generated defaults (eg. `[typescript*]`, `editor.*`). Ordered: prefix a pattern with `!` to undo an earlier match.
 
 #### `exclude`
 
 - **Type**: `Array<string>`
 
-Exact setting keys/paths or glob patterns to omit (eg. `[typescript*]`, `editor.codeActionsOnSave`).
+Exact setting keys/paths or glob patterns to omit after `overrides` are applied (eg. `[typescript*]`, `editor.codeActionsOnSave`). Ordered: prefix a pattern with `!` to undo an earlier match.
 
 ### `oxc`
 
@@ -2277,13 +2970,13 @@ Settings deep-merged over the generated editor defaults.
 
 - **Type**: `Array<string>`
 
-Exact setting paths or glob patterns to keep from the generated defaults (eg. `[typescript*]`, `editor.*`).
+Exact setting paths or glob patterns to keep from the generated defaults (eg. `[typescript*]`, `editor.*`). Ordered: prefix a pattern with `!` to undo an earlier match.
 
 #### `exclude`
 
 - **Type**: `Array<string>`
 
-Exact setting keys/paths or glob patterns to omit (eg. `[typescript*]`, `editor.codeActionsOnSave`).
+Exact setting keys/paths or glob patterns to omit after `overrides` are applied (eg. `[typescript*]`, `editor.codeActionsOnSave`). Ordered: prefix a pattern with `!` to undo an earlier match.
 
 ### `oxc`
 

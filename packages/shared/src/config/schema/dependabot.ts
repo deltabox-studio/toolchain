@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { configJsonValueSchema } from './json.js';
 import { withEnabled } from './meta.js';
 
 /** A single Dependabot group (eg. all patch/minor updates together). */
@@ -40,6 +41,101 @@ const dependabotRulesSchema = z
     .describe(
         'Rules for every ecosystem (an array) or keyed by package ecosystem (eg. `{ npm: [...] }`; `*` is the fallback).'
     );
+
+/** Per-update schedule: interval shorthand or full schedule object. */
+const dependabotScheduleSchema = z
+    .union([
+        z
+            .enum(['daily', 'weekly', 'monthly'])
+            .describe('Update interval shorthand (`daily`, `weekly` or `monthly`).'),
+        z
+            .object({
+                interval: z
+                    .string()
+                    .describe(
+                        'Update interval (`daily`, `weekly`, `monthly`, `quarterly`, `semiannually`, `yearly` or `cron`).'
+                    ),
+                day: z
+                    .string()
+                    .describe('Day of week for weekly updates (eg. `monday`).')
+                    .optional(),
+                time: z.string().describe('Time of day in `HH:MM` format.').optional(),
+                timezone: z.string().describe('IANA timezone (eg. `America/New_York`).').optional(),
+            })
+            .catchall(configJsonValueSchema)
+            .describe('Full Dependabot schedule object.'),
+    ])
+    .describe('Update schedule.');
+
+/** Commit-message options for one update entry. */
+const dependabotCommitMessageSchema = z
+    .object({
+        prefix: z.string().describe('Prefix added to version-update commit messages.').optional(),
+        prefixDevelopment: z
+            .string()
+            .describe('Prefix added to development-dependency commit messages.')
+            .optional(),
+        includeScope: z
+            .boolean()
+            .describe('Include the dependency scope in commit messages (`include: scope`).')
+            .optional(),
+    })
+    .describe('Dependabot commit-message options.');
+
+/** One explicit Dependabot update entry (per ecosystem/directory). */
+const dependabotUpdateSchema = z
+    .object({
+        ecosystem: z
+            .string()
+            .describe('Package ecosystem (eg. `npm`, `github-actions`, `docker`, `uv`).'),
+        directory: z.string().describe('Directory to scan (default `/`).').optional(),
+        directories: z
+            .array(z.string())
+            .describe('Multiple directories to scan (alternative to `directory`).')
+            .optional(),
+        schedule: dependabotScheduleSchema.optional(),
+        labels: z.array(z.string()).describe('Labels added to the update PRs.').optional(),
+        openPullRequestsLimit: z
+            .number()
+            .int()
+            .min(1)
+            .max(100)
+            .describe('Maximum open update PRs for this entry.')
+            .optional(),
+        groups: z
+            .record(z.string(), dependabotGroupSchema)
+            .describe('Update groups for this entry.')
+            .optional(),
+        allow: z.array(dependabotRuleSchema).describe('Allow rules for this entry.').optional(),
+        ignore: z.array(dependabotRuleSchema).describe('Ignore rules for this entry.').optional(),
+        reviewers: z.array(z.string()).describe('Reviewers requested on update PRs.').optional(),
+        assignees: z.array(z.string()).describe('Assignees added to update PRs.').optional(),
+        milestone: z.number().int().describe('Milestone id applied to update PRs.').optional(),
+        targetBranch: z
+            .string()
+            .describe('Branch update PRs target (default: default branch).')
+            .optional(),
+        versioningStrategy: z
+            .string()
+            .describe(
+                'Versioning strategy (eg. `increase`, `increase-if-necessary`, `lockfile-only`, `widen`).'
+            )
+            .optional(),
+        rebaseStrategy: z
+            .enum(['auto', 'disabled'])
+            .describe('Rebase strategy for update PRs.')
+            .optional(),
+        commitMessage: dependabotCommitMessageSchema.optional(),
+        registries: z
+            .array(z.string())
+            .describe(
+                'Named registries (defined in the top-level `registries` list) used for this entry.'
+            )
+            .optional(),
+    })
+    .catchall(configJsonValueSchema)
+    .describe('One explicit Dependabot update entry.')
+    .meta({ id: 'ToolchainDependabotUpdateConfig' });
 
 /** Severities accepted by the security triage (GitHub uses `medium`; `moderate` is an alias). */
 const dependabotSeveritySchema = z.enum(['low', 'moderate', 'medium', 'high', 'critical', 'all']);
@@ -104,6 +200,14 @@ const dependabotSecuritySchema = z
  */
 export const dependabotConfigSchema = withEnabled(
     z.object({
+        updates: z
+            .array(dependabotUpdateSchema)
+            .describe(
+                'Explicit per-ecosystem/per-directory update entries. When set, replaces the ' +
+                    '`ecosystems` x `directories` shorthand (global schedule/labels/groups/allow/ignore ' +
+                    'still act as defaults for entries that omit them).'
+            )
+            .optional(),
         schedule: z
             .enum(['daily', 'weekly', 'monthly'])
             .describe('Dependabot update interval.')

@@ -89,6 +89,15 @@ export const workflowJobSchema = z
     .describe('A complete GitHub Actions workflow job.')
     .meta({ id: 'WorkflowJob' });
 
+/** Partial fields merged over an existing workflow job. */
+export const workflowJobOverrideSchema = workflowJobSchema
+    .partial()
+    .describe(
+        'Partial job fields merged over an existing job (`runs-on`, timeout, env, permissions, ' +
+            'strategy, ...). Writing `steps` replaces the job steps.'
+    )
+    .meta({ id: 'WorkflowJobOverride' });
+
 /** Extra `on.*` triggers, with the common events suggested. */
 export const workflowTriggersSchema = z
     .object({
@@ -200,6 +209,32 @@ export const workflowTokensSchema = z
             .string()
             .describe('Exact `voidzero-dev/setup-vp` version or commit SHA to pin.')
             .optional(),
+        checkoutVersion: z
+            .string()
+            .describe('Exact `actions/checkout` version to pin (default `v7`).')
+            .optional(),
+        setupNodeVersion: z
+            .string()
+            .describe('Exact `actions/setup-node` version to pin (default `v7`).')
+            .optional(),
+        setupBunVersion: z
+            .string()
+            .describe('Exact `oven-sh/setup-bun` version to pin (default `v2`).')
+            .optional(),
+        githubTokenSecret: z
+            .string()
+            .describe(
+                'GitHub Actions secret name used for checkout/push/release tokens ' +
+                    '(default `GITHUB_TOKEN`).'
+            )
+            .optional(),
+        adminTokenSecret: z
+            .string()
+            .describe(
+                'GitHub Actions secret name used for admin actions such as Dependabot security ' +
+                    'updates (default `DBX_GITHUB_TOKEN`).'
+            )
+            .optional(),
     })
     .catchall(z.union([z.string(), z.number(), z.boolean()]))
     .describe('Per-workflow token overrides (`nodeVersion`, `packageManager`, ...).')
@@ -228,6 +263,13 @@ export const workflowOptionsSchema = withEnabled(
             .record(z.string(), workflowJobSchema)
             .describe('Extra complete jobs merged in.')
             .optional(),
+        jobOverrides: z
+            .record(z.string(), workflowJobOverrideSchema)
+            .describe(
+                'Partial job overrides keyed by existing job id (runner, timeout, env, ' +
+                    'permissions, strategy, ...).'
+            )
+            .optional(),
         tokens: workflowTokensSchema.optional(),
         filename: z
             .string()
@@ -245,6 +287,13 @@ export const workflowOptionsSchema = withEnabled(
                     'jobs; built-in workflows already include them.'
             )
             .default(false)
+            .optional(),
+        commitlint: z
+            .boolean()
+            .describe(
+                'Include the commitlint check in the `ci` workflow. Defaults to the ' +
+                    '`ci.changelog.commitlint` setting.'
+            )
             .optional(),
     }),
     'Enable/disable this workflow (default: enabled when present).'
@@ -340,9 +389,195 @@ export const workflowSettingSchema = z
     )
     .meta({ id: 'WorkflowSetting' });
 
+/** Options for the release PR opened by the default release job. */
+const releasePrOptionsSchema = z
+    .object({
+        labels: z.array(z.string()).describe('Labels added to the release PR.').optional(),
+        reviewers: z
+            .array(z.string())
+            .describe('Reviewers requested on the release PR.')
+            .optional(),
+        assignees: z.array(z.string()).describe('Assignees added to the release PR.').optional(),
+        draft: z.boolean().describe('Open the release PR as a draft.').optional(),
+        base: z
+            .string()
+            .describe('Base branch of the release PR (default: `ci.changelog.branches.main`).')
+            .optional(),
+        branchPrefix: z
+            .string()
+            .describe('Prefix for the release branch name (default `release/`).')
+            .optional(),
+        title: z
+            .string()
+            .describe(
+                'Title of the release PR; `{version}` is replaced with the version ' +
+                    '(default `release: {version}`).'
+            )
+            .optional(),
+    })
+    .describe('Release PR options.')
+    .meta({ id: 'ReleasePrOptions' });
+
+/** Options for the generated npm publish step in the release workflow. */
+const releaseNpmPublishSchema = z
+    .object({
+        access: z
+            .enum(['public', 'restricted'])
+            .describe('npm publish access (default `public`).')
+            .optional(),
+        provenance: z
+            .boolean()
+            .describe('Pass `--provenance` to npm publish (default true).')
+            .optional(),
+        tag: z
+            .string()
+            .describe(
+                'npm dist-tag (default: the prerelease identifier for prerelease versions, ' +
+                    "otherwise npm's default `latest`)."
+            )
+            .optional(),
+        command: z
+            .string()
+            .describe(
+                'Override the publish command (runs after the already-published check, with ' +
+                    '`$version` available).'
+            )
+            .optional(),
+        tokenSecret: z
+            .string()
+            .describe(
+                'Secret name exposed as `NODE_AUTH_TOKEN` (default `NPM_TOKEN`; set an empty ' +
+                    'string when using npm trusted publishing without a token).'
+            )
+            .optional(),
+        environment: z.string().describe('GitHub environment for the publish job.').optional(),
+    })
+    .describe('npm publish settings.')
+    .meta({ id: 'ReleaseNpmPublishOptions' });
+
+/** Options for the generated GitHub Release step in the release workflow. */
+const releaseGithubPublishSchema = z
+    .object({
+        draft: z.boolean().describe('Create the GitHub Release as a draft.').optional(),
+        generateNotes: z
+            .boolean()
+            .describe(
+                'Use GitHub auto-generated notes (`--generate-notes`) instead of ' +
+                    '`dbx changelog --release-body`.'
+            )
+            .optional(),
+        assets: z
+            .array(z.string())
+            .describe('Files/globs to attach to the GitHub Release. Supports `{version}` in paths.')
+            .optional(),
+        environment: z.string().describe('GitHub environment for the publish job.').optional(),
+        title: z
+            .string()
+            .describe('Release title; supports `{version}` (default `v{version}`).')
+            .optional(),
+        tag: z
+            .string()
+            .describe('Release tag; supports `{version}` (default `v{version}`).')
+            .optional(),
+        tokenSecret: z
+            .string()
+            .describe(
+                'Secret name for `GH_TOKEN` (default: the configured `githubTokenSecret`, ' +
+                    'ie. `GITHUB_TOKEN`).'
+            )
+            .optional(),
+    })
+    .describe('GitHub Release settings.')
+    .meta({ id: 'ReleaseGithubPublishOptions' });
+
+/** Options for the VS Code extension package/publish preset. */
+const releaseVscodePublishSchema = z
+    .object({
+        packageCommand: z
+            .string()
+            .describe(
+                'Command that packages the extension (eg. `yarn workspace my-ext run build:vsix`).'
+            ),
+        publishCommand: z
+            .string()
+            .describe('Command that publishes the extension (eg. to the VS Code Marketplace).')
+            .optional(),
+        publishPrereleaseCommand: z
+            .string()
+            .describe('Command used instead of `publishCommand` for prerelease versions.')
+            .optional(),
+        asset: z
+            .string()
+            .describe(
+                'Packaged extension file/glob attached to the GitHub Release. Supports `{version}`.'
+            )
+            .optional(),
+        environment: z.string().describe('GitHub environment for the publish job.').optional(),
+    })
+    .describe('VS Code extension packaging/publishing.')
+    .meta({ id: 'ReleaseVscodePublishOptions' });
+
+/** Opt-in publishing presets appended to the release workflow. */
+const releasePublishSchema = z
+    .object({
+        npm: z
+            .union([z.boolean(), releaseNpmPublishSchema])
+            .describe(
+                'Publish the root package to npm after the release PR merges (or on dispatch).'
+            )
+            .optional(),
+        githubRelease: z
+            .union([z.boolean(), releaseGithubPublishSchema])
+            .describe('Create a GitHub Release for the current version.')
+            .optional(),
+        vscode: releaseVscodePublishSchema.optional(),
+    })
+    .describe('Publishing presets appended to the release workflow.')
+    .meta({ id: 'ReleasePublishOptions' });
+
+/** Issue-title normalization rules (label mapping, ignored labels, title template). */
+const issuesRulesSchema = z
+    .object({
+        labels: z
+            .record(z.string(), z.string())
+            .describe(
+                'Label pattern (shell glob, eg. `*bug*`) to title prefix (`[bug]`). Checked in assignment order; first match wins.'
+            )
+            .optional(),
+        ignoreLabels: z
+            .array(z.string())
+            .describe('Label patterns that disable renaming for the issue.')
+            .optional(),
+        title: z
+            .string()
+            .describe(
+                'Title template with `{prefix}` and `{title}` placeholders (default `{prefix} {title}`).'
+            )
+            .optional(),
+    })
+    .describe('Issue-title normalization rules.')
+    .meta({ id: 'IssuesRulesOptions' });
+
+/** Issues workflow overrides: shared workflow options plus title rules. */
+export const issuesWorkflowOptionsSchema = workflowOptionsSchema
+    .extend({
+        rules: issuesRulesSchema.optional(),
+    })
+    .describe('Issues workflow overrides, including label/title rules.')
+    .meta({ id: 'IssuesWorkflowOptions' });
+
+/** The issues workflow setting (defaults, a full workflow, or raw YAML). */
+export const issuesWorkflowSettingSchema = z
+    .union([z.boolean(), z.string(), ...workflowVendorSchemas, issuesWorkflowOptionsSchema])
+    .describe(
+        '`true`/`false`, a raw YAML string, a complete GitHub/GitLab/Azure workflow, or ' +
+            'issues workflow overrides (including `rules`).'
+    )
+    .meta({ id: 'IssuesWorkflowSetting' });
+
 /**
  * Release workflow overrides: the shared workflow options plus GitHub
- * prerelease marking for release-creation jobs.
+ * prerelease marking, release PR options and opt-in publishing presets.
  */
 export const releaseWorkflowOptionsSchema = workflowOptionsSchema
     .extend({
@@ -356,8 +591,13 @@ export const releaseWorkflowOptionsSchema = workflowOptionsSchema
             )
             .default('auto')
             .optional(),
+        pr: releasePrOptionsSchema.optional(),
+        publish: releasePublishSchema.optional(),
     })
-    .describe('Release workflow overrides, including GitHub prerelease marking.')
+    .describe(
+        'Release workflow overrides, including GitHub prerelease marking, release PR options ' +
+            'and opt-in publishing presets.'
+    )
     .meta({ id: 'ReleaseWorkflowOptions' });
 
 /** The release workflow setting (defaults, a full workflow, or raw YAML). */
@@ -365,7 +605,7 @@ export const releaseWorkflowSettingSchema = z
     .union([z.boolean(), z.string(), ...workflowVendorSchemas, releaseWorkflowOptionsSchema])
     .describe(
         '`true`/`false`, a raw YAML string, a complete GitHub/GitLab/Azure workflow, or ' +
-            'release workflow overrides (including `prerelease`).'
+            'release workflow overrides (including `prerelease`, `pr` and `publish`).'
     )
     .meta({ id: 'ReleaseWorkflowSetting' });
 
@@ -397,8 +637,8 @@ export const workflowConfigSchema = z
         release: releaseWorkflowSettingSchema
             .describe('The release workflow (`release.yml`), including prerelease marking.')
             .optional(),
-        issues: workflowSettingSchema
-            .describe('The issue-title workflow (`issues.yml`).')
+        issues: issuesWorkflowSettingSchema
+            .describe('The issue-title workflow (`issues.yml`), including title rules.')
             .optional(),
         sync: workflowSettingSchema
             .describe('The toolchain sync workflow (`sync.yml`).')

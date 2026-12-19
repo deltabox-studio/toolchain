@@ -81,6 +81,7 @@ import type {
 } from './types/index.js';
 import { parseArgsCli } from './utils/args.js';
 import { applyDetailsToEntry, resolveDetails } from './utils/details.js';
+import type { CommitFilters } from './utils/filters.js';
 import { isGitRepository, isReleaseCommit, lastReleaseRef, readCommits } from './utils/git.js';
 import { syncManifestVersions } from './utils/manifest.js';
 import { packageChangesForCurrent } from './utils/packages.js';
@@ -214,6 +215,7 @@ function* changelogSteps(
     }
     const groups = changelog?.groups as ChangelogGroupsSetting | undefined;
     const breaking = changelog?.breaking as ChangelogBreakingSetting | undefined;
+    const filters = (changelog as { filters?: CommitFilters } | undefined)?.filters;
 
     // `--format-only` just regroups the existing changelog files (no bump, no
     // new entry); `--range`/`--dry-run` still apply.
@@ -425,6 +427,7 @@ function* changelogSteps(
         commitlint,
         range,
         ...(groups ? { groups } : {}),
+        ...(filters ? { filters } : {}),
         ...(breaking !== undefined ? { breaking } : {}),
         ...(rootCommit ? { commit: rootCommit } : {}),
         release: options.releaseBodyWrap,

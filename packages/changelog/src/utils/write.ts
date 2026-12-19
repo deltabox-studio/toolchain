@@ -12,6 +12,7 @@ import type {
     CommitRecord,
 } from '../types/index.js';
 import { applyDetailsToEntry, resolveDetails } from './details.js';
+import type { CommitFilters } from './filters.js';
 import { formatChangelogFile } from './format.js';
 import { readCommits, repoSlug } from './git.js';
 import { relatedWorkspacePaths } from './graph.js';
@@ -211,10 +212,12 @@ export function writeChangelogs(
                 continue;
             }
             const created = !existsSync(file);
+            const filters = (changelog as { filters?: CommitFilters } | undefined)?.filters;
             const wsSummary = buildSummary(filtered, {
                 commitlint,
                 range,
                 ...(groups ? { groups } : {}),
+                ...(filters ? { filters } : {}),
                 ...(breaking !== undefined ? { breaking } : {}),
                 ...(resolvers.commit?.(dir) ? { commit: resolvers.commit?.(dir) } : {}),
                 release: resolvers.release === true,

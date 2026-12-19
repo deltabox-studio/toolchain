@@ -2,6 +2,7 @@ import type { PackageJson } from 'type-fest';
 import { z } from 'zod';
 
 import { externalConfigSchema } from './external.js';
+import { configJsonValueSchema } from './json.js';
 import { section, withEnabled } from './meta.js';
 import {
     azureWorkflowSettingSchema,
@@ -131,6 +132,16 @@ export const changelogCommitlintConfigSchema = withEnabled(
             .optional(),
         types: z.array(z.string()).describe('Allowed commit types (commitlint).').optional(),
         scopes: z.array(z.string()).describe('Allowed commit scopes (commitlint).').optional(),
+        extends: z
+            .union([z.string(), z.array(z.string())])
+            .describe(
+                'Additional commitlint configs to extend after `@commitlint/config-conventional`.'
+            )
+            .optional(),
+        rules: z
+            .record(z.string(), configJsonValueSchema)
+            .describe('Additional/overriding commitlint rules merged over the generated rules.')
+            .optional(),
     }),
     'Enable commitlint (default true when the changelog is enabled). Set false to ' +
         'generate changelogs without the Conventional-Commits pipeline.'
@@ -689,9 +700,58 @@ export const changelogBreakingSettingSchema = z
             'configs only).'
     );
 
+/** One commit-display filter (matches when every provided field matches). */
+export const changelogCommitFilterSchema = z
+    .object({
+        type: z
+            .union([z.string(), z.array(z.string())])
+            .describe('Conventional-Commits type(s) to match (case-insensitive).')
+            .optional(),
+        scope: z
+            .union([z.string(), z.array(z.string())])
+            .describe('Conventional-Commits scope(s) to match (case-insensitive).')
+            .optional(),
+        pattern: z
+            .string()
+            .describe(
+                'Substring or regular expression (`/pattern/flags`) matched against the subject + body.'
+            )
+            .optional(),
+        path: z
+            .union([z.string(), z.array(z.string())])
+            .describe('Glob(s) matched against the files changed by the commit.')
+            .optional(),
+    })
+    .describe('A commit display filter.')
+    .meta({ id: 'ChangelogCommitFilterConfig' });
+
+/** Commit display filters: ignored commits, or an allow-list of included commits. */
+export const changelogFiltersConfigSchema = z
+    .object({
+        include: z
+            .array(changelogCommitFilterSchema)
+            .describe('Only show commits matching at least one filter (when non-empty).')
+            .optional(),
+        ignore: z
+            .array(changelogCommitFilterSchema)
+            .describe('Hide commits matching any filter.')
+            .optional(),
+    })
+    .describe('Commit display filters (they never affect version bumps).')
+    .meta({ id: 'ChangelogFiltersConfig' });
+
 /** Release-body aggregation options (used by `--release-body` and the release workflow). */
 export const changelogReleaseConfigSchema = z
     .object({
+        maxLength: z
+            .number()
+            .int()
+            .positive()
+            .describe(
+                'Truncate the release body to at most this many characters (eg. 120000 for ' +
+                    "GitHub's 125000-character release limit)."
+            )
+            .optional(),
         group: z
             .boolean()
             .describe(
@@ -757,6 +817,12 @@ const changelogPipelineShape = {
         .default(true)
         .optional(),
     groups: changelogGroupsSettingSchema.optional(),
+    filters: changelogFiltersConfigSchema
+        .describe(
+            'Commit display filters (`include`/`ignore` by type, scope, pattern or changed path). ' +
+                'They only filter rendered changelog entries; version bumps still use every commit.'
+        )
+        .optional(),
     breaking: changelogBreakingSettingSchema.optional(),
     release: changelogReleaseConfigSchema
         .describe(

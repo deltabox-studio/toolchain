@@ -814,6 +814,32 @@ describe('grouped release notes', () => {
     });
 });
 
+describe('release notes length limit', () => {
+    it('truncates long bodies at a line boundary with a marker', () => {
+        const long = [
+            '# Changelog',
+            '',
+            '## 2.0.0 (October 2026)',
+            '',
+            ...Array.from({ length: 20 }, (_, index) => `- Entry number ${index} with some text`),
+            '',
+            '## 1.0.0 (January 2026)',
+            '',
+            '- Old',
+        ].join('\n');
+        const notes = buildReleaseNotes(long, ['v1.0.0'], '2.0.0', { maxLength: 120 });
+        expect(notes.length).toBeLessThanOrEqual(120);
+        expect(notes).toContain('… (truncated)');
+        expect(notes).not.toContain('Entry number 19');
+    });
+
+    it('leaves short bodies untouched', () => {
+        const notes = buildReleaseNotes(CHANGELOG, ['v1.11.4'], '2.0.0', { maxLength: 10000 });
+        expect(notes).toContain('- New thing');
+        expect(notes).not.toContain('truncated');
+    });
+});
+
 describe('release notes for a version without a heading', () => {
     it('uses the newest entry instead of returning an empty body', () => {
         const notes = buildReleaseNotes(CHANGELOG, ['v2.0.0'], '2.1.0');

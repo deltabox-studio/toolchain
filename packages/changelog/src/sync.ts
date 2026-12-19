@@ -283,6 +283,21 @@ export function changelogSyncTask(): SyncTask {
                 declaredWorkflows(ctx.config),
                 resolveChangelogBranches(ch)
             );
+            const ciConfig = sectionEnabled(ctx.config.ci)
+                ? (sectionConfig(ctx.config.ci) ?? {})
+                : {};
+            // An explicit `ci.ci.commitlint: true` can enable commitlint for the
+            // CI workflow even when the changelog pipeline is absent.
+            const ciWorkflow = workflows.ci;
+            const ciCommitlint =
+                isEnabled(ciWorkflow) &&
+                ciWorkflow &&
+                typeof ciWorkflow === 'object' &&
+                !isVendorWorkflowSetting(ciWorkflow)
+                    ? (ciWorkflow as WorkflowOptions).commitlint
+                    : undefined;
+            const generateCommitlint = commitlint || ciCommitlint === true;
+            const sharedJobOverrides = ciConfig.jobOverrides;
             const tokens = {
                 ...ctx.tokens,
                 commitlintConfig: commitlintPath,
@@ -295,6 +310,9 @@ export function changelogSyncTask(): SyncTask {
                 // Custom release jobs read this to pass `gh release create
                 // --prerelease` for a prerelease version.
                 releasePrerelease: releasePrerelease(workflows.release),
+                // Shared `ci.tokens` override project-derived defaults; the
+                // per-workflow `tokens` still win during rendering.
+                ...ciConfig.tokens,
             };
 
             for (const [id, filename] of Object.entries(WORKFLOW_FILENAMES) as [
@@ -313,6 +331,7 @@ export function changelogSyncTask(): SyncTask {
                             tokens,
                             config: typeof setting === 'object' ? (setting as WorkflowOptions) : {},
                             commitlint,
+                            ...(sharedJobOverrides ? { jobOverrides: sharedJobOverrides } : {}),
                         });
                 if (!content) continue;
                 addWorkflow(
@@ -324,9 +343,7 @@ export function changelogSyncTask(): SyncTask {
 
             // Config-defined workflows (`ci.custom.<id>`): enabled by presence,
             // starting from an empty skeleton or written verbatim when a string.
-            const custom = sectionEnabled(ctx.config.ci)
-                ? (sectionConfig(ctx.config.ci)?.custom ?? {})
-                : {};
+            const custom = ciConfig.custom ?? {};
             for (const [id, customSetting] of Object.entries(custom)) {
                 const setting = customSetting as WorkflowSetting;
                 if (!isEnabled(setting)) continue;
@@ -339,6 +356,7 @@ export function changelogSyncTask(): SyncTask {
                             tokens,
                             config: typeof setting === 'object' ? (setting as WorkflowOptions) : {},
                             commitlint,
+                            ...(sharedJobOverrides ? { jobOverrides: sharedJobOverrides } : {}),
                         });
                 if (!content) continue;
                 addWorkflow(
@@ -383,7 +401,7 @@ export function changelogSyncTask(): SyncTask {
                     // Security updates are a repository setting, not part of
                     // dependabot.yml: the generated workflow enables/disables
                     // them and applies the severity threshold.
-                    const securityWorkflow = renderDependabotSecurityWorkflow(setting);
+                    const securityWorkflow = renderDependabotSecurityWorkflow(setting, tokens);
                     if (securityWorkflow !== undefined) {
                         if (workflowPaths.has(DEPENDABOT_SECURITY_FILE)) {
                             ctx.warn(
@@ -407,12 +425,14 @@ export function changelogSyncTask(): SyncTask {
                 }
             }
 
-            if (commitlint) {
+            if (generateCommitlint) {
                 files.push({
                     path: commitlintPath,
                     content: `${COMMITLINT_HEADER}\n${renderCommitlintConfig({
                         ...(commitlintConfig?.types ? { types: commitlintConfig.types } : {}),
                         ...(commitlintConfig?.scopes ? { scopes: commitlintConfig.scopes } : {}),
+                        ...(commitlintConfig?.extends ? { extends: commitlintConfig.extends } : {}),
+                        ...(commitlintConfig?.rules ? { rules: commitlintConfig.rules } : {}),
                     })}`,
                 });
 

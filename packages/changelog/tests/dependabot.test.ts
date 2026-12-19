@@ -73,6 +73,79 @@ describe('dependabot config', () => {
         expect(yaml).not.toContain('ignore:');
     });
 
+    it('renders explicit per-ecosystem updates with advanced fields', () => {
+        const yaml = renderDependabot({
+            labels: ['deps'],
+            updates: [
+                {
+                    ecosystem: 'npm',
+                    directory: '/',
+                    schedule: { interval: 'weekly', day: 'monday', time: '09:00', timezone: 'UTC' },
+                    labels: ['npm'],
+                    openPullRequestsLimit: 7,
+                    reviewers: ['team-reviewers'],
+                    assignees: ['octocat'],
+                    milestone: 4,
+                    targetBranch: 'dev',
+                    versioningStrategy: 'increase',
+                    rebaseStrategy: 'disabled',
+                    commitMessage: {
+                        prefix: 'deps',
+                        prefixDevelopment: 'deps-dev',
+                        includeScope: true,
+                    },
+                    registries: ['private-npm'],
+                    groups: { minor: { 'update-types': ['minor', 'patch'] } },
+                },
+                {
+                    ecosystem: 'github-actions',
+                    directory: '/',
+                    schedule: 'monthly',
+                },
+                {
+                    ecosystem: 'docker',
+                    directories: ['/app', '/tools'],
+                },
+            ],
+        });
+        expect(yaml).toContain('package-ecosystem: npm');
+        expect(yaml).toContain('package-ecosystem: github-actions');
+        expect(yaml).toContain('package-ecosystem: docker');
+        expect(yaml).toContain('interval: weekly');
+        expect(yaml).toContain('day: monday');
+        expect(yaml).toMatch(/time:\s*"?09:00"?/);
+        expect(yaml).toContain('timezone: UTC');
+        expect(yaml).toContain('open-pull-requests-limit: 7');
+        expect(yaml).toContain('team-reviewers');
+        expect(yaml).toContain('octocat');
+        expect(yaml).toContain('milestone: 4');
+        expect(yaml).toContain('target-branch: dev');
+        expect(yaml).toContain('versioning-strategy: increase');
+        expect(yaml).toContain('rebase-strategy: disabled');
+        expect(yaml).toContain('prefix: deps');
+        expect(yaml).toContain('prefix-development: deps-dev');
+        expect(yaml).toContain('include: scope');
+        expect(yaml).toContain('private-npm');
+        expect(yaml).toContain('minor:');
+        expect(yaml).toContain('interval: monthly');
+        expect(yaml).toContain('directories:');
+        expect(yaml).toContain('/app');
+        // Global labels apply to entries that omit them.
+        expect((yaml.match(/deps\]/g) ?? []).length).toBeGreaterThanOrEqual(2);
+    });
+
+    it('applies security groups and global allow/ignore to explicit updates', () => {
+        const yaml = renderDependabot({
+            security: true,
+            allow: { npm: [{ 'dependency-name': 'vite' }] },
+            updates: [{ ecosystem: 'npm', directory: '/' }, { ecosystem: 'docker' }],
+        });
+        expect(yaml).toContain('security-updates:');
+        expect(yaml).toContain('applies-to: security-updates');
+        expect(yaml).toContain('dependency-name: vite');
+        expect((yaml.match(/security-updates:/g) ?? []).length).toBe(2);
+    });
+
     it('resolves safe file paths', () => {
         expect(dependabotFilePath()).toBe(DEPENDABOT_FILE);
         expect(dependabotFilePath({ dir: '.github', filename: 'updates.yml' })).toBe(
@@ -188,6 +261,17 @@ describe('dependabot config', () => {
         expect(yaml).toContain('IN("low", "medium")');
         expect(yaml).toContain('dismissed_reason=not_used');
         expect(yaml).toContain('Fail on open critical alerts');
+    });
+
+    it('uses configured secret names in the security workflow', () => {
+        const yaml = renderDependabotSecurityWorkflow(
+            { security: true },
+            { adminTokenSecret: 'ADMIN_PAT', githubTokenSecret: 'MY_TOKEN' }
+        )!;
+        expect(yaml).toContain('secrets.ADMIN_PAT || secrets.MY_TOKEN');
+        expect(yaml).toContain('set the ADMIN_PAT secret');
+        expect(yaml).not.toContain('DBX_GITHUB_TOKEN');
+        expect(yaml).not.toContain('secrets.GITHUB_TOKEN');
     });
 
     it('omits the workflow when security is disabled or opted out', () => {

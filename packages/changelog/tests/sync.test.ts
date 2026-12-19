@@ -199,6 +199,69 @@ describe('changelogSyncTask', () => {
         expect(commitlint?.content).toContain("'fix'");
     });
 
+    it('writes custom commitlint extends and rules from config', async () => {
+        const files = await changelogSyncTask().run(
+            makeContext({
+                ci: {
+                    ci: true,
+                    changelog: {
+                        commitlint: {
+                            extends: ['@commitlint/config-angular'],
+                            rules: { 'header-max-length': [2, 'always', 72] },
+                        },
+                    },
+                },
+            })
+        );
+        const commitlint = files?.find(file => file.path === 'commitlint.config.mjs');
+        expect(commitlint?.content).toContain(
+            "'@commitlint/config-conventional', '@commitlint/config-angular'"
+        );
+        expect(commitlint?.content).toContain("'header-max-length': [2, 'always', 72]");
+    });
+
+    it('can run commitlint in the CI workflow without the changelog section', async () => {
+        const files = await changelogSyncTask().run(
+            makeContext({ ci: { ci: { commitlint: true } } })
+        );
+        const ci = files?.find(file => file.path === '.github/workflows/ci.yml');
+        expect(ci?.content).toContain('Commitlint (Conventional Commits)');
+        expect(files?.some(file => file.path === 'commitlint.config.mjs')).toBe(true);
+        expect(files?.some(file => file.path === '.husky/commit-msg')).toBe(true);
+    });
+
+    it('lets `ci.ci.commitlint` turn the CI check off while changelog stays enabled', async () => {
+        const files = await changelogSyncTask().run(
+            makeContext({
+                ci: { ci: { commitlint: false }, changelog: { commitlint: true } },
+            })
+        );
+        const ci = files?.find(file => file.path === '.github/workflows/ci.yml');
+        expect(ci?.content).not.toContain('Commitlint (Conventional Commits)');
+        expect(files?.some(file => file.path === 'commitlint.config.mjs')).toBe(true);
+    });
+
+    it('uses configurable secret names in generated workflows', async () => {
+        const files = await changelogSyncTask().run(
+            makeContext({
+                ci: {
+                    tokens: {
+                        githubTokenSecret: 'MY_PAT',
+                        adminTokenSecret: 'MY_ADMIN_TOKEN',
+                    },
+                    ci: true,
+                    changelog: true,
+                    release: true,
+                    dependabot: { security: true },
+                },
+            })
+        );
+        const all = (files ?? []).map(file => file.content).join('\n');
+        expect(all).toContain('secrets.MY_PAT');
+        expect(all).not.toContain('secrets.GITHUB_TOKEN');
+        expect(all).toContain('secrets.MY_ADMIN_TOKEN || secrets.MY_PAT');
+    });
+
     it('writes a custom workflow at the default path', async () => {
         const files = await changelogSyncTask().run(
             makeContext({
@@ -344,6 +407,42 @@ describe('changelogSyncTask', () => {
             expect(ci?.content).toContain('actions/checkout@v8');
             expect(ci?.content).toContain('actions/setup-node@v8.1.0');
             expect(sync?.content).toContain('actions/checkout@v8');
+        } finally {
+            fs.rmSync(cwd, { recursive: true, force: true });
+        }
+    });
+
+    it('applies shared ci tokens and job overrides with per-workflow precedence', async () => {
+        const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'dbx-shared-ci-'));
+        try {
+            fs.writeFileSync(path.join(cwd, 'package.json'), '{ "name": "plain" }', 'utf-8');
+            const files = await changelogSyncTask().run({
+                ...makeContext(
+                    {
+                        ci: {
+                            tokens: {
+                                nodeVersion: '24',
+                                checkoutVersion: 'v8',
+                            },
+                            jobOverrides: {
+                                ci: { 'runs-on': 'self-hosted', 'timeout-minutes': 15 },
+                            },
+                            ci: { tokens: { nodeVersion: '20' } },
+                            sync: { tokens: { checkoutVersion: 'v9' } },
+                        },
+                    },
+                    cwd
+                ),
+                cwd,
+            });
+            const ci = files?.find(file => file.path === '.github/workflows/ci.yml');
+            const sync = files?.find(file => file.path === '.github/workflows/sync.yml');
+            expect(ci?.content).toContain('node-version: "20"');
+            expect(ci?.content).toContain('actions/checkout@v8');
+            expect(ci?.content).toContain('runs-on: self-hosted');
+            expect(ci?.content).toContain('timeout-minutes: 15');
+            expect(sync?.content).toContain('actions/checkout@v9');
+            expect(sync?.content).toContain('node-version: "24"');
         } finally {
             fs.rmSync(cwd, { recursive: true, force: true });
         }

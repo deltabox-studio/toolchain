@@ -24,6 +24,116 @@ The workflow is opt-in. Use [Workflow settings](/guide/ci/settings) to override
 the job's extra steps/jobs or supply a fully hand-authored workflow. It can also
 be a complete GitLab/Azure pipeline via `{ provider, workflow }`.
 
+## Release PR options
+
+Customize the release PR opened by the default `create-release-pr` job with
+`ci.release.pr`:
+
+```ts [dbx.config.ts]
+toolchain: {
+    ci: {
+        release: {
+            pr: {
+                labels: ['release'],
+                reviewers: ['octocat'],
+                assignees: ['hubot'],
+                draft: true,
+                base: 'main',
+                branchPrefix: 'release/v',
+                title: 'Release {version}',
+            },
+        },
+    },
+}
+```
+
+| Option         | Default              | What it does                                              |
+| -------------- | -------------------- | --------------------------------------------------------- |
+| `labels`       | none                 | Labels added to the release PR (`--label`).               |
+| `reviewers`    | none                 | Reviewers requested (`--reviewer`).                       |
+| `assignees`    | none                 | Assignees added (`--assignee`).                           |
+| `draft`        | `false`              | Open the PR as a draft (`--draft`).                       |
+| `base`         | main branch          | Base branch of the PR.                                    |
+| `branchPrefix` | `release/`           | Prefix for the release branch name (`release/<version>`). |
+| `title`        | `release: {version}` | PR title; `{version}` is replaced with the version.       |
+
+## Publishing presets
+
+The default release job only opens the release PR. Opt into common publishing
+tasks with `ci.release.publish`; dbx then appends a `publish` job to
+`release.yml` that runs on version-bump pushes to `main` (`chore: version
+packages ...` / `release: ...` commits) and `workflow_dispatch`:
+
+```ts [dbx.config.ts]
+toolchain: {
+    ci: {
+        release: {
+            prerelease: 'auto',
+            publish: {
+                npm: {
+                    access: 'public',
+                    provenance: true,
+                    environment: 'release',
+                },
+                githubRelease: {
+                    draft: false,
+                    assets: ['dist/app.tgz', 'dist/extension-{version}.vsix'],
+                },
+                vscode: {
+                    packageCommand: 'yarn workspace my-ext run build:vsix --out my-ext.vsix',
+                    publishCommand: 'yarn workspace my-ext run publish:vsix --out my-ext.vsix',
+                    publishPrereleaseCommand:
+                        'yarn workspace my-ext run publish:vsix --out my-ext.vsix --pre-release',
+                    asset: 'my-ext.vsix',
+                },
+            },
+        },
+    },
+}
+```
+
+The `publish` job resolves `version` from the root `package.json`, packages the
+extension (if configured), then runs the enabled publishing steps:
+
+- **npm** (`true` or an object) - builds, checks whether `name@version` is
+  already published (skipping if so), then runs `npm publish`. Options:
+  `access` (`public` or `restricted`, default `public`), `provenance` (default
+  `true`, passes `--provenance`), `tag` (default: the prerelease identifier for
+  prerelease versions, otherwise `latest`), `command` (override the publish
+  command; the already-published check runs first and `$version` is available),
+  `tokenSecret` (secret exposed as `NODE_AUTH_TOKEN`, default `NPM_TOKEN`; set an
+  empty string for npm trusted publishing without a token) and `environment`.
+- **githubRelease** (`true` or an object) - creates a GitHub Release, skipping if
+  one already exists, and pushes the tag when missing. Options: `draft`,
+  `generateNotes` (use GitHub's auto-generated notes instead of
+  `dbx changelog --release-body`), `assets` (file paths/globs; `{version}` is
+  replaced), `environment`, `title` (default `v{version}`), `tag` (default
+  `v{version}`) and `tokenSecret` (default: the configured `githubTokenSecret`,
+  ie. `GITHUB_TOKEN`). `ci.release.prerelease` controls `--prerelease`.
+- **vscode** (`packageCommand` required) - runs `packageCommand`, optionally runs
+  `publishCommand` (or `publishPrereleaseCommand` for prerelease versions), and
+  attaches `asset` to the GitHub Release when both are configured. Supports
+  `{version}` in `asset` and an optional `environment`.
+
+When npm provenance or the VS Code preset is enabled, the release workflow adds
+`id-token: write` to its permissions. The job-level `environment` is taken from
+the first configured preset that sets one. Patch the generated `publish` job
+with `ci.release.jobOverrides.publish` or replace it entirely with
+`ci.release.jobs.publish` when you need a custom pipeline.
+
+```ts [dbx.config.ts]
+toolchain: {
+    ci: {
+        release: {
+            jobOverrides: {
+                publish: { 'timeout-minutes': 30 },
+            },
+            publish: { npm: true, githubRelease: true },
+        },
+    },
+}
+```
+
 ## Grouped release bodies
 
 Set `changelog.release.group: true` to collapse every version since the previous

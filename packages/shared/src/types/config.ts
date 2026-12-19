@@ -102,8 +102,8 @@ export interface ToolchainCiConfig {
     changelog?: ChangelogWorkflowSetting;
     /** The release workflow (`release.yml`), including prerelease marking. */
     release?: ReleaseWorkflowSetting;
-    /** The issue-title workflow (`issues.yml`). */
-    issues?: WorkflowSetting;
+    /** The issue-title workflow (`issues.yml`), including title rules. */
+    issues?: IssuesWorkflowSetting;
     /** The toolchain sync workflow (`sync.yml`). */
     sync?: WorkflowSetting;
     /**
@@ -117,6 +117,17 @@ export interface ToolchainCiConfig {
      * `<dir>/<filename ?? id>.yml`.
      */
     custom?: Record<string & {}, CustomWorkflowSettings>;
+    /**
+     * Shared workflow token overrides applied to every generated workflow (per-workflow `tokens` win).
+     *
+     * @allowExtraKeys true
+     */
+    tokens?: WorkflowTokens;
+    /**
+     * Shared partial job overrides keyed by job id, applied to every generated workflow that defines
+     * that job.
+     */
+    jobOverrides?: Record<string & {}, WorkflowJobOverride>;
     /** Enable/disable this section (default: enabled when defined). */
     enabled?: boolean;
     /**
@@ -246,6 +257,11 @@ export interface WorkflowOptions {
     /** Extra complete jobs merged in. */
     jobs?: Record<string & {}, WorkflowJob>;
     /**
+     * Partial job overrides keyed by existing job id (runner, timeout, env, permissions, strategy,
+     * ...).
+     */
+    jobOverrides?: Record<string & {}, WorkflowJobOverride>;
+    /**
      * Per-workflow token overrides (`nodeVersion`, `packageManager`, ...).
      *
      * @allowExtraKeys true
@@ -266,6 +282,11 @@ export interface WorkflowOptions {
      * @default false
      */
     setup?: boolean;
+    /**
+     * Include the commitlint check in the `ci` workflow. Defaults to the `ci.changelog.commitlint`
+     * setting.
+     */
+    commitlint?: boolean;
     /** Enable/disable this workflow (default: enabled when present). */
     enabled?: boolean;
     /**
@@ -407,6 +428,36 @@ export interface WorkflowJob {
     [key: string & {}]: unknown;
 }
 
+export interface WorkflowJobOverride {
+    /** Job display name. */
+    name?: string;
+    /** The runner label or expression. */
+    'runs-on'?: string;
+    /** Conditional expression (`if:`). */
+    if?: string;
+    /** Job id(s) this job depends on. */
+    needs?: string | Array<string>;
+    /** A GitHub environment name. */
+    environment?: string;
+    /** Job permissions. */
+    permissions?: Record<string & {}, string>;
+    /** Environment variables. */
+    env?: Record<string & {}, string>;
+    /** Job outputs. */
+    outputs?: Record<string & {}, string>;
+    /** Job concurrency settings. */
+    concurrency?: JsonObject;
+    /** The job timeout in minutes. */
+    'timeout-minutes'?: number;
+    /** A build matrix / strategy. */
+    strategy?: JsonObject;
+    /** Service containers. */
+    services?: JsonObject;
+    /** The job steps. */
+    steps?: Array<WorkflowStep>;
+    [key: string & {}]: unknown;
+}
+
 export interface WorkflowTokens {
     /** Project name (`{{name}}`). */
     name?: string;
@@ -434,6 +485,22 @@ export interface WorkflowTokens {
     mainBranch?: string;
     /** Dev branch (`{{devBranch}}`). */
     devBranch?: string;
+    /** Use `voidzero-dev/setup-vp` for this workflow (default: detected from the project). */
+    vitePlus?: boolean;
+    /** Whether a prerelease suffix should be marked as a GitHub prerelease (`auto`, true or false). */
+    releasePrerelease?: boolean | 'auto';
+    /** Exact `voidzero-dev/setup-vp` version or commit SHA to pin. */
+    setupVpVersion?: string;
+    /** Exact `actions/checkout` version to pin (default `v7`). */
+    checkoutVersion?: string;
+    /** Exact `actions/setup-node` version to pin (default `v7`). */
+    setupNodeVersion?: string;
+    /** Exact `oven-sh/setup-bun` version to pin (default `v2`). */
+    setupBunVersion?: string;
+    /** GitHub Actions secret name for checkout/push/release tokens (default `GITHUB_TOKEN`). */
+    githubTokenSecret?: string;
+    /** GitHub Actions secret name for admin actions (default `DBX_GITHUB_TOKEN`). */
+    adminTokenSecret?: string;
     [key: string & {}]: string | number | boolean | undefined;
 }
 
@@ -473,6 +540,11 @@ export interface CiChangelogConfig {
     /** Extra complete jobs merged in. */
     jobs?: Record<string & {}, WorkflowJob>;
     /**
+     * Partial job overrides keyed by existing job id (runner, timeout, env, permissions, strategy,
+     * ...).
+     */
+    jobOverrides?: Record<string & {}, WorkflowJobOverride>;
+    /**
      * Per-workflow token overrides (`nodeVersion`, `packageManager`, ...).
      *
      * @allowExtraKeys true
@@ -493,6 +565,8 @@ export interface CiChangelogConfig {
      * @default false
      */
     setup?: boolean;
+    /** Commitlint config; set `false` to disable the Conventional-Commits pipeline. */
+    commitlint?: boolean | ChangelogCommitlintConfig;
     /** Enable/disable the changelog workflow and pipeline (default: enabled when present). */
     enabled?: boolean;
     /**
@@ -504,8 +578,6 @@ export interface CiChangelogConfig {
     regenerate?: boolean;
     /** Branches the generated workflows target. */
     branches?: ChangelogBranchesConfig;
-    /** Commitlint config; set `false` to disable the Conventional-Commits pipeline. */
-    commitlint?: boolean | ChangelogCommitlintConfig;
     /** Automatic version bumping on changelog generation. */
     versioning?: ChangelogVersioning;
     /**
@@ -533,6 +605,11 @@ export interface CiChangelogConfig {
         | Record<string & {}, string | ChangelogGroupOptions | boolean>
         | ((ctx: ChangelogGroupsContext) => ChangelogGroupsSetting);
     /**
+     * Commit display filters (`include`/`ignore` by type, scope, pattern or changed path). They only
+     * filter rendered changelog entries; version bumps still use every commit.
+     */
+    filters?: ChangelogFiltersConfig;
+    /**
      * How breaking changes are detected: `conventional` / `true` (default: a `!` in the CC subject or
      * a `BREAKING CHANGE:` footer), `any` (legacy loose match), `false` (disable), `{ pattern }` / `{
      * match }`, or a callback (TS/JS configs only).
@@ -550,16 +627,6 @@ export interface CiChangelogConfig {
     release?: ChangelogReleaseConfig;
 }
 
-export interface ChangelogBranchesConfig {
-    /** Branch glob(s) the CI + release workflows run on, and the release PR base. */
-    main?: string | Array<string>;
-    /**
-     * Branch glob(s) the changelog/version workflow runs on. No default: when omitted it reuses `main`
-     * (so a single-branch repo needs no `dev`).
-     */
-    dev?: string | Array<string>;
-}
-
 export interface ChangelogCommitlintConfig {
     /**
      * Directory the generated `commitlint.config.mjs` is written to (default: the project root). The
@@ -570,6 +637,10 @@ export interface ChangelogCommitlintConfig {
     types?: Array<string>;
     /** Allowed commit scopes (commitlint). */
     scopes?: Array<string>;
+    /** Additional commitlint configs to extend after `@commitlint/config-conventional`. */
+    extends?: string | Array<string>;
+    /** Additional/overriding commitlint rules merged over the generated rules. */
+    rules?: Record<string & {}, ConfigJsonValue>;
     /**
      * Enable commitlint (default true when the changelog is enabled). Set false to generate changelogs
      * without the Conventional-Commits pipeline.
@@ -582,6 +653,16 @@ export interface ChangelogCommitlintConfig {
      * @default true
      */
     regenerate?: boolean;
+}
+
+export interface ChangelogBranchesConfig {
+    /** Branch glob(s) the CI + release workflows run on, and the release PR base. */
+    main?: string | Array<string>;
+    /**
+     * Branch glob(s) the changelog/version workflow runs on. No default: when omitted it reuses `main`
+     * (so a single-branch repo needs no `dev`).
+     */
+    dev?: string | Array<string>;
 }
 
 export interface ChangelogVersioningConfig {
@@ -992,7 +1073,30 @@ export interface ChangelogGroupOptions {
     hidden?: boolean | ((ctx: ChangelogGroupContext) => boolean);
 }
 
+export interface ChangelogCommitFilterConfig {
+    /** Conventional-Commits type(s) to match (case-insensitive). */
+    type?: string | Array<string>;
+    /** Conventional-Commits scope(s) to match (case-insensitive). */
+    scope?: string | Array<string>;
+    /** Substring or regular expression (`/pattern/flags`) matched against the subject + body. */
+    pattern?: string;
+    /** Glob(s) matched against the files changed by the commit. */
+    path?: string | Array<string>;
+}
+
+export interface ChangelogFiltersConfig {
+    /** Only show commits matching at least one filter (when non-empty). */
+    include?: Array<ChangelogCommitFilterConfig>;
+    /** Hide commits matching any filter. */
+    ignore?: Array<ChangelogCommitFilterConfig>;
+}
+
 export interface ChangelogReleaseConfig {
+    /**
+     * Truncate the release body to at most this many characters (eg. 120000 for GitHub's
+     * 125000-character release limit).
+     */
+    maxLength?: number;
     /**
      * Group every changelog version since the previous published release into one release body instead
      * of exposing each intermediate version separately. A stable release skips prerelease versions
@@ -1053,6 +1157,11 @@ export interface ReleaseWorkflowOptions {
     /** Extra complete jobs merged in. */
     jobs?: Record<string & {}, WorkflowJob>;
     /**
+     * Partial job overrides keyed by existing job id (runner, timeout, env, permissions, strategy,
+     * ...).
+     */
+    jobOverrides?: Record<string & {}, WorkflowJobOverride>;
+    /**
      * Per-workflow token overrides (`nodeVersion`, `packageManager`, ...).
      *
      * @allowExtraKeys true
@@ -1073,6 +1182,11 @@ export interface ReleaseWorkflowOptions {
      * @default false
      */
     setup?: boolean;
+    /**
+     * Include the commitlint check in the `ci` workflow. Defaults to the `ci.changelog.commitlint`
+     * setting.
+     */
+    commitlint?: boolean;
     /** Enable/disable this workflow (default: enabled when present). */
     enabled?: boolean;
     /**
@@ -1088,6 +1202,101 @@ export interface ReleaseWorkflowOptions {
      * `false` never marks. Custom release jobs can read the `{{ releasePrerelease }}` token.
      */
     prerelease?: boolean | 'auto';
+    /** Release PR options. */
+    pr?: ReleasePrOptions;
+    /** Publishing presets appended to the release workflow. */
+    publish?: ReleasePublishOptions;
+}
+
+export interface ReleasePrOptions {
+    /** Labels added to the release PR. */
+    labels?: Array<string>;
+    /** Reviewers requested on the release PR. */
+    reviewers?: Array<string>;
+    /** Assignees added to the release PR. */
+    assignees?: Array<string>;
+    /** Open the release PR as a draft. */
+    draft?: boolean;
+    /** Base branch of the release PR (default: `ci.changelog.branches.main`). */
+    base?: string;
+    /** Prefix for the release branch name (default `release/`). */
+    branchPrefix?: string;
+    /**
+     * Title of the release PR; `{version}` is replaced with the version (default `release:
+     * {version}`).
+     */
+    title?: string;
+}
+
+export interface ReleasePublishOptions {
+    /** Publish the root package to npm after the release PR merges (or on dispatch). */
+    npm?: boolean | ReleaseNpmPublishOptions;
+    /** Create a GitHub Release for the current version. */
+    githubRelease?: boolean | ReleaseGithubPublishOptions;
+    /**
+     * VS Code extension packaging/publishing.
+     *
+     * @required packageCommand
+     */
+    vscode?: ReleaseVscodePublishOptions;
+}
+
+export interface ReleaseNpmPublishOptions {
+    /** Npm publish access (default `public`). */
+    access?: 'public' | 'restricted';
+    /** Pass `--provenance` to npm publish (default true). */
+    provenance?: boolean;
+    /**
+     * Npm dist-tag (default: the prerelease identifier for prerelease versions, otherwise npm's
+     * default `latest`).
+     */
+    tag?: string;
+    /**
+     * Override the publish command (runs after the already-published check, with `$version`
+     * available).
+     */
+    command?: string;
+    /**
+     * Secret name exposed as `NODE_AUTH_TOKEN` (default `NPM_TOKEN`; set an empty string when using
+     * npm trusted publishing without a token).
+     */
+    tokenSecret?: string;
+    /** GitHub environment for the publish job. */
+    environment?: string;
+}
+
+export interface ReleaseGithubPublishOptions {
+    /** Create the GitHub Release as a draft. */
+    draft?: boolean;
+    /** Use GitHub auto-generated notes (`--generate-notes`) instead of `dbx changelog --release-body`. */
+    generateNotes?: boolean;
+    /** Files/globs to attach to the GitHub Release. Supports `{version}` in paths. */
+    assets?: Array<string>;
+    /** GitHub environment for the publish job. */
+    environment?: string;
+    /** Release title; supports `{version}` (default `v{version}`). */
+    title?: string;
+    /** Release tag; supports `{version}` (default `v{version}`). */
+    tag?: string;
+    /** Secret name for `GH_TOKEN` (default: the configured `githubTokenSecret`, ie. `GITHUB_TOKEN`). */
+    tokenSecret?: string;
+}
+
+export interface ReleaseVscodePublishOptions {
+    /**
+     * Command that packages the extension (eg. `yarn workspace my-ext run build:vsix`).
+     *
+     * @required
+     */
+    packageCommand: string;
+    /** Command that publishes the extension (eg. to the VS Code Marketplace). */
+    publishCommand?: string;
+    /** Command used instead of `publishCommand` for prerelease versions. */
+    publishPrereleaseCommand?: string;
+    /** Packaged extension file/glob attached to the GitHub Release. Supports `{version}`. */
+    asset?: string;
+    /** GitHub environment for the publish job. */
+    environment?: string;
 }
 
 export type ReleaseWorkflowSetting =
@@ -1098,8 +1307,105 @@ export type ReleaseWorkflowSetting =
     | AzureWorkflowSetting
     | ReleaseWorkflowOptions;
 
+export interface IssuesWorkflowOptions {
+    /**
+     * Workflow vendor for a full `workflow` object.
+     *
+     * @default 'github'
+     */
+    provider?: 'github';
+    /** Replace `on.push.branches`. */
+    pushBranches?: Array<string>;
+    /** Replace `on.pull_request.branches`. */
+    pullRequestBranches?: Array<string>;
+    /**
+     * Extra `on.*` workflow triggers.
+     *
+     * @allowExtraKeys true
+     */
+    triggers?: WorkflowTriggers;
+    /**
+     * Extra top-level workflow keys (`permissions`, `concurrency`, `env`, ...).
+     *
+     * @allowExtraKeys true
+     */
+    extra?: WorkflowExtra;
+    /** Extra steps for a job (one group, or per-job groups). */
+    steps?: WorkflowStepsConfig | Array<WorkflowStepsConfig>;
+    /** Extra complete jobs merged in. */
+    jobs?: Record<string & {}, WorkflowJob>;
+    /**
+     * Partial job overrides keyed by existing job id (runner, timeout, env, permissions, strategy,
+     * ...).
+     */
+    jobOverrides?: Record<string & {}, WorkflowJobOverride>;
+    /**
+     * Per-workflow token overrides (`nodeVersion`, `packageManager`, ...).
+     *
+     * @allowExtraKeys true
+     */
+    tokens?: WorkflowTokens;
+    /** Override the generated workflow file name (eg. `deploy.yml`). */
+    filename?: string;
+    /**
+     * Directory for the workflow file.
+     *
+     * @default '.github/workflows'
+     */
+    dir?: string;
+    /**
+     * Inject the shared checkout/Node/Corepack/install steps into custom workflow jobs; built-in
+     * workflows already include them.
+     *
+     * @default false
+     */
+    setup?: boolean;
+    /**
+     * Include the commitlint check in the `ci` workflow. Defaults to the `ci.changelog.commitlint`
+     * setting.
+     */
+    commitlint?: boolean;
+    /** Enable/disable this workflow (default: enabled when present). */
+    enabled?: boolean;
+    /**
+     * Regenerate this section's managed files during `dbx sync`. When false, existing files are left
+     * untouched and are neither written nor drift-checked.
+     *
+     * @default true
+     */
+    regenerate?: boolean;
+    /** Issue-title normalization rules. */
+    rules?: IssuesRulesOptions;
+}
+
+export interface IssuesRulesOptions {
+    /**
+     * Label pattern (shell glob, eg. `*bug*`) to title prefix (`[bug]`). Checked in assignment order;
+     * first match wins.
+     */
+    labels?: Record<string & {}, string>;
+    /** Label patterns that disable renaming for the issue. */
+    ignoreLabels?: Array<string>;
+    /** Title template with `{prefix}` and `{title}` placeholders (default `{prefix} {title}`). */
+    title?: string;
+}
+
+export type IssuesWorkflowSetting =
+    | boolean
+    | string
+    | GitHubWorkflowSetting
+    | GitLabWorkflowSetting
+    | AzureWorkflowSetting
+    | IssuesWorkflowOptions;
+
 /** @see https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file */
 export interface ToolchainDependabotConfig {
+    /**
+     * Explicit per-ecosystem/per-directory update entries. When set, replaces the `ecosystems` x
+     * `directories` shorthand (global schedule/labels/groups/allow/ignore still act as defaults for
+     * entries that omit them).
+     */
+    updates?: Array<ToolchainDependabotUpdateConfig>;
     /**
      * Dependabot update interval.
      *
@@ -1206,6 +1512,77 @@ export interface ToolchainDependabotConfig {
     regenerate?: boolean;
 }
 
+export interface ToolchainDependabotUpdateConfig {
+    /**
+     * Package ecosystem (eg. `npm`, `github-actions`, `docker`, `uv`).
+     *
+     * @required
+     */
+    ecosystem: string;
+    /** Directory to scan (default `/`). */
+    directory?: string;
+    /** Multiple directories to scan (alternative to `directory`). */
+    directories?: Array<string>;
+    /** Update schedule. */
+    schedule?:
+        | 'daily'
+        | 'weekly'
+        | 'monthly'
+        | { interval: string; day?: string; time?: string; timezone?: string };
+    /** Labels added to the update PRs. */
+    labels?: Array<string>;
+    /** Maximum open update PRs for this entry. */
+    openPullRequestsLimit?: number;
+    /** Update groups for this entry. */
+    groups?: Record<
+        string & {},
+        {
+            'applies-to'?: 'version-updates' | 'security-updates';
+            patterns?: Array<string>;
+            'exclude-patterns'?: Array<string>;
+            'update-types'?: Array<string>;
+        }
+    >;
+    /** Allow rules for this entry. */
+    allow?: Array<{
+        'dependency-name': string;
+        'dependency-type'?: 'direct' | 'indirect' | 'production' | 'development';
+        'update-types'?: Array<string>;
+        versions?: Array<string>;
+    }>;
+    /** Ignore rules for this entry. */
+    ignore?: Array<{
+        'dependency-name': string;
+        'dependency-type'?: 'direct' | 'indirect' | 'production' | 'development';
+        'update-types'?: Array<string>;
+        versions?: Array<string>;
+    }>;
+    /** Reviewers requested on update PRs. */
+    reviewers?: Array<string>;
+    /** Assignees added to update PRs. */
+    assignees?: Array<string>;
+    /** Milestone id applied to update PRs. */
+    milestone?: number;
+    /** Branch update PRs target (default: default branch). */
+    targetBranch?: string;
+    /** Versioning strategy (eg. `increase`, `increase-if-necessary`, `lockfile-only`, `widen`). */
+    versioningStrategy?: string;
+    /** Rebase strategy for update PRs. */
+    rebaseStrategy?: 'auto' | 'disabled';
+    /** Dependabot commit-message options. */
+    commitMessage?: {
+        /** Prefix added to version-update commit messages. */
+        prefix?: string;
+        /** Prefix added to development-dependency commit messages. */
+        prefixDevelopment?: string;
+        /** Include the dependency scope in commit messages (`include: scope`). */
+        includeScope?: boolean;
+    };
+    /** Named registries (defined in the top-level `registries` list) used for this entry. */
+    registries?: Array<string>;
+    [key: string & {}]: unknown;
+}
+
 export interface ToolchainDependabotSecurityConfig {
     /** Enable or disable the security-update automation. */
     enabled?: boolean;
@@ -1279,6 +1656,11 @@ export interface ChangelogConfig {
         | Array<string | ChangelogGroupOptions>
         | Record<string & {}, string | ChangelogGroupOptions | boolean>
         | ((ctx: ChangelogGroupsContext) => ChangelogGroupsSetting);
+    /**
+     * Commit display filters (`include`/`ignore` by type, scope, pattern or changed path). They only
+     * filter rendered changelog entries; version bumps still use every commit.
+     */
+    filters?: ChangelogFiltersConfig;
     /**
      * How breaking changes are detected: `conventional` / `true` (default: a `!` in the CC subject or
      * a `BREAKING CHANGE:` footer), `any` (legacy loose match), `false` (disable), `{ pattern }` / `{
@@ -1355,12 +1737,13 @@ export interface ToolchainVscodeSettings {
     overrides?: JsonObject;
     /**
      * Exact setting paths or glob patterns to keep from the generated defaults (eg. `[typescript*]`,
-     * `editor.*`).
+     * `editor.*`). Ordered: prefix a pattern with `!` to undo an earlier match.
      */
     include?: Array<string>;
     /**
-     * Exact setting keys/paths or glob patterns to omit (eg. `[typescript*]`,
-     * `editor.codeActionsOnSave`).
+     * Exact setting keys/paths or glob patterns to omit after `overrides` are applied (eg.
+     * `[typescript*]`, `editor.codeActionsOnSave`). Ordered: prefix a pattern with `!` to undo an
+     * earlier match.
      */
     exclude?: Array<string>;
 }
