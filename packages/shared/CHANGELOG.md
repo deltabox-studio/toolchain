@@ -2,6 +2,8 @@
 
 ## 3.2.0 (December 2026)
 
+See [Workflow settings](https://toolchain.dbx.studio/guide/ci/settings), [Dependabot updates](https://toolchain.dbx.studio/guide/ci/dependabot), [Releases](https://toolchain.dbx.studio/guide/ci/releases), [Issues](https://toolchain.dbx.studio/guide/ci/issues) and the [Changelog guide](https://toolchain.dbx.studio/guide/changelog/) for the new configuration options.
+
 <!-- release:start -->
 
 <details>
