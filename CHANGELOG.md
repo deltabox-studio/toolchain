@@ -1,8 +1,21 @@
 # Changelog
 
-## 3.2.1 (December 2026)
+## 3.2.2 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Config
+- Quote unsafe markdown frontmatter titles ([#ef79c8e](https://github.com/deltabox-studio/toolchain/commit/ef79c8e) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.2.1 (December 2026)
 
 <details>
 <summary>Documentation</summary>
@@ -10,9 +23,6 @@
 - Link 3.2.0 changelog entries to the new feature docs ([#c8e81f9](https://github.com/deltabox-studio/toolchain/commit/c8e81f9) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.2.0 (December 2026)
 
