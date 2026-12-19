@@ -83,8 +83,8 @@
         "references": []
     },
     "versions": {
-        "dbx": "3.1.10",
-        "vscode": "3.1.10"
+        "dbx": "3.2.0",
+        "vscode": "3.2.0"
     },
     "files": [
         ".github/dependabot.yml",
