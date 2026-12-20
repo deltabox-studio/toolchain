@@ -30,21 +30,22 @@ toolchain: {
 }
 ```
 
-| Option                | What it does                                                                                                      |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `enabled`             | Enable/disable this workflow (default: enabled when present).                                                     |
-| `provider`            | Vendor for a complete `workflow` object (default `github`).                                                       |
-| `pushBranches`        | Replace `on.push.branches`.                                                                                       |
-| `pullRequestBranches` | Replace `on.pull_request.branches`.                                                                               |
-| `triggers`            | Merge extra `on.*` triggers.                                                                                      |
-| `extra`               | Merge extra top-level keys (`permissions`, `concurrency`, `env`, ...).                                            |
-| `steps`               | Inject steps before/after a job's generated steps (one group or per-job).                                         |
-| `jobs`                | Merge extra complete jobs (replaces a built-in job with the same id).                                             |
-| `jobOverrides`        | Patch existing built-in jobs by id (`runs-on`, timeout, env, permissions, strategy, ...); `steps` replaces steps. |
-| `tokens`              | Override workflow tokens (`nodeVersion`, `packageManager`, `yarnVersion`, ...).                                   |
-| `commitlint`          | Include/exclude the commitlint check in the `ci` workflow (defaults to `ci.changelog.commitlint`).                |
-| `filename`            | Override the generated file name (default `ci.yml`, `release.yml`, ...).                                          |
-| `dir`                 | Override the output directory (default `.github/workflows`).                                                      |
+| Option                | What it does                                                                                                                                   |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`             | Enable/disable this workflow (default: enabled when present).                                                                                  |
+| `provider`            | Vendor for a complete `workflow` object (default `github`).                                                                                    |
+| `pushBranches`        | Replace `on.push.branches`.                                                                                                                    |
+| `pullRequestBranches` | Replace `on.pull_request.branches`.                                                                                                            |
+| `triggers`            | Merge extra `on.*` triggers.                                                                                                                   |
+| `extra`               | Merge extra top-level keys (`permissions`, `concurrency`, `env`, ...).                                                                         |
+| `steps`               | Inject steps before/after a job's generated steps (one group or per-job).                                                                      |
+| `jobs`                | Merge extra complete jobs (replaces a built-in job with the same id).                                                                          |
+| `jobOverrides`        | Patch existing built-in jobs by id (`runs-on`, timeout, env, permissions, strategy, ...); `steps` replaces steps.                              |
+| `build` / `commands`  | CI-only: swap or disable the built-in build, sync, commitlint and install commands. See [CI checks](/guide/ci/ci#build-and-command-overrides). |
+| `tokens`              | Override workflow tokens (`nodeVersion`, `packageManager`, `yarnVersion`, ...).                                                                |
+| `commitlint`          | Include/exclude the commitlint check in the `ci` workflow (defaults to `ci.changelog.commitlint`).                                             |
+| `filename`            | Override the generated file name (default `ci.yml`, `release.yml`, ...).                                                                       |
+| `dir`                 | Override the output directory (default `.github/workflows`).                                                                                   |
 
 ## Shared tokens and job overrides
 

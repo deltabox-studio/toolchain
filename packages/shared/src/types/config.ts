@@ -93,8 +93,8 @@ export interface ToolchainProjectConfig {
 }
 
 export interface ToolchainCiConfig {
-    /** The CI checks workflow (`ci.yml`). */
-    ci?: WorkflowSetting;
+    /** The CI checks workflow (`ci.yml`), including command overrides. */
+    ci?: CiWorkflowSetting;
     /**
      * The changelog/version workflow (`changelog.yml`) plus the changelog pipeline config (versioning,
      * VS Code settings, commitlint).
@@ -229,7 +229,7 @@ export interface AzureWorkflowSetting {
     enabled?: boolean;
 }
 
-export interface WorkflowOptions {
+export interface CiWorkflowOptions {
     /**
      * Workflow vendor for a full `workflow` object.
      *
@@ -296,6 +296,13 @@ export interface WorkflowOptions {
      * @default true
      */
     regenerate?: boolean;
+    /**
+     * Shorthand for `commands.build`: override the default build command, or set `false` to omit the
+     * Build step.
+     */
+    build?: string | false;
+    /** Built-in CI commands to swap or disable. */
+    commands?: CiCommandsOptions;
 }
 
 export interface WorkflowTriggers {
@@ -504,13 +511,27 @@ export interface WorkflowTokens {
     [key: string & {}]: string | number | boolean | undefined;
 }
 
-export type WorkflowSetting =
+export interface CiCommandsOptions {
+    /** Override `"<packageManager> build"` or set `false` to omit the Build step. */
+    build?: string | false;
+    /** Override `"dbx sync --check --recursive"` or set `false` to omit the sync-check step. */
+    sync?: string | false;
+    /**
+     * Replace the generated commitlint run script or set `false` to omit the step (keeps the generated
+     * `if` condition).
+     */
+    commitlint?: string | false;
+    /** Replace the setup install command or set `false` to omit dependency installation. */
+    install?: string | false;
+}
+
+export type CiWorkflowSetting =
     | boolean
     | string
     | GitHubWorkflowSetting
     | GitLabWorkflowSetting
     | AzureWorkflowSetting
-    | WorkflowOptions;
+    | CiWorkflowOptions;
 
 export interface CiChangelogConfig {
     /**
@@ -1397,6 +1418,83 @@ export type IssuesWorkflowSetting =
     | GitLabWorkflowSetting
     | AzureWorkflowSetting
     | IssuesWorkflowOptions;
+
+export interface WorkflowOptions {
+    /**
+     * Workflow vendor for a full `workflow` object.
+     *
+     * @default 'github'
+     */
+    provider?: 'github';
+    /** Replace `on.push.branches`. */
+    pushBranches?: Array<string>;
+    /** Replace `on.pull_request.branches`. */
+    pullRequestBranches?: Array<string>;
+    /**
+     * Extra `on.*` workflow triggers.
+     *
+     * @allowExtraKeys true
+     */
+    triggers?: WorkflowTriggers;
+    /**
+     * Extra top-level workflow keys (`permissions`, `concurrency`, `env`, ...).
+     *
+     * @allowExtraKeys true
+     */
+    extra?: WorkflowExtra;
+    /** Extra steps for a job (one group, or per-job groups). */
+    steps?: WorkflowStepsConfig | Array<WorkflowStepsConfig>;
+    /** Extra complete jobs merged in. */
+    jobs?: Record<string & {}, WorkflowJob>;
+    /**
+     * Partial job overrides keyed by existing job id (runner, timeout, env, permissions, strategy,
+     * ...).
+     */
+    jobOverrides?: Record<string & {}, WorkflowJobOverride>;
+    /**
+     * Per-workflow token overrides (`nodeVersion`, `packageManager`, ...).
+     *
+     * @allowExtraKeys true
+     */
+    tokens?: WorkflowTokens;
+    /** Override the generated workflow file name (eg. `deploy.yml`). */
+    filename?: string;
+    /**
+     * Directory for the workflow file.
+     *
+     * @default '.github/workflows'
+     */
+    dir?: string;
+    /**
+     * Inject the shared checkout/Node/Corepack/install steps into custom workflow jobs; built-in
+     * workflows already include them.
+     *
+     * @default false
+     */
+    setup?: boolean;
+    /**
+     * Include the commitlint check in the `ci` workflow. Defaults to the `ci.changelog.commitlint`
+     * setting.
+     */
+    commitlint?: boolean;
+    /** Enable/disable this workflow (default: enabled when present). */
+    enabled?: boolean;
+    /**
+     * Regenerate this section's managed files during `dbx sync`. When false, existing files are left
+     * untouched and are neither written nor drift-checked.
+     *
+     * @default true
+     */
+    regenerate?: boolean;
+}
+
+export type WorkflowSetting =
+    | boolean
+    | string
+    | GitHubWorkflowSetting
+    | GitLabWorkflowSetting
+    | AzureWorkflowSetting
+    | WorkflowOptions;
 
 /** @see https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file */
 export interface ToolchainDependabotConfig {

@@ -448,6 +448,23 @@ describe('changelogSyncTask', () => {
         }
     });
 
+    it('applies ci.ci build and command overrides through sync', async () => {
+        const files = await changelogSyncTask().run(
+            makeContext({
+                ci: {
+                    ci: {
+                        build: 'yarn workspace app build:ci',
+                        commands: { sync: false, install: 'yarn install --immutable' },
+                    },
+                },
+            })
+        );
+        const ci = files?.find(file => file.path === '.github/workflows/ci.yml');
+        expect(ci?.content).toContain('run: yarn workspace app build:ci');
+        expect(ci?.content).toContain('run: yarn install --immutable');
+        expect(ci?.content).not.toContain('Verify generated files are in sync');
+    });
+
     it('writes complete GitLab/Azure/GitHub workflows to vendor paths', async () => {
         const config: ToolchainConfig = {
             ci: {

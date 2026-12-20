@@ -13,6 +13,8 @@ import {
     isVendorWorkflowConfig,
 } from '@deltabox/toolchain/shared/config';
 import {
+    type CiCommandsOptions,
+    type CiWorkflowOptions,
     type CustomWorkflowSettings,
     type IssuesRulesOptions,
     type IssuesWorkflowOptions,
@@ -269,7 +271,10 @@ function githubToken(tokens: Replacements): string {
 }
 
 /** The checkout + package-manager setup/install steps shared by every job. */
-function setupSteps(tokens: Replacements, options: { registryUrl?: string } = {}): WorkflowStep[] {
+function setupSteps(
+    tokens: Replacements,
+    options: { registryUrl?: string; install?: string | false } = {}
+): WorkflowStep[] {
     const packageManager = String(tokens.packageManager ?? 'yarn');
     const version = packageManagerVersion(tokens);
     const checkoutVersion = actionVersion(tokens, 'checkoutVersion', DEFAULT_CHECKOUT_VERSION);
@@ -288,6 +293,16 @@ function setupSteps(tokens: Replacements, options: { registryUrl?: string } = {}
         'package-manager-cache': false,
         ...(options.registryUrl ? { 'registry-url': options.registryUrl } : {}),
     };
+    const installSteps = (defaultRun: string): WorkflowStep[] => {
+        if (options.install === false) return [];
+        return [
+            {
+                name: 'Install dependencies',
+                run: typeof options.install === 'string' ? options.install : defaultRun,
+            },
+        ];
+    };
+    const customInstall = typeof options.install === 'string';
     // Vite+ ships `setup-vp`, which installs Vite+, the project's Node.js
     // version and the package manager, then runs `vp install` (and caches).
     if (tokens.vitePlus) {
@@ -296,7 +311,11 @@ function setupSteps(tokens: Replacements, options: { registryUrl?: string } = {}
             {
                 name: 'Setup Vite+',
                 uses: `voidzero-dev/setup-vp@${setupVpVersion(tokens)}`,
-                with: { 'node-version': String(tokens.nodeVersion), cache: true },
+                with: {
+                    'node-version': String(tokens.nodeVersion),
+                    cache: true,
+                    ...(options.install === false || customInstall ? { 'run-install': false } : {}),
+                },
             },
             ...(options.registryUrl
                 ? [
@@ -307,6 +326,7 @@ function setupSteps(tokens: Replacements, options: { registryUrl?: string } = {}
                       } satisfies WorkflowStep,
                   ]
                 : []),
+            ...(customInstall ? installSteps('') : []),
         ];
     }
     const setup: WorkflowStep[] = [
@@ -326,17 +346,11 @@ function setupSteps(tokens: Replacements, options: { registryUrl?: string } = {}
                 uses: `oven-sh/setup-bun@${setupBunVersion}`,
                 with: { 'bun-version': version },
             },
-            { name: 'Install dependencies', run: 'bun install --frozen-lockfile' },
+            ...installSteps('bun install --frozen-lockfile'),
         ];
     }
     if (packageManager === 'npm') {
-        return [
-            ...setup,
-            {
-                name: 'Install dependencies',
-                run: `npm install -g npm@${version}\nnpm ci`,
-            },
-        ];
+        return [...setup, ...installSteps(`npm install -g npm@${version}\nnpm ci`)];
     }
     return [
         ...setup,
@@ -344,13 +358,11 @@ function setupSteps(tokens: Replacements, options: { registryUrl?: string } = {}
             name: 'Enable Corepack',
             run: `corepack enable\ncorepack prepare ${packageManager}@${version} --activate`,
         },
-        {
-            name: 'Install dependencies',
-            run:
-                packageManager === 'pnpm'
-                    ? 'pnpm install --frozen-lockfile'
-                    : 'yarn install --immutable',
-        },
+        ...installSteps(
+            packageManager === 'pnpm'
+                ? 'pnpm install --frozen-lockfile'
+                : 'yarn install --immutable'
+        ),
     ];
 }
 
@@ -935,6 +947,8 @@ export interface DefaultWorkflowOptions {
     releasePublish?: ReleasePublishOptions;
     /** Issue-title normalization rules (`ci.issues.rules`). */
     issuesRules?: IssuesRulesOptions;
+    /** Built-in CI commands to swap or disable (`ci.ci.build` / `ci.ci.commands`). */
+    ciCommands?: CiCommandsOptions;
 }
 
 /** Build all default workflows for a set of tokens. */
@@ -953,6 +967,17 @@ export function defaultWorkflows(
     const publishNeedsIdToken = Boolean(
         (publishNpm && publishNpm.provenance !== false) || options.releasePublish?.vscode
     );
+    const ciCommands = options.ciCommands ?? {};
+    const ciCommitlintRun =
+        typeof ciCommands.commitlint === 'string'
+            ? ciCommands.commitlint
+            : `set -euo pipefail\nbase="\${{ github.event.pull_request.base.sha || github.event.before }}"\nhead="\${{ github.event.pull_request.head.sha || github.event.after }}"\n${cli(tokens, 'commitlint')} --from "$base" --to "$head" --config "${tokens.commitlintConfig}"`;
+    const ciSyncRun =
+        typeof ciCommands.sync === 'string'
+            ? ciCommands.sync
+            : `${engine} sync --check --recursive`;
+    const ciBuildRun =
+        typeof ciCommands.build === 'string' ? ciCommands.build : `${tokens.packageManager} build`;
 
     return {
         ci: {
@@ -967,21 +992,28 @@ export function defaultWorkflows(
                 ci: {
                     'runs-on': 'ubuntu-latest',
                     steps: [
-                        ...setupSteps(tokens),
-                        ...(commitlint
+                        ...setupSteps(
+                            tokens,
+                            ciCommands.install !== undefined ? { install: ciCommands.install } : {}
+                        ),
+                        ...(commitlint && ciCommands.commitlint !== false
                             ? [
                                   {
                                       name: 'Commitlint (Conventional Commits)',
                                       if: "${{ github.event_name == 'pull_request' || github.event.before != '0000000000000000000000000000000000000000' }}",
-                                      run: `set -euo pipefail\nbase="\${{ github.event.pull_request.base.sha || github.event.before }}"\nhead="\${{ github.event.pull_request.head.sha || github.event.after }}"\n${cli(tokens, 'commitlint')} --from "$base" --to "$head" --config "${tokens.commitlintConfig}"`,
+                                      run: ciCommitlintRun,
                                   } satisfies WorkflowStep,
                               ]
                             : []),
-                        {
-                            name: 'Verify generated files are in sync',
-                            run: `${engine} sync --check --recursive`,
-                        },
-                        { name: 'Build', run: `${tokens.packageManager} build` },
+                        ...(ciCommands.sync === false
+                            ? []
+                            : [
+                                  {
+                                      name: 'Verify generated files are in sync',
+                                      run: ciSyncRun,
+                                  },
+                              ]),
+                        ...(ciCommands.build === false ? [] : [{ name: 'Build', run: ciBuildRun }]),
                     ],
                 },
             },
@@ -1194,7 +1226,7 @@ export interface RenderWorkflowOptions {
     /** Base replacement tokens (merged with the workflow's own `tokens`). */
     tokens: Replacements;
     /** The consumer's per-workflow config. */
-    config?: WorkflowOptions | ReleaseWorkflowOptions | IssuesWorkflowOptions;
+    config?: WorkflowOptions | ReleaseWorkflowOptions | IssuesWorkflowOptions | CiWorkflowOptions;
     /** Shared partial job overrides keyed by job id. */
     jobOverrides?: Record<string, WorkflowJobOverride>;
     /** Include commitlint in the CI workflow. @default `true` */
@@ -1212,11 +1244,17 @@ export function renderWorkflow(id: WorkflowId, options: RenderWorkflowOptions): 
     const includeCommitlint = config.commitlint ?? options.commitlint !== false;
     const releaseConfig = id === 'release' ? (config as ReleaseWorkflowOptions) : undefined;
     const issuesConfig = id === 'issues' ? (config as IssuesWorkflowOptions) : undefined;
+    const ciConfig = id === 'ci' ? (config as CiWorkflowOptions) : undefined;
+    const ciCommands: CiCommandsOptions = { ...ciConfig?.commands };
+    if (ciConfig?.build !== undefined && ciCommands.build === undefined) {
+        ciCommands.build = ciConfig.build;
+    }
     const base = defaultWorkflows(tokens, {
         commitlint: includeCommitlint !== false,
         ...(releaseConfig?.pr ? { releasePr: releaseConfig.pr } : {}),
         ...(releaseConfig?.publish ? { releasePublish: releaseConfig.publish } : {}),
         ...(issuesConfig?.rules ? { issuesRules: issuesConfig.rules } : {}),
+        ...(Object.keys(ciCommands).length > 0 ? { ciCommands } : {}),
     })[id];
     // Resolve any `{{ }}` tokens that survived into the object (eg. extra steps).
     const resolved = applyReplacementsDeep(

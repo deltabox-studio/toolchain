@@ -111,9 +111,9 @@ GitHub Actions workflows to generate (CI, release, issues, changelog, sync).
 
 ### `ci`
 
-- **Type**: `WorkflowSetting`
+- **Type**: `CiWorkflowSetting`
 
-The CI checks workflow (`ci.yml`).
+The CI checks workflow (`ci.yml`), including command overrides.
 
 #### `provider`
 
@@ -546,6 +546,42 @@ Include the commitlint check in the `ci` workflow. Defaults to the `ci.changelog
 - **Default**: `true`
 
 Regenerate this section's managed files during `dbx sync`. When false, existing files are left untouched and are neither written nor drift-checked.
+
+#### `build`
+
+- **Type**: `string | false`
+
+Shorthand for `commands.build`: override the default build command, or set `false` to omit the Build step.
+
+#### `commands`
+
+- **Type**: `CiCommandsOptions`
+
+Built-in CI commands to swap or disable.
+
+##### `build`
+
+- **Type**: `string | false`
+
+Override `"<packageManager> build"` or set `false` to omit the Build step.
+
+##### `sync`
+
+- **Type**: `string | false`
+
+Override `"dbx sync --check --recursive"` or set `false` to omit the sync-check step.
+
+##### `commitlint`
+
+- **Type**: `string | false`
+
+Replace the generated commitlint run script or set `false` to omit the step (keeps the generated `if` condition).
+
+##### `install`
+
+- **Type**: `string | false`
+
+Replace the setup install command or set `false` to omit dependency installation.
 
 ### `changelog`
 
@@ -1762,6 +1798,100 @@ Title template with `{prefix}` and `{title}` placeholders (default `{prefix} {ti
 - **Type**: `WorkflowSetting`
 
 The toolchain sync workflow (`sync.yml`).
+
+#### `provider`
+
+- **Type**: `'github'`
+- **Default**: `"github"`
+
+Workflow vendor for a full `workflow` object.
+
+#### `pushBranches`
+
+- **Type**: `Array<string>`
+
+Replace `on.push.branches`.
+
+#### `pullRequestBranches`
+
+- **Type**: `Array<string>`
+
+Replace `on.pull_request.branches`.
+
+#### `triggers`
+
+- **Type**: `WorkflowTriggers`
+
+Extra `on.*` workflow triggers.
+
+#### `extra`
+
+- **Type**: `WorkflowExtra`
+
+Extra top-level workflow keys (`permissions`, `concurrency`, `env`, ...).
+
+#### `steps`
+
+- **Type**: `WorkflowStepsConfig | Array<WorkflowStepsConfig>`
+
+Extra steps for a job (one group, or per-job groups).
+
+#### `jobs`
+
+- **Type**: `Record<string, WorkflowJob>`
+
+Extra complete jobs merged in.
+
+#### `jobOverrides`
+
+- **Type**: `Record<string, WorkflowJobOverride>`
+
+Partial job overrides keyed by existing job id (runner, timeout, env, permissions, strategy, ...).
+
+#### `tokens`
+
+- **Type**: `WorkflowTokens`
+
+Per-workflow token overrides (`nodeVersion`, `packageManager`, ...).
+
+#### `filename`
+
+- **Type**: `string`
+
+Override the generated workflow file name (eg. `deploy.yml`).
+
+#### `dir`
+
+- **Type**: `string`
+- **Default**: `".github/workflows"`
+
+Directory for the workflow file.
+
+#### `setup`
+
+- **Type**: `boolean`
+- **Default**: `false`
+
+Inject the shared checkout/Node/Corepack/install steps into custom workflow jobs; built-in workflows already include them.
+
+#### `commitlint`
+
+- **Type**: `boolean`
+
+Include the commitlint check in the `ci` workflow. Defaults to the `ci.changelog.commitlint` setting.
+
+#### `enabled`
+
+- **Type**: `boolean`
+
+Enable/disable this workflow (default: enabled when present).
+
+#### `regenerate`
+
+- **Type**: `boolean`
+- **Default**: `true`
+
+Regenerate this section's managed files during `dbx sync`. When false, existing files are left untouched and are neither written nor drift-checked.
 
 ### `dependabot`
 
