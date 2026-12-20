@@ -232,6 +232,65 @@ describe('workflow config', () => {
         expect(yaml).toContain('Verify generated files are in sync');
     });
 
+    it('overrides or disables generated CI commands', () => {
+        const custom = renderWorkflow('ci', {
+            tokens: DEFAULT_WORKFLOW_TOKENS,
+            config: {
+                build: 'node scripts/build.mjs',
+                commands: {
+                    sync: 'yarn dbx sync --check',
+                    commitlint: 'echo custom commitlint',
+                    install: 'yarn install --immutable --mode=skip-build',
+                },
+            },
+        })!;
+        expect(custom).toContain('run: node scripts/build.mjs');
+        expect(custom).toContain('run: yarn dbx sync --check');
+        expect(custom).toContain('run: echo custom commitlint');
+        expect(custom).toContain('run: yarn install --immutable --mode=skip-build');
+        expect(custom).toContain('name: Commitlint (Conventional Commits)');
+        expect(custom).not.toContain('run: yarn build\n');
+
+        const disabled = renderWorkflow('ci', {
+            tokens: DEFAULT_WORKFLOW_TOKENS,
+            config: {
+                build: false,
+                commands: { sync: false, commitlint: false, install: false },
+            },
+        })!;
+        expect(disabled).not.toContain('name: Build');
+        expect(disabled).not.toContain('Verify generated files are in sync');
+        expect(disabled).not.toContain('Commitlint (Conventional Commits)');
+        expect(disabled).not.toContain('Install dependencies');
+    });
+
+    it('prefers commands.build over build shorthand and supports Vite+ install overrides', () => {
+        const preferred = renderWorkflow('ci', {
+            tokens: DEFAULT_WORKFLOW_TOKENS,
+            config: {
+                build: 'node scripts/a.mjs',
+                commands: { build: 'node scripts/b.mjs' },
+            },
+        })!;
+        expect(preferred).toContain('run: node scripts/b.mjs');
+        expect(preferred).not.toContain('node scripts/a.mjs');
+
+        const vitePlus = { ...DEFAULT_WORKFLOW_TOKENS, vitePlus: true };
+        const disabled = renderWorkflow('ci', {
+            tokens: vitePlus,
+            config: { commands: { install: false } },
+        })!;
+        expect(disabled).toContain('run-install: false');
+        expect(disabled).not.toContain('Install dependencies');
+
+        const swapped = renderWorkflow('ci', {
+            tokens: vitePlus,
+            config: { commands: { install: 'vp install --frozen-lockfile' } },
+        })!;
+        expect(swapped).toContain('run-install: false');
+        expect(swapped).toContain('run: vp install --frozen-lockfile');
+    });
+
     it('applies release PR options to the default release job', () => {
         const yaml = renderWorkflow('release', {
             tokens: DEFAULT_WORKFLOW_TOKENS,

@@ -301,8 +301,8 @@
             "type": "object",
             "properties": {
                 "ci": {
-                    "description": "The CI checks workflow (`ci.yml`).",
-                    "$ref": "#/$defs/WorkflowSetting"
+                    "description": "The CI checks workflow (`ci.yml`), including command overrides.",
+                    "$ref": "#/$defs/CiWorkflowSetting"
                 },
                 "changelog": {
                     "description": "The changelog/version workflow (`changelog.yml`) plus the changelog pipeline config (versioning, VS Code settings, commitlint).",
@@ -488,7 +488,7 @@
             "additionalProperties": false,
             "description": "A complete Azure Pipelines pipeline written to `azure-pipelines.yml` (or `filename`/`dir`)."
         },
-        "WorkflowOptions": {
+        "CiWorkflowOptions": {
             "type": "object",
             "properties": {
                 "provider": {
@@ -580,10 +580,25 @@
                     "description": "Regenerate this section's managed files during `dbx sync`. When false, existing files are left untouched and are neither written nor drift-checked.",
                     "default": true,
                     "type": "boolean"
+                },
+                "build": {
+                    "anyOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "boolean",
+                            "const": false
+                        }
+                    ],
+                    "description": "Shorthand for `commands.build`: override the default build command, or set `false` to omit the Build step."
+                },
+                "commands": {
+                    "$ref": "#/$defs/CiCommandsOptions"
                 }
             },
             "additionalProperties": false,
-            "description": "Per-workflow overrides merged over the generated default."
+            "description": "CI workflow overrides, including command overrides and disabling steps."
         },
         "WorkflowTriggers": {
             "type": "object",
@@ -1175,7 +1190,62 @@
             },
             "description": "Per-workflow token overrides (`nodeVersion`, `packageManager`, ...)."
         },
-        "WorkflowSetting": {
+        "CiCommandsOptions": {
+            "type": "object",
+            "properties": {
+                "build": {
+                    "anyOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "boolean",
+                            "const": false
+                        }
+                    ],
+                    "description": "Override `\"<packageManager> build\"` or set `false` to omit the Build step."
+                },
+                "sync": {
+                    "anyOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "boolean",
+                            "const": false
+                        }
+                    ],
+                    "description": "Override `\"dbx sync --check --recursive\"` or set `false` to omit the sync-check step."
+                },
+                "commitlint": {
+                    "anyOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "boolean",
+                            "const": false
+                        }
+                    ],
+                    "description": "Replace the generated commitlint run script or set `false` to omit the step (keeps the generated `if` condition)."
+                },
+                "install": {
+                    "anyOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "boolean",
+                            "const": false
+                        }
+                    ],
+                    "description": "Replace the setup install command or set `false` to omit dependency installation."
+                }
+            },
+            "additionalProperties": false,
+            "description": "Built-in CI commands to swap or disable."
+        },
+        "CiWorkflowSetting": {
             "anyOf": [
                 {
                     "type": "boolean"
@@ -1193,10 +1263,10 @@
                     "$ref": "#/$defs/AzureWorkflowSetting"
                 },
                 {
-                    "$ref": "#/$defs/WorkflowOptions"
+                    "$ref": "#/$defs/CiWorkflowOptions"
                 }
             ],
-            "description": "`true`/`false` to enable/disable, an object to override parts of the default, a complete GitHub/GitLab/Azure workflow (with `provider`), or a raw YAML string written verbatim as the workflow file."
+            "description": "`true`/`false`, a raw YAML string, a complete GitHub/GitLab/Azure workflow, or CI workflow overrides (including `build` and `commands`)."
         },
         "CiChangelogConfig": {
             "type": "object",
@@ -3226,6 +3296,126 @@
                 }
             ],
             "description": "`true`/`false`, a raw YAML string, a complete GitHub/GitLab/Azure workflow, or issues workflow overrides (including `rules`)."
+        },
+        "WorkflowOptions": {
+            "type": "object",
+            "properties": {
+                "provider": {
+                    "default": "github",
+                    "type": "string",
+                    "const": "github",
+                    "description": "Workflow vendor for a full `workflow` object."
+                },
+                "pushBranches": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Replace `on.push.branches`."
+                },
+                "pullRequestBranches": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Replace `on.pull_request.branches`."
+                },
+                "triggers": {
+                    "$ref": "#/$defs/WorkflowTriggers"
+                },
+                "extra": {
+                    "$ref": "#/$defs/WorkflowExtra"
+                },
+                "steps": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/WorkflowStepsConfig"
+                        },
+                        {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/WorkflowStepsConfig"
+                            }
+                        }
+                    ],
+                    "description": "Extra steps for a job (one group, or per-job groups)."
+                },
+                "jobs": {
+                    "type": "object",
+                    "propertyNames": {
+                        "type": "string"
+                    },
+                    "additionalProperties": {
+                        "$ref": "#/$defs/WorkflowJob"
+                    },
+                    "description": "Extra complete jobs merged in."
+                },
+                "jobOverrides": {
+                    "type": "object",
+                    "propertyNames": {
+                        "type": "string"
+                    },
+                    "additionalProperties": {
+                        "$ref": "#/$defs/WorkflowJobOverride"
+                    },
+                    "description": "Partial job overrides keyed by existing job id (runner, timeout, env, permissions, strategy, ...)."
+                },
+                "tokens": {
+                    "$ref": "#/$defs/WorkflowTokens"
+                },
+                "filename": {
+                    "type": "string",
+                    "description": "Override the generated workflow file name (eg. `deploy.yml`)."
+                },
+                "dir": {
+                    "default": ".github/workflows",
+                    "type": "string",
+                    "description": "Directory for the workflow file."
+                },
+                "setup": {
+                    "default": false,
+                    "type": "boolean",
+                    "description": "Inject the shared checkout/Node/Corepack/install steps into custom workflow jobs; built-in workflows already include them."
+                },
+                "commitlint": {
+                    "type": "boolean",
+                    "description": "Include the commitlint check in the `ci` workflow. Defaults to the `ci.changelog.commitlint` setting."
+                },
+                "enabled": {
+                    "description": "Enable/disable this workflow (default: enabled when present).",
+                    "type": "boolean"
+                },
+                "regenerate": {
+                    "description": "Regenerate this section's managed files during `dbx sync`. When false, existing files are left untouched and are neither written nor drift-checked.",
+                    "default": true,
+                    "type": "boolean"
+                }
+            },
+            "additionalProperties": false,
+            "description": "Per-workflow overrides merged over the generated default."
+        },
+        "WorkflowSetting": {
+            "anyOf": [
+                {
+                    "type": "boolean"
+                },
+                {
+                    "type": "string"
+                },
+                {
+                    "$ref": "#/$defs/GitHubWorkflowSetting"
+                },
+                {
+                    "$ref": "#/$defs/GitLabWorkflowSetting"
+                },
+                {
+                    "$ref": "#/$defs/AzureWorkflowSetting"
+                },
+                {
+                    "$ref": "#/$defs/WorkflowOptions"
+                }
+            ],
+            "description": "`true`/`false` to enable/disable, an object to override parts of the default, a complete GitHub/GitLab/Azure workflow (with `provider`), or a raw YAML string written verbatim as the workflow file."
         },
         "ToolchainDependabotConfig": {
             "type": "object",

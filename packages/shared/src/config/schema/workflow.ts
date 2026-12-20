@@ -535,6 +535,60 @@ const releasePublishSchema = z
     .describe('Publishing presets appended to the release workflow.')
     .meta({ id: 'ReleasePublishOptions' });
 
+/** A built-in CI command: override with a string, or disable with `false`. */
+const ciCommandSchema = z
+    .union([z.string(), z.literal(false)])
+    .describe('Replacement command (string), or `false` to omit the generated step.');
+
+/** Generated CI job commands that can be swapped or disabled. */
+const ciCommandsSchema = z
+    .object({
+        build: ciCommandSchema
+            .describe('Override `"<packageManager> build"` or set `false` to omit the Build step.')
+            .optional(),
+        sync: ciCommandSchema
+            .describe(
+                'Override `"dbx sync --check --recursive"` or set `false` to omit the sync-check step.'
+            )
+            .optional(),
+        commitlint: ciCommandSchema
+            .describe(
+                'Replace the generated commitlint run script or set `false` to omit the step ' +
+                    '(keeps the generated `if` condition).'
+            )
+            .optional(),
+        install: ciCommandSchema
+            .describe(
+                'Replace the setup install command or set `false` to omit dependency installation.'
+            )
+            .optional(),
+    })
+    .describe('Built-in CI commands to swap or disable.')
+    .meta({ id: 'CiCommandsOptions' });
+
+/** CI workflow overrides: shared workflow options plus command overrides. */
+export const ciWorkflowOptionsSchema = workflowOptionsSchema
+    .extend({
+        build: ciCommandSchema
+            .describe(
+                'Shorthand for `commands.build`: override the default build command, or set ' +
+                    '`false` to omit the Build step.'
+            )
+            .optional(),
+        commands: ciCommandsSchema.optional(),
+    })
+    .describe('CI workflow overrides, including command overrides and disabling steps.')
+    .meta({ id: 'CiWorkflowOptions' });
+
+/** The CI workflow setting (defaults, a full workflow, or raw YAML). */
+export const ciWorkflowSettingSchema = z
+    .union([z.boolean(), z.string(), ...workflowVendorSchemas, ciWorkflowOptionsSchema])
+    .describe(
+        '`true`/`false`, a raw YAML string, a complete GitHub/GitLab/Azure workflow, or CI ' +
+            'workflow overrides (including `build` and `commands`).'
+    )
+    .meta({ id: 'CiWorkflowSetting' });
+
 /** Issue-title normalization rules (label mapping, ignored labels, title template). */
 const issuesRulesSchema = z
     .object({
@@ -630,7 +684,9 @@ export const customWorkflowSettingsSchema = z
  */
 export const workflowConfigSchema = z
     .object({
-        ci: workflowSettingSchema.describe('The CI checks workflow (`ci.yml`).').optional(),
+        ci: ciWorkflowSettingSchema
+            .describe('The CI checks workflow (`ci.yml`), including command overrides.')
+            .optional(),
         changelog: workflowSettingSchema
             .describe('The changelog/version workflow (`changelog.yml`).')
             .optional(),
