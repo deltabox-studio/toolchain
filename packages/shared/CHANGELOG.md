@@ -1,8 +1,21 @@
 # Changelog
 
-## 3.2.1 (December 2026)
+## 3.3.0 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>New features</summary>
+
+#### Ci
+- Add build and command overrides ([#1b2b038](https://github.com/deltabox-studio/toolchain/commit/1b2b038) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.2.1 (December 2026)
 
 <details>
 <summary>Documentation</summary>
@@ -10,9 +23,6 @@
 - Link 3.2.0 changelog entries to the new feature docs ([#c8e81f9](https://github.com/deltabox-studio/toolchain/commit/c8e81f9) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.2.0 (December 2026)
 

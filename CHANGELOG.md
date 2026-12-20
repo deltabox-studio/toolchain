@@ -1,8 +1,21 @@
 # Changelog
 
-## 3.2.2 (December 2026)
+## 3.3.0 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>New features</summary>
+
+#### Ci
+- Add build and command overrides ([#1b2b038](https://github.com/deltabox-studio/toolchain/commit/1b2b038) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.2.2 (December 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -11,9 +24,6 @@
 - Quote unsafe markdown frontmatter titles ([#ef79c8e](https://github.com/deltabox-studio/toolchain/commit/ef79c8e) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.2.1 (December 2026)
 
