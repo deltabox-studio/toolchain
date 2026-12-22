@@ -2,7 +2,7 @@
 
 import type { ConfigDocsCodeExample } from '../types/index.js';
 
-function escapeFence(code: string): string {
+export function escapeFence(code: string): string {
     const runs = code.match(/`+/g) ?? [];
     const longest = runs.reduce((max, run) => Math.max(max, run.length), 0);
     return '`'.repeat(Math.max(3, longest + 1));

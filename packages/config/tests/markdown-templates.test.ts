@@ -242,7 +242,8 @@ describe('config markdown templates', () => {
         expect(doc).toContain(
             '[`types`](#sdk-option-createconfigengine-types) | [`GenerateTypesOptions`](#type-generatetypesoptions)'
         );
-        expect(doc).toContain('` \\| boolean` | No |');
+        expect(doc).toContain('`\\| boolean` | No |');
+        expect(doc).not.toContain('` \\| boolean`');
         expect(doc).not.toContain('GenerateTypesOptions | boolean');
         expect(doc).toContain(
             '**Returns:** [`ConfigEngine`](#type-configengine) — Typed config engine.'

@@ -4,12 +4,14 @@ import type { Schema } from 'untyped';
 
 import { sanitizeText } from '@deltabox/toolchain/shared/utils';
 
+import { localRefName } from '../convert/meta.js';
 import { metaOf } from '../schema.js';
 import type { RenderConfigFileOptions, RenderMarkdownOptions } from '../types/index.js';
 import { flattenBaseJsonSchema } from './json.js';
 import {
     annotationLines,
     exampleLines,
+    formatJsonDefault,
     frontmatterLines,
     remarksLines,
     requiredLine,
@@ -26,39 +28,75 @@ interface JsonSchemaJson {
     const?: unknown;
     anyOf?: JsonSchemaJson[];
     oneOf?: JsonSchemaJson[];
+    allOf?: JsonSchemaJson[];
     $ref?: string;
-    items?: JsonSchemaJson;
+    items?: JsonSchemaJson | JsonSchemaJson[];
+    prefixItems?: JsonSchemaJson[];
+    additionalItems?: JsonSchemaJson | boolean;
     additionalProperties?: JsonSchemaJson | boolean;
     $defs?: Record<string, JsonSchemaJson>;
-    deprecated?: boolean;
+    deprecated?: boolean | string;
     deprecationMessage?: string;
-    example?: string | string[];
+    example?: string | string[] | null;
     since?: string;
     see?: string | string[];
     remarks?: string;
     experimental?: boolean;
     alpha?: boolean;
     beta?: boolean;
+    secret?: boolean;
+    writeOnly?: boolean;
     /** A hand-written TypeScript type for values JSON Schema cannot express. */
     tsType?: string;
 }
 
 /** The `$defs` key a `$ref` points at. */
 function refNameOf(node: JsonSchemaJson): string | undefined {
-    return node.$ref ? (node.$ref.split('/').pop() ?? undefined) : undefined;
+    if (typeof node.$ref !== 'string') return undefined;
+    return localRefName(node.$ref) ?? node.$ref.split('/').pop() ?? undefined;
 }
 
-/** Resolve a `$ref` against the schema's `$defs` (a no-op for inline nodes). */
+/** Follow local `$ref` aliases with cycle/unresolved protection. */
 function resolveJsonRef(
     node: JsonSchemaJson,
     defs: Record<string, JsonSchemaJson>
 ): JsonSchemaJson {
-    const name = refNameOf(node);
-    return name && defs[name] ? defs[name]! : node;
+    let current = node;
+    const seen = new Set<string>();
+    while (typeof current.$ref === 'string') {
+        const name = refNameOf(current);
+        if (!name || seen.has(name)) return current;
+        if (!Object.prototype.hasOwnProperty.call(defs, name)) return current;
+        const target = defs[name];
+        if (!target || typeof target !== 'object') return current;
+        seen.add(name);
+        current = target;
+    }
+    return current;
 }
 
 function jsonLiteral(value: unknown): string {
-    return typeof value === 'string' ? `'${value}'` : String(value);
+    if (typeof value === 'string') {
+        return `'${value
+            .replace(/\\/g, '\\\\')
+            .replace(/'/g, "\\'")
+            .replace(/\r/g, '\\r')
+            .replace(/\n/g, '\\n')
+            .replace(/\t/g, '\\t')}'`;
+    }
+    if (value === null) return 'null';
+    if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') {
+        return String(value);
+    }
+    try {
+        return (
+            JSON.stringify(value, (_key, item: unknown) =>
+                typeof item === 'bigint' ? item.toString() : item
+            ) ?? String(value)
+        );
+    } catch {
+        return String(value);
+    }
 }
 
 /** Resolve metadata from a node, its `$ref`, or its union members. */
@@ -67,9 +105,9 @@ function jsonNodeMeta(
     defs: Record<string, JsonSchemaJson>
 ): {
     required?: boolean;
-    deprecated?: boolean;
+    deprecated?: boolean | string;
     deprecationMessage?: string;
-    example?: string | string[];
+    example?: string | string[] | null;
     since?: string;
     see?: string | string[];
     remarks?: string;
@@ -78,26 +116,46 @@ function jsonNodeMeta(
     beta?: boolean;
 } {
     const resolved = resolveJsonRef(node, defs);
+    const pick = <T>(
+        key:
+            | 'required'
+            | 'deprecated'
+            | 'deprecationMessage'
+            | 'example'
+            | 'since'
+            | 'see'
+            | 'remarks'
+            | 'experimental'
+            | 'alpha'
+            | 'beta'
+    ): T | undefined => {
+        const own = (node as unknown as Record<string, unknown>)[key];
+        const inherited = (resolved as unknown as Record<string, unknown>)[key];
+        return (own !== undefined ? own : inherited) as T | undefined;
+    };
     let required = node.required === true || resolved.required === true ? true : undefined;
-    let deprecated = node.deprecated ?? resolved.deprecated;
-    let deprecationMessage = node.deprecationMessage ?? resolved.deprecationMessage;
-    let example = node.example ?? resolved.example;
-    let since = node.since ?? resolved.since;
-    let see = node.see ?? resolved.see;
-    let remarks = node.remarks ?? resolved.remarks;
-    let experimental = node.experimental ?? resolved.experimental;
-    let alpha = node.alpha ?? resolved.alpha;
-    let beta = node.beta ?? resolved.beta;
+    let deprecated = pick<boolean | string>('deprecated');
+    let deprecationMessage = pick<string>('deprecationMessage');
+    let example = pick<string | string[] | null>('example');
+    let since = pick<string>('since');
+    let see = pick<string | string[]>('see');
+    let remarks = pick<string>('remarks');
+    let experimental = pick<boolean>('experimental');
+    let alpha = pick<boolean>('alpha');
+    let beta = pick<boolean>('beta');
     const variants = [
-        ...(resolved.anyOf ?? node.anyOf ?? []),
-        ...(resolved.oneOf ?? node.oneOf ?? []),
+        ...(Array.isArray(resolved.anyOf) ? resolved.anyOf : []),
+        ...(Array.isArray(resolved.oneOf) ? resolved.oneOf : []),
+        ...(Array.isArray(node.anyOf) ? node.anyOf : []),
+        ...(Array.isArray(node.oneOf) ? node.oneOf : []),
     ];
     for (const variant of variants) {
+        if (!variant || typeof variant !== 'object') continue;
         const target = resolveJsonRef(variant, defs);
         required ??= variant.required === true || target.required === true ? true : undefined;
         deprecated ??= variant.deprecated ?? target.deprecated;
         deprecationMessage ??= variant.deprecationMessage ?? target.deprecationMessage;
-        example ??= variant.example ?? target.example;
+        example ??= variant.example !== undefined ? variant.example : target.example;
         since ??= variant.since ?? target.since;
         see ??= variant.see ?? target.see;
         remarks ??= variant.remarks ?? target.remarks;
@@ -124,34 +182,92 @@ function jsonNodeMeta(
  * are expanded below); everything else (enums, unions, arrays, primitives) is
  * rendered structurally so nested options are readable without the type table.
  */
-function jsonTypeLabel(node: JsonSchemaJson, defs: Record<string, JsonSchemaJson>): string {
+function jsonTypeLabel(
+    node: JsonSchemaJson,
+    defs: Record<string, JsonSchemaJson>,
+    seen: Set<string> = new Set()
+): string {
     if (typeof node.tsType === 'string' && node.tsType.trim()) return node.tsType;
     if (node.$ref) {
-        const resolved = resolveJsonRef(node, defs);
-        if (resolved.properties || resolved.anyOf || resolved.oneOf) return refNameOf(node)!;
-        return jsonTypeLabel(resolved, defs);
+        const name = refNameOf(node);
+        if (!name || seen.has(name) || !Object.prototype.hasOwnProperty.call(defs, name)) {
+            return name ?? 'unknown';
+        }
+        const target = resolveJsonRef(node, defs);
+        if (target === node || target.$ref) return name;
+        const resolved = target;
+        if (resolved.properties || resolved.anyOf || resolved.oneOf || resolved.allOf) {
+            return name;
+        }
+        return jsonTypeLabel(resolved, defs, new Set([...seen, name]));
     }
     if (node.const !== undefined) return jsonLiteral(node.const);
     if (Array.isArray(node.enum) && node.enum.length > 0) {
         return node.enum.map(jsonLiteral).join(' | ');
     }
-    const variants = node.anyOf ?? node.oneOf;
+    const variants = Array.isArray(node.anyOf)
+        ? node.anyOf
+        : Array.isArray(node.oneOf)
+          ? node.oneOf
+          : undefined;
     if (variants && variants.length > 0) {
-        return variants.map(variant => jsonTypeLabel(variant, defs)).join(' | ');
+        return variants
+            .filter(
+                (variant): variant is JsonSchemaJson =>
+                    Boolean(variant) && typeof variant === 'object'
+            )
+            .map(variant => jsonTypeLabel(variant, defs, seen))
+            .filter(Boolean)
+            .join(' | ');
     }
-    // An inline object (with `properties`) is documented by its fields below.
-    if (node.properties) return 'object';
+    if (Array.isArray(node.allOf) && node.allOf.length > 0) {
+        const parts = node.allOf.map(variant => jsonTypeLabel(variant, defs, seen));
+        return [...new Set(parts)].join(' & ');
+    }
     const types = Array.isArray(node.type) ? node.type : node.type ? [node.type] : [];
-    if (types.includes('array')) return `Array<${jsonTypeLabel(node.items ?? {}, defs)}>`;
-    if (types.includes('object')) {
-        const additional = node.additionalProperties;
-        if (additional && additional !== true) {
-            return `Record<string, ${jsonTypeLabel(additional, defs)}>`;
-        }
-        return 'Record<string, unknown>';
+    if (types.length > 0) {
+        return types
+            .map(type => {
+                if (type === 'array') {
+                    const tuple = (items: JsonSchemaJson[], rest: unknown): string => {
+                        const values = items.map(item => jsonTypeLabel(item, defs, seen));
+                        if (rest === false) return `[${values.join(', ')}]`;
+                        if (rest && typeof rest === 'object') {
+                            values.push(
+                                `...Array<${jsonTypeLabel(rest as JsonSchemaJson, defs, seen)}>`
+                            );
+                        } else if (rest !== undefined) {
+                            values.push('...unknown[]');
+                        }
+                        return `[${values.join(', ')}]`;
+                    };
+                    if (Array.isArray(node.prefixItems) && node.prefixItems.length > 0) {
+                        const hasRest = Object.prototype.hasOwnProperty.call(node, 'items');
+                        return tuple(node.prefixItems, hasRest ? node.items : true);
+                    }
+                    if (Array.isArray(node.items)) {
+                        const hasRest = Object.prototype.hasOwnProperty.call(
+                            node,
+                            'additionalItems'
+                        );
+                        return tuple(node.items, hasRest ? node.additionalItems : true);
+                    }
+                    return `Array<${jsonTypeLabel((node.items as JsonSchemaJson | undefined) ?? {}, defs, seen)}>`;
+                }
+                if (type === 'object') {
+                    if (node.properties) return 'object';
+                    const additional = node.additionalProperties;
+                    if (additional && additional !== true) {
+                        return `Record<string, ${jsonTypeLabel(additional, defs, seen)}>`;
+                    }
+                    return 'Record<string, unknown>';
+                }
+                return type === 'integer' ? 'number' : type;
+            })
+            .join(' | ');
     }
-    if (types.length === 0) return 'unknown';
-    return types.map(type => (type === 'integer' ? 'number' : type)).join(' | ');
+    if (node.properties) return 'object';
+    return 'unknown';
 }
 
 /**
@@ -172,24 +288,29 @@ function jsonChildFields(
         seen.add(name);
     }
     const resolved = resolveJsonRef(node, defs);
+    if (resolved.$ref) return { properties: {}, required: [] };
     // An external type (eg. a tool's own config type) is rendered by name; do
     // not expand its internal fields in the reference docs.
     if (node.tsType || resolved.tsType) return { properties: {}, required: [] };
+    const properties: Record<string, JsonSchemaJson> = {};
+    const required = new Set<string>();
     if (resolved.properties) {
-        return {
-            properties: resolved.properties,
-            required: Array.isArray(resolved.required) ? resolved.required : [],
-        };
-    }
-    const variants = resolved.anyOf ?? resolved.oneOf;
-    if (variants) {
-        const properties: Record<string, JsonSchemaJson> = {};
-        const required = new Set<string>();
-        for (const variant of variants) {
-            const child = jsonChildFields(variant, defs, seen);
-            Object.assign(properties, child.properties);
-            for (const key of child.required) required.add(key);
+        Object.assign(properties, resolved.properties);
+        for (const key of Array.isArray(resolved.required) ? resolved.required : []) {
+            required.add(key);
         }
+    }
+    const variants = [
+        ...(Array.isArray(resolved.allOf) ? resolved.allOf : []),
+        ...(Array.isArray(resolved.anyOf) ? resolved.anyOf : []),
+        ...(Array.isArray(resolved.oneOf) ? resolved.oneOf : []),
+    ];
+    for (const variant of variants) {
+        const child = jsonChildFields(variant, defs, seen);
+        Object.assign(properties, child.properties);
+        for (const key of child.required) required.add(key);
+    }
+    if (Object.keys(properties).length > 0) {
         return { properties, required: [...required] };
     }
     const types = Array.isArray(resolved.type)
@@ -197,7 +318,7 @@ function jsonChildFields(
         : resolved.type
           ? [resolved.type]
           : [];
-    if (types.includes('array') && resolved.items)
+    if (types.includes('array') && resolved.items && !Array.isArray(resolved.items))
         return jsonChildFields(resolved.items, defs, seen);
     return { properties: {}, required: [] };
 }
@@ -224,12 +345,33 @@ function renderJsonField(
     if (requiredLineText) lines.push(requiredLineText);
     lines.push(`- **Type**: \`${jsonTypeLabel(node, defs)}\``);
     lines.push(...annotationLines(meta, options));
-    const fallback = node.default ?? resolved.default;
-    if (fallback !== undefined) lines.push(`- **Default**: \`${JSON.stringify(fallback)}\``);
-    const description = sanitizeText(node.description ?? resolved.description ?? '');
+    const secret =
+        node.secret === true ||
+        resolved.secret === true ||
+        node.writeOnly === true ||
+        resolved.writeOnly === true;
+    const ownDefault = Object.prototype.hasOwnProperty.call(node, 'default')
+        ? node.default
+        : undefined;
+    const resolvedDefault = Object.prototype.hasOwnProperty.call(resolved, 'default')
+        ? resolved.default
+        : undefined;
+    const fallback = ownDefault !== undefined ? ownDefault : resolvedDefault;
+    if (fallback !== undefined && !secret) {
+        lines.push(`- **Default**: ${formatJsonDefault(fallback)}`);
+    }
+    const rawDescription =
+        typeof node.description === 'string' && node.description
+            ? node.description
+            : typeof resolved.description === 'string'
+              ? resolved.description
+              : '';
+    const description = sanitizeText(rawDescription);
     if (description) lines.push('', description);
     lines.push(...remarksLines(meta.remarks, options));
-    if (options.includeExamples !== false) lines.push(...exampleLines(meta.example));
+    if (options.includeExamples !== false && !secret) {
+        lines.push(...exampleLines(meta.example));
+    }
     const children = jsonChildFields(node, defs, seen);
     // Markdown headings only go to `######` (h6); deeper nesting keeps h6 rather
     // than emitting a literal `#######`.
@@ -290,7 +432,11 @@ export function renderConfigSectionsMarkdown(
     if (options.intro) parts.push(options.intro, '');
     for (const [key, schema] of Object.entries(scopes)) {
         const json = schema as unknown as JsonSchemaJson;
-        const defs = json.$defs ?? {};
+        const rawDefs = json && typeof json === 'object' ? json.$defs : undefined;
+        const defs =
+            rawDefs && typeof rawDefs === 'object' && !Array.isArray(rawDefs)
+                ? rawDefs
+                : ({} as Record<string, JsonSchemaJson>);
         // A Zod JSON Schema roots named objects at a `$ref` into `$defs`.
         const resolved = resolveJsonRef(json, defs);
         // Flatten the base group the same way the per-scope renderer and the
@@ -298,11 +444,14 @@ export function renderConfigSectionsMarkdown(
         const node = flattenBaseJsonSchema(
             resolved as unknown as Record<string, unknown>,
             options.baseGroup,
-            defs as unknown as Record<string, Record<string, unknown>>
+            defs as unknown as Record<string, Record<string, unknown>>,
+            options.flatten
         ) as unknown as JsonSchemaJson;
         const meta = metaOf(node as unknown as Schema);
         parts.push(`## \`${key}\``, '');
-        if (meta?.description) parts.push(meta.description, '');
+        if (typeof meta?.description === 'string' && meta.description) {
+            parts.push(meta.description, '');
+        }
         const required = requiredLine(meta?.required === true, options);
         if (required) parts.push(required, '');
         const annotations = annotationLines(meta ?? {}, options);

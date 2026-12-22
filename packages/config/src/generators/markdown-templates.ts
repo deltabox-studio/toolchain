@@ -15,10 +15,12 @@ import { codeBlock, codeExamplesSection } from './markdown-code.js';
 import {
     anchorTag,
     codeLink,
+    copyLinks,
     escapeTableCell,
     formatTypeListWithLinks,
     formatTypeWithLinks,
     linkifyCodeTokens,
+    linkTargetOf,
     slugAnchor,
 } from './markdown-links.js';
 import { filterValidLinks, inferredTypeDocs, resolveDocsMeta } from './markdown-meta.js';
@@ -32,7 +34,6 @@ import {
     normalizeCodeExamplesInput,
     normalizedParams,
     normalizedParamsInput,
-    OPENAPI_STATUS_TEXT,
     optionsTable,
     paramsTable,
     renderGraphQLSection,
@@ -41,6 +42,7 @@ import {
     scopeTitle,
     statusRows,
     stringifyExample,
+    openApiStatusText,
     versionsOf,
 } from './markdown-template-data.js';
 
@@ -52,7 +54,7 @@ function summaryLines(
     const summary =
         (typeof docs.summary === 'string' && docs.summary) ||
         (typeof docs.description === 'string' && docs.description) ||
-        scope.meta?.description ||
+        (typeof scope.meta?.description === 'string' && scope.meta.description) ||
         (typeof scope.jsonSchema.description === 'string' ? scope.jsonSchema.description : '');
     return summary ? [linkifyCodeTokens(sanitizeText(summary), links), ''] : [];
 }
@@ -98,8 +100,8 @@ function metaBulletLines(docs: ConfigDocsMeta): string[] {
             `- **API Version${versions.length > 1 ? 's' : ''}:** ${versions.map(version => `\`${version}\``).join(', ')}`
         );
     }
-    if (docs.tags?.length && Array.isArray(docs.tags)) {
-        lines.push(`- **Tags:** ${docs.tags.map(tag => `\`${tag}\``).join(', ')}`);
+    if (Array.isArray(docs.tags) && docs.tags.length > 0) {
+        lines.push(`- **Tags:** ${docs.tags.map(tag => `\`${String(tag)}\``).join(', ')}`);
     }
     if (docs.operationId) lines.push(`- **Operation ID:** \`${docs.operationId}\``);
     if (docs.baseUrl) lines.push(`- **Base URL:** \`${docs.baseUrl}\``);
@@ -109,30 +111,41 @@ function metaBulletLines(docs: ConfigDocsMeta): string[] {
 /** Build the link targets available on a template page. */
 function buildLinkMap(docs: ConfigDocsMeta, linkReferences = true): Record<string, string> {
     if (!linkReferences) return {};
-    const links: Record<string, string> = {
-        ...(docs.links && typeof docs.links === 'object' ? docs.links : {}),
-    };
-    const sdk: ConfigDocsSdkMeta = docs.sdk && typeof docs.sdk === 'object' ? docs.sdk : {};
-    const types = sdk.types && typeof sdk.types === 'object' ? sdk.types : {};
+    const links = copyLinks(
+        docs.links && typeof docs.links === 'object' && !Array.isArray(docs.links)
+            ? docs.links
+            : undefined
+    );
+    const sdk: ConfigDocsSdkMeta =
+        docs.sdk && typeof docs.sdk === 'object' && !Array.isArray(docs.sdk) ? docs.sdk : {};
+    const types =
+        sdk.types && typeof sdk.types === 'object' && !Array.isArray(sdk.types) ? sdk.types : {};
     for (const name of Object.keys(types)) {
-        links[name] ??= `#type-${slugAnchor(name)}`;
+        if (!linkTargetOf(links, name)) links[name] = `#type-${slugAnchor(name)}`;
     }
     const methods = [
         ...(Array.isArray(sdk.methods) ? sdk.methods : []),
         ...(Array.isArray(sdk.functions) ? sdk.functions : []),
-    ];
+    ].filter(
+        (method): method is ConfigDocsSdkMethod =>
+            Boolean(method) && typeof method === 'object' && typeof method.name === 'string'
+    );
     for (const method of methods) {
-        if (!method || typeof method.name !== 'string' || !method.name) continue;
-        links[method.name] ??= `#method-${slugAnchor(method.name)}`;
+        if (!linkTargetOf(links, method.name)) {
+            links[method.name] = `#method-${slugAnchor(method.name)}`;
+        }
         for (const param of methodOptionParams(method)) {
             if (!param.name) continue;
             const id = `sdk-option-${slugAnchor(method.name)}-${slugAnchor(param.name)}`;
-            links[`${method.name}.${param.name}`] ??= `#${id}`;
-            links[param.name] ??= `#${id}`;
+            const dotted = `${method.name}.${param.name}`;
+            if (!linkTargetOf(links, dotted)) links[dotted] = `#${id}`;
+            if (!linkTargetOf(links, param.name)) links[param.name] = `#${id}`;
         }
     }
     for (const param of normalizedParams(docs)) {
-        if (param.name) links[param.name] ??= `#param-${slugAnchor(param.name)}`;
+        if (param.name && !linkTargetOf(links, param.name)) {
+            links[param.name] = `#param-${slugAnchor(param.name)}`;
+        }
     }
     return links;
 }
@@ -145,9 +158,10 @@ function methodLinkMap(
     method: ConfigDocsSdkMethod,
     base: Record<string, string>
 ): Record<string, string> {
-    const map = { ...base };
+    const map = copyLinks(base);
     const prefix = `sdk-option-${slugAnchor(method.name)}`;
     for (const param of methodOptionParams(method)) {
+        if (!param.name) continue;
         const id = `${prefix}-${slugAnchor(param.name)}`;
         map[param.name] = `#${id}`;
         map[`${method.name}.${param.name}`] = `#${id}`;
@@ -160,11 +174,11 @@ function statusTable(rows: ReturnType<typeof statusRows>, links: Record<string, 
         '| Status | Meaning | Description |',
         '| ------ | ------- | ----------- |',
         ...rows.map(row => {
-            const status = String(row.status ?? 200);
+            const status = escapeTableCell(String(row.status ?? 200)).replace(/`/g, "'");
             const description = escapeTableCell(
                 linkifyCodeTokens(sanitizeText(row.description ?? ''), links)
             );
-            return `| \`${status}\` | ${OPENAPI_STATUS_TEXT[status] ?? ''} | ${description} |`;
+            return `| \`${status}\` | ${openApiStatusText(status)} | ${description} |`;
         }),
     ];
 }
@@ -270,7 +284,7 @@ function renderSdkMethod(
     lines.push(`### \`${method.name}\``, '');
 
     if (method.description) {
-        lines.push(linkifyCodeTokens(sanitizeText(method.description), links), '');
+        lines.push(linkifyCodeTokens(sanitizeText(String(method.description)), links), '');
     }
     if (method.signature) {
         lines.push(codeBlock('ts', method.signature, 'signature'), '');
@@ -292,16 +306,19 @@ function renderSdkMethod(
     if (returns) {
         const linkedReturn = formatTypeWithLinks(returns, links, { tableCell: false });
         const description = method.returnDescription
-            ? ` — ${linkifyCodeTokens(sanitizeText(method.returnDescription), links)}`
+            ? ` — ${linkifyCodeTokens(sanitizeText(String(method.returnDescription)), links)}`
             : '';
         lines.push(`**Returns:** ${linkedReturn}${description}`, '');
     }
     if (method.throws) {
         lines.push(`**Throws:** ${formatTypeListWithLinks(method.throws, links)}`, '');
     }
-    if (method.since) lines.push(`**Since:** \`${method.since}\``, '');
+    if (method.since) lines.push(`**Since:** \`${String(method.since)}\``, '');
     if (method.deprecated) {
-        const message = typeof method.deprecated === 'string' ? ` — ${method.deprecated}` : '';
+        const message =
+            typeof method.deprecated === 'string' && method.deprecated
+                ? ` - ${sanitizeText(method.deprecated)}`
+                : '';
         lines.push(`**Deprecated:**${message}`, '');
     }
     const examples = normalizeCodeExamplesInput(method.codeExamples ?? method.examples);
@@ -323,13 +340,20 @@ function renderCodeDocsScope(
     const methods = [
         ...(Array.isArray(sdk.methods) ? sdk.methods : []),
         ...(Array.isArray(sdk.functions) ? sdk.functions : []),
-    ];
+    ].filter(
+        (method): method is ConfigDocsSdkMethod =>
+            Boolean(method) && typeof method === 'object' && typeof method.name === 'string'
+    );
     const explicitTypes =
-        sdk.types && typeof sdk.types === 'object' ? sdk.types : ({} as Record<string, string>);
+        sdk.types && typeof sdk.types === 'object' && !Array.isArray(sdk.types)
+            ? sdk.types
+            : ({} as Record<string, string>);
     const inferredTypes = inferredTypeDocs(scope);
     const types = [
         ...Object.entries(explicitTypes),
-        ...Object.entries(inferredTypes).filter(([name]) => !(name in explicitTypes)),
+        ...Object.entries(inferredTypes).filter(
+            ([name]) => !Object.prototype.hasOwnProperty.call(explicitTypes, name)
+        ),
     ];
     const defs = scope.definitions ?? [];
     const anchors = new Set<string>();
@@ -351,12 +375,16 @@ function renderCodeDocsScope(
     const lines: string[] = [];
 
     lines.push(...summaryLines(scope, docs, links));
-    if (sdk.description) lines.push(linkifyCodeTokens(sanitizeText(sdk.description), links), '');
+    if (sdk.description) {
+        lines.push(linkifyCodeTokens(sanitizeText(String(sdk.description)), links), '');
+    }
 
     const metaRows: Array<[string, string]> = [];
     if (pkg) metaRows.push(['Package', `\`${pkg}\``]);
     if (sdk.import) {
-        const importTarget = linkReferences ? (links[sdk.import] ?? links[pkg ?? '']) : undefined;
+        const importTarget = linkReferences
+            ? (linkTargetOf(links, sdk.import) ?? linkTargetOf(links, pkg ?? ''))
+            : undefined;
         metaRows.push([
             'Import',
             importTarget
@@ -372,7 +400,7 @@ function renderCodeDocsScope(
         ]);
     }
     if (Array.isArray(docs.tags) && docs.tags.length > 0) {
-        metaRows.push(['Tags', docs.tags.map(tag => `\`${tag}\``).join(', ')]);
+        metaRows.push(['Tags', docs.tags.map(tag => `\`${String(tag)}\``).join(', ')]);
     }
     if (metaRows.length > 0) {
         lines.push(
@@ -389,12 +417,13 @@ function renderCodeDocsScope(
         lines.push(...sdkExampleSection(quickStart, '## Quick Start'));
     } else if (sdkExamples.length > 0) {
         lines.push(...sdkExampleSection(sdkExamples, '## Quick Start'));
-    } else if (sdk.import || (pkg && sdk.exports?.length)) {
+    } else if (sdk.import || (pkg && Array.isArray(sdk.exports) && sdk.exports.length > 0)) {
         const importPath = sdk.importPath ?? pkg ?? '';
+        const exportsList = Array.isArray(sdk.exports) ? sdk.exports : [];
         const statement =
             sdk.import ??
-            (sdk.exports?.length
-                ? `import { ${sdk.exports.join(', ')} } from '${importPath}';`
+            (exportsList.length > 0
+                ? `import { ${exportsList.join(', ')} } from '${importPath}';`
                 : '');
         if (statement) lines.push('## Quick Start', '', codeBlock('ts', statement), '');
     }
@@ -446,7 +475,7 @@ export function renderMarkdownPages(
 ): string {
     const options = context.options;
     if (context.scope) {
-        const scope = context.scopes.find(item => item.name === context.scope) ?? context.scopes[0];
+        const scope = context.scopes.find(item => item.name === context.scope);
         if (!scope) return '';
         const docs = resolveDocsMeta(scope, context.template);
         const title = scopeTitle(scope, docs);

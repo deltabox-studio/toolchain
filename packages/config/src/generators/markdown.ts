@@ -53,7 +53,7 @@ function collectOptionAnchors(node: SchemaNode, anchors: Set<string>, prefix: st
     for (const [key, child] of Object.entries(node.properties ?? {})) {
         const next = [...prefix, key];
         anchors.add(`option-${slugAnchor(next.join('.'))}`);
-        if (child && typeof child === 'object' && child.properties) {
+        if (child && typeof child === 'object' && child.type === 'object' && child.properties) {
             collectOptionAnchors(child, anchors, next);
         }
     }
@@ -67,11 +67,12 @@ function renderScopeMarkdown(
 ): string {
     const outline = options.outline ?? [2, 3, 4];
     const linkReferences = options.linkReferences !== false;
-    const { base, groups } = splitBaseSchema(schema, options.baseGroup);
+    const { base, groups } = splitBaseSchema(schema, options.baseGroup, options.flatten);
+    const groupsObj = (groups.properties ?? {}) as Record<string, Schema>;
     const anchors = new Set<string>();
     collectOptionAnchors(base as unknown as SchemaNode, anchors);
-    for (const groupSchema of Object.values((groups.properties ?? {}) as Record<string, Schema>)) {
-        collectOptionAnchors(groupSchema as unknown as SchemaNode, anchors);
+    for (const [group, groupSchema] of Object.entries(groupsObj)) {
+        collectOptionAnchors(groupSchema as unknown as SchemaNode, anchors, [group]);
     }
     const meta = metaOf(schema);
     const rawLinks =
@@ -117,14 +118,12 @@ function renderScopeMarkdown(
         '',
         ...renderFields(base as unknown as SchemaNode, '###', opts),
     ];
-    for (const [group, groupSchema] of Object.entries(
-        (groups.properties ?? {}) as Record<string, Schema>
-    )) {
+    for (const [group, groupSchema] of Object.entries(groupsObj)) {
         parts.push(
             '',
             `## ${titleCase(group)}`,
             '',
-            ...renderFields(groupSchema as unknown as SchemaNode, '###', opts)
+            ...renderFields(groupSchema as unknown as SchemaNode, '###', opts, [group])
         );
     }
     const content = `${parts.join('\n').trim()}\n`;
@@ -154,7 +153,7 @@ function renderConfigIndex(schema: ConfigSchema, options: RenderMarkdownOptions 
     const scopes = normalizeConfigSchema(schema);
 
     for (const [scopeName, scopeSchema] of Object.entries(scopes)) {
-        const { base } = splitBaseSchema(scopeSchema, options.baseGroup);
+        const { base } = splitBaseSchema(scopeSchema, options.baseGroup, options.flatten);
         for (const def of collectDefinitions(base as unknown as ConfigSchema, {
             envPrefix,
             envPathOf: options.envPathOf,
@@ -177,9 +176,9 @@ function renderConfigIndex(schema: ConfigSchema, options: RenderMarkdownOptions 
             '| -------- | ------- | ----------- |',
             ...rows.map(
                 row =>
-                    `| \`${row.name}\` | ${formatDefault(row.default)} | ${(row.description ?? '')
-                        .replace(/\n/g, ' ')
-                        .replace(/\|/g, '\\|')} |`
+                    `| \`${escapeCodeText(row.name)}\` | ${
+                        row.default === undefined ? '-' : escapeCodeCell(formatDefault(row.default))
+                    } | ${escapeTableCell(row.description ?? '')} |`
             ),
         ].join('\n');
 
@@ -242,6 +241,16 @@ function escapeTableCell(value: string): string {
         .replace(/\n/g, ' ');
 }
 
+/** Escape content placed inside inline code in a markdown table cell. */
+function escapeCodeCell(value: string): string {
+    return value.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+}
+
+/** Escape raw text before wrapping it in an inline code span. */
+function escapeCodeText(value: string): string {
+    return escapeCodeCell(value).replace(/`/g, "'");
+}
+
 /** Render the environment-variable reference page from collected config defs. */
 export function generateEnvMarkdown(
     vars: readonly ConfigDef[],
@@ -269,8 +278,10 @@ export function generateEnvMarkdown(
             '| -------- | ----- | ------- | ----------- |',
             ...rows.map(
                 variable =>
-                    `| \`${variable.name}\` | ${variable.scope} | ${
-                        variable.default === undefined ? '—' : formatDefault(variable.default)
+                    `| \`${escapeCodeText(variable.name)}\` | ${escapeCodeText(variable.scope)} | ${
+                        variable.secret || variable.default === undefined
+                            ? '-'
+                            : escapeCodeCell(formatDefault(variable.default))
                     } | ${escapeTableCell(variable.description ?? '')} |`
             )
         );
@@ -308,7 +319,10 @@ function resolveTemplate(
     if (selected === 'fetch-docs') return { name: selected, renderer: renderFetchDocs };
     if (selected === 'code-docs') return { name: selected, renderer: renderCodeDocs };
     if (selected === 'cli-docs') return { name: selected, renderer: renderCliDocs };
-    const registered = custom?.[selected];
+    const registered =
+        custom && Object.prototype.hasOwnProperty.call(custom, selected)
+            ? custom[selected]
+            : undefined;
     if (registered) return { name: selected, renderer: registered };
     throw new Error(
         `Unknown config markdown template "${selected}". Available templates: config-docs, fetch-docs, code-docs, cli-docs${
@@ -379,16 +393,27 @@ export function generateConfigMarkdown(
     const metaByScope = new Map(
         Object.entries(scopes).map(([name, scopeSchema]) => [name, metaOf(scopeSchema)])
     );
+    const put = (file: string, content: string): void => {
+        if (Object.prototype.hasOwnProperty.call(contents, file)) {
+            throw new Error(`Markdown output file collision for "${file}".`);
+        }
+        contents[file] = content;
+    };
     if (options.combined) {
         const file = options.indexFilename ?? 'index.md';
-        const firstDocs = metaByScope.values().next().value?.docs;
-        const choice = options.template ?? firstDocs?.template;
+        const firstTemplate = [...metaByScope.values()]
+            .map(meta => meta?.docs?.template)
+            .find(template => typeof template === 'string');
+        const choice = options.template ?? firstTemplate;
         const resolved = resolveTemplate(choice, options.templates);
         if (!resolved.renderer) {
-            contents[file] = renderConfigSectionsMarkdown(jsonSchemas, {
-                ...options,
-                outline,
-            });
+            put(
+                file,
+                renderConfigSectionsMarkdown(jsonSchemas, {
+                    ...options,
+                    outline,
+                })
+            );
         } else {
             const context = buildTemplateContext(
                 schema,
@@ -398,7 +423,7 @@ export function generateConfigMarkdown(
                 resolved.name
             );
             const rendered = resolved.renderer(context);
-            contents[file] = options.onContent?.(rendered) ?? rendered;
+            put(file, options.onContent?.(rendered) ?? rendered);
         }
     } else {
         for (const [scopeName, scopeSchema] of Object.entries(scopes)) {
@@ -406,10 +431,13 @@ export function generateConfigMarkdown(
             const choice = options.template ?? docs?.template;
             const resolved = resolveTemplate(choice, options.templates);
             if (!resolved.renderer) {
-                contents[`${scopeName}.md`] = renderScopeMarkdown(scopeName, scopeSchema, {
-                    ...options,
-                    outline,
-                });
+                put(
+                    `${scopeName}.md`,
+                    renderScopeMarkdown(scopeName, scopeSchema, {
+                        ...options,
+                        outline,
+                    })
+                );
             } else {
                 const context = buildTemplateContext(
                     schema,
@@ -420,13 +448,16 @@ export function generateConfigMarkdown(
                     scopeName
                 );
                 const rendered = resolved.renderer(context);
-                contents[`${scopeName}.md`] = options.onContent?.(rendered) ?? rendered;
+                put(`${scopeName}.md`, options.onContent?.(rendered) ?? rendered);
             }
         }
-        contents[options.indexFilename ?? 'index.md'] = renderConfigIndex(schema, {
-            ...options,
-            outline,
-        });
+        put(
+            options.indexFilename ?? 'index.md',
+            renderConfigIndex(schema, {
+                ...options,
+                outline,
+            })
+        );
     }
     if (typeof options.outputDir === 'string') {
         fs.mkdirSync(options.outputDir, { recursive: true });

@@ -12,12 +12,53 @@ import { cliFlagLabel } from './cli.js';
 import { anchorTag, formatTypeWithLinks, slugAnchor } from './markdown-links.js';
 import { yamlScalar } from './yaml.js';
 
+/** Format a JSON-ish default value as an inline code span for markdown prose. */
+export function formatJsonDefault(value: unknown): string {
+    let text: string;
+    try {
+        text =
+            JSON.stringify(value, (_key, item: unknown) =>
+                typeof item === 'bigint' ? item.toString() : item
+            ) ?? String(value);
+    } catch {
+        text = String(value);
+    }
+    text = text.replace(/\r?\n/g, ' ');
+    if (text.includes('`')) return '`` ' + text.replace(/``/g, '` `') + ' ``';
+    return `\`${text}\``;
+}
+
 /** Format a config default value for markdown tables/lines. */
 export function formatDefault(value: unknown): string {
-    if (value === undefined) return '—';
-    if (Array.isArray(value)) return `\`${value.join(',')}\``;
-    if (typeof value === 'object') return `\`${JSON.stringify(value)}\``;
-    return `\`${String(value)}\``;
+    if (value === undefined) return '-';
+    let text: string;
+    if (Array.isArray(value)) {
+        text = value.map(item => stringifyDefaultItem(item)).join(',');
+    } else if (typeof value === 'object' && value !== null) {
+        try {
+            text =
+                JSON.stringify(value, (_key, item: unknown) =>
+                    typeof item === 'bigint' ? item.toString() : item
+                ) ?? 'null';
+        } catch {
+            text = String(value);
+        }
+    } else {
+        text = String(value);
+    }
+    text = text.replace(/\r?\n/g, ' ');
+    if (text.includes('`')) return '`` ' + text.replace(/``/g, '` `') + ' ``';
+    return `\`${text}\``;
+}
+
+function stringifyDefaultItem(value: unknown): string {
+    if (typeof value === 'string') return value;
+    if (value === null || typeof value !== 'object') return String(value);
+    try {
+        return JSON.stringify(value) ?? String(value);
+    } catch {
+        return String(value);
+    }
 }
 export interface SchemaNode {
     type?: string | string[];
@@ -73,7 +114,12 @@ export function exampleList(example: unknown): string[] {
 /** The `- **Deprecated**` list item, with an optional message. */
 export function deprecatedLine(deprecated: unknown, message?: unknown): string | undefined {
     if (deprecated === undefined || deprecated === false) return undefined;
-    const text = typeof message === 'string' ? sanitizeText(message.trim()) : '';
+    const text =
+        typeof deprecated === 'string'
+            ? sanitizeText(deprecated.trim())
+            : typeof message === 'string'
+              ? sanitizeText(message.trim())
+              : '';
     return text ? `- **Deprecated**: ${text}` : '- **Deprecated**';
 }
 
@@ -90,7 +136,7 @@ export function exampleLines(example: unknown): string[] {
 }
 
 export interface NodeAnnotations {
-    deprecated?: boolean;
+    deprecated?: boolean | string;
     deprecationMessage?: string;
     since?: string;
     see?: string | string[];
@@ -167,7 +213,12 @@ export function renderNode(
     if (opts.includeCli !== false && typeof schema.cliFlag === 'string') {
         lines.push(`- **CLI**: \`${schema.cliFlag}\``);
     }
-    const required = requiredLine(schema.required === true, opts);
+    const required = requiredLine(
+        schema.required === true ||
+            (Array.isArray((schema as { tags?: unknown }).tags) &&
+                (schema as { tags: unknown[] }).tags.includes('@required')),
+        opts
+    );
     if (required) lines.push(required);
     const typeLabel =
         schema.tsType ??
@@ -182,8 +233,10 @@ export function renderNode(
     );
     lines.push(...annotationLines(schema, opts));
     if (schema.default !== undefined && !schema.secret)
-        lines.push(`- **Default**: \`${JSON.stringify(schema.default)}\``);
-    if (schema.description) lines.push('', sanitizeText(schema.description));
+        lines.push(`- **Default**: ${formatJsonDefault(schema.default)}`);
+    if (typeof schema.description === 'string' && schema.description) {
+        lines.push('', sanitizeText(schema.description));
+    }
     lines.push(...remarksLines(schema.remarks, opts));
     if (opts.includeExamples !== false) lines.push(...exampleLines(schema.example));
     // Objects carry their own description/annotations too; render them before

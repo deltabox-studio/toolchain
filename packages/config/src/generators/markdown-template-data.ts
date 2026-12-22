@@ -11,12 +11,14 @@ import type {
     ConfigDocsResponse,
     MarkdownTemplateScope,
 } from '../types/index.js';
-import { envNameOf } from './env-file.js';
+import { envNameOf, isEnvVariable } from './env-file.js';
+import { codeBlock } from './markdown-code.js';
 import {
     anchorTag,
     codeLink,
     escapeTableCell,
     formatTypeWithLinks,
+    linkTargetOf,
     linkifyCodeTokens,
     slugAnchor,
 } from './markdown-links.js';
@@ -42,14 +44,49 @@ export const OPENAPI_STATUS_TEXT: Record<string, string> = {
     '503': 'Service Unavailable',
 };
 
+export function openApiStatusText(status: unknown): string {
+    const key = String(status ?? '');
+    return Object.prototype.hasOwnProperty.call(OPENAPI_STATUS_TEXT, key)
+        ? OPENAPI_STATUS_TEXT[key]!
+        : '';
+}
+
 function asRecord(value: unknown): Record<string, unknown> | undefined {
     return typeof value === 'object' && value !== null && !Array.isArray(value)
         ? (value as Record<string, unknown>)
         : undefined;
 }
 
+function safeJsonStringify(value: unknown): string {
+    try {
+        return (
+            JSON.stringify(
+                value,
+                (_key, item: unknown) => (typeof item === 'bigint' ? item.toString() : item),
+                2
+            ) ?? 'null'
+        );
+    } catch {
+        try {
+            return (
+                JSON.stringify(
+                    value,
+                    (_key, item: unknown) => {
+                        if (typeof item === 'bigint') return item.toString();
+                        if (typeof item === 'object' && item !== null) return String(item);
+                        return item;
+                    },
+                    2
+                ) ?? 'null'
+            );
+        } catch {
+            return String(value);
+        }
+    }
+}
+
 export function stringifyExample(value: unknown): string {
-    return JSON.stringify(value, null, 2) ?? 'null';
+    return safeJsonStringify(value);
 }
 
 export function normalizeCodeExamplesInput(
@@ -74,10 +111,11 @@ export function normalizeCodeExamplesInput(
                 };
             });
     }
+    if (!asRecord(raw)) return [];
     return Object.entries(raw).map(([language, code]) => ({
         language,
         label: language,
-        code: String(code),
+        code: String(code ?? ''),
     }));
 }
 
@@ -89,12 +127,28 @@ export function normalizedParamsInput(
     raw: ConfigDocsParam[] | Record<string, unknown> | undefined
 ): ConfigDocsParam[] {
     if (Array.isArray(raw)) {
-        return raw.map(item => ({
-            ...item,
-            in: item.in ?? 'query',
-            type: item.type ?? 'string',
-            required: item.required ?? false,
-        }));
+        return raw
+            .filter(item => item && typeof item === 'object')
+            .map(item => ({
+                ...item,
+                name: String(item.name ?? ''),
+                in:
+                    typeof item.in === 'string'
+                        ? item.in
+                        : item.in === undefined || item.in === null
+                          ? 'query'
+                          : String(item.in),
+                type:
+                    typeof item.type === 'string'
+                        ? item.type
+                        : item.type === undefined || item.type === null
+                          ? 'string'
+                          : String(item.type),
+                ...(item.description !== undefined
+                    ? { description: String(item.description) }
+                    : {}),
+                required: item.required === true,
+            }));
     }
     const record = asRecord(raw);
     if (!record) return [];
@@ -131,37 +185,110 @@ export function normalizeAuth(auth: ConfigDocsMeta['auth']): ConfigDocsAuth[] {
     if (!auth) return [];
     if (typeof auth === 'string') return [{ type: 'bearer', scheme: 'bearer', description: auth }];
     const list = Array.isArray(auth) ? auth : [auth];
-    return list.map(item =>
-        typeof item === 'string' ? { type: 'bearer', scheme: 'bearer', description: item } : item
-    );
+    return list
+        .filter(item => item && (typeof item === 'string' || typeof item === 'object'))
+        .map(item =>
+            typeof item === 'string'
+                ? { type: 'bearer', scheme: 'bearer', description: item }
+                : (item as ConfigDocsAuth)
+        );
 }
 
 export function authLine(auth: ConfigDocsAuth): string {
+    if (!auth || typeof auth !== 'object') return '';
     const type = auth.type ?? auth.scheme ?? 'bearer';
     const header =
         auth.header ??
         auth.name ??
         (String(type).toLowerCase() === 'bearer' ? 'Authorization' : undefined);
-    const location = auth.in ? ` in ${auth.in}` : header ? ` in header \`${header}\`` : '';
-    const env = auth.env ? ` (env \`${auth.env}\`)` : '';
-    const desc = auth.description ? ` — ${sanitizeText(auth.description)}` : '';
-    return `- **${auth.scheme ?? type}**${location}${env}${desc}`;
+    const location = auth.in
+        ? ` in ${String(auth.in)}`
+        : header
+          ? ` in header \`${String(header)}\``
+          : '';
+    const env = auth.env ? ` (env \`${String(auth.env)}\`)` : '';
+    const desc = auth.description ? ` - ${sanitizeText(String(auth.description))}` : '';
+    return `- **${String(auth.scheme ?? type)}**${location}${env}${desc}`;
 }
 
-export function exampleFromSchema(schema: Record<string, unknown> | undefined): unknown {
+function defineSafe(target: Record<string, unknown>, key: string, value: unknown): void {
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype') return;
+    Object.defineProperty(target, key, {
+        value,
+        enumerable: true,
+        configurable: true,
+        writable: true,
+    });
+}
+
+function exampleFromSchemaInternal(
+    schema: Record<string, unknown> | undefined,
+    defs: Record<string, unknown>,
+    seen: Set<string>
+): unknown {
     if (!schema) return undefined;
-    const example = schema.example ?? schema.examples;
-    if (Array.isArray(example)) {
-        if (example.length > 0) return example[0];
-    } else if (example !== undefined) {
-        return example;
+    const ref = schema.$ref;
+    if (typeof ref === 'string') {
+        const match = /^#\/(?:\$defs|definitions)\/(.+)$/.exec(ref);
+        const rawName = match?.[1];
+        const name = rawName?.replace(/~1/g, '/').replace(/~0/g, '~');
+        if (name && !seen.has(name)) {
+            const target = Object.prototype.hasOwnProperty.call(defs, name)
+                ? asRecord(defs[name])
+                : undefined;
+            if (target) {
+                return exampleFromSchemaInternal(target, defs, new Set([...seen, name]));
+            }
+        }
+        return undefined;
+    }
+    if (Object.prototype.hasOwnProperty.call(schema, 'example') && schema.example !== undefined) {
+        return schema.example;
+    }
+    if (Array.isArray(schema.examples) && schema.examples.length > 0) {
+        return schema.examples[0];
     }
     if ('default' in schema) return schema.default;
     if ('const' in schema) return schema.const;
     if (Array.isArray(schema.enum) && schema.enum.length > 0) return schema.enum[0];
-    const type = Array.isArray(schema.type)
-        ? schema.type.find(item => item !== 'null')
-        : schema.type;
+    if (Array.isArray(schema.anyOf) || Array.isArray(schema.oneOf)) {
+        const variants = (schema.anyOf ?? schema.oneOf) as unknown[];
+        let fallback: unknown;
+        for (const variant of variants) {
+            const record = asRecord(variant);
+            if (record && record.type === 'null') {
+                fallback ??= null;
+                continue;
+            }
+            const value = exampleFromSchemaInternal(record, defs, seen);
+            if (value !== undefined) return value;
+        }
+        return fallback;
+    }
+    if (Array.isArray(schema.allOf)) {
+        const results = schema.allOf.map(variant =>
+            exampleFromSchemaInternal(asRecord(variant), defs, seen)
+        );
+        const objects = results.filter(asRecord);
+        if (objects.length > 0) {
+            const merged: Record<string, unknown> = {};
+            for (const part of objects) {
+                for (const [key, value] of Object.entries(part!)) {
+                    defineSafe(merged, key, value);
+                }
+            }
+            return merged;
+        }
+        return results.find(value => value !== undefined);
+    }
+    const typeList = Array.isArray(schema.type)
+        ? schema.type.filter((item): item is string => typeof item === 'string')
+        : typeof schema.type === 'string'
+          ? [schema.type]
+          : [];
+    const nonNullType = typeList.find(item => item !== 'null');
+    if (!nonNullType && typeList.includes('null')) return null;
+    const type = nonNullType;
     if (type === 'object' || schema.properties) {
         const properties = asRecord(schema.properties) ?? {};
         const out: Record<string, unknown> = {};
@@ -170,13 +297,20 @@ export function exampleFromSchema(schema: Record<string, unknown> | undefined): 
             if (childRecord && (childRecord.secret === true || childRecord.writeOnly === true)) {
                 continue;
             }
-            const value = exampleFromSchema(childRecord);
-            if (value !== undefined) out[key] = value;
+            const value = exampleFromSchemaInternal(childRecord, defs, seen);
+            if (value !== undefined) defineSafe(out, key, value);
         }
         return out;
     }
     if (type === 'array') {
-        const item = exampleFromSchema(asRecord(schema.items));
+        if (Array.isArray(schema.prefixItems)) {
+            const values = schema.prefixItems
+                .map(item => exampleFromSchemaInternal(asRecord(item), defs, seen))
+                .filter(value => value !== undefined);
+            const rest = exampleFromSchemaInternal(asRecord(schema.items), defs, seen);
+            return rest === undefined ? values : [...values, rest];
+        }
+        const item = exampleFromSchemaInternal(asRecord(schema.items), defs, seen);
         return item === undefined ? [] : [item];
     }
     if (type === 'integer' || type === 'number') return 0;
@@ -184,6 +318,13 @@ export function exampleFromSchema(schema: Record<string, unknown> | undefined): 
     if (type === 'null') return null;
     if (type === 'string') return 'string';
     return undefined;
+}
+
+export function exampleFromSchema(schema: Record<string, unknown> | undefined): unknown {
+    if (!schema) return undefined;
+    const defs =
+        asRecord(schema.$defs) ?? asRecord(schema.definitions) ?? ({} as Record<string, unknown>);
+    return exampleFromSchemaInternal(schema, defs, new Set());
 }
 
 export function requestBodyOf(docs: ConfigDocsMeta, scope: MarkdownTemplateScope): unknown {
@@ -208,15 +349,25 @@ export function responseBodyOf(
 
 export function statusRows(docs: ConfigDocsMeta = {}): ConfigDocsResponse[] {
     const rows: ConfigDocsResponse[] = [];
-    if (Array.isArray(docs.responses)) rows.push(...docs.responses);
-    else if (docs.response) rows.push(docs.response);
+    if (Array.isArray(docs.responses)) {
+        for (const response of docs.responses) {
+            if (response && typeof response === 'object') rows.push(response);
+        }
+    } else if (docs.response && typeof docs.response === 'object') {
+        rows.push(docs.response);
+    }
     const statuses = docs.statusCodes;
     if (Array.isArray(statuses)) {
         for (const item of statuses) {
             if (typeof item === 'object' && item !== null) rows.push(item);
-            else rows.push({ status: item, description: OPENAPI_STATUS_TEXT[String(item)] });
+            else if (item !== null && item !== undefined) {
+                rows.push({
+                    status: item,
+                    description: openApiStatusText(item),
+                });
+            }
         }
-    } else if (statuses) {
+    } else if (statuses && typeof statuses === 'object') {
         for (const [status, description] of Object.entries(statuses)) {
             rows.push({ status, description });
         }
@@ -225,16 +376,22 @@ export function statusRows(docs: ConfigDocsMeta = {}): ConfigDocsResponse[] {
         rows.length === 0 &&
         (docs.body !== undefined || docs.data !== undefined || docs.response)
     ) {
-        rows.push({ status: 200, description: OPENAPI_STATUS_TEXT['200'] });
+        rows.push({ status: 200, description: openApiStatusText('200') });
     }
     const seen = new Set<string>();
     return rows
-        .map(row => ({
-            ...row,
-            status: row.status ?? row.code ?? 200,
-            description:
-                row.description ?? OPENAPI_STATUS_TEXT[String(row.status ?? row.code ?? 200)] ?? '',
-        }))
+        .filter(row => row && typeof row === 'object')
+        .map(row => {
+            const status = row.status ?? row.code ?? 200;
+            return {
+                ...row,
+                status,
+                description:
+                    row.description !== undefined
+                        ? String(row.description)
+                        : openApiStatusText(status),
+            };
+        })
         .filter(row => {
             const key = String(row.status);
             if (seen.has(key)) return false;
@@ -249,16 +406,30 @@ export function endpointOf(docs: ConfigDocsMeta = {}): {
     path?: string;
 } {
     const graphql = docs.graphql;
-    const method = docs.request?.method ?? docs.method ?? (graphql ? 'POST' : undefined);
-    const path = docs.request?.path ?? docs.path;
-    const base = typeof docs.baseUrl === 'string' ? docs.baseUrl.replace(/\/+$/, '') : undefined;
-    const explicit =
-        docs.request?.url ?? docs.url ?? docs.endpoint ?? graphql?.endpoint ?? graphql?.url;
-    const url =
-        explicit ??
-        (path
-            ? `${base ?? 'https://api.example.com'}${path.startsWith('/') ? '' : '/'}${path}`
-            : base);
+    const rawMethod = docs.request?.method ?? docs.method ?? (graphql ? 'POST' : undefined);
+    const method = typeof rawMethod === 'string' && rawMethod.trim() ? rawMethod : undefined;
+    const rawPath = docs.request?.path ?? docs.path;
+    const path = typeof rawPath === 'string' && rawPath.trim() ? rawPath : undefined;
+    const base =
+        typeof docs.baseUrl === 'string' && docs.baseUrl.trim()
+            ? docs.baseUrl.replace(/\/+$/, '')
+            : undefined;
+    const explicitCandidates = [
+        docs.request?.url,
+        docs.url,
+        docs.endpoint,
+        graphql?.endpoint,
+        graphql?.url,
+    ];
+    const explicit = explicitCandidates.find(
+        value => typeof value === 'string' && value.trim().length > 0
+    ) as string | undefined;
+    let url: string | undefined;
+    if (explicit) url = explicit;
+    else if (path) {
+        if (/^[a-z][a-z0-9+.-]*:/i.test(path) || path.startsWith('//')) url = path;
+        else url = `${base ?? 'https://api.example.com'}${path.startsWith('/') ? '' : '/'}${path}`;
+    } else url = base;
     return {
         ...(method ? { method: method.toUpperCase() } : {}),
         ...(url ? { url } : {}),
@@ -266,11 +437,55 @@ export function endpointOf(docs: ConfigDocsMeta = {}): {
     };
 }
 
+interface ExampleHeader {
+    name: string;
+    curl: string;
+    js: string;
+}
+
+function exampleHeadersOf(docs: ConfigDocsMeta): ExampleHeader[] {
+    const headers: ExampleHeader[] = [];
+    const hasHeader = (name: string): boolean =>
+        headers.some(item => item.name.toLowerCase() === name.toLowerCase());
+    const explicit = { ...asRecord(docs.headers), ...asRecord(docs.request?.headers) };
+    for (const [name, rawValue] of Object.entries(explicit)) {
+        if (!name || hasHeader(name)) continue;
+        const value = String(rawValue);
+        headers.push({
+            name,
+            curl: value
+                .replace(/\\/g, '\\\\')
+                .replace(/"/g, '\\"')
+                .replace(/[\r\n]+/g, ' '),
+            js: JSON.stringify(value),
+        });
+    }
+    for (const auth of normalizeAuth(docs.auth)) {
+        const type = String(auth.type ?? auth.scheme ?? 'bearer').toLowerCase();
+        const header =
+            auth.header ?? auth.name ?? (type === 'bearer' ? 'Authorization' : undefined);
+        if (typeof header !== 'string' || !header || hasHeader(header)) continue;
+        const env = auth.env ? String(auth.env) : type === 'bearer' ? 'API_TOKEN' : 'API_KEY';
+        if (typeof auth.value === 'string' && auth.value) {
+            const value = auth.value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+            headers.push({ name: header, curl: value, js: JSON.stringify(auth.value) });
+            continue;
+        }
+        const prefix =
+            type === 'bearer' || auth.scheme?.toLowerCase() === 'bearer' ? 'Bearer ' : '';
+        const curl = `${prefix}$${env}`;
+        const js = '`' + `${prefix}\${process.env.${env}}`.replace(/`/g, '\\`') + '`';
+        headers.push({ name: header, curl, js });
+    }
+    return headers;
+}
+
 export function autoCodeExamples(
     docs: ConfigDocsMeta,
     scope: MarkdownTemplateScope
 ): ConfigDocsCodeExample[] {
     const graphql = docs.graphql;
+    const authHeaders = exampleHeadersOf(docs);
     if (graphql?.query) {
         const endpoint = graphql.endpoint ?? graphql.url ?? 'https://api.example.com/graphql';
         const variables = graphql.variables ?? {};
@@ -280,53 +495,62 @@ export function autoCodeExamples(
             variables,
         });
         const escapedPayload = payload.replace(/'/g, `'\\''`);
+        const gqlHeaders = [
+            ...(authHeaders.some(item => item.name.toLowerCase() === 'content-type')
+                ? []
+                : [{ name: 'Content-Type', curl: 'application/json', js: '"application/json"' }]),
+            ...authHeaders,
+        ];
+        const curlParts = [
+            'curl --request POST',
+            `  --url "${endpoint}"`,
+            ...gqlHeaders.map(header => `  --header "${header.name}: ${header.curl}"`),
+            `  --data '${escapedPayload}'`,
+        ];
+        const curlCode = curlParts
+            .map((line, index) => (index < curlParts.length - 1 ? `${line} \\` : line))
+            .join('\n');
+        const jsHeaderEntries = gqlHeaders.map(header => `    "${header.name}": ${header.js},`);
         return [
             {
                 language: 'bash',
                 label: 'curl',
-                code: `curl --request POST \\\n  --url "${endpoint}" \\\n  --header "Content-Type: application/json" \\\n  --header "Authorization: Bearer $API_TOKEN" \\\n  --data '${escapedPayload}'`,
+                code: curlCode,
             },
             {
                 language: 'js',
                 label: 'fetch',
-                code: `const response = await fetch("${endpoint}", {\n  method: "POST",\n  headers: {\n    "Content-Type": "application/json",\n    Authorization: \`Bearer \${process.env.API_TOKEN}\`,\n  },\n  body: JSON.stringify(${payload.replace(/\n/g, '\n  ')}),\n});\nconst result = await response.json();`,
+                code: `const response = await fetch(${JSON.stringify(endpoint)}, {\n  method: "POST",\n  headers: {\n${jsHeaderEntries.join('\n')}\n  },\n  body: JSON.stringify(${payload.replace(/\n/g, '\n  ')}),\n});\nconst result = await response.json();`,
             },
         ];
     }
     const { method, url } = endpointOf(docs);
     if (!method || !url) return [];
-    const headers = { ...docs.headers, ...docs.request?.headers };
-    const auth = normalizeAuth(docs.auth);
-    if (
-        auth.length > 0 &&
-        !Object.keys(headers).some(key => key.toLowerCase() === 'authorization')
-    ) {
-        headers.Authorization = 'Bearer $API_TOKEN';
-    }
+    const headers = exampleHeadersOf(docs);
     const body = requestBodyOf(docs, scope);
-    const curlLines = [
-        `curl --request ${method} \\`,
+    const curlParts = [
+        `curl --request ${method}`,
         `  --url "${url}"`,
-        ...Object.entries(headers).map(([key, value]) => `  --header "${key}: ${value}"`),
+        ...headers.map(header => `  --header "${header.name}: ${header.curl}"`),
     ];
     if (body !== undefined) {
         const escaped = stringifyExample(body).replace(/'/g, `'\\''`);
-        curlLines[curlLines.length - 1] += ' \\';
-        curlLines.push(`  --data '${escaped}'`);
+        curlParts.push(`  --data '${escaped}'`);
     }
-    const jsHeaders = Object.entries(headers)
-        .map(([key, value]) => `    "${key}": "${value.replace(/"/g, '\\"')}",`)
+    const curlCode = curlParts
+        .map((line, index) => (index < curlParts.length - 1 ? `${line} \\` : line))
         .join('\n');
+    const jsHeaders = headers.map(header => `    "${header.name}": ${header.js},`).join('\n');
     const js = [
-        `const response = await fetch("${url}", {`,
-        `  method: "${method}",`,
+        `const response = await fetch(${JSON.stringify(url)}, {`,
+        `  method: ${JSON.stringify(method)},`,
         ...(jsHeaders ? [`  headers: {\n${jsHeaders}\n  },`] : []),
         ...(body !== undefined ? [`  body: JSON.stringify(${stringifyExample(body)}),`] : []),
         '});',
         'const result = await response.json();',
     ].join('\n');
     return [
-        { language: 'bash', label: 'curl', code: curlLines.join('\n') },
+        { language: 'bash', label: 'curl', code: curlCode },
         { language: 'js', label: 'fetch', code: js },
     ];
 }
@@ -341,12 +565,14 @@ export interface TableLinkOptions {
 }
 
 function codeCell(value: string): string {
-    return '`' + escapeTableCell(value) + '`';
+    const escaped = escapeTableCell(String(value));
+    if (escaped.includes('`')) return '`` ' + escaped.replace(/``/g, '` `') + ' ``';
+    return '`' + escaped + '`';
 }
 
 function exampleCell(value: unknown): string {
     if (value === undefined) return '';
-    const text = typeof value === 'string' ? value : JSON.stringify(value);
+    const text = typeof value === 'string' ? value : safeJsonStringify(value).replace(/\s+/g, ' ');
     return codeCell(String(text));
 }
 
@@ -355,10 +581,15 @@ function rowNameCell(name: string, options: TableLinkOptions): { cell: string; a
         options.anchorPrefix !== undefined
             ? `${options.anchorPrefix}-${slugAnchor(name)}`
             : undefined;
-    const target =
+    const explicitTarget =
+        options.linkReferences === false || !options.links
+            ? undefined
+            : linkTargetOf(options.links, name);
+    const rowTarget =
         options.linkReferences === false
             ? undefined
-            : (options.links?.[name] ?? (anchorId ? `#${anchorId}` : undefined));
+            : (explicitTarget ?? (anchorId ? `#${anchorId}` : undefined));
+    const target = rowTarget;
     const label = target ? codeLink(name, target) : codeCell(name);
     return {
         cell: anchorId ? `${anchorTag(anchorId)}${label}` : label,
@@ -367,7 +598,7 @@ function rowNameCell(name: string, options: TableLinkOptions): { cell: string; a
 }
 
 function paramDescriptionCell(description: string | undefined, options: TableLinkOptions): string {
-    const sanitized = sanitizeText(description ?? '');
+    const sanitized = sanitizeText(String(description ?? ''));
     return escapeTableCell(
         options.linkReferences === false || !options.links
             ? sanitized
@@ -382,8 +613,8 @@ export function optionsTable(params: ConfigDocsParam[], options: TableLinkOption
         '| Name | Type | Required | Default | Description | Example |',
         '| ---- | ---- | -------- | ------- | ----------- | ------- |',
         ...params.map(param => {
-            const name = rowNameCell(param.name, options).cell;
-            const type = formatTypeWithLinks(param.type ?? 'string', links);
+            const name = rowNameCell(String(param.name ?? ''), options).cell;
+            const type = formatTypeWithLinks(String(param.type ?? 'string'), links);
             return `| ${name} | ${type} | ${param.required ? 'Yes' : 'No'} | ${exampleCell(param.default)} | ${paramDescriptionCell(param.description, options)} | ${exampleCell(param.example)} |`;
         }),
     ];
@@ -396,9 +627,10 @@ export function paramsTable(params: ConfigDocsParam[], options: TableLinkOptions
         '| Name | In | Type | Required | Default | Description | Example |',
         '| ---- | -- | ---- | -------- | ------- | ----------- | ------- |',
         ...params.map(param => {
-            const name = rowNameCell(param.name, options).cell;
-            const type = formatTypeWithLinks(param.type ?? 'string', links);
-            return `| ${name} | ${escapeTableCell(param.in ?? 'query')} | ${type} | ${param.required ? 'Yes' : 'No'} | ${exampleCell(param.default)} | ${paramDescriptionCell(param.description, options)} | ${exampleCell(param.example)} |`;
+            const name = rowNameCell(String(param.name ?? ''), options).cell;
+            const type = formatTypeWithLinks(String(param.type ?? 'string'), links);
+            const location = escapeTableCell(String(param.in ?? 'query'));
+            return `| ${name} | ${location} | ${type} | ${param.required ? 'Yes' : 'No'} | ${exampleCell(param.default)} | ${paramDescriptionCell(param.description, options)} | ${exampleCell(param.example)} |`;
         }),
     ];
 }
@@ -415,7 +647,7 @@ export function configFieldsTable(
         '| Name | Type | Required | Default | Env / CLI | Description | Example |',
         '| ---- | ---- | -------- | ------- | --------- | ----------- | ------- |',
         ...defs.map(def => {
-            const env = envNameOf(def, envPrefix);
+            const env = isEnvVariable(def) ? envNameOf(def, envPrefix) : '';
             const cliFlag = cliFlagOfDef(def);
             const cliShort = cliShortOfDef(def);
             const cliLabel =
@@ -430,12 +662,13 @@ export function configFieldsTable(
                     ? `${anchorTag(anchorId)}${codeCell(def.path)}`
                     : `${anchorTag(anchorId)}${codeLink(def.path, target)}`;
             const type = formatTypeWithLinks(
-                def.meta?.tsType ?? def.type ?? def.kind ?? 'unknown',
+                String(def.meta?.tsType ?? def.type ?? def.kind ?? 'unknown'),
                 links
             );
             const description = paramDescriptionCell(def.description, options);
             const example = exampleCell(exampleOfDef(def));
-            return `| ${name} | ${type} | ${def.required ? 'Yes' : 'No'} | ${exampleCell(def.default)} | ${flags ? codeCell(flags) : ''} | ${description} | ${example} |`;
+            const defaultValue = def.secret ? undefined : def.default;
+            return `| ${name} | ${type} | ${def.required ? 'Yes' : 'No'} | ${exampleCell(defaultValue)} | ${flags ? codeCell(flags) : ''} | ${description} | ${example} |`;
         }),
     ];
 }
@@ -456,16 +689,14 @@ export function versionsOf(docs: ConfigDocsMeta = {}): string[] {
 
 export function renderGraphQLSection(docs: ConfigDocsMeta = {}, heading: string): string[] {
     const graphql = docs.graphql ?? docs.request?.graphql;
-    if (!graphql?.query) return [];
-    const lines = [heading, '', '```graphql', graphql.query, '```', ''];
+    if (!graphql || typeof graphql.query !== 'string' || !graphql.query.trim()) return [];
+    const lines = [heading, '', codeBlock('graphql', graphql.query), ''];
     if (graphql.variables && Object.keys(graphql.variables).length > 0) {
         const level = heading.match(/^#+/)?.[0] ?? '##';
         lines.push(
             `${level}# Variables`,
             '',
-            '```json',
-            stringifyExample(graphql.variables),
-            '```',
+            codeBlock('json', stringifyExample(graphql.variables)),
             ''
         );
     }
@@ -480,16 +711,17 @@ export function renderRequestBody(
     if ((docs.graphql ?? docs.request?.graphql)?.query) return [];
     const body = requestBodyOf(docs, scope);
     if (body === undefined) return [];
-    const contentType = docs.request?.contentType ?? 'application/json';
+    const contentType =
+        typeof docs.request?.contentType === 'string' && docs.request.contentType
+            ? docs.request.contentType
+            : 'application/json';
     const language = contentType.includes('json') || typeof body === 'object' ? 'json' : 'text';
     return [
         heading,
         '',
         `**Content-Type:** \`${contentType}\``,
         '',
-        '```' + language,
-        typeof body === 'string' ? body : stringifyExample(body),
-        '```',
+        codeBlock(language, typeof body === 'string' ? body : stringifyExample(body)),
         '',
     ];
 }
@@ -500,28 +732,33 @@ export function renderResponseBodies(docs: ConfigDocsMeta = {}, headingPrefix: s
     for (const [index, row] of rows.entries()) {
         const status = String(row.status ?? 200);
         const body = responseBodyOf(row, docs, index === 0);
-        const headers = row.headers ?? (index === 0 ? docs.response?.headers : undefined);
-        if (body === undefined && !headers) continue;
-        lines.push(
-            `${headingPrefix} ${status} ${row.description ?? OPENAPI_STATUS_TEXT[status] ?? ''}`.trim(),
-            ''
-        );
-        if (headers && Object.keys(headers).length > 0) {
+        const headerSource = row.headers ?? (index === 0 ? docs.response?.headers : undefined);
+        const headers = asRecord(headerSource);
+        const hasHeaders = headers !== undefined && Object.keys(headers).length > 0;
+        const description = String(row.description ?? '').trim() || openApiStatusText(status);
+        if (body === undefined && !hasHeaders) continue;
+        lines.push(`${headingPrefix} ${status} ${description}`.trim(), '');
+        if (headers && hasHeaders) {
             lines.push(
                 '| Header | Value |',
                 '| ------ | ----- |',
-                ...Object.entries(headers).map(([key, value]) => `| \`${key}\` | \`${value}\` |`),
+                ...Object.entries(headers).map(
+                    ([key, value]) =>
+                        `| ${codeCell(key)} | ${codeCell(typeof value === 'string' ? value : safeJsonStringify(value).replace(/\s+/g, ' '))} |`
+                ),
                 ''
             );
         }
         if (body !== undefined) {
-            const contentType = row.contentType ?? docs.response?.contentType ?? 'application/json';
+            const rawContentType = row.contentType ?? docs.response?.contentType;
+            const contentType =
+                typeof rawContentType === 'string' && rawContentType
+                    ? rawContentType
+                    : 'application/json';
             const language =
                 contentType.includes('json') || typeof body === 'object' ? 'json' : 'text';
             lines.push(
-                '```' + language,
-                typeof body === 'string' ? body : stringifyExample(body),
-                '```',
+                codeBlock(language, typeof body === 'string' ? body : stringifyExample(body)),
                 ''
             );
         }

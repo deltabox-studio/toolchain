@@ -53,16 +53,30 @@ function exampleValueOfDef(def: ConfigDef): unknown {
     return example;
 }
 
+const BLOCKED_PATH_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype']);
+
 function setNested(target: Record<string, unknown>, path: string, value: unknown): void {
     const parts = path.split('.').filter(Boolean);
-    if (parts.length === 0) return;
+    if (parts.length === 0 || parts.some(part => BLOCKED_PATH_SEGMENTS.has(part))) return;
     let node = target;
     for (const part of parts.slice(0, -1)) {
-        const current = node[part];
-        if (!isRecord(current)) node[part] = {};
+        const current = Object.prototype.hasOwnProperty.call(node, part) ? node[part] : undefined;
+        if (!isRecord(current)) {
+            Object.defineProperty(node, part, {
+                value: {},
+                enumerable: true,
+                configurable: true,
+                writable: true,
+            });
+        }
         node = node[part] as Record<string, unknown>;
     }
-    node[parts[parts.length - 1]!] = value;
+    Object.defineProperty(node, parts[parts.length - 1]!, {
+        value,
+        enumerable: true,
+        configurable: true,
+        writable: true,
+    });
 }
 
 /** Build an example config value from general config meta `example` fields. */
@@ -92,6 +106,14 @@ function cliOptionMetaOf(meta: unknown): ConfigCliOptionMeta | undefined {
     if (!isRecord(meta)) return undefined;
     const cli = meta.cli;
     return isRecord(cli) ? (cli as ConfigCliOptionMeta) : undefined;
+}
+
+/** Whether a config definition can be documented as a CLI option. */
+export function isCliOptionCandidate(def: ConfigDef): boolean {
+    if (isEnvVariable(def)) return true;
+    if (!isRecord(def.meta)) return typeof def.cliFlag === 'string';
+    const meta = def.meta as ConfigMeta;
+    return nonEmptyString(meta.cliFlag) !== undefined || isRecord(meta.cli);
 }
 
 /** The effective CLI flag of a config definition, including `meta.cli.flag`. */
@@ -157,12 +179,13 @@ export function cliOptionOfDef(def: ConfigDef): ConfigDocsCliOption | undefined 
     const flag = cliFlagOfDef(def);
     if (!flag) return undefined;
     const choices = cliChoicesOfDef(def);
+    const defaultValue = def.secret ? undefined : cliDefaultOfDef(def);
     return {
         flag,
         ...(cliShortOfDef(def) ? { short: cliShortOfDef(def) } : {}),
         ...(cliTypeOfDef(def) ? { type: cliTypeOfDef(def) } : {}),
         required: cliRequiredOfDef(def),
-        ...(cliDefaultOfDef(def) !== undefined ? { default: cliDefaultOfDef(def) } : {}),
+        ...(defaultValue !== undefined ? { default: defaultValue } : {}),
         ...(cliDescriptionOfDef(def) ? { description: cliDescriptionOfDef(def) } : {}),
         ...(exampleOfDef(def) !== undefined ? { example: exampleOfDef(def) } : {}),
         ...(choices && choices.length > 0 ? { choices } : {}),
@@ -196,11 +219,12 @@ export function inferredCliCommands(
         meta && isRecord(meta.cliCommand)
             ? (meta.cliCommand as Record<string, unknown>)
             : undefined;
+    if (commandMeta?.hidden === true) return [];
     const bin = nonEmptyString(cli.bin) ?? nonEmptyString(cli.command) ?? 'dbx';
     const name = nonEmptyString(commandMeta?.name) ?? scope.name;
     const args = commandArgsOfScope(scope);
     const options = (scope.definitions ?? [])
-        .filter(def => isEnvVariable(def))
+        .filter(isCliOptionCandidate)
         .map(cliOptionOfDef)
         .filter((option): option is ConfigDocsCliOption => option !== undefined);
     if (!commandMeta && options.length === 0) return [];
@@ -277,18 +301,18 @@ export function inferredTypeDocs(scope: MarkdownTemplateScope): Record<string, s
             if (defNames.has(match[0])) referenced.add(match[0]);
         }
     }
-    const types: Record<string, string> = {};
+    const entries: Array<[string, string]> = [];
     for (const name of referenced) {
         const node = isRecord(defs[name]) ? (defs[name] as Record<string, unknown>) : undefined;
         if (!node) continue;
         try {
             const body = renderTsType(node as never, defs as never);
-            if (body && body !== 'unknown') types[name] = `type ${name} = ${body};`;
+            if (body && body !== 'unknown') entries.push([name, `type ${name} = ${body};`]);
         } catch {
             // Skip definitions that cannot be rendered.
         }
     }
-    return types;
+    return Object.fromEntries(entries);
 }
 
 /**
@@ -300,12 +324,12 @@ export function filterValidLinks(
     links: Record<string, string> | undefined,
     anchors: ReadonlySet<string>
 ): Record<string, string> {
-    const out: Record<string, string> = {};
-    if (!links) return out;
+    const entries: Array<[string, string]> = [];
+    if (!links) return Object.fromEntries(entries);
     for (const [token, target] of Object.entries(links)) {
         if (typeof target !== 'string' || !target) continue;
         if (target.startsWith('#') && !anchors.has(target.slice(1))) continue;
-        out[token] = target;
+        entries.push([token, target]);
     }
-    return out;
+    return Object.fromEntries(entries);
 }

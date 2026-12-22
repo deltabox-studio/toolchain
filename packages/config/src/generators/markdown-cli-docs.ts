@@ -20,12 +20,14 @@ import { codeBlock } from './markdown-code.js';
 import {
     anchorTag,
     codeLink,
+    copyLinks,
     escapeTableCell,
     formatTypeWithLinks,
     linkifyCodeTokens,
     slugAnchor,
 } from './markdown-links.js';
-import { cliFlagOfDef, cliOptionOfDef, filterValidLinks } from './markdown-meta.js';
+import { cliOptionOfDef, filterValidLinks, isCliOptionCandidate } from './markdown-meta.js';
+import { stringifyExample } from './markdown-template-data.js';
 import { renderMarkdownPages } from './markdown-templates.js';
 
 interface CliExample {
@@ -36,60 +38,88 @@ interface CliExample {
 }
 
 function codeCell(value: string): string {
-    return '`' + escapeTableCell(value) + '`';
+    return '`' + escapeTableCell(String(value).replace(/`/g, "'")) + '`';
 }
 
 function defaultCell(value: unknown): string {
     if (value === undefined) return '';
-    const text = typeof value === 'string' ? value : JSON.stringify(value);
-    return codeCell(String(text));
+    let text: string;
+    if (typeof value === 'string') text = value;
+    else {
+        try {
+            text =
+                JSON.stringify(value, (_key, item: unknown) =>
+                    typeof item === 'bigint' ? item.toString() : item
+                ) ?? 'null';
+        } catch {
+            text = String(value);
+        }
+    }
+    return codeCell(text);
+}
+
+function isRecordValue(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function normalizeCliExamples(
     raw:
         | readonly (ConfigDocsCliExample | string)[]
-        | Record<string, string>
+        | Record<string, unknown>
         | ConfigDocsCodeExample[]
         | undefined
 ): CliExample[] {
     if (!raw) return [];
     if (Array.isArray(raw)) {
-        return raw.map(item => {
-            if (typeof item === 'string') return { language: 'bash', code: item };
-            const record = item as unknown as Record<string, unknown>;
-            return {
-                ...(typeof record.title === 'string' ? { title: record.title } : {}),
-                ...(typeof record.description === 'string'
-                    ? { description: record.description }
-                    : {}),
-                language: String(record.language ?? record.lang ?? 'bash'),
-                code: String(record.code ?? ''),
-            };
+        return raw.flatMap(item => {
+            if (typeof item === 'string') return [{ language: 'bash', code: item }];
+            if (!isRecordValue(item)) return [];
+            return [
+                {
+                    ...(typeof item.title === 'string' ? { title: item.title } : {}),
+                    ...(typeof item.description === 'string'
+                        ? { description: item.description }
+                        : {}),
+                    language: String(item.language ?? item.lang ?? 'bash'),
+                    code: String(item.code ?? ''),
+                },
+            ];
         });
     }
-    return Object.entries(raw).map(([name, value]) => {
+    if (!isRecordValue(raw)) return [];
+    return Object.entries(raw).flatMap(([name, value]) => {
         if (typeof value === 'string') {
-            return { title: titleCase(name), language: 'bash', code: value };
+            return [{ title: titleCase(name), language: 'bash', code: value }];
         }
-        const record = value as unknown as Record<string, unknown>;
-        return {
-            title: typeof record.title === 'string' ? record.title : titleCase(name),
-            ...(typeof record.description === 'string' ? { description: record.description } : {}),
-            language: String(record.language ?? 'bash'),
-            code: String(record.code ?? ''),
-        };
+        if (!isRecordValue(value)) return [];
+        return [
+            {
+                title: typeof value.title === 'string' ? value.title : titleCase(name),
+                ...(typeof value.description === 'string'
+                    ? { description: value.description }
+                    : {}),
+                language: String(value.language ?? 'bash'),
+                code: String(value.code ?? ''),
+            },
+        ];
     });
 }
 
 function cliLinkMap(docs: ConfigDocsMeta, linkReferences = true): Record<string, string> {
     if (!linkReferences) return {};
-    const links: Record<string, string> = {
-        ...(docs.links && typeof docs.links === 'object' ? docs.links : {}),
-    };
-    const cli: ConfigDocsCliMeta = docs.cli && typeof docs.cli === 'object' ? docs.cli : {};
-    for (const command of cli.commands ?? []) {
+    const links = copyLinks(
+        docs.links && typeof docs.links === 'object' && !Array.isArray(docs.links)
+            ? docs.links
+            : undefined
+    );
+    const cli: ConfigDocsCliMeta =
+        docs.cli && typeof docs.cli === 'object' && !Array.isArray(docs.cli) ? docs.cli : {};
+    if (!Array.isArray(cli.commands)) return links;
+    for (const command of cli.commands) {
         if (typeof command?.name === 'string' && command.name) {
-            links[command.name] ??= `#command-${slugAnchor(command.name)}`;
+            if (!Object.prototype.hasOwnProperty.call(links, command.name)) {
+                links[command.name] = `#command-${slugAnchor(command.name)}`;
+            }
         }
     }
     return links;
@@ -102,32 +132,32 @@ function renderCliExamples(
 ): string[] {
     const lines: string[] = [];
     for (const example of examples) {
-        if (example.title) lines.push(`${headingPrefix} ${example.title}`, '');
+        if (example.title) lines.push(`${headingPrefix} ${sanitizeText(example.title)}`, '');
         if (example.description) {
             lines.push(linkifyCodeTokens(sanitizeText(example.description), links), '');
         }
-        lines.push(codeBlock(example.language, example.code), '');
+        lines.push(codeBlock(example.language, String(example.code ?? '')), '');
     }
     return lines;
 }
 
 function commandFlagLabel(option: ConfigDocsCliOption): string {
-    const rawFlag = option.flag ?? option.name ?? '';
+    const rawFlag = String(option.flag ?? option.name ?? '');
     const flag = rawFlag.startsWith('-') ? rawFlag : `--${rawFlag}`;
-    const short = option.short
-        ? option.short.startsWith('-')
-            ? option.short
-            : `-${option.short}`
-        : undefined;
+    const rawShort = option.short ? String(option.short) : undefined;
+    const short = rawShort ? (rawShort.startsWith('-') ? rawShort : `-${rawShort}`) : undefined;
     return short && !flag.startsWith(short) ? `${short}, ${flag}` : flag;
 }
 
 function cliOptionDescription(option: ConfigDocsCliOption, links: Record<string, string>): string {
-    const description = sanitizeText(option.description ?? '');
+    const description = sanitizeText(String(option.description ?? ''));
     const text = linkifyCodeTokens(description, links);
-    if (option.choices && option.choices.length > 0) {
-        const choices = option.choices.map(choice => codeCell(String(choice))).join(', ');
-        return escapeTableCell(`${text}${text ? ' ' : ''}(choices: ${choices})`);
+    const choices = Array.isArray(option.choices) ? option.choices : [];
+    if (choices.length > 0) {
+        const labels = choices
+            .map(choice => '`' + String(choice).replace(/`/g, "'").replace(/\r?\n/g, ' ') + '`')
+            .join(', ');
+        return escapeTableCell(`${text}${text ? ' ' : ''}(choices: ${labels})`);
     }
     return escapeTableCell(text);
 }
@@ -136,14 +166,14 @@ function explicitOptionsTable(
     options: readonly ConfigDocsCliOption[],
     links: Record<string, string>
 ): string[] {
-    const visible = options.filter(option => !option.hidden);
+    const visible = options.filter(option => isRecordValue(option) && option.hidden !== true);
     if (visible.length === 0) return [];
     return [
         '| Flag | Type | Required | Default | Description | Example |',
         '| ---- | ---- | -------- | ------- | ----------- | ------- |',
         ...visible.map(option => {
             const label = commandFlagLabel(option);
-            return `| ${codeCell(label)} | ${formatTypeWithLinks(option.type ?? 'string', links)} | ${option.required ? 'Yes' : 'No'} | ${defaultCell(option.default)} | ${cliOptionDescription(option, links)} | ${defaultCell(option.example)} |`;
+            return `| ${codeCell(label)} | ${formatTypeWithLinks(String(option.type ?? 'string'), links)} | ${option.required ? 'Yes' : 'No'} | ${defaultCell(option.default)} | ${cliOptionDescription(option, links)} | ${defaultCell(option.example)} |`;
         }),
     ];
 }
@@ -152,13 +182,14 @@ function argumentsTable(
     args: readonly ConfigDocsCliArgument[],
     links: Record<string, string>
 ): string[] {
-    if (args.length === 0) return [];
+    const visible = args.filter(isRecordValue);
+    if (visible.length === 0) return [];
     return [
         '| Argument | Type | Required | Default | Description | Example |',
         '| -------- | ---- | -------- | ------- | ----------- | ------- |',
-        ...args.map(arg => {
-            const description = escapeTableCell(sanitizeText(arg.description ?? ''));
-            return `| ${codeCell(arg.name)} | ${formatTypeWithLinks(arg.type ?? 'string', links)} | ${arg.required ? 'Yes' : 'No'} | ${defaultCell(arg.default)} | ${description} | ${defaultCell(arg.example)} |`;
+        ...visible.map(arg => {
+            const description = escapeTableCell(sanitizeText(String(arg.description ?? '')));
+            return `| ${codeCell(String(arg.name ?? ''))} | ${formatTypeWithLinks(String(arg.type ?? 'string'), links)} | ${arg.required ? 'Yes' : 'No'} | ${defaultCell(arg.default)} | ${description} | ${defaultCell(arg.example)} |`;
         }),
     ];
 }
@@ -168,22 +199,26 @@ function renderCommand(
     bin: string,
     links: Record<string, string>
 ): string[] {
+    if (!isRecordValue(command) || typeof command.name !== 'string' || !command.name) return [];
     const anchorId = `command-${slugAnchor(command.name)}`;
     const lines: string[] = [anchorTag(anchorId), ''];
     lines.push(`### \`${bin} ${command.name}\``, '');
     if (command.description) {
-        lines.push(linkifyCodeTokens(sanitizeText(command.description), links), '');
+        lines.push(linkifyCodeTokens(sanitizeText(String(command.description)), links), '');
     }
     if (command.usage) {
-        lines.push('**Usage:**', '', codeBlock('bash', command.usage), '');
+        lines.push('**Usage:**', '', codeBlock('bash', String(command.usage)), '');
     }
     if (command.aliases && command.aliases.length > 0) {
-        lines.push(`**Aliases:** ${command.aliases.map(alias => codeCell(alias)).join(', ')}`, '');
+        lines.push(
+            `**Aliases:** ${command.aliases.map(alias => codeCell(String(alias))).join(', ')}`,
+            ''
+        );
     }
-    if (command.args && command.args.length > 0) {
+    if (Array.isArray(command.args) && command.args.length > 0) {
         lines.push('#### Arguments', '', ...argumentsTable(command.args, links), '');
     }
-    if (command.options && command.options.length > 0) {
+    if (Array.isArray(command.options) && command.options.length > 0) {
         lines.push('#### Options', '', ...explicitOptionsTable(command.options, links), '');
     }
     const examples = normalizeCliExamples(command.examples);
@@ -204,22 +239,22 @@ function configOptionsTable(
     const base = configDocsUrl?.replace(/#.*$/, '').replace(/\/+$/, '');
     const rows: string[] = [];
     for (const def of defs) {
-        if (!isEnvVariable(def)) continue;
+        if (!isCliOptionCandidate(def)) continue;
         const option = cliOptionOfDef(def);
         if (!option) continue;
-        const flag = option.flag ?? `--${def.path}`;
-        const short = option.short;
+        const flag = String(option.flag ?? `--${def.path}`);
+        const short = option.short ? String(option.short) : undefined;
         const label = short && !flag.startsWith(short) ? `${short}, ${flag}` : flag;
         const anchorId = `cli-flag-${slugAnchor(def.path)}`;
         const target = base ? `${base}#option-${slugAnchor(def.path)}` : `#${anchorId}`;
         const flagCell = linkReferences
             ? `${anchorTag(anchorId)}${codeLink(label, target)}`
             : `${anchorTag(anchorId)}${codeCell(label)}`;
-        const env = envNameOf(def, envPrefix);
+        const env = isEnvVariable(def) ? envNameOf(def, envPrefix) : '';
         const description = cliOptionDescription(option, links);
         const example = defaultCell(option.example);
         rows.push(
-            `| ${flagCell} | ${formatTypeWithLinks(option.type ?? 'string', links)} | ${env ? codeCell(env) : ''} | ${defaultCell(option.default)} | ${option.required ? 'Yes' : 'No'} | ${description} | ${example} |`
+            `| ${flagCell} | ${formatTypeWithLinks(String(option.type ?? 'string'), links)} | ${env ? codeCell(env) : ''} | ${defaultCell(option.default)} | ${option.required ? 'Yes' : 'No'} | ${description} | ${example} |`
         );
     }
     if (rows.length === 0) return [];
@@ -231,41 +266,45 @@ function configOptionsTable(
 }
 
 function renderTui(tui: ConfigDocsTuiMeta, links: Record<string, string>): string[] {
+    if (!isRecordValue(tui)) return [];
     const lines: string[] = ['<a id="tui"></a>', ''];
     lines.push('## TUI', '');
-    if (tui.description) lines.push(linkifyCodeTokens(sanitizeText(tui.description), links), '');
+    if (tui.description)
+        lines.push(linkifyCodeTokens(sanitizeText(String(tui.description)), links), '');
     if (tui.launch ?? tui.command) {
-        lines.push(`**Launch:** ${codeCell(tui.launch ?? tui.command ?? '')}`, '');
+        lines.push(`**Launch:** ${codeCell(String(tui.launch ?? tui.command ?? ''))}`, '');
     }
-    if (tui.features && tui.features.length > 0) {
+    if (Array.isArray(tui.features) && tui.features.length > 0) {
         lines.push('### Features', '');
         for (const feature of tui.features) {
-            lines.push(`- ${linkifyCodeTokens(sanitizeText(feature), links)}`);
+            lines.push(`- ${linkifyCodeTokens(sanitizeText(String(feature)), links)}`);
         }
         lines.push('');
     }
-    if (tui.views && tui.views.length > 0) {
+    const views = Array.isArray(tui.views) ? tui.views.filter(isRecordValue) : [];
+    if (views.length > 0) {
         lines.push(
             '### Views',
             '',
             '| View | Keys | Description |',
             '| ---- | ---- | ----------- |',
-            ...tui.views.map(
+            ...views.map(
                 view =>
-                    `| **${escapeTableCell(view.name)}** | ${(view.keys ?? []).map(key => codeCell(key)).join(', ')} | ${escapeTableCell(linkifyCodeTokens(sanitizeText(view.description ?? ''), links))} |`
+                    `| **${escapeTableCell(sanitizeText(String(view.name ?? '')))}** | ${(Array.isArray(view.keys) ? view.keys : []).map(key => codeCell(String(key))).join(', ')} | ${escapeTableCell(linkifyCodeTokens(sanitizeText(String(view.description ?? '')), links))} |`
             ),
             ''
         );
     }
-    if (tui.keys && tui.keys.length > 0) {
+    const keys = Array.isArray(tui.keys) ? tui.keys.filter(isRecordValue) : [];
+    if (keys.length > 0) {
         lines.push(
             '### Keybindings',
             '',
             '| Key | Action | Context | Description |',
             '| --- | ------ | ------- | ----------- |',
-            ...tui.keys.map(
+            ...keys.map(
                 binding =>
-                    `| ${codeCell(binding.key)} | ${escapeTableCell(linkifyCodeTokens(sanitizeText(binding.action), links))} | ${escapeTableCell(binding.context ?? '')} | ${escapeTableCell(linkifyCodeTokens(sanitizeText(binding.description ?? ''), links))} |`
+                    `| ${codeCell(String(binding.key ?? ''))} | ${escapeTableCell(linkifyCodeTokens(sanitizeText(String(binding.action ?? '')), links))} | ${escapeTableCell(sanitizeText(String(binding.context ?? '')))} | ${escapeTableCell(linkifyCodeTokens(sanitizeText(String(binding.description ?? '')), links))} |`
             ),
             ''
         );
@@ -283,39 +322,55 @@ function renderCliScope(
     docs: ConfigDocsMeta,
     options: MarkdownTemplateContext['options']
 ): string {
-    const cli: ConfigDocsCliMeta = docs.cli && typeof docs.cli === 'object' ? docs.cli : {};
+    const cli: ConfigDocsCliMeta =
+        docs.cli && typeof docs.cli === 'object' && !Array.isArray(docs.cli) ? docs.cli : {};
     const linkReferences = options.linkReferences !== false;
-    const commands = Array.isArray(cli.commands) ? cli.commands : [];
+    const commands = Array.isArray(cli.commands)
+        ? cli.commands.filter(
+              (command): command is ConfigDocsCliCommand =>
+                  isRecordValue(command) &&
+                  typeof command.name === 'string' &&
+                  command.name.length > 0
+          )
+        : [];
     const anchors = new Set<string>();
     for (const command of commands) {
-        if (typeof command?.name === 'string' && command.name) {
-            anchors.add(`command-${slugAnchor(command.name)}`);
-        }
+        anchors.add(`command-${slugAnchor(command.name)}`);
     }
-    if (cli.tui) anchors.add('tui');
+    if (isRecordValue(cli.tui)) anchors.add('tui');
     for (const def of scope.definitions ?? []) {
-        if (isEnvVariable(def) && cliFlagOfDef(def)) {
-            anchors.add(`cli-flag-${slugAnchor(def.path)}`);
-        }
+        if (!isCliOptionCandidate(def)) continue;
+        if (cliOptionOfDef(def)) anchors.add(`cli-flag-${slugAnchor(def.path)}`);
     }
     const links = filterValidLinks(cliLinkMap(docs, linkReferences), anchors);
-    const bin = cli.bin ?? cli.command ?? 'dbx';
+    const bin =
+        (typeof cli.bin === 'string' && cli.bin) ||
+        (typeof cli.command === 'string' && cli.command) ||
+        'dbx';
     const lines: string[] = [];
 
     const summary = docs.summary ?? docs.description ?? scope.meta?.description;
-    if (summary) lines.push(linkifyCodeTokens(sanitizeText(summary), links), '');
+    if (summary) lines.push(linkifyCodeTokens(sanitizeText(String(summary)), links), '');
     if (cli.description) {
-        lines.push(linkifyCodeTokens(sanitizeText(cli.description), links), '');
+        lines.push(linkifyCodeTokens(sanitizeText(String(cli.description)), links), '');
     }
 
-    const install = Array.isArray(cli.install) ? cli.install : cli.install ? [cli.install] : [];
+    const install = Array.isArray(cli.install)
+        ? cli.install
+              .filter(value => value !== null && value !== undefined)
+              .map(value => String(value))
+              .filter(Boolean)
+        : cli.install
+          ? [String(cli.install)]
+          : [];
     const metaRows: Array<[string, string]> = [];
     metaRows.push(['Binary', codeCell(bin)]);
-    if (cli.version) metaRows.push(['Version', codeCell(cli.version)]);
-    metaRows.push(['Usage', codeCell(cli.usage ?? `${bin} <command> [options]`)]);
-    if (install.length > 0) metaRows.push(['Install', install.map(codeCell).join(' ')]);
-    if (cli.tui) {
-        metaRows.push(['TUI', codeCell(cli.tui.launch ?? cli.tui.command ?? `${bin} tui`)]);
+    if (cli.version) metaRows.push(['Version', codeCell(String(cli.version))]);
+    metaRows.push(['Usage', codeCell(String(cli.usage ?? `${bin} <command> [options]`))]);
+    if (install.length > 0)
+        metaRows.push(['Install', install.map(item => codeCell(item)).join(' ')]);
+    if (isRecordValue(cli.tui)) {
+        metaRows.push(['TUI', codeCell(String(cli.tui.launch ?? cli.tui.command ?? `${bin} tui`))]);
     }
     lines.push(
         '| CLI | Value |',
@@ -339,7 +394,7 @@ function renderCliScope(
         }
     }
 
-    if (cli.tui) {
+    if (isRecordValue(cli.tui)) {
         lines.push(...renderTui(cli.tui, links));
     }
 
@@ -371,7 +426,7 @@ function renderCliScope(
                     '',
                     codeBlock(
                         typeof value === 'string' ? 'text' : 'json',
-                        typeof value === 'string' ? value : JSON.stringify(value, null, 2)
+                        typeof value === 'string' ? value : stringifyExample(value)
                     ),
                     ''
                 );
