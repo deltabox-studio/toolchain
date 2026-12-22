@@ -1,8 +1,22 @@
 # Changelog
 
-## 3.4.0 (December 2026)
+## 3.4.1 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Config
+- Exclude function schemas from env variables ([#35a5b13](https://github.com/deltabox-studio/toolchain/commit/35a5b13) by [T0chi](https://github.com/T0chi))
+- Preserve wrapper metadata when collecting Zod schemas ([#5f58201](https://github.com/deltabox-studio/toolchain/commit/5f58201) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.4.0 (December 2026)
 
 <details>
 <summary>New features</summary>
@@ -30,9 +44,6 @@
 - Add edge-case regression coverage ([#dc92a4e](https://github.com/deltabox-studio/toolchain/commit/dc92a4e) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.2.2 (December 2026)
 

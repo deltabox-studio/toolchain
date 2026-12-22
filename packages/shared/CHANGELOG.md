@@ -1,8 +1,21 @@
 # Changelog
 
-## 3.3.0 (December 2026)
+## 3.4.1 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Chores</summary>
+
+#### Config
+- Regenerate config artifacts ([#6320a8d](https://github.com/deltabox-studio/toolchain/commit/6320a8d) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.3.0 (December 2026)
 
 <details>
 <summary>New features</summary>
@@ -11,9 +24,6 @@
 - Add build and command overrides ([#1b2b038](https://github.com/deltabox-studio/toolchain/commit/1b2b038) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.2.1 (December 2026)
 

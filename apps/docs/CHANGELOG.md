@@ -1,8 +1,21 @@
 # Changelog
 
-## 3.4.0 (December 2026)
+## 3.4.1 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Chores</summary>
+
+#### Config
+- Regenerate config artifacts ([#6320a8d](https://github.com/deltabox-studio/toolchain/commit/6320a8d) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.4.0 (December 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -19,9 +32,6 @@
 - Document markdown template metadata and demos ([#0cb207e](https://github.com/deltabox-studio/toolchain/commit/0cb207e) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.3.0 (December 2026)
 
