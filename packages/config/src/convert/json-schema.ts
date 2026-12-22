@@ -90,11 +90,20 @@ function hoistDefinitions(
         if (!isRecord(map)) continue;
         for (const [name, def] of Object.entries(map)) {
             let finalName = name;
-            if (ctx.pendingDefs.has(finalName) || ctx.defs[finalName] !== undefined) {
-                if (isSameDef(ctx.defs[finalName], def)) continue;
+            if (
+                ctx.pendingDefs.has(finalName) ||
+                Object.prototype.hasOwnProperty.call(ctx.defs, finalName)
+            ) {
+                const existing = Object.prototype.hasOwnProperty.call(ctx.defs, finalName)
+                    ? ctx.defs[finalName]
+                    : undefined;
+                if (isSameDef(existing, def)) continue;
                 finalName = `${path.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'Def'}_${name}`;
                 let index = 1;
-                while (ctx.pendingDefs.has(finalName) || ctx.defs[finalName] !== undefined) {
+                while (
+                    ctx.pendingDefs.has(finalName) ||
+                    Object.prototype.hasOwnProperty.call(ctx.defs, finalName)
+                ) {
                     finalName = `${name}_${index++}`;
                 }
             }
@@ -291,7 +300,7 @@ function drainPendingDefs(ctx: NormalizeContext): void {
         const entries = [...ctx.pendingDefs.entries()];
         ctx.pendingDefs.clear();
         for (const [name, def] of entries) {
-            if (ctx.defs[name] !== undefined) continue;
+            if (Object.prototype.hasOwnProperty.call(ctx.defs, name)) continue;
             ctx.defs[name] = normalizeNode(def, ctx, `$defs.${name}`);
         }
     }
@@ -338,6 +347,7 @@ function pruneUnreferencedDefs(
         collectRefNames(node, refs);
         for (const name of refs) {
             if (reached.has(name)) continue;
+            if (!Object.prototype.hasOwnProperty.call(defs, name)) continue;
             const def = defs[name];
             if (def === undefined) continue;
             reached.add(name);
@@ -346,7 +356,7 @@ function pruneUnreferencedDefs(
     }
     const out: Record<string, JsonSchema> = {};
     for (const name of reached) {
-        if (defs[name] !== undefined) out[name] = defs[name]!;
+        if (Object.prototype.hasOwnProperty.call(defs, name)) out[name] = defs[name]!;
     }
     return out;
 }
@@ -381,6 +391,16 @@ export function normalizeJsonSchemaNode(
     };
 
     if (isOpenApiDocument(raw)) {
+        if (typeof raw.swagger === 'string') {
+            throw conversionError(
+                'Swagger/OpenAPI 2.0 schemas are not supported; use OpenAPI 3.0 or any later 3.x+ version.',
+                {
+                    code: 'UNSUPPORTED_OPENAPI_VERSION',
+                    sourceFormat: 'openapi-2.0',
+                    targetFormat: 'json-schema',
+                }
+            );
+        }
         const schemas = raw.components?.schemas;
         if (!isRecord(schemas) || Object.keys(schemas).length === 0) {
             throw conversionError(
@@ -407,7 +427,7 @@ export function normalizeJsonSchemaNode(
                 );
             }
         }
-        if (!selected || !(selected in schemas)) {
+        if (!selected || !Object.prototype.hasOwnProperty.call(schemas, selected)) {
             throw conversionError(
                 `OpenAPI component schema "${selected}" was not found. Available schemas: ${names.join(', ')}.`,
                 {

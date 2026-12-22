@@ -15,8 +15,63 @@ import type {
     RemoteSchemaInputOptions,
     SchemaFetch,
 } from './remote-types.js';
+function isPrivateIPv4(octets: number[]): boolean {
+    if (octets.length !== 4 || octets.some(n => !Number.isInteger(n) || n < 0 || n > 255)) {
+        return true;
+    }
+    const [a, b, c] = octets as [number, number, number, number];
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 192 && b === 0 && c === 0) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+    if (a === 198 && (b === 18 || b === 19)) return true;
+    if (a === 198 && b === 51 && c === 100) return true;
+    if (a === 203 && b === 0 && c === 113) return true;
+    if (a >= 224) return true;
+    return false;
+}
+
+function parseIPv6Groups(host: string): number[] | undefined {
+    if (!host.includes(':')) return undefined;
+    const halves = host.split('::');
+    if (halves.length > 2) return undefined;
+    const parsePart = (part: string): number[] | undefined => {
+        if (!part) return [];
+        const values = part.split(':');
+        const out: number[] = [];
+        for (const value of values) {
+            if (value.includes('.')) {
+                const octets = value.split('.').map(Number);
+                if (
+                    octets.length !== 4 ||
+                    octets.some(n => !Number.isInteger(n) || n < 0 || n > 255)
+                ) {
+                    return undefined;
+                }
+                const [a = 0, b = 0, c = 0, d = 0] = octets;
+                out.push((a << 8) | b, (c << 8) | d);
+            } else {
+                if (!/^[0-9a-fA-F]{0,4}$/.test(value)) return undefined;
+                out.push(Number.parseInt(value || '0', 16));
+            }
+        }
+        return out;
+    };
+    const head = parsePart(halves[0] ?? '');
+    const tail = parsePart(halves[1] ?? '');
+    if (!head || !tail) return undefined;
+    if (halves.length === 1) return head.length === 8 ? head : undefined;
+    if (head.length + tail.length > 7) return undefined;
+    return [...head, ...Array(8 - head.length - tail.length).fill(0), ...tail];
+}
+
 function isPrivateHostname(hostname: string): boolean {
-    const host = hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    const host = hostname
+        .toLowerCase()
+        .replace(/^\[|\]$/g, '')
+        .replace(/\.+$/, '');
     if (!host) return true;
     if (
         host === 'localhost' ||
@@ -27,27 +82,31 @@ function isPrivateHostname(hostname: string): boolean {
         return true;
     }
     const family = isIP(host);
-    if (family === 4) {
-        const [a, b] = host.split('.').map(Number);
-        if (a === undefined || b === undefined) return true;
-        if (a === 0 || a === 10 || a === 127) return true;
-        if (a === 169 && b === 254) return true;
-        if (a === 172 && b >= 16 && b <= 31) return true;
-        if (a === 192 && b === 168) return true;
-        if (a === 100 && b >= 64 && b <= 127) return true;
-        if (a === 198 && (b === 18 || b === 19)) return true;
-        if (a >= 224) return true;
-        return false;
-    }
+    if (family === 4) return isPrivateIPv4(host.split('.').map(Number));
     if (family === 6) {
-        if (host === '::' || host === '::1') return true;
-        if (host.startsWith('::ffff:')) {
-            const mapped = host.slice('::ffff:'.length);
-            if (isIP(mapped) === 4) return isPrivateHostname(mapped);
+        const groups = parseIPv6Groups(host);
+        if (!groups) return true;
+        if (groups.every(group => group === 0)) return true;
+        if (groups.slice(0, 7).every(group => group === 0) && groups[7] === 1) return true;
+        const first = groups[0]!;
+        if (first >= 0xfc00 && first <= 0xfdff) return true;
+        if (first >= 0xfe80 && first <= 0xfebf) return true;
+        if ((first & 0xff00) === 0xff00) return true;
+        // IPv4-mapped (`::ffff:a.b.c.d`) and IPv4-compatible (`::a.b.c.d`).
+        if (groups.slice(0, 5).every(group => group === 0) && groups[5] === 0xffff) {
+            const a = groups[6]! >> 8;
+            const b = groups[6]! & 0xff;
+            const c = groups[7]! >> 8;
+            const d = groups[7]! & 0xff;
+            return isPrivateIPv4([a, b, c, d]);
         }
-        if (/^f[cd][0-9a-f]{2}:/i.test(host)) return true;
-        if (/^fe[89ab][0-9a-f]:/i.test(host)) return true;
-        if (/^ff[0-9a-f]{2}:/i.test(host)) return true;
+        if (groups.slice(0, 6).every(group => group === 0)) {
+            const a = groups[6]! >> 8;
+            const b = groups[6]! & 0xff;
+            const c = groups[7]! >> 8;
+            const d = groups[7]! & 0xff;
+            return isPrivateIPv4([a, b, c, d]);
+        }
         return false;
     }
     return false;
@@ -279,6 +338,7 @@ export async function loadRemoteDocumentRaw(
 
     try {
         let current = url;
+        let effectiveUrl = url;
         let redirects = 0;
         let response: Response;
         for (;;) {
@@ -292,6 +352,20 @@ export async function loadRemoteDocumentRaw(
                 redirect: 'manual',
                 signal: controller.signal,
             });
+            if (controller.signal.aborted) {
+                await cancelResponseBody(response);
+                throw new RemoteSchemaInputError(
+                    timedOut
+                        ? `Remote schema request timed out after ${timeoutMs}ms.`
+                        : 'Remote schema request was aborted.',
+                    {
+                        code: timedOut ? 'REMOTE_TIMEOUT' : 'REMOTE_ABORTED',
+                        url: current.href,
+                        ...(timedOut ? {} : { cause: externalSignal?.reason }),
+                    }
+                );
+            }
+            effectiveUrl = current;
             if (response.url) {
                 try {
                     const finalUrl = new URL(response.url);
@@ -301,6 +375,7 @@ export async function loadRemoteDocumentRaw(
                             redirectCount: redirects,
                         });
                     }
+                    effectiveUrl = finalUrl;
                 } catch (error) {
                     if (error instanceof RemoteSchemaInputError) throw error;
                 }
@@ -357,22 +432,22 @@ export async function loadRemoteDocumentRaw(
             await cancelResponseBody(response);
             throw new RemoteSchemaInputError(
                 `Remote schema request failed with HTTP ${response.status}${response.statusText ? ` ${response.statusText}` : ''}.`,
-                { code: 'HTTP_ERROR', url: current.href, status: response.status }
+                { code: 'HTTP_ERROR', url: effectiveUrl.href, status: response.status }
             );
         }
 
         const contentType = response.headers.get('content-type') ?? undefined;
-        const { text, bytes } = await readResponseText(response, maxBytes, current.href);
+        const { text, bytes } = await readResponseText(response, maxBytes, effectiveUrl.href);
         const parsed = parseSchemaTextResult(text, {
             ...opts,
-            url: current.href,
+            url: effectiveUrl.href,
             contentType,
             maxBytes,
         });
         return {
             schema: parsed.schema,
             url: url.href,
-            finalUrl: current.href,
+            finalUrl: effectiveUrl.href,
             status: response.status,
             ...(contentType ? { contentType } : {}),
             format: parsed.format,

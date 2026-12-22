@@ -3,7 +3,12 @@
  * Synchronous factories/engines reject remote inputs with a clear error.
  */
 
-import { createSchemaConverter } from './convert/index.js';
+import {
+    createSchemaConverter,
+    isSchemaInputWrapper,
+    isZodSchemaValue,
+    unwrapSchemaInput,
+} from './convert/index.js';
 import type { SchemaConverter } from './convert/types.js';
 import { createConfigEngine } from './engine.js';
 import {
@@ -35,13 +40,48 @@ export interface ConfigEngineAsyncOptions<TSchema extends ConfigSchema = ConfigS
     refs?: RemoteSchemaInputOptions;
 }
 
+function containsZodInput(value: unknown, seen = new Set<object>(), depth = 0): boolean {
+    if (depth > 16 || value === null || typeof value !== 'object') return false;
+    if (isZodSchemaValue(value)) return true;
+    if (seen.has(value)) return false;
+    seen.add(value);
+    if (Array.isArray(value)) {
+        return value.some(item => containsZodInput(item, seen, depth + 1));
+    }
+    if (isSchemaInputWrapper(value)) {
+        return containsZodInput(value.value, seen, depth + 1);
+    }
+    return Object.values(value as Record<string, unknown>).some(child =>
+        containsZodInput(child, seen, depth + 1)
+    );
+}
+
+function shouldResolveExternalRefs(schema: unknown): boolean {
+    if (isZodSchemaValue(schema)) return false;
+    if (isSchemaInputWrapper(schema)) {
+        if (schema.format === 'zod' || schema.format === 'plain' || schema.format === 'graphql') {
+            return false;
+        }
+        return !containsZodInput(schema.value);
+    }
+    const unwrapped = unwrapSchemaInput(schema);
+    if (
+        unwrapped.format === 'zod' ||
+        unwrapped.format === 'plain' ||
+        unwrapped.format === 'graphql'
+    ) {
+        return false;
+    }
+    return !containsZodInput(unwrapped.value);
+}
+
 /** Load a remote schema when needed, otherwise return the local schema unchanged. */
 export async function resolveConfigSchemaInput<TSchema extends ConfigSchema = ConfigSchema>(
     schema: TSchema | RemoteSchemaInput,
     options?: RemoteSchemaInputOptions
 ): Promise<{ schema: TSchema; remote?: LoadedRemoteSchemaInput }> {
     if (!isRemoteSchemaInput(schema)) {
-        if (options?.externalRefs === 'resolve') {
+        if (options?.externalRefs === 'resolve' && shouldResolveExternalRefs(schema)) {
             const resolved = await resolveSchemaRefs(schema, options);
             return { schema: resolved as TSchema };
         }
@@ -81,7 +121,10 @@ export async function createSchemaConverterAsync(
     if (isRemoteSchemaInput(input)) {
         const loaded = await loadRemoteSchemaInput(input, mergedRemote);
         source = loaded.schema;
-    } else if (mergedRemote.externalRefs === 'resolve' || options.externalRefs === 'resolve') {
+    } else if (
+        (mergedRemote.externalRefs === 'resolve' || options.externalRefs === 'resolve') &&
+        shouldResolveExternalRefs(input)
+    ) {
         source = await resolveSchemaRefs(input, {
             ...mergedRemote,
             externalRefs: 'resolve',

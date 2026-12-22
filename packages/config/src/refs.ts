@@ -109,6 +109,7 @@ function resolveJsonPointer(document: unknown, fragment: string, ref: string): u
         );
     }
     let current: unknown = document;
+    const blocked = new Set(['__proto__', 'prototype', 'constructor']);
     for (const rawSegment of fragment.slice(1).split('/')) {
         let segment: string;
         try {
@@ -117,9 +118,19 @@ function resolveJsonPointer(document: unknown, fragment: string, ref: string): u
             segment = rawSegment;
         }
         segment = segment.replace(/~1/g, '/').replace(/~0/g, '~');
+        if (blocked.has(segment)) {
+            throw new RemoteSchemaInputError(`External $ref "${ref}" could not be resolved.`, {
+                code: 'EXTERNAL_REF_NOT_FOUND',
+            });
+        }
         if (Array.isArray(current)) {
+            if (!/^(0|[1-9]\d*)$/.test(segment)) {
+                throw new RemoteSchemaInputError(`External $ref "${ref}" could not be resolved.`, {
+                    code: 'EXTERNAL_REF_NOT_FOUND',
+                });
+            }
             const index = Number(segment);
-            if (!Number.isInteger(index) || index < 0 || index >= current.length) {
+            if (index >= current.length) {
                 throw new RemoteSchemaInputError(`External $ref "${ref}" could not be resolved.`, {
                     code: 'EXTERNAL_REF_NOT_FOUND',
                 });
@@ -127,7 +138,7 @@ function resolveJsonPointer(document: unknown, fragment: string, ref: string): u
             current = current[index];
             continue;
         }
-        if (!isRecord(current) || !(segment in current)) {
+        if (!isRecord(current) || !Object.prototype.hasOwnProperty.call(current, segment)) {
             throw new RemoteSchemaInputError(`External $ref "${ref}" could not be resolved.`, {
                 code: 'EXTERNAL_REF_NOT_FOUND',
             });
@@ -144,14 +155,29 @@ function isWithinRoot(file: string, roots: string[]): boolean {
     });
 }
 
-async function loadRefDocument(url: URL, state: ResolverState): Promise<unknown> {
+async function loadRefDocument(
+    url: URL,
+    state: ResolverState
+): Promise<{ document: unknown; finalUrl: URL }> {
     const key = url.href;
-    if (state.documents.has(key)) return state.documents.get(key);
+    if (state.documents.has(key))
+        return state.documents.get(key) as {
+            document: unknown;
+            finalUrl: URL;
+        };
     const opts = state.options;
     if (url.protocol === 'http:' || url.protocol === 'https:') {
         const loaded = await loadRemoteDocumentRaw(url.href, opts);
-        state.documents.set(key, loaded.schema);
-        return loaded.schema;
+        let finalUrl = url;
+        try {
+            finalUrl = new URL(loaded.finalUrl);
+        } catch {
+            // Keep the requested URL if the metadata URL is not parseable.
+        }
+        const entry = { document: loaded.schema, finalUrl };
+        state.documents.set(key, entry);
+        state.documents.set(finalUrl.href, entry);
+        return entry;
     }
     if (url.protocol === 'file:') {
         const allowedByOption =
@@ -187,8 +213,9 @@ async function loadRefDocument(url: URL, state: ResolverState): Promise<unknown>
             fileName: filePath,
             maxBytes,
         });
-        state.documents.set(key, parsed);
-        return parsed;
+        const entry = { document: parsed, finalUrl: url };
+        state.documents.set(key, entry);
+        return entry;
     }
     throw new RemoteSchemaInputError(
         `External $ref protocol "${url.protocol}" is not allowed; only HTTP(S) (and opt-in file: refs) are supported.`,
@@ -298,9 +325,9 @@ async function resolveRefsInRoot(
         state.rootDefs[name] = {};
         state.chain.push(targetKey);
         try {
-            const document = await loadRefDocument(targetUrl, state);
-            const target = resolveJsonPointer(document, fragment, ref);
-            state.rootDefs[name] = await rewrite(target, targetUrl, depth + 1, false);
+            const loaded = await loadRefDocument(targetUrl, state);
+            const target = resolveJsonPointer(loaded.document, fragment, ref);
+            state.rootDefs[name] = await rewrite(target, loaded.finalUrl, depth + 1, false);
         } finally {
             state.chain.pop();
         }

@@ -15,12 +15,15 @@ import {
     canonicalJsonSchemaToZod,
     configMetaOfNode,
     isScopedSchemaMap,
+    isSchemaInputWrapper,
+    isSchemaObjectLike,
     isZodSchemaValue,
     normalizeJsonSchemaNode,
     plainSchema,
     unwrapSchemaInput,
 } from './convert/index.js';
 import type {
+    ConfigEngineFlatten,
     ConfigGroup,
     ConfigMeta,
     ConfigSchema,
@@ -166,6 +169,11 @@ export function metaOf(schema: ZodType | Schema): ConfigMeta | undefined {
     return configMetaOfNode(schema) as ConfigMeta | undefined;
 }
 
+/** Whether an array entry is a schema part rather than a plain default value. */
+function isSchemaPartValue(value: unknown): boolean {
+    return isZodSchemaValue(value) || isSchemaInputWrapper(value) || isSchemaObjectLike(value);
+}
+
 /** Convert any supported schema input into a canonical Zod schema. */
 export function toZodSchema(
     schema: ConfigSchemaInput,
@@ -174,12 +182,19 @@ export function toZodSchema(
     const unwrapped = unwrapSchemaInput(schema);
     if (isZodSchema(unwrapped.value)) return unwrapped.value;
     const value = unwrapped.value;
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-        if (Array.isArray(value)) {
+    if (Array.isArray(value)) {
+        if (value.every(isSchemaPartValue)) {
             return mergeZodSchemas(
                 value.map(part => toZodSchema(part as ConfigSchemaInput, options))
             );
         }
+        const canonical = normalizeJsonSchemaNode(plainSchema(value), {
+            ...unwrapped.options,
+            ...options,
+        });
+        return canonicalJsonSchemaToZod(canonical, { ...unwrapped.options, ...options }).schema;
+    }
+    if (typeof value !== 'object' || value === null) {
         if (unwrapped.format && unwrapped.format !== 'plain') {
             const canonical = normalizeJsonSchemaNode(schema, {
                 ...unwrapped.options,
@@ -230,10 +245,8 @@ export function normalizeConfigZodSchema(
 ): Record<string, ZodType> {
     const unwrapped = unwrapSchemaInput(schema);
     if (Array.isArray(unwrapped.value)) {
-        const merged = mergeZodSchemas(
-            unwrapped.value.map(part => toZodSchema(part as ConfigSchemaInput, options))
-        );
-        return { [metaOf(merged)?.id ?? 'config']: merged };
+        const resolved = toZodSchema(schema as ConfigSchemaInput, options);
+        return { [metaOf(resolved)?.id ?? 'config']: resolved };
     }
     if (!isScopedSchemaMap(schema)) {
         const resolved = toZodSchema(schema as ConfigSchemaInput, options);
@@ -241,10 +254,7 @@ export function normalizeConfigZodSchema(
     }
     const scopes: Record<string, ZodType> = {};
     for (const [scope, value] of Object.entries(unwrapped.value as Record<string, ConfigSchema>)) {
-        const resolved = Array.isArray(value)
-            ? mergeZodSchemas(value.map(part => toZodSchema(part as ConfigSchemaInput, options)))
-            : toZodSchema(value as ConfigSchemaInput, options);
-        scopes[scope] = resolved;
+        scopes[scope] = toZodSchema(value as ConfigSchemaInput, options);
     }
     return scopes;
 }
@@ -293,7 +303,7 @@ export function renderTsType(
     if (typeof node.tsType === 'string' && node.tsType.trim()) return node.tsType;
     if (node.$ref) {
         const name = node.$ref.split('/').pop() ?? 'unknown';
-        return defs[name] ? name : 'unknown';
+        return Object.prototype.hasOwnProperty.call(defs, name) ? name : 'unknown';
     }
     if (node.const !== undefined) {
         return typeof node.const === 'string' ? quoteString(node.const) : String(node.const);
@@ -385,7 +395,19 @@ interface NodeMeta {
     experimental?: boolean;
     alpha?: boolean;
     beta?: boolean;
+    secret?: boolean;
+    public?: boolean;
+    scope?: string;
+    tsType?: string;
     docs?: ConfigMeta['docs'];
+}
+
+function ownDef(
+    defs: Record<string, JsonSchemaNode>,
+    name: string | undefined
+): JsonSchemaNode | undefined {
+    if (!name || !Object.prototype.hasOwnProperty.call(defs, name)) return undefined;
+    return defs[name];
 }
 
 /** Resolve metadata from a node, its `$ref`, or its union members. */
@@ -395,7 +417,7 @@ function nodeMeta(
 ): NodeMeta {
     if (!node) return {};
     const refName = node.$ref?.split('/').pop();
-    const resolved = refName ? defs[refName] : undefined;
+    const resolved = ownDef(defs, refName);
     let required = node.required === true ? true : resolved?.required === true ? true : undefined;
     let env = node.env ?? resolved?.env;
     let envName = node.envName ?? resolved?.envName;
@@ -417,10 +439,19 @@ function nodeMeta(
     let experimental = node.experimental ?? resolved?.experimental;
     let alpha = node.alpha ?? resolved?.alpha;
     let beta = node.beta ?? resolved?.beta;
+    let secret = node.secret ?? resolved?.secret;
+    let isPublic = node.public ?? resolved?.public;
+    let scope = node.scope ?? resolved?.scope;
+    let tsType = node.tsType ?? resolved?.tsType;
     let docs = node.docs ?? resolved?.docs;
-    for (const variant of [...(node.anyOf ?? []), ...(node.oneOf ?? [])]) {
+    const variants = [
+        ...(Array.isArray(node.anyOf) ? node.anyOf : []),
+        ...(Array.isArray(node.oneOf) ? node.oneOf : []),
+    ];
+    for (const variant of variants) {
+        if (!variant || typeof variant !== 'object') continue;
         const variantRef = variant.$ref?.split('/').pop();
-        const variantResolved = variantRef ? defs[variantRef] : undefined;
+        const variantResolved = ownDef(defs, variantRef);
         required ??=
             variant.required === true || variantResolved?.required === true ? true : undefined;
         env ??= variant.env ?? variantResolved?.env;
@@ -443,6 +474,10 @@ function nodeMeta(
         experimental ??= variant.experimental ?? variantResolved?.experimental;
         alpha ??= variant.alpha ?? variantResolved?.alpha;
         beta ??= variant.beta ?? variantResolved?.beta;
+        secret ??= variant.secret ?? variantResolved?.secret;
+        isPublic ??= variant.public ?? variantResolved?.public;
+        scope ??= variant.scope ?? variantResolved?.scope;
+        tsType ??= variant.tsType ?? variantResolved?.tsType;
         docs ??= variant.docs ?? variantResolved?.docs;
     }
     return {
@@ -467,6 +502,10 @@ function nodeMeta(
         ...(experimental !== undefined ? { experimental } : {}),
         ...(alpha !== undefined ? { alpha } : {}),
         ...(beta !== undefined ? { beta } : {}),
+        ...(secret !== undefined ? { secret } : {}),
+        ...(isPublic !== undefined ? { public: isPublic } : {}),
+        ...(scope !== undefined ? { scope } : {}),
+        ...(tsType !== undefined ? { tsType } : {}),
         ...(docs !== undefined ? { docs } : {}),
     };
 }
@@ -478,7 +517,7 @@ function jsonNodeToDefinition(
 ): unknown {
     if (node.$ref) {
         const name = node.$ref.split('/').pop() ?? 'unknown';
-        const resolved = defs[name];
+        const resolved = ownDef(defs, name);
         const description = node.description ?? resolved?.description;
         // A named object keeps its children so env/CLI collection and the JSON
         // Schema generator can see them, while `tsType` preserves the named
@@ -488,17 +527,22 @@ function jsonNodeToDefinition(
                 string,
                 unknown
             >;
+            const expandedMeta = nodeMeta(node, defs);
             expanded.$schema = {
                 ...(expanded.$schema as object | undefined),
+                ...expandedMeta,
                 type: 'object',
                 tsType:
-                    typeof resolved.tsType === 'string' && resolved.tsType.trim()
-                        ? resolved.tsType
-                        : name,
+                    typeof expandedMeta.tsType === 'string' && expandedMeta.tsType.trim()
+                        ? expandedMeta.tsType
+                        : typeof resolved.tsType === 'string' && resolved.tsType.trim()
+                          ? resolved.tsType
+                          : name,
                 ...(fieldRequired ? { tags: ['@required'] } : {}),
                 ...(description ? { description } : {}),
-                ...nodeMeta(node, defs),
             };
+            if (node.defaultValue !== undefined) expanded.$default = node.defaultValue;
+            else if (node.default !== undefined) expanded.$default = node.default;
             return expanded;
         }
         if (resolved) {
@@ -510,10 +554,12 @@ function jsonNodeToDefinition(
             >;
             expanded.$schema = {
                 ...(expanded.$schema as object | undefined),
+                ...nodeMeta(node, defs),
                 ...(fieldRequired ? { tags: ['@required'] } : {}),
                 ...(description ? { description } : {}),
-                ...nodeMeta(node, defs),
             };
+            if (node.defaultValue !== undefined) expanded.$default = node.defaultValue;
+            else if (node.default !== undefined) expanded.$default = node.default;
             return expanded;
         }
         return {
@@ -603,13 +649,29 @@ function jsonNodeToDefinition(
     return out;
 }
 
+/** Top-level JSON Schema annotations that sit beside a root `$ref`. */
+function rootSiblingMeta(jsonSchema: JsonSchemaNode): Record<string, unknown> {
+    const {
+        $schema: _schema,
+        $ref: _ref,
+        $defs: _defs,
+        definitions: _definitions,
+        ...rest
+    } = jsonSchema as Record<string, unknown>;
+    return rest;
+}
+
 /** Lower a Zod config schema into an untyped definition object. */
 export function zodToUntypedDefinition(zodSchema: ZodType): Record<string, unknown> {
     const jsonSchema = toJsonSchemaSafe(zodSchema);
     if (!jsonSchema) return {};
     const defs = jsonSchema.$defs ?? {};
     const refName = jsonSchema.$ref?.split('/').pop();
-    const root = refName && defs[refName] ? defs[refName] : jsonSchema;
+    const rootDef = ownDef(defs, refName);
+    const root =
+        rootDef !== undefined
+            ? ({ ...rootDef, ...rootSiblingMeta(jsonSchema) } as JsonSchemaNode)
+            : jsonSchema;
     return jsonNodeToDefinition(root, false, defs) as Record<string, unknown>;
 }
 
@@ -880,17 +942,23 @@ export function zodToSchemaMap(zodSchema: ZodType): Record<string, ConfigSchemaT
     const jsonSchema = toJsonSchemaSafe(zodSchema);
     if (!jsonSchema) return {};
     const defs = jsonSchema.$defs ?? {};
+    const refName = jsonSchema.$ref?.split('/').pop();
+    const rootName = refName ?? jsonSchema.id ?? metaOf(zodSchema)?.id ?? 'config';
+    const siblings = rootSiblingMeta(jsonSchema);
     const out: Record<string, ConfigSchemaType> = {};
     for (const [name, node] of Object.entries(defs)) {
+        const source =
+            name === rootName && refName ? ({ ...node, ...siblings } as JsonSchemaNode) : node;
         out[name] = resolveUntypedSchema(
-            jsonNodeToDefinition(node, false, defs) as Record<string, unknown>
+            jsonNodeToDefinition(source, false, defs) as Record<string, unknown>
         ) as ConfigSchemaType;
     }
-    const rootName =
-        jsonSchema.$ref?.split('/').pop() ?? jsonSchema.id ?? metaOf(zodSchema)?.id ?? 'config';
     if (!out[rootName]) {
+        const rootDef = ownDef(defs, refName);
+        const source =
+            rootDef !== undefined ? ({ ...rootDef, ...siblings } as JsonSchemaNode) : jsonSchema;
         out[rootName] = resolveUntypedSchema(
-            jsonNodeToDefinition(jsonSchema, false, defs) as Record<string, unknown>
+            jsonNodeToDefinition(source, false, defs) as Record<string, unknown>
         ) as ConfigSchemaType;
     }
     return out;
@@ -921,13 +989,91 @@ export function normalizeBaseGroups(baseGroup?: ConfigGroup | undefined): string
     return names.length > 0 ? [...new Set(names)] : ['base'];
 }
 
+/** Resolve a flatten option to the number of group levels to hoist. */
+function flattenDepthOf(flatten: ConfigEngineFlatten | undefined): number {
+    if (flatten === undefined || flatten === false) return 0;
+    if (flatten === true) return 1;
+    if (typeof flatten !== 'object') return 0;
+    const value = 'level' in flatten ? flatten.level : flatten.maxDepth;
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 1) return 0;
+    return Math.floor(value);
+}
+
+/** Hoist every top-level object group's properties one level up. */
+function flattenAllGroupsOnce(schema: Schema): Schema {
+    const props = (schema.properties ?? {}) as Record<string, Schema>;
+    const hoisted: Record<string, Schema> = {};
+    const rest: Record<string, Schema> = {};
+    const parents: Array<{ name: string; prop: Schema & { properties: Record<string, Schema> } }> =
+        [];
+    for (const [name, prop] of Object.entries(props)) {
+        if (
+            prop &&
+            typeof prop === 'object' &&
+            prop.type === 'object' &&
+            prop.properties !== undefined &&
+            prop.properties !== null
+        ) {
+            parents.push({ name, prop: prop as Schema & { properties: Record<string, Schema> } });
+        } else {
+            rest[name] = prop;
+        }
+    }
+    if (parents.length === 0) return schema;
+    for (const { prop } of parents) Object.assign(hoisted, prop.properties);
+    const parentNames = new Set(parents.map(parent => parent.name));
+    const rootRequired = Array.isArray(schema.required) ? (schema.required as string[]) : [];
+    const required = rootRequired.filter(name => !parentNames.has(name));
+    for (const { name, prop } of parents) {
+        if (!rootRequired.includes(name) || !Array.isArray(prop.required)) continue;
+        for (const key of prop.required as string[]) {
+            if (!required.includes(key)) required.push(key);
+        }
+    }
+    const { required: _required, ...baseSchema } = schema as Schema & Record<string, unknown>;
+    return {
+        ...baseSchema,
+        properties: { ...hoisted, ...rest },
+        ...(required.length > 0 ? { required } : {}),
+    } as Schema;
+}
+
+/** Flatten every top-level object group in a resolved schema by N levels. */
+export function flattenSchemaGroups(
+    schema: Schema,
+    flatten: ConfigEngineFlatten | undefined
+): Schema {
+    let current = schema;
+    const depth = flattenDepthOf(flatten);
+    for (let level = 0; level < depth; level += 1) {
+        const next = flattenAllGroupsOnce(current);
+        if (next === current) break;
+        current = next;
+    }
+    return current;
+}
+
 /**
  * Split a resolved untyped schema into its base groups (flat config fields) and
  * the remaining nested groups. Multiple base groups are merged in declaration
  * order. Schemas without any base property treat the whole schema as the base
  * group.
  */
-export function splitBaseSchema(schema: Schema, baseGroup?: ConfigGroup): SplitSchema {
+export function splitBaseSchema(
+    schema: Schema,
+    baseGroup?: ConfigGroup,
+    flatten?: ConfigEngineFlatten
+): SplitSchema {
+    if (flatten) {
+        const flattened = flattenSchemaGroups(schema, flatten);
+        if (flattened !== schema) {
+            return {
+                base: flattened,
+                groups: { ...flattened, properties: {} },
+                hasBase: true,
+            };
+        }
+    }
     const names = normalizeBaseGroups(baseGroup);
     const props = (schema.properties ?? {}) as Record<string, Schema>;
     const found = names
@@ -969,7 +1115,12 @@ export function splitBaseSchema(schema: Schema, baseGroup?: ConfigGroup): SplitS
 }
 
 /** Flatten the base groups of a resolved schema into the top level. */
-export function flattenBaseSchema(schema: Schema, baseGroup?: ConfigGroup): Schema {
+export function flattenBaseSchema(
+    schema: Schema,
+    baseGroup?: ConfigGroup,
+    flatten?: ConfigEngineFlatten
+): Schema {
+    if (flatten) return flattenSchemaGroups(schema, flatten);
     const names = normalizeBaseGroups(baseGroup);
     const props = (schema.properties ?? {}) as Record<string, Schema>;
     const found = names
@@ -985,9 +1136,10 @@ export function flattenBaseSchema(schema: Schema, baseGroup?: ConfigGroup): Sche
         ...((schema.required ?? []) as string[]).filter(key => !names.includes(key)),
         ...found.flatMap(prop => (prop.required ?? []) as string[]),
     ];
+    const { required: _required, ...baseSchema } = schema as Schema & Record<string, unknown>;
     return {
-        ...schema,
+        ...baseSchema,
         properties: { ...Object.assign({}, ...found.map(prop => prop.properties)), ...restProps },
         ...(required.length > 0 ? { required: [...new Set(required)] } : {}),
-    };
+    } as Schema;
 }

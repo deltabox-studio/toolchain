@@ -192,8 +192,29 @@ function mergeAllOfObject(
     delete rest.allOf;
     const branches = [rest, ...list];
     const objectBranches: JsonSchemaObject[] = [];
+    const hasRestSchema =
+        'type' in rest ||
+        'properties' in rest ||
+        '$ref' in rest ||
+        'required' in rest ||
+        'additionalProperties' in rest ||
+        'items' in rest ||
+        'prefixItems' in rest ||
+        'patternProperties' in rest ||
+        'propertyNames' in rest ||
+        'minProperties' in rest ||
+        'maxProperties' in rest ||
+        'dependentRequired' in rest ||
+        'dependentSchemas' in rest;
     for (const branch of branches) {
-        if (branch === rest && !('type' in rest) && !('properties' in rest) && !('$ref' in rest)) {
+        if (branch === rest) {
+            const resolvedRest = resolveObjectBranch(rest, ctx);
+            if (resolvedRest) {
+                objectBranches.push(resolvedRest);
+            } else if (hasRestSchema) {
+                if ('type' in rest && rest.type !== 'object') return undefined;
+                objectBranches.push(rest);
+            }
             continue;
         }
         const resolved = resolveObjectBranch(branch, ctx);
@@ -259,6 +280,80 @@ function buildForType(
         default:
             return z.any();
     }
+}
+
+function buildUntypedConstraints(
+    node: JsonSchemaObject,
+    ctx: ZodConvertContext,
+    path: string
+): ZodType | undefined {
+    const checks: Array<{
+        candidate: ZodType;
+        applies: (value: unknown) => boolean;
+        message: string;
+    }> = [];
+    const hasString =
+        node.minLength !== undefined ||
+        node.maxLength !== undefined ||
+        node.pattern !== undefined ||
+        node.format !== undefined;
+    if (hasString) {
+        checks.push({
+            candidate: buildString(node),
+            applies: value => typeof value === 'string',
+            message: 'Value does not satisfy string constraints',
+        });
+    }
+    const hasNumber =
+        node.minimum !== undefined ||
+        node.maximum !== undefined ||
+        node.exclusiveMinimum !== undefined ||
+        node.exclusiveMaximum !== undefined ||
+        node.multipleOf !== undefined;
+    if (hasNumber) {
+        checks.push({
+            candidate: buildNumber(node, false),
+            applies: value => typeof value === 'number',
+            message: 'Value does not satisfy numeric constraints',
+        });
+    }
+    const hasArray =
+        node.minItems !== undefined ||
+        node.maxItems !== undefined ||
+        node.uniqueItems !== undefined ||
+        node.contains !== undefined ||
+        node.items !== undefined ||
+        node.prefixItems !== undefined;
+    if (hasArray) {
+        checks.push({
+            candidate: buildArray(node, ctx, path, convertNode),
+            applies: Array.isArray,
+            message: 'Value does not satisfy array constraints',
+        });
+    }
+    const hasObject =
+        node.minProperties !== undefined ||
+        node.maxProperties !== undefined ||
+        node.patternProperties !== undefined ||
+        node.propertyNames !== undefined ||
+        node.dependentRequired !== undefined ||
+        node.dependentSchemas !== undefined;
+    if (hasObject) {
+        checks.push({
+            candidate: buildObject(node, ctx, path, convertNode),
+            applies: value => isStringRecord(value),
+            message: 'Value does not satisfy object constraints',
+        });
+    }
+    if (checks.length === 0) return undefined;
+    return refineSchema(z.any() as unknown as ZodType, (value, refinement) => {
+        for (const check of checks) {
+            if (!check.applies(value)) continue;
+            if (!check.candidate.safeParse(value).success) {
+                refinement.addIssue({ code: 'custom', message: check.message });
+            }
+        }
+    });
 }
 
 function buildCore(
@@ -332,7 +427,7 @@ function buildCore(
     if (node.items !== undefined || node.prefixItems !== undefined) {
         return buildArray(node, ctx, path, convertNode);
     }
-    return undefined;
+    return buildUntypedConstraints(node, ctx, path);
 }
 
 function convertComposition(

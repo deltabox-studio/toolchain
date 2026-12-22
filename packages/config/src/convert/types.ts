@@ -8,6 +8,8 @@ import type {
     OpenApiDocument,
     SchemaConversionOptions,
     SchemaFormat,
+    ToJsonSchemaOptions,
+    ToOpenApiOptions,
 } from '../types/json-schema.js';
 
 /** A canonical JSON Schema document with local `$defs` and local refs. */
@@ -37,9 +39,9 @@ export interface SchemaConverter {
     /** Convert the input to a Zod schema with named local definitions. */
     toZod(options?: SchemaConversionOptions): ZodType;
     /** Convert the input to a JSON Schema document or node. */
-    toJsonSchema(options?: SchemaConversionOptions): JsonSchemaObject;
+    toJsonSchema(options?: ToJsonSchemaOptions): JsonSchemaObject;
     /** Convert the input to an OpenAPI Schema Object or document. */
-    toOpenApi(options?: SchemaConversionOptions & Record<string, unknown>): unknown;
+    toOpenApi(options?: ToOpenApiOptions): unknown;
     /** Convert the input to the resolved untyped config schema shape. */
     toUntyped(options?: SchemaConversionOptions): Record<string, unknown>;
 }

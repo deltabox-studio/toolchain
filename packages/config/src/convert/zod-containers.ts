@@ -105,14 +105,35 @@ export function buildObject(
             }
         });
     }
+    if (Array.isArray(node.required)) {
+        const missingFromShape = (node.required as string[]).filter(
+            key =>
+                !isStringRecord(properties) ||
+                !Object.prototype.hasOwnProperty.call(properties, key)
+        );
+        if (missingFromShape.length > 0) {
+            schema = refineSchema(schema, (value, refinement) => {
+                if (!isStringRecord(value)) return;
+                for (const key of missingFromShape) {
+                    if (!Object.prototype.hasOwnProperty.call(value, key)) {
+                        refinement.addIssue({
+                            code: 'custom',
+                            path: [key],
+                            message: `Property "${key}" is required`,
+                        });
+                    }
+                }
+            });
+        }
+    }
     if (isStringRecord(node.dependentRequired)) {
         const dependent = node.dependentRequired as Record<string, string[]>;
         schema = refineSchema(schema, (value, refinement) => {
             if (!isStringRecord(value)) return;
             for (const [key, needed] of Object.entries(dependent)) {
-                if (!(key in value)) continue;
+                if (!Object.prototype.hasOwnProperty.call(value, key)) continue;
                 for (const requiredKey of needed) {
-                    if (!(requiredKey in value)) {
+                    if (!Object.prototype.hasOwnProperty.call(value, requiredKey)) {
                         refinement.addIssue({
                             code: 'custom',
                             path: [requiredKey],
@@ -131,7 +152,7 @@ export function buildObject(
         schema = refineSchema(schema, (value, refinement) => {
             if (!isStringRecord(value)) return;
             for (const [key, childSchema] of dependent) {
-                if (!(key in value)) continue;
+                if (!Object.prototype.hasOwnProperty.call(value, key)) continue;
                 if (!childSchema.safeParse(value).success) {
                     refinement.addIssue({
                         code: 'custom',
@@ -173,15 +194,24 @@ export function buildArray(
         const tupleItems = (node.items as JsonSchema[]).map((item, index) =>
             convert(item, ctx, `${path}.items[${index}]`, true)
         );
-        schema = z.tuple(tupleItems as [ZodType, ...ZodType[]]) as unknown as AnyZod;
+        const tuple = z.tuple(tupleItems as [ZodType, ...ZodType[]]) as unknown as AnyZod;
+        const rest =
+            node.additionalItems === false
+                ? undefined
+                : node.additionalItems !== undefined &&
+                    typeof node.additionalItems === 'object' &&
+                    node.additionalItems !== null
+                  ? convert(node.additionalItems, ctx, `${path}.additionalItems`, true)
+                  : z.any();
+        schema = rest ? (chain(tuple, 'rest', rest) as AnyZod) : tuple;
     } else {
         const itemSchema =
             node.items === false
-                ? undefined
+                ? z.never()
                 : typeof node.items === 'object' && node.items !== null
                   ? convert(node.items as JsonSchema, ctx, `${path}.items`, true)
-                  : undefined;
-        schema = (itemSchema ? z.array(itemSchema) : z.array(z.any())) as unknown as AnyZod;
+                  : z.any();
+        schema = z.array(itemSchema) as unknown as AnyZod;
     }
     if (typeof node.minItems === 'number' && node.minItems > 0)
         schema = chain(schema, 'min', node.minItems);
@@ -205,7 +235,10 @@ export function buildArray(
             }
         });
     }
-    if (isStringRecord(node.contains)) {
+    if (
+        node.contains !== undefined &&
+        (typeof node.contains === 'boolean' || isStringRecord(node.contains))
+    ) {
         const containsSchema = convert(node.contains, ctx, `${path}.contains`, true);
         const minContains = typeof node.minContains === 'number' ? node.minContains : 1;
         const maxContains = typeof node.maxContains === 'number' ? node.maxContains : undefined;

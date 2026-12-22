@@ -80,42 +80,124 @@ const JSON_SCHEMA_ONLY_KEYS = [
     '$dynamicRef',
 ] as const;
 
-const SCHEMA_MARKER_KEYS = [
-    '$schema',
-    '$id',
-    '$ref',
-    '$defs',
-    'definitions',
-    'type',
-    'properties',
-    'tsType',
-    'id',
-    'items',
-    'prefixItems',
-    'additionalProperties',
-    'allOf',
-    'anyOf',
-    'oneOf',
-    'nullable',
-    'enum',
-    'const',
-] as const;
+const JSON_SCHEMA_TYPES = new Set([
+    'string',
+    'number',
+    'integer',
+    'boolean',
+    'object',
+    'array',
+    'null',
+    'any',
+    'unknown',
+]);
+
+function isSchemaTypeValue(value: unknown): boolean {
+    if (typeof value === 'string') return JSON_SCHEMA_TYPES.has(value);
+    return (
+        Array.isArray(value) &&
+        value.length > 0 &&
+        value.every(item => typeof item === 'string' && JSON_SCHEMA_TYPES.has(item))
+    );
+}
+
+function isSchemaNodeLike(value: unknown, seen: Set<object>): boolean {
+    if (typeof value === 'boolean') return true;
+    if (!isRecord(value) || seen.has(value)) return false;
+    seen.add(value);
+    try {
+        return isSchemaObjectLikeInner(value, seen);
+    } finally {
+        seen.delete(value);
+    }
+}
 
 /** Whether an object carries JSON Schema / untyped schema markers. */
 export function isSchemaObjectLike(value: unknown): value is JsonSchemaObject {
     if (!isRecord(value)) return false;
     if (isOpenApiDocument(value)) return true;
     if (typeof value.safeParse === 'function') return false;
-    for (const key of SCHEMA_MARKER_KEYS) {
-        if (key in value) {
-            if (key === 'type' && !(typeof value.type === 'string' || Array.isArray(value.type))) {
-                continue;
-            }
-            if (key === 'id' && typeof value.id !== 'string') continue;
+    return isSchemaObjectLikeInner(value, new Set([value]));
+}
+
+function isSchemaObjectLikeInner(value: Record<string, unknown>, seen: Set<object>): boolean {
+    if (typeof value.$schema === 'string' || typeof value.$id === 'string') return true;
+    if (typeof value.$ref === 'string') return true;
+    if (isRecord(value.$defs) || isRecord(value.definitions)) return true;
+    if (value.type !== undefined) {
+        if (isSchemaTypeValue(value.type)) return true;
+    }
+    if (isRecord(value.properties)) {
+        const children = Object.values(value.properties);
+        if (children.length === 0 || children.some(child => isSchemaNodeLike(child, seen))) {
             return true;
         }
     }
-    if (Array.isArray(value.required)) return true;
+    if (value.items !== undefined) {
+        if (typeof value.items === 'boolean' || isSchemaNodeLike(value.items, seen)) return true;
+        if (
+            Array.isArray(value.items) &&
+            value.items.length > 0 &&
+            value.items.every(child => isSchemaNodeLike(child, seen))
+        ) {
+            return true;
+        }
+    }
+    if (
+        Array.isArray(value.prefixItems) &&
+        value.prefixItems.every(child => isSchemaNodeLike(child, seen))
+    ) {
+        return true;
+    }
+    for (const key of ['allOf', 'anyOf', 'oneOf'] as const) {
+        if (
+            Array.isArray(value[key]) &&
+            value[key].length > 0 &&
+            value[key].every(child => isSchemaNodeLike(child, seen))
+        ) {
+            return true;
+        }
+    }
+    if (value.not !== undefined && isSchemaNodeLike(value.not, seen)) return true;
+    if (value.if !== undefined && isSchemaNodeLike(value.if, seen)) return true;
+    if (Array.isArray(value.enum)) return true;
+    if (value.const !== undefined) return true;
+    if (typeof value.nullable === 'boolean') return true;
+    if (typeof value.tsType === 'string') return true;
+    if (
+        typeof value.minLength === 'number' ||
+        typeof value.maxLength === 'number' ||
+        typeof value.pattern === 'string' ||
+        typeof value.minimum === 'number' ||
+        typeof value.maximum === 'number' ||
+        typeof value.exclusiveMinimum === 'number' ||
+        typeof value.exclusiveMinimum === 'boolean' ||
+        typeof value.exclusiveMaximum === 'number' ||
+        typeof value.exclusiveMaximum === 'boolean' ||
+        typeof value.multipleOf === 'number' ||
+        typeof value.minItems === 'number' ||
+        typeof value.maxItems === 'number' ||
+        typeof value.minProperties === 'number' ||
+        typeof value.maxProperties === 'number'
+    ) {
+        return true;
+    }
+    if (Array.isArray(value.required) && value.required.every(item => typeof item === 'string')) {
+        return true;
+    }
+    if (
+        typeof value.additionalProperties === 'boolean' ||
+        isSchemaNodeLike(value.additionalProperties, seen)
+    ) {
+        return true;
+    }
+    if (isRecord(value.patternProperties) || isRecord(value.propertyNames)) return true;
+    if (value.dependentRequired !== undefined && isRecord(value.dependentRequired)) return true;
+    if (isRecord(value.dependentSchemas)) return true;
+    if (typeof value.$anchor === 'string' || typeof value.$dynamicRef === 'string') return true;
+    if (value.unevaluatedProperties !== undefined || value.unevaluatedItems !== undefined) {
+        return true;
+    }
     return false;
 }
 

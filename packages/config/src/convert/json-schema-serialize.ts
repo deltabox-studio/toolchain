@@ -6,6 +6,7 @@ import type {
     SchemaConversionOptions,
 } from '../types/json-schema.js';
 import { isRecord } from './detect.js';
+import { localRefName } from './meta.js';
 import type { CanonicalJsonSchema } from './types.js';
 
 /** Deep-clone a JSON-ish value while preserving functions (CLI parsers). */
@@ -93,8 +94,10 @@ export function inlineLocalRefs(
     if (typeof record.$ref === 'string') {
         const match = /^#\/(?:\$defs|definitions)\/(.+)$/.exec(record.$ref);
         if (match) {
-            const name = match[1]!;
-            const target = defs[name];
+            const name = localRefName(record.$ref) ?? match[1]!;
+            const target = Object.prototype.hasOwnProperty.call(defs, name)
+                ? defs[name]
+                : undefined;
             if (target !== undefined && !seen.has(name)) {
                 const { $ref: _ref, ...rest } = record;
                 const inlined = inlineLocalRefs(target, defs, new Set([...seen, name]));
@@ -228,7 +231,9 @@ export function canonicalToJsonSchema(
     if (dialect === 'draft-07') {
         const convertedRoot = toDraft07(root) as Record<string, unknown>;
         const out: Record<string, unknown> = {
-            $schema: 'http://json-schema.org/draft-07/schema#',
+            ...(options.document !== false
+                ? { $schema: 'http://json-schema.org/draft-07/schema#' }
+                : {}),
             ...convertedRoot,
         };
         if (defs && !bundle) {
@@ -238,7 +243,9 @@ export function canonicalToJsonSchema(
         return stripUndefinedNode(out) as JsonSchemaObject;
     }
     return stripUndefinedNode({
-        $schema: 'https://json-schema.org/draft/2020-12/schema',
+        ...(options.document !== false
+            ? { $schema: 'https://json-schema.org/draft/2020-12/schema' }
+            : {}),
         ...(root as Record<string, unknown>),
         ...(defs && !bundle && Object.keys(defs).length > 0 ? { $defs: defs } : {}),
     }) as JsonSchemaObject;

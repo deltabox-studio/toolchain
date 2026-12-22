@@ -177,9 +177,26 @@ export function isRemoteSchemaInput(value: unknown): value is RemoteSchemaInput 
     return false;
 }
 
+/** Whether a value is an explicit schema-input wrapper. */
+function isSchemaInputWrapperValue(value: object): value is { value: unknown } {
+    return '__dbxSchema' in value && 'value' in value;
+}
+
 /** Guard synchronous schema APIs against remote inputs. */
 export function assertNotRemoteSchemaInput(value: unknown): void {
     if (isRemoteSchemaInput(value)) throw remoteInputRequiresAsyncError(value);
+    if (Array.isArray(value)) {
+        for (const item of value) assertNotRemoteSchemaInput(item);
+        return;
+    }
+    if (
+        value !== null &&
+        typeof value === 'object' &&
+        !(value instanceof URL) &&
+        isSchemaInputWrapperValue(value)
+    ) {
+        assertNotRemoteSchemaInput(value.value);
+    }
 }
 
 /** Create a branded remote schema input descriptor. */
@@ -196,12 +213,13 @@ export function remoteSchema(
 
 export function toUrl(value: string | URL): URL {
     if (value instanceof URL) return new URL(value.href);
+    const raw = String(value).trim();
     try {
-        return new URL(value);
+        return new URL(raw);
     } catch (error) {
-        throw new RemoteSchemaInputError(`Invalid remote schema URL: ${String(value)}`, {
+        throw new RemoteSchemaInputError(`Invalid remote schema URL: ${raw}`, {
             code: 'INVALID_URL',
-            url: String(value),
+            url: raw,
             cause: error,
         });
     }
