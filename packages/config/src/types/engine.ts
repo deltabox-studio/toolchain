@@ -30,14 +30,15 @@ import type { ConfigSchema } from './schema.js';
 /**
  * Flatten the schema by `n` levels.
  *
- * - When `true` the `baseGroup` will be ignored
- * and the schema will flatten all top-level keys (for objects).
+ * - When `true` the `baseGroup` is ignored and every top-level object group is
+ *   flattened one level into the top level (for objects).
+ * - When `{ level: n }` the `baseGroup` is ignored and the schema is flattened
+ *   `n` levels deep (for objects).
+ * - When `{ maxDepth: n }` the `baseGroup` is ignored and the schema is
+ *   flattened up to `n` levels deep (for objects).
  *
- *  - When defined as `{ level: <number> }` the `baseGroup` will be ignored
- * and the schema will flatten keys `n` levels deep (for objects).
- *
- *  - When defined as `{ maxDepth: <number> }` the `baseGroup` will be ignored
- * and the schema will flatten keys `n` levels deep and stops at `maxDepth` (for objects).
+ * Applies to generated types, markdown and JSON Schema output. Parsing and
+ * runtime collection keep the original nested schema shape.
  */
 export type ConfigEngineFlatten =
     | boolean

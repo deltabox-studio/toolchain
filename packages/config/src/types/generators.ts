@@ -61,7 +61,7 @@ export interface GenerateEnvTypesOptions extends GenerateBaseOptions {
 
 /** Config type generation options. */
 export interface GenerateTypesOptions
-    extends GenerateBaseOptions, Pick<ConfigEngineOptions, 'baseGroup'> {
+    extends GenerateBaseOptions, Pick<ConfigEngineOptions, 'baseGroup' | 'flatten'> {
     /** Output directory. `false` (or omitted) disables writing. */
     outputDir?: string | false;
     /**
@@ -116,7 +116,7 @@ export interface RenderMarkdownFrontmatter {
 
 /** Markdown reference generation options (shared by per-scope and combined renders). */
 export interface RenderMarkdownOptions
-    extends GenerateBaseOptions, Pick<ConfigEngineOptions, 'baseGroup'> {
+    extends GenerateBaseOptions, Pick<ConfigEngineOptions, 'baseGroup' | 'flatten'> {
     /** Output directory. `false` (or omitted) disables writing. */
     outputDir?: string | false;
     /** Frontmatter toggle, raw body, or callback. @default true */
@@ -282,11 +282,13 @@ export interface RenderConfigFileOptions {
     includeAlpha?: boolean;
     /** Emit `- **Beta**` lines. @default true */
     includeBeta?: boolean;
+    /** Flatten all top-level object groups instead of selecting `baseGroup`s. */
+    flatten?: ConfigEngineOptions['flatten'];
 }
 
 /** JSON Schema generation options. */
 export interface GenerateJsonSchemaOptions
-    extends GenerateBaseOptions, Pick<ConfigEngineOptions, 'baseGroup'> {
+    extends GenerateBaseOptions, Pick<ConfigEngineOptions, 'baseGroup' | 'flatten'> {
     /** Output file path. When omitted, nothing is written. */
     output?: string | false;
     /** Document metadata overrides. */

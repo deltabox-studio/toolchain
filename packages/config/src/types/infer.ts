@@ -100,23 +100,59 @@ type InferObject<S, Defs, Depth extends unknown[]> = S extends {
               : Record<string, unknown>
         : Record<string, unknown>;
 
+type SchemaTypeName =
+    | 'string'
+    | 'number'
+    | 'integer'
+    | 'boolean'
+    | 'object'
+    | 'array'
+    | 'null'
+    | 'any'
+    | 'unknown';
+
+type IsLiteralSchemaType<T> = T extends SchemaTypeName
+    ? true
+    : T extends readonly (infer I)[]
+      ? I extends SchemaTypeName
+          ? true
+          : false
+      : false;
+
 type InferTuple<T, Defs, Depth extends unknown[]> = T extends readonly unknown[]
     ? number extends T['length']
         ? Array<InferNode<T[number], Defs, NextDepth<Depth>>>
         : { -readonly [K in keyof T]: InferNode<T[K], Defs, NextDepth<Depth>> }
     : Array<unknown>;
 
+type InferTupleRest<T, Defs, Depth extends unknown[]> = [
+    ...InferTuple<T, Defs, Depth>,
+    ...unknown[],
+];
+
 type InferArray<S, Defs, Depth extends unknown[]> = S extends {
     prefixItems: infer Prefix extends readonly unknown[];
 }
     ? number extends Prefix['length']
         ? Array<unknown>
-        : InferTuple<Prefix, Defs, Depth>
-    : S extends { items: infer Items }
-      ? Items extends readonly unknown[]
-          ? InferTuple<Items, Defs, Depth>
-          : Array<InferNode<Items, Defs, NextDepth<Depth>>>
-      : Array<unknown>;
+        : InferTuple<Prefix, Defs, Depth> extends infer Tuple extends readonly unknown[]
+          ? S extends { items: infer Items }
+              ? Items extends false
+                  ? Tuple
+                  : [...Tuple, ...Array<InferNode<Items, Defs, NextDepth<Depth>>>]
+              : [...Tuple, ...unknown[]]
+          : Array<unknown>
+    : S extends { items: infer Items extends readonly unknown[] }
+      ? S extends { additionalItems: infer Extra }
+          ? Extra extends false
+              ? InferTuple<Items, Defs, Depth>
+              : InferTuple<Items, Defs, Depth> extends infer Tuple extends readonly unknown[]
+                ? [...Tuple, ...Array<InferNode<Extra, Defs, NextDepth<Depth>>>]
+                : Array<unknown>
+          : InferTupleRest<Items, Defs, Depth>
+      : S extends { items: infer Items }
+        ? Array<InferNode<Items, Defs, NextDepth<Depth>>>
+        : Array<unknown>;
 
 type InferSingleType<T, S, Defs, Depth extends unknown[]> = T extends 'object'
     ? InferObject<S, Defs, Depth>
@@ -145,7 +181,7 @@ type InferTypeList<
 
 type InferWithType<T, S, Defs, Depth extends unknown[]> = T extends readonly unknown[]
     ? InferTypeList<T, S, Defs, Depth>
-    : T extends string
+    : IsLiteralSchemaType<T> extends true
       ? InferSingleType<T, S, Defs, Depth>
       : InferFromShape<S, Defs, Depth>;
 
@@ -165,11 +201,47 @@ type InferIntersection<
         : UnionToIntersection<InferNode<Branches[number], Defs, NextDepth<Depth>>>
     : unknown;
 
+type RequiredKeyNames<S> = S extends { required: infer R extends readonly unknown[] }
+    ? number extends R['length']
+        ? never
+        : Extract<R[number], string>
+    : never;
+
+type ApplyRequired<T, S> =
+    RequiredKeyNames<S> extends infer K extends string
+        ? [K] extends [never]
+            ? T
+            : T extends object
+              ? Simplify<
+                    {
+                        [P in keyof T as P extends K ? never : P]: T[P];
+                    } & {
+                        [P in keyof T as P extends K ? P : never]-?: Exclude<T[P], undefined>;
+                    } & {
+                        [P in Exclude<K, keyof T>]-?: unknown;
+                    }
+                >
+              : T
+        : T;
+
 type InferFromShape<S, Defs, Depth extends unknown[]> = S extends { properties: unknown }
     ? InferObject<S, Defs, Depth>
     : S extends { items: unknown }
       ? InferArray<S, Defs, Depth>
-      : unknown;
+      : S extends { prefixItems: unknown }
+        ? InferArray<S, Defs, Depth>
+        : S extends { additionalProperties: unknown }
+          ? InferObject<S, Defs, Depth>
+          : S extends { required: readonly unknown[] }
+            ? ApplyRequired<{}, S>
+            : unknown;
+
+/** Whether a concrete schema node explicitly declares a known key (no index signature). */
+type HasExplicitKey<S, K extends string> = string extends keyof S
+    ? false
+    : K extends keyof S
+      ? true
+      : false;
 
 /** Infer the TypeScript value type of one JSON Schema / OpenAPI Schema Object node. */
 export type InferNode<S, Defs = SchemaDefs<S>, Depth extends unknown[] = []> =
@@ -179,30 +251,52 @@ export type InferNode<S, Defs = SchemaDefs<S>, Depth extends unknown[] = []> =
           ? S extends true
               ? unknown
               : never
-          : S extends { nullable: true }
-            ? InferNode<Omit<S, 'nullable'>, Defs, Depth> | null
-            : S extends { $ref: infer R extends string }
-              ? InferRef<R, Defs, Depth>
-              : S extends { const: infer C }
-                ? C
-                : S extends { enum: infer E extends readonly unknown[] }
-                  ? number extends E['length']
-                      ? unknown
-                      : E[number]
-                  : S extends { anyOf: infer A }
-                    ? InferUnion<A, Defs, Depth>
-                    : S extends { oneOf: infer A }
-                      ? InferUnion<A, Defs, Depth>
-                      : S extends { allOf: infer A }
-                        ? InferIntersection<A, Defs, Depth> &
-                              InferNode<Omit<S, 'allOf'>, Defs, NextDepth<Depth>>
-                        : S extends { type: infer T }
-                          ? InferWithType<T, S, Defs, Depth>
-                          : S extends { properties: unknown }
-                            ? InferObject<S, Defs, Depth>
-                            : S extends { items: unknown }
-                              ? InferArray<S, Defs, Depth>
-                              : unknown;
+          : HasExplicitKey<S, 'nullable'> extends true
+            ?
+                  | InferNode<Omit<S, 'nullable'>, Defs, NextDepth<Depth>>
+                  | (S extends { nullable: infer N } ? (N extends true ? null : never) : never)
+            : InferNodeBody<S, Defs, Depth>;
+
+type InferNodeBody<S, Defs, Depth extends unknown[]> = S extends { $ref: infer R extends string }
+    ? ApplyRequired<
+          InferRef<R, Defs, Depth> & InferNode<Omit<S, '$ref'>, Defs, NextDepth<Depth>>,
+          S
+      >
+    : S extends { const: infer C }
+      ? C
+      : S extends { enum: infer E extends readonly unknown[] }
+        ? number extends E['length']
+            ? unknown
+            : E[number]
+        : S extends { anyOf: infer A }
+          ? ApplyRequired<
+                InferUnion<A, Defs, Depth> & InferNode<Omit<S, 'anyOf'>, Defs, NextDepth<Depth>>,
+                S
+            >
+          : S extends { oneOf: infer A }
+            ? ApplyRequired<
+                  InferUnion<A, Defs, Depth> & InferNode<Omit<S, 'oneOf'>, Defs, NextDepth<Depth>>,
+                  S
+              >
+            : S extends { allOf: infer A }
+              ? ApplyRequired<
+                    InferIntersection<A, Defs, Depth> &
+                        InferNode<Omit<S, 'allOf'>, Defs, NextDepth<Depth>>,
+                    S
+                >
+              : S extends { type: infer T }
+                ? InferWithType<T, S, Defs, Depth>
+                : S extends { properties: unknown }
+                  ? InferObject<S, Defs, Depth>
+                  : S extends { items: unknown }
+                    ? InferArray<S, Defs, Depth>
+                    : S extends { prefixItems: unknown }
+                      ? InferArray<S, Defs, Depth>
+                      : S extends { additionalProperties: unknown }
+                        ? InferObject<S, Defs, Depth>
+                        : S extends { required: readonly unknown[] }
+                          ? ApplyRequired<{}, S>
+                          : unknown;
 
 /** Infer a schema root node (including broad/opaque schema objects). */
 export type InferSchemaRoot<S> = string extends keyof S
@@ -272,31 +366,51 @@ type InferWrapper<V, F, O> = F extends 'plain'
 
 type IsSchemaNode<P> = P extends boolean
     ? true
-    : P extends { $schema: string }
+    : P extends
+            | { $schema: string }
+            | { $id: string }
+            | { $ref: string }
+            | { $anchor: string }
+            | { $dynamicRef: string }
+            | { $defs: Record<string, unknown> }
+            | { definitions: Record<string, unknown> }
+            | { properties: Record<string, unknown> }
+            | { items: Record<string, unknown> | boolean }
+            | { prefixItems: readonly unknown[] }
+            | { additionalProperties: unknown }
+            | { additionalItems: unknown }
+            | { patternProperties: Record<string, unknown> }
+            | { propertyNames: unknown }
+            | { anyOf: readonly unknown[] }
+            | { oneOf: readonly unknown[] }
+            | { allOf: readonly unknown[] }
+            | { not: unknown }
+            | { if: unknown }
+            | { enum: readonly unknown[] }
+            | { const: unknown }
+            | { nullable: boolean }
+            | { tsType: string }
+            | { dependentRequired: Record<string, unknown> }
+            | { dependentSchemas: Record<string, unknown> }
+            | { contains: unknown }
+            | { required: readonly string[] }
+            | { minLength: number }
+            | { maxLength: number }
+            | { pattern: string }
+            | { minimum: number }
+            | { maximum: number }
+            | { exclusiveMinimum: number | boolean }
+            | { exclusiveMaximum: number | boolean }
+            | { multipleOf: number }
+            | { minItems: number }
+            | { maxItems: number }
+            | { minProperties: number }
+            | { maxProperties: number }
+            | { uniqueItems: boolean }
       ? true
-      : P extends { $ref: string }
-        ? true
-        : P extends { $defs: Record<string, unknown> }
-          ? true
-          : P extends { definitions: Record<string, unknown> }
-            ? true
-            : P extends { type: string | readonly string[] }
-              ? true
-              : P extends { properties: Record<string, unknown> }
-                ? true
-                : P extends { items: unknown }
-                  ? true
-                  : P extends { anyOf: readonly unknown[] }
-                    ? true
-                    : P extends { oneOf: readonly unknown[] }
-                      ? true
-                      : P extends { allOf: readonly unknown[] }
-                        ? true
-                        : P extends { enum: readonly unknown[] }
-                          ? true
-                          : P extends { const: unknown }
-                            ? true
-                            : false;
+      : P extends { type: infer T }
+        ? IsLiteralSchemaType<T>
+        : false;
 
 /** Infer the statically known config type from any supported config schema input. */
 export type InferConfig<P> = InferConfigInner<P, []>;

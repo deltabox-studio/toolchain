@@ -75,6 +75,7 @@ export function createConfigEngine<
     const envPathOf = options.envPathOf;
     // Keep every configured base group; the generators merge them in order.
     const baseGroups = normalizeBaseGroups(baseGroup);
+    const flatten = options.flatten;
     const initialTypeOptions =
         options.types === true
             ? {}
@@ -85,6 +86,7 @@ export function createConfigEngine<
         initialTypeOptions !== undefined
             ? generateConfigTypes(schema, {
                   baseGroup: baseGroups,
+                  ...(flatten !== undefined ? { flatten } : {}),
                   ...initialTypeOptions,
                   ...(typeof initialTypeOptions.outputDir === 'string'
                       ? { outputDir: path.resolve(root, initialTypeOptions.outputDir) }
@@ -100,30 +102,51 @@ export function createConfigEngine<
               )
             : undefined;
 
+    const resolveOutputDir = (
+        outputDir: string | false | undefined
+    ): { outputDir?: string | false } =>
+        typeof outputDir === 'string' ? { outputDir: path.resolve(root, outputDir) } : {};
+
     const generateEnvTypes = (opts: GenerateEnvTypesOptions = {}) =>
-        generateConfigEnv(schema, { envPrefix, envPathOf, ...opts });
+        generateConfigEnv(schema, {
+            envPrefix,
+            envPathOf,
+            ...opts,
+            ...resolveOutputDir(opts.outputDir),
+        });
 
     const generateTypes = (opts: ConfigTypesOptions<TSchema> = {}) =>
         generateConfigTypes(schema, {
             baseGroup: baseGroups,
+            ...(flatten !== undefined ? { flatten } : {}),
             ...opts,
+            ...resolveOutputDir(opts.outputDir),
         } as GenerateTypesOptions);
 
     const generateMarkdown = (opts: ConfigMarkdownOptions<TSchema> = {}) =>
         generateConfigMarkdown(schema, {
             baseGroup: baseGroups,
+            ...(flatten !== undefined ? { flatten } : {}),
             envPrefix,
             envPathOf,
             ...opts,
+            ...resolveOutputDir(opts.outputDir),
         } as GenerateMarkdownOptions);
 
     const generateCli = (opts: ConfigCliOptions<TSchema> = {}) =>
-        generateCliOptions(schema, { envPrefix, envPathOf, ...opts } as GenerateCliOptionsOptions);
+        generateCliOptions(schema, {
+            envPrefix,
+            envPathOf,
+            ...opts,
+            ...(typeof opts.output === 'string' ? { output: path.resolve(root, opts.output) } : {}),
+        } as GenerateCliOptionsOptions);
 
     const generateSchema = (opts: GenerateJsonSchemaOptions = {}) =>
         generateConfigJsonSchema(schema, {
             baseGroup: baseGroups,
+            ...(flatten !== undefined ? { flatten } : {}),
             ...opts,
+            ...(typeof opts.output === 'string' ? { output: path.resolve(root, opts.output) } : {}),
         }) as unknown as Promise<ConfigEngineJsonSchemaDoc<ConfigScopeKeys<TSchema>>>;
 
     const writeText = (output: string, content: string): string => {
@@ -415,11 +438,23 @@ export function createConfigEngine<
                 def => def.required && (scope === undefined || def.scope === scope)
             ),
         parse: (overrides?: Record<string, any> | null, parseOptions?: ParseConfigOptions) =>
-            parseConfig(schema as never, overrides, parseOptions) as unknown as TConfig,
+            parseConfig(schema as never, overrides, {
+                envPrefix,
+                ...(envPathOf ? { envPathOf } : {}),
+                ...parseOptions,
+            }) as unknown as TConfig,
         parseEnv: (env?: EnvSource, parseOptions?: ParseConfigOptions) =>
-            parseEnvConfig(schema as never, env, parseOptions) as unknown as TConfig,
+            parseEnvConfig(schema as never, env, {
+                envPrefix,
+                ...(envPathOf ? { envPathOf } : {}),
+                ...parseOptions,
+            }) as unknown as TConfig,
         parseCli: (argv?: string[], parseOptions?: ParseConfigOptions) =>
-            parseCliConfig(schema as never, argv, parseOptions) as unknown as TConfig,
+            parseCliConfig(schema as never, argv, {
+                envPrefix,
+                ...(envPathOf ? { envPathOf } : {}),
+                ...parseOptions,
+            }) as unknown as TConfig,
         env: {
             generate: (opts = {}) => generateEnvFile(schema, { envPrefix, envPathOf, ...opts }),
             write: opts => {
@@ -508,14 +543,15 @@ export function createConfigEngine<
                 ) => {
                     const builder = makeCommandBuilder<Context>();
                     const finalize = (commands: unknown) => {
-                        const normalized = Array.isArray(commands) ? commands : [commands];
-                        const resolved =
-                            normalized.length > 0
-                                ? commands
-                                : generateConfigProgram<TSchema, Context>(schema, {
-                                      envPrefix,
-                                      ...(envPathOf ? { envPathOf } : {}),
-                                  });
+                        const hasCommands = Array.isArray(commands)
+                            ? commands.length > 0
+                            : commands !== undefined && commands !== null;
+                        const resolved = hasCommands
+                            ? commands
+                            : generateConfigProgram<TSchema, Context>(schema, {
+                                  envPrefix,
+                                  ...(envPathOf ? { envPathOf } : {}),
+                              });
                         return createConfigProgram(resolved as never, programOptions);
                     };
                     const result = build(builder);
@@ -532,6 +568,7 @@ export function createConfigEngine<
             write: opts =>
                 generateJsonSchemaFile(schema, {
                     baseGroup: baseGroups,
+                    ...(flatten !== undefined ? { flatten } : {}),
                     ...opts,
                     output: path.resolve(root, opts.output),
                 }),
