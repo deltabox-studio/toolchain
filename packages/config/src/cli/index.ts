@@ -19,6 +19,8 @@ import { defineCliCommand, type ToolchainCommandContext } from '@deltabox/toolch
 
 import type { ConfigEngine } from '../types/engine.js';
 
+export * from '../async.js';
+export * from '../remote.js';
 export * from './format.js';
 export * from './program/index.js';
 

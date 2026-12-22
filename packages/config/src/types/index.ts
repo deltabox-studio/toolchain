@@ -4,6 +4,8 @@ export * from './definition.js';
 export * from './engine.js';
 export * from './format.js';
 export * from './generators.js';
+export * from './infer.js';
+export * from './json-schema.js';
 export * from './meta.js';
 export * from './resolved.js';
 export * from './schema.js';

@@ -12,7 +12,7 @@
 import type { ZodType } from 'zod';
 
 import { collectDefinitions } from '../collect.js';
-import { isSchemaType, isZodSchema, metaOf, normalizeConfigSchema } from '../schema.js';
+import { isSchemaType, isZodSchema, metaOf, normalizeConfigZodSchema } from '../schema.js';
 import type {
     CliOptionDef,
     ConfigCliDiagnostic,
@@ -467,21 +467,9 @@ function walkZodNode(
     emitLeaf(node, pathParts, meta, bag, options);
 }
 export function cliScopeSchemas(schema: ConfigSchema): CliScopeSchema[] {
-    if (Array.isArray(schema)) {
-        const normalized = normalizeConfigSchema(schema);
-        return [{ name: Object.keys(normalized)[0] ?? 'config', schema }];
-    }
-    if (isZodSchema(schema) || isSchemaType(schema)) {
-        const normalized = normalizeConfigSchema(schema);
-        return [{ name: Object.keys(normalized)[0] ?? 'config', schema }];
-    }
-    if (schema === null || typeof schema !== 'object') {
-        const normalized = normalizeConfigSchema(schema);
-        return [{ name: Object.keys(normalized)[0] ?? 'config', schema }];
-    }
-    return Object.entries(schema as Record<string, ConfigSchema>).map(([name, value]) => ({
+    return Object.entries(normalizeConfigZodSchema(schema)).map(([name, value]) => ({
         name,
-        schema: value,
+        schema: value as ConfigSchema,
     }));
 }
 

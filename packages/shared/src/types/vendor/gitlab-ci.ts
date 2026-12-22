@@ -232,7 +232,6 @@ export interface GitLabCi {
         timeout?: string;
         '!reference'?: Array<string>;
     };
-    /** @default ['build', 'test', 'deploy'] */
     stages?: Array<string | Array<string>>;
     include?:
         | unknown

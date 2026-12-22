@@ -1,8 +1,67 @@
 # Changelog
 
-## 3.3.0 (December 2026)
+## 3.4.1 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Config
+- Exclude function schemas from env variables ([#35a5b13](https://github.com/deltabox-studio/toolchain/commit/35a5b13) by [T0chi](https://github.com/T0chi))
+- Preserve wrapper metadata when collecting Zod schemas ([#5f58201](https://github.com/deltabox-studio/toolchain/commit/5f58201) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<details>
+<summary>Chores</summary>
+
+#### Config
+- Regenerate config artifacts ([#6320a8d](https://github.com/deltabox-studio/toolchain/commit/6320a8d) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.4.0 (December 2026)
+
+<details>
+<summary>New features</summary>
+
+#### Config
+- Add configurable markdown documentation templates ([#a05aac3](https://github.com/deltabox-studio/toolchain/commit/a05aac3) by [T0chi](https://github.com/T0chi))
+- Support additional schema formats, remote inputs and typed engines ([#c543525](https://github.com/deltabox-studio/toolchain/commit/c543525) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Config
+- Apply flatten option and tighten type inference ([#afb42d8](https://github.com/deltabox-studio/toolchain/commit/afb42d8) by [T0chi](https://github.com/T0chi))
+- Harden markdown generation and CLI docs ([#bbc2245](https://github.com/deltabox-studio/toolchain/commit/bbc2245) by [T0chi](https://github.com/T0chi))
+- Harden schema conversion, remote refs and async inputs ([#d1d8998](https://github.com/deltabox-studio/toolchain/commit/d1d8998) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<details>
+<summary>Documentation</summary>
+
+#### Config
+- Document markdown template metadata and demos ([#0cb207e](https://github.com/deltabox-studio/toolchain/commit/0cb207e) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<details>
+<summary>Tests</summary>
+
+#### Config
+- Add edge-case regression coverage ([#dc92a4e](https://github.com/deltabox-studio/toolchain/commit/dc92a4e) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+## 3.3.0 (December 2026)
 
 <details>
 <summary>New features</summary>
@@ -11,9 +70,6 @@
 - Add build and command overrides ([#1b2b038](https://github.com/deltabox-studio/toolchain/commit/1b2b038) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.2.2 (December 2026)
 

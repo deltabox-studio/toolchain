@@ -6,7 +6,16 @@ import { collectDefinitions, DEFAULT_ENV_PREFIX, pathOf } from '../collect.js';
 import type { ConfigDef, ConfigSchema, GenerateEnvFileOptions } from '../types/index.js';
 
 /** Kinds that cannot be expressed as a single env value. */
-const COMPLEX_KINDS = new Set(['object', 'record', 'map', 'set', 'tuple', 'unknown', 'any']);
+const COMPLEX_KINDS = new Set([
+    'object',
+    'record',
+    'map',
+    'set',
+    'tuple',
+    'function',
+    'unknown',
+    'any',
+]);
 
 /** The env name for a definition: its explicit name or the path convention. */
 export function envNameOf(def: ConfigDef, envPrefix: string): string {

@@ -42,7 +42,7 @@ export type ProjectType = 'monorepo-root' | 'monorepo-workspace' | 'project';
 
 export interface ToolchainProjectConfig {
     /** The project kind (detected when omitted). */
-    type?: ProjectType;
+    type?: 'monorepo-root' | 'monorepo-workspace' | 'project';
     /**
      * Regenerate this section's managed files during `dbx sync`. When false, existing files are left
      * untouched and are neither written nor drift-checked.
@@ -94,18 +94,48 @@ export interface ToolchainProjectConfig {
 
 export interface ToolchainCiConfig {
     /** The CI checks workflow (`ci.yml`), including command overrides. */
-    ci?: CiWorkflowSetting;
+    ci?:
+        | boolean
+        | string
+        | GitHubWorkflowSetting
+        | GitLabWorkflowSetting
+        | AzureWorkflowSetting
+        | CiWorkflowOptions;
     /**
      * The changelog/version workflow (`changelog.yml`) plus the changelog pipeline config (versioning,
      * VS Code settings, commitlint).
      */
-    changelog?: ChangelogWorkflowSetting;
+    changelog?:
+        | boolean
+        | string
+        | GitHubWorkflowSetting
+        | GitLabWorkflowSetting
+        | AzureWorkflowSetting
+        | CiChangelogConfig;
     /** The release workflow (`release.yml`), including prerelease marking. */
-    release?: ReleaseWorkflowSetting;
+    release?:
+        | boolean
+        | string
+        | GitHubWorkflowSetting
+        | GitLabWorkflowSetting
+        | AzureWorkflowSetting
+        | ReleaseWorkflowOptions;
     /** The issue-title workflow (`issues.yml`), including title rules. */
-    issues?: IssuesWorkflowSetting;
+    issues?:
+        | boolean
+        | string
+        | GitHubWorkflowSetting
+        | GitLabWorkflowSetting
+        | AzureWorkflowSetting
+        | IssuesWorkflowOptions;
     /** The toolchain sync workflow (`sync.yml`). */
-    sync?: WorkflowSetting;
+    sync?:
+        | boolean
+        | string
+        | GitHubWorkflowSetting
+        | GitLabWorkflowSetting
+        | AzureWorkflowSetting
+        | WorkflowOptions;
     /**
      * Dependabot version-update automation (`.github/dependabot.yml`).
      *
@@ -600,17 +630,17 @@ export interface CiChangelogConfig {
     /** Branches the generated workflows target. */
     branches?: ChangelogBranchesConfig;
     /** Automatic version bumping on changelog generation. */
-    versioning?: ChangelogVersioning;
+    versioning?: boolean | ChangelogVersioningConfig;
     /**
      * Opt-in text inserted at the start of the new changelog entry, globally or for matching targets
      * (workspaces/root).
      */
-    intro?: ChangelogTextSetting;
+    intro?: ChangelogTextEntry | Array<ChangelogTextEntry>;
     /**
      * Opt-in text appended to the new changelog entry, globally or for matching targets
      * (workspaces/root).
      */
-    outro?: ChangelogTextSetting;
+    outro?: ChangelogTextEntry | Array<ChangelogTextEntry>;
     /**
      * Write the Conventional-Commits VS Code settings.
      *
@@ -690,8 +720,10 @@ export interface ChangelogVersioningConfig {
     /**
      * `uniform` bumps the root and every workspace to one shared version; `root-only` bumps the root
      * only; `individual` bumps each changed workspace independently.
+     *
+     * @default 'uniform'
      */
-    target?: ChangelogVersioningTarget;
+    target?: 'uniform' | 'root-only' | 'individual';
     /**
      * Glob patterns selecting the workspaces to version (relative to the root). Defaults to the root
      * `package.json` `workspaces` field; when there is none the root `package.json` is used on its
@@ -801,7 +833,17 @@ export interface ChangelogTargetedBump {
      *
      * @required
      */
-    options: ChangelogBumpRule;
+    options:
+        | boolean
+        | string
+        | ChangelogBumpRuleMatch
+        | ((ctx: ChangelogBumpRuleCallbackContext) => boolean | 'major' | 'minor' | 'patch')
+        | Array<
+              | boolean
+              | string
+              | ChangelogBumpRuleMatch
+              | ((ctx: ChangelogBumpRuleCallbackContext) => boolean | 'major' | 'minor' | 'patch')
+          >;
 }
 
 export type ChangelogBumpRule =
@@ -850,9 +892,8 @@ export interface ChangelogTargetedAllowOverBump {
      * Apply a bump once per matching change instead of once per run.
      *
      * @default false
-     * @required
      */
-    options: boolean;
+    options?: boolean;
 }
 
 export interface ChangelogTargetedSkip {
@@ -875,7 +916,17 @@ export interface ChangelogTargetedSkip {
      *
      * @required
      */
-    options: ChangelogSkipSetting;
+    options:
+        | false
+        | string
+        | { pattern?: string; match?: string }
+        | ((ctx: ChangelogSkipContext) => boolean)
+        | Array<
+              | false
+              | string
+              | { pattern?: string; match?: string }
+              | ((ctx: ChangelogSkipContext) => boolean)
+          >;
 }
 
 export type ChangelogSkipSetting =
@@ -979,7 +1030,22 @@ export interface ChangelogCommitFormatConfig {
      * Wrap changelog sections/text in markdown `<details>` collapsibles. `true` enables descriptions,
      * release notes, breaking changes and type sections; use an object or `false` to opt out.
      */
-    details?: ChangelogDetailsConfig;
+    details?:
+        | boolean
+        | {
+              enabled?: boolean;
+              lifecycle?: 'after' | 'before';
+              minCommits?: number;
+              descriptions?: boolean | ChangelogDetailsOptions;
+              body?: boolean | ChangelogDetailsOptions;
+              releaseNotes?: boolean | ChangelogDetailsOptions;
+              intro?: boolean | ChangelogDetailsOptions;
+              outro?: boolean | ChangelogDetailsOptions;
+              footer?: boolean | ChangelogDetailsOptions;
+              breaking?: boolean | ChangelogDetailsOptions;
+              types?: boolean | ChangelogDetailsOptions | Array<string>;
+              custom?: ChangelogDetailsCustom | Array<ChangelogDetailsCustom>;
+          };
 }
 
 export interface ChangelogTargetedProvider {
@@ -1729,17 +1795,17 @@ export interface ChangelogConfig {
     /** Commitlint config; set `false` to disable the Conventional-Commits pipeline. */
     commitlint?: boolean | ChangelogCommitlintConfig;
     /** Automatic version bumping on changelog generation. */
-    versioning?: ChangelogVersioning;
+    versioning?: boolean | ChangelogVersioningConfig;
     /**
      * Opt-in text inserted at the start of the new changelog entry, globally or for matching targets
      * (workspaces/root).
      */
-    intro?: ChangelogTextSetting;
+    intro?: ChangelogTextEntry | Array<ChangelogTextEntry>;
     /**
      * Opt-in text appended to the new changelog entry, globally or for matching targets
      * (workspaces/root).
      */
-    outro?: ChangelogTextSetting;
+    outro?: ChangelogTextEntry | Array<ChangelogTextEntry>;
     /**
      * Write the Conventional-Commits VS Code settings.
      *
@@ -2129,7 +2195,7 @@ export interface ToolchainTemplateSource {
      *
      * @required
      */
-    type: ToolchainTemplateSourceType;
+    type: 'builtin' | 'local' | 'npm' | 'git' | 'vite-plus' | 'remote';
     /**
      * A builtin id, local dir, npm scope, git URL or Vite+ id.
      *
@@ -2143,7 +2209,7 @@ export interface ToolchainTemplateSource {
     /** Description override. */
     description?: string;
     /** What the template produces. */
-    kind?: ToolchainTemplateKind;
+    kind?: 'project' | 'workspace' | 'application' | 'folder' | 'tooling' | 'pipeline';
     /** Git branch/tag/commit. */
     ref?: string;
     /** Custom npm registry URL (default: the project package manager registry). */
@@ -2405,7 +2471,7 @@ export interface ToolchainConfigSections {
      * Enable/disable the toolchain. The shorthand is workspace-scoped; the object form is reserved for
      * APIs and the VS Code extension.
      */
-    enabled?: ToolchainEnabledConfig;
+    enabled?: boolean | { disabled?: boolean; scope: 'global' | 'workspace' };
     /** Project metadata: canonical `package.json` fields and template tokens (inherited by workspaces). */
     project?: ToolchainProjectConfig;
     /** GitHub Actions workflows to generate (CI, release, issues, changelog, sync). */

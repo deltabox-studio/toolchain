@@ -1,6 +1,6 @@
 {
     "name": "@deltabox/toolchain-config",
-    "version": "3.3.0",
+    "version": "3.4.1",
     "private": true,
     "description": "Zod- and env-backed configuration engine: parse environment variables, walk schemas, resolve typed config and generate .env, types, markdown, JSON and CLI output.",
     "author": "Victor Sango <victor@dbx.studio>",
@@ -16,6 +16,7 @@
     ],
     "dependencies": {
         "@deltabox/toolchain-shared": "workspace:*",
+        "js-yaml": "^4.1.0",
         "lodash": "catalog:",
         "tsx": "catalog:",
         "type-fest": "catalog:",
@@ -28,7 +29,6 @@
         "@types/node": "catalog:",
         "ajv": "^8.20.0",
         "fastify": "catalog:",
-        "js-yaml": "^4.1.0",
         "typescript": "catalog:",
         "vite-plus": "catalog:"
     },

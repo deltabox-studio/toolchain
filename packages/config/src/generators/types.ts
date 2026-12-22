@@ -303,7 +303,7 @@ function renderConfigTypes(
     }
 
     const tagged = withJsDocTags(schema, options);
-    const { base, groups, hasBase } = splitBaseSchema(tagged, options.baseGroup);
+    const { base, groups, hasBase } = splitBaseSchema(tagged, options.baseGroup, options.flatten);
     const groupKeys = Object.keys((groups.properties ?? {}) as Record<string, unknown>);
 
     // Without a base group the full schema becomes the main interface directly.

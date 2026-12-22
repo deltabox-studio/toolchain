@@ -12,14 +12,14 @@ import type { Schema } from 'untyped';
 
 import {
     flattenBaseSchema,
-    isSchemaType,
     isZodSchema,
-    metaOf,
     normalizeBaseGroups,
+    normalizeConfigZodSchema,
     normalizeJsonSchemaMetadata,
     toJsonSchemaSafe,
 } from '../schema.js';
 import type {
+    ConfigEngineFlatten,
     ConfigGroup,
     ConfigSchema,
     ConfigSchemaInput,
@@ -54,7 +54,9 @@ function inlineJsonRefs(
             } catch {
                 // Keep the raw name.
             }
-            const target = defs[name];
+            const target = Object.prototype.hasOwnProperty.call(defs, name)
+                ? defs[name]
+                : undefined;
             if (target && !seen.has(name)) {
                 // A schema with a `meta({ id })` is emitted as a root `$ref`
                 // plus a `$defs` table. Drop that document-level metadata too,
@@ -93,15 +95,80 @@ function resolveLocalRef(node: JsonNode | undefined, defs: Record<string, JsonNo
     if (!node) return {};
     const ref = typeof node.$ref === 'string' ? node.$ref : undefined;
     if (!ref?.startsWith('#/$defs/')) return node;
-    return defs[ref.slice('#/$defs/'.length)] ?? node;
+    const name = ref.slice('#/$defs/'.length);
+    return Object.prototype.hasOwnProperty.call(defs, name) ? (defs[name] ?? node) : node;
+}
+
+function jsonFlattenDepthOf(flatten: ConfigEngineFlatten | undefined): number {
+    if (flatten === undefined || flatten === false) return 0;
+    if (flatten === true) return 1;
+    if (typeof flatten !== 'object') return 0;
+    const value = 'level' in flatten ? flatten.level : flatten.maxDepth;
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 1) return 0;
+    return Math.floor(value);
+}
+
+/** Hoist every top-level object group property of a JSON Schema node once. */
+function flattenJsonGroupsOnce(node: JsonNode, defs: Record<string, JsonNode>): JsonNode {
+    const properties = node.properties;
+    if (!isJsonNode(properties)) return node;
+    const hoisted: JsonNode = {};
+    const rest: JsonNode = {};
+    const parents: Array<{ name: string; base: JsonNode }> = [];
+    for (const [name, raw] of Object.entries(properties)) {
+        const base = resolveLocalRef(raw as JsonNode, defs);
+        if (isJsonNode(base) && base.type === 'object' && isJsonNode(base.properties)) {
+            parents.push({ name, base });
+        } else {
+            rest[name] = raw;
+        }
+    }
+    if (parents.length === 0) return node;
+    for (const { base } of parents) {
+        Object.assign(hoisted, base.properties);
+    }
+    const parentNames = new Set(parents.map(parent => parent.name));
+    const rootRequired = Array.isArray(node.required)
+        ? node.required.map(entry => String(entry))
+        : [];
+    const requiredNames = rootRequired.filter(name => !parentNames.has(name));
+    for (const { name, base } of parents) {
+        if (!rootRequired.includes(name) || !Array.isArray(base.required)) continue;
+        for (const entry of base.required) requiredNames.push(String(entry));
+    }
+    const { required: _required, ...restNode } = node;
+    const out: JsonNode = {
+        ...restNode,
+        properties: { ...hoisted, ...rest },
+    };
+    if (requiredNames.length > 0) out.required = [...new Set(requiredNames)];
+    return out;
+}
+
+/** Flatten all top-level JSON Schema object groups by N levels. */
+export function flattenJsonSchemaGroups(
+    node: JsonNode,
+    defs: Record<string, JsonNode> = {},
+    flatten: ConfigEngineFlatten | undefined
+): JsonNode {
+    let current = node;
+    const depth = jsonFlattenDepthOf(flatten);
+    for (let level = 0; level < depth; level += 1) {
+        const next = flattenJsonGroupsOnce(current, defs);
+        if (next === current) break;
+        current = next;
+    }
+    return current;
 }
 
 /** The JSON Schema equivalent of {@link flattenBaseSchema}. */
 export function flattenBaseJsonSchema(
     node: JsonNode,
     baseGroup?: ConfigGroup,
-    defs: Record<string, JsonNode> = {}
+    defs: Record<string, JsonNode> = {},
+    flatten?: ConfigEngineFlatten
 ): JsonNode {
+    if (flatten) return flattenJsonSchemaGroups(node, defs, flatten);
     const properties = node.properties;
     if (!isJsonNode(properties)) return node;
     const names = normalizeBaseGroups(baseGroup);
@@ -174,11 +241,13 @@ function cloneJsonNode(value: unknown): unknown {
 function toJsonScope(
     value: ConfigSchemaInput,
     baseGroup: ConfigGroup | undefined,
-    preserveDefs: boolean
+    preserveDefs: boolean,
+    flatten?: ConfigEngineFlatten
 ): { node: JsonNode; defs: Record<string, JsonNode> } {
     if (isZodSchema(value)) {
         const json = toJsonSchemaSafe(value, {
             unrepresentable: 'any',
+            io: 'output',
         }) as JsonNode;
         const defs = isJsonNode(json.$defs) ? (json.$defs as Record<string, JsonNode>) : {};
         if (preserveDefs) {
@@ -191,23 +260,28 @@ function toJsonScope(
                 typeof rest.$ref === 'string' && rest.$ref.startsWith('#/$defs/')
                     ? rest.$ref.slice('#/$defs/'.length)
                     : undefined;
-            if (refName && defs[refName]) {
-                defs[refName] = flattenBaseJsonSchema(defs[refName], baseGroup, defs);
+            if (refName && Object.prototype.hasOwnProperty.call(defs, refName) && defs[refName]) {
+                defs[refName] = flattenBaseJsonSchema(defs[refName], baseGroup, defs, flatten);
             }
             return {
-                node: flattenBaseJsonSchema(rest as JsonNode, baseGroup, defs),
+                node: flattenBaseJsonSchema(rest as JsonNode, baseGroup, defs, flatten),
                 defs,
             };
         }
         const inlined = inlineJsonRefs(json, defs);
         return {
-            node: flattenBaseJsonSchema(isJsonNode(inlined) ? inlined : {}, baseGroup),
+            node: flattenBaseJsonSchema(
+                isJsonNode(inlined) ? inlined : {},
+                baseGroup,
+                defs,
+                flatten
+            ),
             defs: {},
         };
     }
     const schema = cloneJsonNode(value) as unknown as Schema;
     return {
-        node: flattenBaseSchema(schema, baseGroup) as unknown as JsonNode,
+        node: flattenBaseSchema(schema, baseGroup, flatten) as unknown as JsonNode,
         defs: {},
     };
 }
@@ -216,18 +290,7 @@ function toJsonScope(
 function jsonSchemaScopes(
     schema: ConfigSchema
 ): Record<string, ConfigSchemaInput | ConfigSchemaInput[]> {
-    if (Array.isArray(schema)) {
-        const first = schema[0];
-        const firstSchema =
-            schema.length === 1 && (isZodSchema(first) || isSchemaType(first))
-                ? metaOf(first)?.id
-                : undefined;
-        return { [firstSchema ?? 'config']: schema };
-    }
-    if (isZodSchema(schema) || isSchemaType(schema)) {
-        return { [metaOf(schema)?.id ?? 'config']: schema };
-    }
-    return schema as Record<string, ConfigSchemaInput | ConfigSchemaInput[]>;
+    return normalizeConfigZodSchema(schema) as Record<string, ConfigSchemaInput>;
 }
 
 /**
@@ -244,6 +307,7 @@ export async function generateConfigJsonSchema(
     options: GenerateJsonSchemaOptions = {}
 ): Promise<Record<string, unknown>> {
     const baseGroup = options.baseGroup;
+    const flatten = options.flatten;
     const scopes = jsonSchemaScopes(schema);
     const properties: Record<string, unknown> = {};
     const defs: Record<string, JsonNode> = {};
@@ -252,17 +316,21 @@ export async function generateConfigJsonSchema(
     for (const [scope, value] of Object.entries(scopes)) {
         const lowered = Array.isArray(value)
             ? (() => {
-                  const items = value.map(item => toJsonScope(item, baseGroup, preserveDefs));
+                  const items = value.map(item =>
+                      toJsonScope(item, baseGroup, preserveDefs, flatten)
+                  );
                   return {
                       node: mergeJsonSchemas(items.map(item => item.node)),
                       defs: Object.assign({}, ...items.map(item => item.defs)),
                   };
               })()
-            : toJsonScope(value, baseGroup, preserveDefs);
+            : toJsonScope(value, baseGroup, preserveDefs, flatten);
         const node = lowered.node;
         if (preserveDefs) {
             for (const [name, definition] of Object.entries(lowered.defs)) {
-                const existing = defs[name];
+                const existing = Object.prototype.hasOwnProperty.call(defs, name)
+                    ? defs[name]
+                    : undefined;
                 if (existing && JSON.stringify(existing) !== JSON.stringify(definition)) {
                     throw new Error(
                         `duplicate $defs id "${name}" across scopes "${defScopes[name]}" and "${scope}".`

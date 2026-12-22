@@ -116,7 +116,12 @@ export function parseConfig(
         ...(envSource ? { envSource } : {}),
         ...(argv ? { argv } : {}),
     };
-    return resolveConfig(parser as never, merged as never, overrides) as unknown;
+    const run = resolveConfig as unknown as (
+        schema: unknown,
+        options: unknown,
+        overrides?: unknown
+    ) => unknown;
+    return run(parser, merged, overrides);
 }
 
 /** Synchronous alias of {@link parseConfig}. */

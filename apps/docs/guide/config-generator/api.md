@@ -19,8 +19,13 @@ import {
 
 ## Schemas
 
-A schema is a Zod schema, a resolved untyped schema, or a plain value. Plain
-objects and primitives are supported through their defaults.
+A schema is a Zod schema, a resolved untyped schema, a JSON Schema, an OpenAPI
+3.x+ Schema Object or document (3.0, 3.1, 3.2, ...), a GraphQL SDL schema
+(`graphqlSchema(sdl)`), or a plain value. Plain objects and primitives are
+supported through their defaults. All inputs are normalized internally into Zod
+schemas with local `$defs`/`$ref` definitions. JSON Schema and OpenAPI nodes
+accept the same config metadata keys directly or with an `x-` prefix; GraphQL
+fields use `@dbx(...)` directives and descriptions.
 
 ```ts
 import { z } from 'zod';
@@ -69,6 +74,101 @@ const engine = createConfigEngine({ schema: scopes, baseGroup: ['base', 'server'
 The `baseGroup` option accepts a string or an array of strings. Each named group
 is hoisted into the generated `...Base` interface (types) and the flattened
 markdown/JSON Schema shape. Multiple groups are merged in declaration order.
+
+## Schema conversion
+
+Conversion helpers live on the same `@deltabox/toolchain/config` export:
+
+```ts
+import {
+    createSchemaConverter,
+    convertSchema,
+    jsonSchema,
+    openApiDocument,
+    openApiSchema,
+    jsonSchemaToZod,
+    openApiToJsonSchema,
+    openApiToZod,
+    jsonSchemaToOpenApi,
+    zodToOpenApi,
+    zodToJsonSchemaDocument,
+    untypedToZod,
+    plainToZod,
+} from '@deltabox/toolchain/config';
+
+createSchemaConverter(input).toZod(); // also .toJsonSchema(), .toOpenApi(), .toUntyped()
+convertSchema(input, 'openapi-3.2', { document: true, name: 'Config' });
+jsonSchemaToOpenApi(input, { version: '3.2', document: true, name: 'Config' });
+graphqlSchema('input Config { port: Int = 3000 }');
+resolveSchemaRefs(schema, { externalRefs: 'resolve', baseUrl, fetch });
+```
+
+See [Describe a scope](/guide/config-generator/describe-a-scope#conversion-helpers)
+for the full overview and options.
+
+## Remote inputs
+
+Remote schema inputs are loaded asynchronously with format detection/fallbacks
+(JSON, JSONC, YAML, optional TOML) and security guards (HTTPS-only by default,
+private-host blocking, host allowlists, validated redirects, timeout, byte and
+parse-depth/node limits).
+
+```ts
+import {
+    createConfigEngineAsync,
+    remoteSchema,
+    parseSchemaText,
+    parseSchemaContent,
+    loadRemoteSchemaInput,
+    fetchRemoteSchemaInput,
+    parseRemoteSchemaInput,
+} from '@deltabox/toolchain/config';
+
+const rawSchema = await fetchRemoteSchemaInput('https://example.com/openapi.yaml');
+const loaded = await loadRemoteSchemaInput(remoteSchema('https://example.com/schema.yaml'), {
+    allowedHosts: ['example.com'],
+    maxBytes: 2 * 1024 * 1024,
+    timeoutMs: 10_000,
+});
+const engine = await createConfigEngineAsync({
+    schema: remoteSchema('https://example.com/openapi.yaml'),
+    types: { outputDir: 'types' },
+});
+const parsed = engine.parse({});
+const yaml = parseSchemaText('type: object', { format: 'yaml' });
+```
+
+See [Remote inputs](/guide/config-generator/describe-a-scope#remote-inputs) for
+all format fallbacks and security options. The same helpers are re-exported
+from `@deltabox/toolchain/config/cli` and
+`@deltabox/toolchain/config/generators`.
+
+## Typed engine initialization
+
+`createConfigEngine(options)` binds a schema, optionally runs initialization
+typegen with the config type generator options (`types`), and exposes typed
+`parse`/`parseEnv`/`parseCli` helpers plus `typeFiles`/`typePaths`.
+
+```ts
+import { createConfigEngine, jsonSchema } from '@deltabox/toolchain/config';
+
+const engine = createConfigEngine({
+    schema: jsonSchema({
+        type: 'object',
+        properties: { port: { type: 'integer', default: 3000 } },
+        additionalProperties: false,
+    }),
+    types: { outputDir: 'types' },
+});
+
+const parsed = engine.parse();
+engine.typeFiles;
+engine.typePaths;
+```
+
+Literal JSON Schema/OpenAPI inputs infer their config type statically; pass the
+generated type as the second generic (eg. `createConfigEngine<typeof schema, ServerConfig>({ ... })`)
+for runtime-only schemas.
 
 ## Engine
 

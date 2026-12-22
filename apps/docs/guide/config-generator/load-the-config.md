@@ -51,7 +51,8 @@ const server = parseEnvConfig(serverConfig, process.env, { envPrefix: 'MYAPP_' }
 // { port: 8080, host: '0.0.0.0' }
 ```
 
-The same works for untyped and plain/primitive schemas:
+The same works for untyped, JSON Schema, OpenAPI 3.x+, and plain/primitive
+schemas:
 
 ```ts
 const untyped = {

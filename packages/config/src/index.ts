@@ -7,14 +7,17 @@
  * prefix and a set of scopes, so the same engine serves any project.
  */
 
+export * from './async.js';
 export * from './collect.js';
 export * from './config-json.js';
+export * from './convert/index.js';
 export * from './engine.js';
 export * from './env.js';
 export * from './errors.js';
 export * from './generators/index.js';
 export * from './loader/index.js';
 export * from './parser.js';
+export * from './remote.js';
 export * from './cli/index.js';
 export * from './root.js';
 export * from './schema.js';

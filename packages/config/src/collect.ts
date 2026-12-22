@@ -14,9 +14,10 @@ import type { ZodType } from 'zod';
 import { getLogger } from '@deltabox/toolchain/shared/node';
 import { deepMerge } from '@deltabox/toolchain/shared/utils';
 
+import { isScopedSchemaMap } from './convert/index.js';
 import { envVarNameOf, parseEnvTree, readEnvPath } from './env.js';
 import { ConfigParseError } from './errors.js';
-import { isSchemaType, isZodSchema, metaOf, normalizeConfigSchema } from './schema.js';
+import { isZodSchema, metaOf, normalizeConfigZodSchema } from './schema.js';
 import type {
     CollectErrorOptions,
     CollectFilter,
@@ -80,9 +81,57 @@ function normalizeJsonType(type: unknown): ConfigValueType | undefined {
     return undefined;
 }
 
+interface ZodInternalDef {
+    type?: string;
+    innerType?: ZodType;
+    getter?: () => ZodType;
+}
+
+function zodDefOf(schema: ZodType): ZodInternalDef | undefined {
+    return (schema as unknown as { _zod?: { def?: ZodInternalDef } })._zod?.def;
+}
+
+/** Unwrap optional/default/nullable/lazy wrappers for schema walking. */
+function unwrapZodForWalk(schema: ZodType): ZodType {
+    let current = schema;
+    const seen = new Set<unknown>();
+    for (let depth = 0; depth < 64; depth += 1) {
+        if (seen.has(current)) return current;
+        seen.add(current);
+        const def = zodDefOf(current);
+        if (!def) return current;
+        if (def.type === 'lazy' && typeof def.getter === 'function') {
+            try {
+                current = def.getter();
+                continue;
+            } catch {
+                return current;
+            }
+        }
+        if (
+            [
+                'optional',
+                'nullable',
+                'default',
+                'prefault',
+                'readonly',
+                'catch',
+                'nonoptional',
+            ].includes(def.type ?? '') &&
+            def.innerType
+        ) {
+            current = def.innerType;
+            continue;
+        }
+        return current;
+    }
+    return current;
+}
+
 function schemaChildren(schema: ZodType | Schema): Record<string, ZodType | Schema> | undefined {
     if (isZodSchema(schema)) {
-        return (schema as ZodType & { shape?: Record<string, ZodType> }).shape;
+        const resolved = unwrapZodForWalk(schema);
+        return (resolved as ZodType & { shape?: Record<string, ZodType> }).shape;
     }
     return (schema as Schema).properties as Record<string, Schema> | undefined;
 }
@@ -91,10 +140,21 @@ function schemaType(schema: ZodType | Schema): ConfigValueType | undefined {
     if (isZodSchema(schema)) {
         try {
             const json = schema.toJSONSchema() as { type?: unknown };
-            return normalizeJsonType(json.type);
+            const normalized = normalizeJsonType(json.type);
+            if (normalized) return normalized;
         } catch {
-            return undefined;
+            // Fall through to the unwrapped schema.
         }
+        const resolved = unwrapZodForWalk(schema);
+        if (resolved !== schema) {
+            try {
+                const json = resolved.toJSONSchema() as { type?: unknown };
+                return normalizeJsonType(json.type);
+            } catch {
+                return undefined;
+            }
+        }
+        return undefined;
     }
     return normalizeJsonType((schema as Schema).type);
 }
@@ -103,10 +163,21 @@ function arrayItemType(schema: ZodType | Schema): ConfigValueType | undefined {
     if (isZodSchema(schema)) {
         try {
             const json = schema.toJSONSchema() as { items?: { type?: unknown } };
-            return normalizeJsonType(json.items?.type);
+            const normalized = normalizeJsonType(json.items?.type);
+            if (normalized) return normalized;
         } catch {
-            return undefined;
+            // Fall through to the unwrapped schema.
         }
+        const resolved = unwrapZodForWalk(schema);
+        if (resolved !== schema) {
+            try {
+                const json = resolved.toJSONSchema() as { items?: { type?: unknown } };
+                return normalizeJsonType(json.items?.type);
+            } catch {
+                return undefined;
+            }
+        }
+        return undefined;
     }
     const items = (schema as Schema).items as { type?: unknown } | undefined;
     return normalizeJsonType(items?.type);
@@ -136,11 +207,20 @@ function zodKind(schema: ZodType, seen = new Set<unknown>()): ConfigValueKind | 
     const def = (schema as unknown as { _zod?: { def?: Record<string, unknown> } })._zod?.def;
     const type = typeof def?.type === 'string' ? def.type : undefined;
     if (!type) return undefined;
+    if (type === 'any') return 'unknown';
     if (type in KIND_PLURAL || type === 'undefined' || type === 'null') {
         return type as ConfigValueKind;
     }
     if (type === 'nan') return 'number';
     if (type === 'template_literal') return 'string';
+    if (type === 'lazy' && def?.getter) {
+        try {
+            const resolved = (def.getter as () => ZodType)();
+            return zodKind(resolved, seen);
+        } catch {
+            return undefined;
+        }
+    }
     const inner = def?.innerType ?? def?.in ?? def?.out;
     return inner && isZodSchema(inner) ? zodKind(inner, seen) : (type as ConfigValueKind);
 }
@@ -316,7 +396,7 @@ export function collectDefinitions(
     const envPrefix = options.envPrefix === null ? '' : (options.envPrefix ?? DEFAULT_ENV_PREFIX);
     const include = isPathFilter(options.include) ? options.include : undefined;
     const exclude = isPathFilter(options.exclude) ? options.exclude : undefined;
-    const scopes = normalizeConfigSchema(schema);
+    const scopes = normalizeConfigZodSchema(schema);
     const out: ConfigDef[] = [];
     for (const [scopeName, scopeSchema] of Object.entries(scopes)) {
         const before = out.length;
@@ -366,7 +446,7 @@ interface ScopedDef {
 }
 
 function isScopedSchema(schema: ConfigSchema): boolean {
-    return !Array.isArray(schema) && !isZodSchema(schema) && !isSchemaType(schema);
+    return isScopedSchemaMap(schema);
 }
 
 function scopeFilter(
@@ -672,67 +752,50 @@ function issuesFromResult(
     }));
 }
 
-/**
- * Validate an array of schema parts (a scope split across files) and merge the
- * parsed results. Zod strips the keys another part owns, so validating only the
- * first part used to drop them.
- */
-function validateMembers(
-    members: ZodType[],
-    input: unknown,
-    prefix: string
-): { data: Record<string, unknown>; issues: ValidationIssue[] } {
-    let data: Record<string, unknown> = {};
-    const issues: ValidationIssue[] = [];
-    for (const member of members) {
-        const result = member.safeParse(input);
-        if (result.success) {
-            data = deepMerge(data, result.data as Record<string, unknown>) as Record<
-                string,
-                unknown
-            >;
-        } else {
-            issues.push(...issuesFromResult(result, prefix));
-        }
-    }
-    return { data, issues };
-}
-
-/** Validate a resolved config through `schema.safeParse()`. */
+/** Validate a resolved config through its canonical Zod schema(s). */
 function validateSchema(
     schema: ConfigSchema,
     config: Record<string, unknown>,
     options?: CollectOptions
 ): { data: Record<string, unknown>; issues: ValidationIssue[] } {
-    if (Array.isArray(schema)) {
-        const members = (schema as unknown[]).filter(isZodSchema);
-        return validateMembers(members, config, '');
-    }
-    if (isZodSchema(schema)) {
-        const result = schema.safeParse(config);
+    if (!isScopedSchema(schema)) {
+        const scopes = Object.values(normalizeConfigZodSchema(schema));
+        const root = scopes[0];
+        if (!root) return { data: config, issues: [] };
+        const result = root.safeParse(config);
         if (result.success) {
             return { data: result.data as Record<string, unknown>, issues: [] };
         }
         return { data: config, issues: issuesFromResult(result, '') };
     }
-    if (!isScopedSchema(schema)) return { data: config, issues: [] };
     const data: Record<string, unknown> = { ...config };
     const issues: ValidationIssue[] = [];
     const filtered = isPathFilter(options?.include) || isPathFilter(options?.exclude);
-    for (const [scope, value] of Object.entries(schema as Record<string, ConfigSchema>)) {
+    const scopes = normalizeConfigZodSchema(schema);
+    for (const [scope, value] of Object.entries(scopes)) {
         if (config[scope] === undefined && filtered) continue;
-        if (Array.isArray(value)) {
-            const members = (value as unknown[]).filter(isZodSchema);
-            if (members.length === 0) continue;
-            const result = validateMembers(members, config[scope] ?? {}, scope);
-            if (result.issues.length === 0) data[scope] = result.data;
-            else issues.push(...result.issues);
-            continue;
+        const rawScopeValue = config[scope];
+        const hasObjectShape =
+            (value as unknown as { shape?: Record<string, unknown> }).shape !== undefined;
+        // A primitive scope is collected under a synthetic `config` leaf; unwrap
+        // it for validation and keep the collected shape in the result.
+        const wrappedPrimitive =
+            !hasObjectShape &&
+            isPlainRecord(rawScopeValue) &&
+            Object.keys(rawScopeValue).length === 1 &&
+            'config' in rawScopeValue;
+        const result = value.safeParse(
+            wrappedPrimitive
+                ? (rawScopeValue as Record<string, unknown>).config
+                : (rawScopeValue ?? {})
+        );
+        if (result.success) {
+            data[scope] = wrappedPrimitive
+                ? { ...(rawScopeValue as Record<string, unknown>), config: result.data }
+                : result.data;
+        } else {
+            issues.push(...issuesFromResult(result, scope));
         }
-        if (!isZodSchema(value)) continue;
-        const result = value.safeParse(config[scope] ?? {});
-        if (result.success) data[scope] = result.data;
-        else issues.push(...issuesFromResult(result, scope));
     }
     return { data, issues };
 }
@@ -907,7 +970,7 @@ export function resolveConfig<
             config = validated.data;
         }
     }
-    return config as ResolvedConfig<P, O, Options>;
+    return config as unknown as ResolvedConfig<P, O, Options>;
 }
 
 /**

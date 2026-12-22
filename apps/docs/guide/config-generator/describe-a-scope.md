@@ -1,11 +1,15 @@
 # Describe a scope
 
 Each top-level key is a **scope**; its value is a Zod schema, an untyped
-(JSON-Schema-shaped) schema, a plain object, a primitive, or an array of schema
+(JSON-Schema-shaped) schema, a JSON Schema, an OpenAPI 3.x+ schema or document
+(3.0, 3.1, 3.2 and later), a plain object, a primitive, or an array of schema
 parts. A single schema (not keyed by scope) is treated as one `config` scope.
 
 - [Zod](#zod)
 - [Untyped](#untyped)
+- [JSON Schema](#json-schema)
+- [OpenAPI](#openapi)
+- [Conversion helpers](#conversion-helpers)
 - [Plain objects](#plain-objects)
 - [Primitives](#primitives)
 - [Arrays](#arrays)
@@ -136,6 +140,440 @@ Untyped leaves support the same `ConfigMeta` keys as Zod leaves (`envName`,
 `description`, `required`, `secret`, `cliFlag`, ...), plus `type`, `properties`,
 `required`, `default`, `items`, `enum`, `anyOf`/`oneOf` and `$ref`/`$defs`.
 
+## JSON Schema
+
+JSON Schema documents (Draft 2020-12, plus Draft-07/04 constructs) can be used
+directly as a schema input. Every input is normalized internally into named Zod
+schemas with local `$defs`/`$ref` definitions, then validated and generated
+like a Zod schema.
+
+```ts
+export const serverConfig = {
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    type: 'object',
+    properties: {
+        base: {
+            type: 'object',
+            properties: {
+                port: {
+                    type: 'integer',
+                    minimum: 1,
+                    default: 3000,
+                    description: 'HTTP port',
+                    envName: 'MYAPP_PORT',
+                },
+            },
+            additionalProperties: false,
+        },
+    },
+    $defs: {
+        Mode: { type: 'string', enum: ['dev', 'prod'] },
+    },
+};
+```
+
+Validation keywords (`minimum`, `pattern`, `enum`, `required`, `anyOf`,
+`allOf`, `oneOf`, `not`, `if`/`then`/`else`, `$defs`/`$ref`, ...) are enforced
+through the converted Zod schema. Objects without `additionalProperties: false`
+allow extra keys; explicit `additionalProperties: false` produces closed objects.
+
+### Config metadata
+
+JSON Schema nodes accept every [`ConfigMeta`](#meta) key directly
+(`envName`, `description`, `secret`, `cliFlag`, `cli`, ...) or with an `x-`
+prefix (`x-envName`, `x-secret`, `x-cliFlag`, ...). Metadata on `$defs` entries
+and on `$ref` siblings is preserved:
+
+```json
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": ["port"],
+    "additionalProperties": false,
+    "properties": {
+        "port": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 3000,
+            "description": "HTTP port",
+            "envName": "MYAPP_PORT",
+            "x-cliFlag": "--port",
+            "examples": [3000, 8080]
+        },
+        "token": {
+            "type": "string",
+            "required": true,
+            "secret": true,
+            "x-envName": "MYAPP_TOKEN"
+        },
+        "mode": {
+            "$ref": "#/$defs/Mode",
+            "description": "Runtime mode"
+        }
+    },
+    "$defs": {
+        "Mode": {
+            "type": "string",
+            "enum": ["dev", "prod"],
+            "deprecated": "Use NODE_ENV instead"
+        }
+    }
+}
+```
+
+- Object `required: ["port"]` controls property validation and generated type
+  requiredness; leaf `required: true` (or `x-required: true`) marks the config
+  variable as required for env/CLI handling.
+- `default` is the runtime default; `defaultValue` is explicit config metadata
+  when the resolved default differs.
+- `examples` (or `example`) becomes the docs `example` metadata.
+- `deprecated: "Message"` becomes `deprecated: true` plus
+  `deprecationMessage: "Message"`.
+
+Use an explicit wrapper when an object is ambiguous or when you want to force
+the format:
+
+```ts
+import { jsonSchema } from '@deltabox/toolchain/config';
+
+const schema = jsonSchema({ type: 'object', properties: {/* ... */} });
+```
+
+## OpenAPI
+
+OpenAPI **3.x+** Schema Objects and full OpenAPI documents are supported:
+3.0, 3.1, 3.2 and later 3.x versions (and newer major versions). OpenAPI 3.0
+constructs (`nullable`, boolean `exclusiveMinimum`/`exclusiveMaximum`, singular
+`example`, `#/components/schemas/...` refs) are converted to the canonical JSON
+Schema form automatically. OpenAPI 3.1, 3.2+ Schema Objects use the JSON Schema
+2020-12 dialect and are read as-is. A document with a single
+`components.schemas` entry is selected automatically. For multiple entries,
+select one with `openApiDocument(doc, { schema: 'Server' })` (or `openApi.schema`
+options on the converter helpers).
+
+```ts
+import { openApiDocument } from '@deltabox/toolchain/config';
+
+const engine = createConfigEngine({
+    schema: {
+        server: openApiDocument(openApiJson, { schema: 'ServerConfig' }),
+    },
+});
+```
+
+The full OpenAPI document shape (`paths`, `info`, ...) is accepted; only the
+selected `components.schemas` definition (and its local references) is used.
+Swagger/OpenAPI 2.0 inputs are rejected with a conversion error. External
+`$ref`s are not fetched; bundle them locally first.
+
+### Config metadata
+
+OpenAPI Schema Objects accept the same [`ConfigMeta`](#meta) keys, either
+directly or as `x-` vendor extensions (`x-envName`, `x-secret`, `x-cliFlag`,
+...). Metadata on component schemas and `$ref` siblings is preserved. For
+OpenAPI 3.0, `nullable`, `example` and boolean exclusive bounds are normalized
+to standard JSON Schema before validation and generation:
+
+```json
+{
+    "openapi": "3.2.0",
+    "info": { "title": "My API", "version": "1.0.0" },
+    "paths": {},
+    "components": {
+        "schemas": {
+            "ServerConfig": {
+                "type": "object",
+                "required": ["port"],
+                "additionalProperties": false,
+                "properties": {
+                    "port": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "default": 3000,
+                        "description": "HTTP port",
+                        "x-envName": "MYAPP_PORT",
+                        "x-cliFlag": "--port",
+                        "example": 3000
+                    },
+                    "token": {
+                        "type": "string",
+                        "required": true,
+                        "x-secret": true,
+                        "x-envName": "MYAPP_TOKEN"
+                    },
+                    "mode": {
+                        "$ref": "#/components/schemas/Mode",
+                        "description": "Runtime mode"
+                    }
+                }
+            },
+            "Mode": {
+                "type": "string",
+                "enum": ["dev", "prod"],
+                "deprecated": "Use NODE_ENV instead"
+            }
+        }
+    }
+}
+```
+
+OpenAPI-specific annotations: `title`, `readOnly` and `writeOnly` are
+preserved; `discriminator`, `xml` and `externalDocs` are stripped during
+normalization; `$schema`, `$id`, `$comment` and `jsonSchemaDialect` are
+managed/stripped. `deprecated`, `examples`/`example`, `default` and
+`required` work the same as in JSON Schema inputs.
+
+When writing OpenAPI output, set `version` to `'3.0'`, `'3.1'`, `'3.2'`,
+`'3.2.0'`, `'4.0'`, etc. `3.0` emits the OpenAPI 3.0 dialect (default document
+version `3.0.3`); `3.1`+ emits the JSON Schema 2020-12 dialect (`3.1` defaults
+to `3.1.0`, `3.2` to `3.2.0`).
+
+## GraphQL
+
+GraphQL SDL strings are supported via the `graphqlSchema(sdl, options?)` wrapper
+(remote `.graphql`/`.gql` files are wrapped automatically). The root type
+defaults to `Config`, then `Query`, then a single object/input type; override
+with `graphql: { type: 'MyInput' }`. Custom scalars map via
+`graphql: { scalars: { DateTime: { type: 'string', format: 'date-time' } } }`.
+
+```ts
+import { graphqlSchema } from '@deltabox/toolchain/config';
+
+const schema = graphqlSchema(
+    [
+        'scalar DateTime',
+        '"Server configuration"',
+        'input Config {',
+        '  "HTTP port"',
+        '  port: Int! = 3000 @dbx(envName: "APP_PORT", cliFlag: "--port")',
+        '  host: String = "localhost" @dbx(envName: "APP_HOST")',
+        '  mode: Mode = dev',
+        '  token: String! @dbx(secret: true, envName: "APP_TOKEN")',
+        '}',
+        'enum Mode { dev prod }',
+    ].join('\n'),
+    { graphql: { type: 'Config' } }
+);
+```
+
+Descriptions, non-null (`!` → required), list types, default values, enums,
+interfaces, unions, recursive object types and `@deprecated(reason: "…")` are
+preserved. Config metadata is attached with `@dbx(...)` (or `@config(...)`)
+directives using the same config meta keys and object/list literals, e.g.
+`@dbx(envName: "APP_PORT", secret: true, docs: { template: "fetch-docs" })`.
+
+## Remote inputs
+
+Remote schema inputs can be fetched from HTTP(S) URLs. Synchronous config
+initialization (`createConfigEngine`, `createSchemaConverter`, `parseConfig`,
+...) rejects remote inputs with a clear `REMOTE_INPUT_REQUIRES_ASYNC` error; use
+the async wrappers instead:
+
+```ts
+import { createConfigEngineAsync, remoteSchema } from '@deltabox/toolchain/config';
+
+const engine = await createConfigEngineAsync({
+    // URL string, URL object, or remoteSchema() descriptor with options.
+    schema: remoteSchema('https://example.com/openapi.yaml', {
+        headers: { authorization: `Bearer ${token}` },
+        timeoutMs: 10_000,
+        allowedHosts: ['example.com', '*.example.com'],
+    }),
+    // Init-time typegen runs after the remote schema is loaded.
+    types: { outputDir: 'types' },
+    envPrefix: 'MYAPP_',
+});
+
+engine.remote; // { url, finalUrl, format, contentType, bytes, redirects, status, ... }
+const parsed = engine.parse({});
+```
+
+`createSchemaConverterAsync` returns a converter for remote inputs. Remote
+options can also be passed via the top-level `remote`/`refs` options on
+`createConfigEngineAsync`.
+
+### Formats and fallbacks
+
+`parseSchemaText` / `parseSchemaContent` / `loadRemoteSchemaInput` parse:
+
+- JSON (`.json`, `application/json`, `+json` media types)
+- YAML (`.yaml`/`.yml`, `application/yaml`/`text/yaml`, `+yaml` media types)
+- JSONC (`.jsonc`, comments + trailing commas)
+- TOML (`.toml`, `application/toml`) when an optional TOML parser
+  (`smol-toml`, `@iarna/toml` or `toml`) is installed
+- GraphQL SDL (`.graphql`/`.gql`, `application/graphql`) — wrapped as a
+  GraphQL schema input automatically
+
+In auto mode, hints from `Content-Type`, URL/file extension, and content
+sniffing are tried first, then the fallback list (default:
+`['json', 'jsonc', 'yaml', 'toml']`). Override with `format` (strict single
+format) or `formats` (fallback order). Parse failures throw a `SchemaParseError`
+with the attempted formats and messages.
+
+### External `$ref` resolution
+
+By default external `$ref`s throw `UNSUPPORTED_EXTERNAL_REF`. Set
+`externalRefs: 'resolve'` on `remote`/`refs` options (or use
+`resolveSchemaRefs(input, options)`); `externalRefs: 'ignore'` drops the
+constraint. Resolution runs through the same remote security guards, format
+fallbacks and limits, bundles targets into local `$defs`/`#/$defs/...`, and
+handles relative/chained/recursive refs.
+
+```ts
+const engine = await createConfigEngineAsync({
+    schema: remoteSchema('https://example.com/api/openapi.yaml'),
+    remote: {
+        fetch,
+        allowedHosts: ['example.com'],
+        externalRefs: 'resolve',
+        maxRefDepth: 10,
+        maxRefs: 100,
+    },
+});
+const parsed = engine.parse();
+
+// Resolve a local schema against a base URL/path (or with a custom resolver):
+const resolved = await resolveSchemaRefs(localSchema, {
+    baseUrl: 'https://example.com/api/config.yaml',
+    fetch,
+    allowedHosts: ['example.com'],
+    resolveRef: (ref, context) => ({ type: 'string' }), // optional custom resolver
+});
+```
+
+Options: `externalRefs`, `resolveRef(ref, context)`, `maxRefDepth` (default 10),
+`maxRefs` (default 100), `baseUrl`. Local file refs are disabled by default;
+opt in with `allowFileRefs: true` and optionally restrict directories with
+`allowedFileRoots` (defaults to the base URL file directory). Ref resolution
+uses `allowedProtocols`, private-host blocking, `allowedHosts`, `timeoutMs`,
+`maxBytes` etc. for every fetched external document. Relative refs without a
+`baseUrl` fail with `EXTERNAL_REF_BASE_URL_REQUIRED`; limits produce
+`EXTERNAL_REF_DEPTH_EXCEEDED`/`EXTERNAL_REF_LIMIT_EXCEEDED`.
+
+### Safety guards and options
+
+Remote loading defaults to safe network behavior:
+
+- HTTPS only (`allowedProtocols: ['https:']`); set `allowHttp: true` for local
+  development
+- Private, loopback, link-local and local/metadata hosts blocked
+  (`allowPrivateHosts: false` by default; opt in explicitly if needed)
+- Optional `allowedHosts` allowlist (exact hosts or `*.example.com` wildcards,
+  or a predicate) and custom `validateUrl`
+- URLs with embedded credentials are rejected; request headers are validated
+  against CR/LF injection
+- Redirects are followed manually with `maxRedirects` (default 5), each target
+  is re-validated, and `followRedirects: false` rejects redirects
+- `timeoutMs` (default 15s), caller `signal`, `maxBytes` (default 5 MiB,
+  enforced on Content-Length and streamed bodies), `maxDepth` (default 100),
+  `maxNodes` (default 200,000) and circular-reference detection
+- Parsed values are sanitized to strip `__proto__`, `constructor` and
+  `prototype` keys
+- External `$ref`s are still not fetched/resolved; bundle them locally first
+
+Public remote parsing helpers are exported from the root config API and the
+`./cli` and `./generators` entry points: `parseSchemaText`,
+`parseSchemaContent`, `loadRemoteSchemaInput`, `fetchRemoteSchemaInput`,
+`parseRemoteSchemaInput`, `remoteSchema`, `isRemoteSchemaInput`,
+`stripJsonComments`, `resolveSchemaRefs`, `parseGraphQLSchema` and
+`graphqlToJsonSchema`.
+
+## Conversion helpers
+
+The conversion helpers are available to consumers as well as the config engine.
+Every helper normalizes to a Zod schema with named local `$defs`/`$ref` when
+needed.
+
+```ts
+import {
+    convertSchema,
+    createSchemaConverter,
+    jsonSchemaToZod,
+    openApiToJsonSchema,
+    openApiToZod,
+    jsonSchemaToOpenApi,
+    zodToOpenApi,
+    untypedToZod,
+    plainToZod,
+} from '@deltabox/toolchain/config';
+
+const zodSchema = jsonSchemaToZod(jsonSchemaDoc);
+const zodFromOpenApi = openApiToZod(openApiDoc, { openApi: { schema: 'Server' } });
+const jsonSchemaDoc = openApiToJsonSchema(openApiDoc, { openApi: { schema: 'Server' } });
+const openApi31 = jsonSchemaToOpenApi(jsonSchemaDoc, {
+    version: '3.1',
+    document: true,
+    name: 'Server',
+});
+const openApi32 = jsonSchemaToOpenApi(jsonSchemaDoc, {
+    version: '3.2',
+    document: true,
+    name: 'Server',
+});
+const openApi30 = zodToOpenApi(zodSchema, { version: '3.0', document: true });
+
+const converter = createSchemaConverter(untypedSchema);
+converter.format; // 'untyped'
+converter.toZod();
+converter.toJsonSchema();
+converter.toOpenApi({ version: '3.1', document: true });
+converter.toUntyped();
+
+// Generic target dispatch.
+const result = convertSchema(input, 'json-schema');
+const openApi = convertSchema(input, 'openapi-3.2', { document: true });
+// targets: 'zod' | 'untyped' | 'json-schema' | 'openapi-<version>' (3.0, 3.1, 3.2, ...)
+```
+
+Format wrappers: `jsonSchema(value)`, `untypedSchema(value)`, `plainSchema(value)`,
+`openApiSchema(value, { version })` and `openApiDocument(document, { schema })`.
+All helpers accept `from` to force a source format and `onUnsupported`
+(`'throw'` default, `'warn'` or `'ignore'`) for JSON Schema keywords that cannot
+be represented exactly. Unsupported/unsafe inputs raise a
+`SchemaConversionError` with a code, path and keyword.
+
+### Typed engine and static type safety
+
+TypeScript infers config types from literal JSON Schema/OpenAPI inputs and
+from the format wrappers (enum literals, required arrays, nullable types,
+`$ref`/`$defs`, objects, arrays and primitives). `createConfigEngine` exposes
+typed `parse`, `parseEnv` and `parseCli` helpers plus initialization typegen
+and returns `typeFiles`/`typePaths`:
+
+```ts
+import { createConfigEngine, openApiDocument } from '@deltabox/toolchain/config';
+
+const engine = createConfigEngine({
+    schema: openApiDocument(openApiJson, { schema: 'ServerConfig' }),
+    // Init-time typegen uses the config type generator options (see GenerateTypesOptions).
+    types: {
+        outputDir: 'types',
+        header: '// generated by dbx',
+        interfaceNames: { config: 'ServerConfig' },
+    },
+});
+
+engine.typeFiles; // generated type files keyed by scope
+engine.typePaths; // absolute paths written by initialization typegen
+engine.parse(); // typed config (inferred for literal schemas)
+engine.parseEnv(process.env);
+engine.parseCli(process.argv.slice(2));
+```
+
+When the schema is runtime-only, import the generated interface and pass it as
+the explicit config type via the second generic:
+
+```ts
+import type { ServerConfig } from './types/config';
+
+const engine = createConfigEngine<typeof schemaInput, ServerConfig>({
+    schema: schemaInput,
+    types: { outputDir: 'types' },
+});
+
+const parsed: ServerConfig = engine.parse();
+```
+
 ## Plain objects
 
 A plain object uses its values as defaults. The generator infers the leaf types:
@@ -235,12 +673,22 @@ you want all top-level keys flattened instead of selecting groups.
 
 ## Meta
 
-**Only Zod and Untyped can define metadata.**
+**Zod, Untyped, JSON Schema and OpenAPI schemas can define metadata.**
 
-[Plain objects](#plain-objects), [primitives](#primitives) and [arrays](#arrays) therefore
-does **not** support metadata because they're too simplistic.
+[Plain objects](#plain-objects), [primitives](#primitives) and [arrays](#arrays)
+do **not** support metadata because they are too simplistic.
 
-> Use Zod or Untyped (JSON-Schema-shaped) schemas to add metadata to config options.
+- Zod: `.meta({ ... })` / `.describe()`
+- Untyped and JSON Schema: metadata keys on schema nodes, directly or `x-`
+  prefixed (see [JSON Schema config metadata](#config-metadata))
+- OpenAPI 3.x+ Schema Objects: metadata keys direct or `x-` vendor extensions
+  (see [OpenAPI config metadata](#config-metadata-1))
+- GraphQL SDL: descriptions plus `@dbx(...)`/`@config(...)` directives (see
+  [GraphQL](#graphql)); `@deprecated(reason: "…")` is mapped automatically
+
+> Use Zod, Untyped, JSON Schema or OpenAPI schemas to add metadata to config
+> options. JSON formats accept JSON-serializable metadata; function-valued CLI
+> options such as `cli.parse` remain available on Zod/untyped JS schemas only.
 
 ### Description
 
@@ -346,7 +794,10 @@ keep or suppress an annotation:
 - `includeAlpha`
 - `includeBeta`
 
-Markdown and type output shows env/CLI equivalents by default.
+Markdown and type output shows env/CLI equivalents by default. See
+[Markdown docs meta](/guide/config-generator/markdown-docs) for preparing
+general config meta and template-specific `docs` metadata for the markdown
+templates.
 
 Disable them with `includeEnv: false` or `includeCli: false` in the [config engine](/guide/config-generator/create-the-engine)'s generator options:
 
