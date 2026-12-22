@@ -160,12 +160,21 @@ export function toJsonSchemaSafe(
     return z.toJSONSchema(schema, params) as JsonSchemaNode;
 }
 
+function zodMetaOf(schema: ZodType, seen: Set<object>): ConfigMeta | undefined {
+    if (seen.has(schema as unknown as object)) return undefined;
+    seen.add(schema as unknown as object);
+    const raw = (schema as ZodType & { meta?: () => unknown }).meta?.();
+    const own = raw && typeof raw === 'object' ? (raw as ConfigMeta) : undefined;
+    const def = (schema as unknown as { _zod?: { def?: { innerType?: unknown } } })._zod?.def;
+    const inner = def?.innerType;
+    const innerMeta = inner && isZodSchema(inner) ? zodMetaOf(inner as ZodType, seen) : undefined;
+    if (!own && !innerMeta) return undefined;
+    return { ...innerMeta, ...own } as ConfigMeta;
+}
+
 /** Read the config metadata attached to a Zod leaf or an untyped schema node. */
 export function metaOf(schema: ZodType | Schema): ConfigMeta | undefined {
-    if (isZodSchema(schema)) {
-        const meta = (schema as ZodType & { meta?: () => unknown }).meta?.();
-        return meta && typeof meta === 'object' ? (meta as ConfigMeta) : undefined;
-    }
+    if (isZodSchema(schema)) return zodMetaOf(schema, new Set());
     return configMetaOfNode(schema) as ConfigMeta | undefined;
 }
 
@@ -442,7 +451,7 @@ function nodeMeta(
     let secret = node.secret ?? resolved?.secret;
     let isPublic = node.public ?? resolved?.public;
     let scope = node.scope ?? resolved?.scope;
-    let tsType = node.tsType ?? resolved?.tsType;
+    const tsType = node.tsType ?? resolved?.tsType;
     let docs = node.docs ?? resolved?.docs;
     const variants = [
         ...(Array.isArray(node.anyOf) ? node.anyOf : []),
@@ -477,7 +486,6 @@ function nodeMeta(
         secret ??= variant.secret ?? variantResolved?.secret;
         isPublic ??= variant.public ?? variantResolved?.public;
         scope ??= variant.scope ?? variantResolved?.scope;
-        tsType ??= variant.tsType ?? variantResolved?.tsType;
         docs ??= variant.docs ?? variantResolved?.docs;
     }
     return {

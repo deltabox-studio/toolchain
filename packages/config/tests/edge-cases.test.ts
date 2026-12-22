@@ -9,6 +9,7 @@ import { renderConfigSectionsMarkdown } from '../src/generators/markdown-config-
 import { formatTypeListWithLinks } from '../src/generators/markdown-links.js';
 import { formatTypeWithLinks, linkifyCodeTokens } from '../src/generators/markdown-links.js';
 import {
+    collectDefinitions,
     createConfigEngine,
     createConfigEngineAsync,
     createSchemaConverter,
@@ -104,6 +105,17 @@ describe('schema conversion edge cases', () => {
             }).safeParse('abc').success
         ).toBe(true);
         expect(jsonSchemaToZod({ minLength: 2 }).safeParse('a').success).toBe(false);
+    });
+
+    it('inherits description and metadata through Zod wrapper schemas', () => {
+        const schema = z.object({
+            port: z.number().describe('HTTP port').optional(),
+            host: z.string().describe('Bind host').default('localhost'),
+        });
+        const defs = collectDefinitions(schema);
+        expect(defs.find(def => def.path === 'port')?.description).toBe('HTTP port');
+        expect(defs.find(def => def.path === 'host')?.description).toBe('Bind host');
+        expect(defs.find(def => def.path === 'host')?.default).toBe('localhost');
     });
 
     it('writes a JSON Schema node when document is false', () => {
