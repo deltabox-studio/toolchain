@@ -1,5 +1,9 @@
+import type { Schema } from 'untyped';
+
 import type { CollectOptions } from './collect.js';
+import type { ConfigDef } from './definition.js';
 import type { ConfigEngineOptions } from './engine.js';
+import type { ConfigDocsMeta, ConfigMeta } from './meta.js';
 
 /** `.env` file generation options. */
 export interface GenerateEnvFileOptions extends GenerateBaseOptions {
@@ -119,6 +123,13 @@ export interface RenderMarkdownOptions
     frontmatter?: boolean | string | ((ctx: RenderMarkdownFrontmatter) => string);
     /** Render every scope into one file instead of one file per scope. @default false */
     combined?: boolean;
+    /**
+     * Emit clickable links for referenced types, methods, options, params,
+     * commands and config fields. Set `false` for unlinked markdown (headings
+     * and row anchors are still emitted as link targets).
+     * @default true
+     */
+    linkReferences?: boolean;
     /** Show env var equivalents. @default true */
     includeEnv?: boolean;
     /** Show CLI flag equivalents. @default true */
@@ -163,12 +174,64 @@ export interface RenderMarkdownOptions
     includeBeta?: boolean;
 }
 
+/** Built-in config markdown templates. */
+export type BuiltInConfigMarkdownTemplate = 'config-docs' | 'fetch-docs' | 'code-docs' | 'cli-docs';
+
+/** One scope exposed to markdown templates. */
+export interface MarkdownTemplateScope {
+    name: string;
+    /** Resolved untyped schema for the scope. */
+    schema: Schema;
+    /** JSON Schema (draft 2020-12) for the scope. */
+    jsonSchema: Record<string, unknown>;
+    meta?: ConfigMeta;
+    docs?: ConfigDocsMeta;
+    definitions: ConfigDef[];
+}
+
+/** Context passed to custom/built-in markdown templates. */
+export interface MarkdownTemplateContext {
+    /** The selected template name. */
+    template: string;
+    /** Current scope name for per-scope files; undefined for combined output. */
+    scope?: string;
+    /** All scopes in the schema. */
+    scopes: MarkdownTemplateScope[];
+    /** All collected definitions across scopes. */
+    definitions: ConfigDef[];
+    /** Effective markdown generator options. */
+    options: GenerateMarkdownOptions;
+    /** Render configured frontmatter for a page title. */
+    renderFrontmatter(title: string): string;
+    /** Render the default `config-docs` output as a fallback/custom embedding. */
+    renderConfigDocs(): string;
+}
+
+/** A markdown template renderer. */
+export type MarkdownTemplateRenderer = (context: MarkdownTemplateContext) => string;
+
+/** A built-in template name, a registered template name, or a renderer function. */
+export type ConfigMarkdownTemplate =
+    | BuiltInConfigMarkdownTemplate
+    | MarkdownTemplateRenderer
+    | (string & {});
+
 /** Config markdown generation options. */
 export interface GenerateMarkdownOptions extends RenderMarkdownOptions {
     /** Document title. @default "Configuration" */
     title?: string;
     /** Index file name. @default "index.md" */
     indexFilename?: string;
+    /**
+     * Markdown template to render scope (or combined) pages with.
+     * Built-ins: `"config-docs"` (default), `"fetch-docs"`, `"code-docs"`,
+     * `"cli-docs"`.
+     * Also accepts a template function or a name from `templates`.
+     * A scope can override this with `meta.docs.template`.
+     */
+    template?: ConfigMarkdownTemplate;
+    /** Named custom templates resolvable from `template` or `meta.docs.template`. */
+    templates?: Record<string, MarkdownTemplateRenderer>;
 }
 
 /** A single generated markdown page. */
