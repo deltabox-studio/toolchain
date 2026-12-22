@@ -12,10 +12,9 @@ import type { Schema } from 'untyped';
 
 import {
     flattenBaseSchema,
-    isSchemaType,
     isZodSchema,
-    metaOf,
     normalizeBaseGroups,
+    normalizeConfigZodSchema,
     normalizeJsonSchemaMetadata,
     toJsonSchemaSafe,
 } from '../schema.js';
@@ -179,6 +178,7 @@ function toJsonScope(
     if (isZodSchema(value)) {
         const json = toJsonSchemaSafe(value, {
             unrepresentable: 'any',
+            io: 'output',
         }) as JsonNode;
         const defs = isJsonNode(json.$defs) ? (json.$defs as Record<string, JsonNode>) : {};
         if (preserveDefs) {
@@ -216,18 +216,7 @@ function toJsonScope(
 function jsonSchemaScopes(
     schema: ConfigSchema
 ): Record<string, ConfigSchemaInput | ConfigSchemaInput[]> {
-    if (Array.isArray(schema)) {
-        const first = schema[0];
-        const firstSchema =
-            schema.length === 1 && (isZodSchema(first) || isSchemaType(first))
-                ? metaOf(first)?.id
-                : undefined;
-        return { [firstSchema ?? 'config']: schema };
-    }
-    if (isZodSchema(schema) || isSchemaType(schema)) {
-        return { [metaOf(schema)?.id ?? 'config']: schema };
-    }
-    return schema as Record<string, ConfigSchemaInput | ConfigSchemaInput[]>;
+    return normalizeConfigZodSchema(schema) as Record<string, ConfigSchemaInput>;
 }
 
 /**

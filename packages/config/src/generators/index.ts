@@ -1,3 +1,5 @@
+export * from '../async.js';
+export * from '../remote.js';
 export * from './cli.js';
 export * from './cli-schema.js';
 export * from './commands.js';

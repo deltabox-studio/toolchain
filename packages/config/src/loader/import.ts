@@ -56,9 +56,8 @@ function yamlParser(mod: unknown): ((value: string) => unknown) | undefined {
     return undefined;
 }
 
-/** Parse a YAML file through an installed `yaml`/`js-yaml`. */
-export function parseYamlSync(file: string): unknown {
-    const source = fs.readFileSync(file, 'utf-8').replace(/^\uFEFF/, '');
+/** Parse YAML text through an installed `yaml`/`js-yaml`. */
+export function parseYamlSource(source: string, label = 'YAML config'): unknown {
     const require = createRequire(import.meta.url);
     for (const name of ['yaml', 'js-yaml']) {
         try {
@@ -69,8 +68,14 @@ export function parseYamlSync(file: string): unknown {
         }
     }
     throw new Error(
-        `Cannot parse YAML config ${file}; install \`yaml\` or \`js-yaml\` or pass a custom loader.`
+        `Cannot parse ${label}; install \`yaml\` or \`js-yaml\` or pass a custom loader.`
     );
+}
+
+/** Parse a YAML file through an installed `yaml`/`js-yaml`. */
+export function parseYamlSync(file: string): unknown {
+    const source = fs.readFileSync(file, 'utf-8').replace(/^\uFEFF/, '');
+    return parseYamlSource(source, `YAML config ${file}`);
 }
 
 /** Async variant of {@link parseYamlSync}. */

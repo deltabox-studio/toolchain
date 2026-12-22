@@ -11,6 +11,15 @@
 import type { Schema } from 'untyped';
 import { type ZodType, z } from 'zod';
 
+import {
+    canonicalJsonSchemaToZod,
+    configMetaOfNode,
+    isScopedSchemaMap,
+    isZodSchemaValue,
+    normalizeJsonSchemaNode,
+    plainSchema,
+    unwrapSchemaInput,
+} from './convert/index.js';
 import type {
     ConfigGroup,
     ConfigMeta,
@@ -20,6 +29,7 @@ import type {
     ConfigSchemaType,
     ConfigValueKind,
 } from './types/index.js';
+import type { SchemaConversionOptions } from './types/json-schema.js';
 
 /** A JSON Schema node produced by `z.toJSONSchema`. */
 interface JsonSchemaNode {
@@ -48,6 +58,7 @@ interface JsonSchemaNode {
     cli?: false | Record<string, unknown>;
     cliCommand?: false | Record<string, unknown>;
     envExpose?: boolean;
+    docs?: ConfigMeta['docs'];
     typeName?: string;
     id?: string;
     scope?: string;
@@ -76,7 +87,7 @@ const TS_TYPE_MAP: Record<string, string> = {
 
 /** Whether a value is a Zod schema. */
 export function isZodSchema(value: unknown): value is ZodType {
-    return typeof value === 'object' && value !== null && 'safeParse' in value;
+    return isZodSchemaValue(value);
 }
 
 /** Whether a value is a resolved untyped schema. */
@@ -85,36 +96,6 @@ export function isSchemaType(value: unknown): value is ConfigSchemaType {
     if (isZodSchema(value)) return false;
     return 'type' in value || 'properties' in value || 'tsType' in value || 'id' in value;
 }
-
-const CONFIG_META_KEYS: (keyof ConfigMeta)[] = [
-    'id',
-    'description',
-    'required',
-    'deprecated',
-    'deprecationMessage',
-    'example',
-    'since',
-    'see',
-    'remarks',
-    'experimental',
-    'alpha',
-    'beta',
-    'secret',
-    'scope',
-    'public',
-    'defaultValue',
-    'envName',
-    'env',
-    'envPath',
-    'path',
-    'typeName',
-    'cliFlag',
-    'cliFlagShort',
-    'cli',
-    'cliCommand',
-    'envExpose',
-    'tsType',
-];
 
 /** Whether a schema validates a function value. */
 export function isZodFunctionSchema(value: unknown): boolean {
@@ -167,6 +148,7 @@ export function toJsonSchemaSafe(
 ): JsonSchemaNode {
     const params = {
         target: 'draft-2020-12',
+        io: 'input',
         ...options,
         ...(options.unrepresentable
             ? { unrepresentable: options.unrepresentable }
@@ -181,67 +163,110 @@ export function metaOf(schema: ZodType | Schema): ConfigMeta | undefined {
         const meta = (schema as ZodType & { meta?: () => unknown }).meta?.();
         return meta && typeof meta === 'object' ? (meta as ConfigMeta) : undefined;
     }
-    const source = schema as Record<string, unknown>;
-    const meta: Record<string, unknown> = {};
-    for (const key of CONFIG_META_KEYS) {
-        if (key === 'id' && typeof source.id === 'string' && source.id.startsWith('#')) continue;
-        if (source[key] !== undefined) meta[key] = source[key];
+    return configMetaOfNode(schema) as ConfigMeta | undefined;
+}
+
+/** Convert any supported schema input into a canonical Zod schema. */
+export function toZodSchema(
+    schema: ConfigSchemaInput,
+    options: SchemaConversionOptions = {}
+): ZodType {
+    const unwrapped = unwrapSchemaInput(schema);
+    if (isZodSchema(unwrapped.value)) return unwrapped.value;
+    const value = unwrapped.value;
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+        if (Array.isArray(value)) {
+            return mergeZodSchemas(
+                value.map(part => toZodSchema(part as ConfigSchemaInput, options))
+            );
+        }
+        if (unwrapped.format && unwrapped.format !== 'plain') {
+            const canonical = normalizeJsonSchemaNode(schema, {
+                ...unwrapped.options,
+                ...options,
+            });
+            return canonicalJsonSchemaToZod(canonical, { ...unwrapped.options, ...options }).schema;
+        }
+        const canonical = normalizeJsonSchemaNode(plainSchema(value), {
+            ...unwrapped.options,
+            ...options,
+        });
+        return canonicalJsonSchemaToZod(canonical, { ...unwrapped.options, ...options }).schema;
     }
-    return Object.keys(meta).length > 0 ? (meta as ConfigMeta) : undefined;
+    const canonical = normalizeJsonSchemaNode(schema, {
+        ...unwrapped.options,
+        ...options,
+    });
+    return canonicalJsonSchemaToZod(canonical, { ...unwrapped.options, ...options }).schema;
+}
+
+function zodObjectShape(schema: ZodType): Record<string, ZodType> | undefined {
+    const shape = (schema as unknown as { shape?: Record<string, ZodType> }).shape;
+    return shape && typeof shape === 'object' ? shape : undefined;
+}
+
+function mergeZodSchemas(schemas: ZodType[]): ZodType {
+    if (schemas.length === 1) return schemas[0]!;
+    const shapes = schemas.map(zodObjectShape);
+    if (shapes.every((shape): shape is Record<string, ZodType> => shape !== undefined)) {
+        const merged: Record<string, ZodType> = {};
+        for (const shape of shapes) Object.assign(merged, shape);
+        return z.object(merged);
+    }
+    let merged = schemas[0]!;
+    for (let index = 1; index < schemas.length; index += 1) {
+        merged = z.intersection(merged, schemas[index]!);
+    }
+    return merged;
 }
 
 /**
- * Convert a Zod schema, a resolved untyped schema, a plain object or a
- * primitive value to the resolved untyped representation.
+ * Normalize any supported config schema input into a map of scope names to Zod
+ * schemas. JSON Schema, OpenAPI, untyped and plain inputs all become Zod.
+ */
+export function normalizeConfigZodSchema(
+    schema: ConfigSchema,
+    options: SchemaConversionOptions = {}
+): Record<string, ZodType> {
+    const unwrapped = unwrapSchemaInput(schema);
+    if (Array.isArray(unwrapped.value)) {
+        const merged = mergeZodSchemas(
+            unwrapped.value.map(part => toZodSchema(part as ConfigSchemaInput, options))
+        );
+        return { [metaOf(merged)?.id ?? 'config']: merged };
+    }
+    if (!isScopedSchemaMap(schema)) {
+        const resolved = toZodSchema(schema as ConfigSchemaInput, options);
+        return { [metaOf(resolved)?.id ?? 'config']: resolved };
+    }
+    const scopes: Record<string, ZodType> = {};
+    for (const [scope, value] of Object.entries(unwrapped.value as Record<string, ConfigSchema>)) {
+        const resolved = Array.isArray(value)
+            ? mergeZodSchemas(value.map(part => toZodSchema(part as ConfigSchemaInput, options)))
+            : toZodSchema(value as ConfigSchemaInput, options);
+        scopes[scope] = resolved;
+    }
+    return scopes;
+}
+
+/**
+ * Convert a Zod schema, a resolved untyped schema, a JSON Schema, an OpenAPI
+ * schema or a plain object/primitive to the resolved untyped representation.
  *
  * Plain values keep their value as the default (`{ port: 3000 }` -> a `port`
  * leaf with `type: 'number'` and `default: 3000`).
  */
 export function toSchemaType(schema: ConfigSchemaInput): ConfigSchemaType {
     if (isZodSchema(schema)) return zodToJsonSchema(schema) as ConfigSchemaType;
-    if (isSchemaType(schema)) return schema as ConfigSchemaType;
-    return resolveUntypedSchema(schema) as ConfigSchemaType;
-}
-
-/** Merge several root object schemas into one. */
-function mergeSchemas(schemas: ConfigSchemaType[]): ConfigSchemaType {
-    const properties: Record<string, Schema> = {};
-    const required = new Set<string>();
-    let base: ConfigSchemaType = { type: 'object', properties };
-    for (const schema of schemas) {
-        const source = schema as Record<string, unknown>;
-        if (source.properties) Object.assign(properties, source.properties);
-        if (Array.isArray(source.required)) for (const key of source.required) required.add(key);
-        if (schemas.length === 1) base = schema;
-    }
-    return {
-        ...base,
-        type: 'object',
-        properties,
-        ...(required.size > 0 ? { required: [...required] } : {}),
-    } as ConfigSchemaType;
+    return zodToJsonSchema(toZodSchema(schema)) as ConfigSchemaType;
 }
 
 /** Normalize any supported schema shape into scoped untyped schemas. */
 export function normalizeConfigSchema(schema: ConfigSchema): ConfigSchemaMap {
-    if (Array.isArray(schema)) {
-        const merged = mergeSchemas(schema.map(toSchemaType));
-        return { [metaOf(merged)?.id ?? 'config']: merged };
-    }
-    if (isZodSchema(schema) || isSchemaType(schema)) {
-        const resolved = toSchemaType(schema);
-        return { [metaOf(resolved)?.id ?? 'config']: resolved };
-    }
-    if (schema === null || typeof schema !== 'object') {
-        const resolved = toSchemaType(schema);
-        return { [metaOf(resolved)?.id ?? 'config']: resolved };
-    }
+    const zodScopes = normalizeConfigZodSchema(schema);
     const scopes: ConfigSchemaMap = {};
-    for (const [scope, value] of Object.entries(schema)) {
-        const resolved = Array.isArray(value)
-            ? mergeSchemas(value.map(toSchemaType))
-            : toSchemaType(value);
-        scopes[scope] = resolved;
+    for (const [scope, zodSchema] of Object.entries(zodScopes)) {
+        scopes[scope] = zodToJsonSchema(zodSchema) as ConfigSchemaType;
     }
     return scopes;
 }
@@ -360,6 +385,7 @@ interface NodeMeta {
     experimental?: boolean;
     alpha?: boolean;
     beta?: boolean;
+    docs?: ConfigMeta['docs'];
 }
 
 /** Resolve metadata from a node, its `$ref`, or its union members. */
@@ -391,6 +417,7 @@ function nodeMeta(
     let experimental = node.experimental ?? resolved?.experimental;
     let alpha = node.alpha ?? resolved?.alpha;
     let beta = node.beta ?? resolved?.beta;
+    let docs = node.docs ?? resolved?.docs;
     for (const variant of [...(node.anyOf ?? []), ...(node.oneOf ?? [])]) {
         const variantRef = variant.$ref?.split('/').pop();
         const variantResolved = variantRef ? defs[variantRef] : undefined;
@@ -416,6 +443,7 @@ function nodeMeta(
         experimental ??= variant.experimental ?? variantResolved?.experimental;
         alpha ??= variant.alpha ?? variantResolved?.alpha;
         beta ??= variant.beta ?? variantResolved?.beta;
+        docs ??= variant.docs ?? variantResolved?.docs;
     }
     return {
         ...(env !== undefined ? { env } : {}),
@@ -439,6 +467,7 @@ function nodeMeta(
         ...(experimental !== undefined ? { experimental } : {}),
         ...(alpha !== undefined ? { alpha } : {}),
         ...(beta !== undefined ? { beta } : {}),
+        ...(docs !== undefined ? { docs } : {}),
     };
 }
 
@@ -472,13 +501,25 @@ function jsonNodeToDefinition(
             };
             return expanded;
         }
+        if (resolved) {
+            // Non-object definitions (enums/unions/scalars) are expanded inline so
+            // generated types carry the actual union instead of a dangling type name.
+            const expanded = jsonNodeToDefinition(resolved, fieldRequired, defs) as Record<
+                string,
+                unknown
+            >;
+            expanded.$schema = {
+                ...(expanded.$schema as object | undefined),
+                ...(fieldRequired ? { tags: ['@required'] } : {}),
+                ...(description ? { description } : {}),
+                ...nodeMeta(node, defs),
+            };
+            return expanded;
+        }
         return {
             $schema: {
                 type: 'any',
-                tsType:
-                    typeof resolved?.tsType === 'string' && resolved.tsType.trim()
-                        ? resolved.tsType
-                        : name,
+                tsType: name,
                 ...(fieldRequired ? { tags: ['@required'] } : {}),
                 ...(description ? { description } : {}),
                 ...nodeMeta(node, defs),

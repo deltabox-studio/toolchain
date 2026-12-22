@@ -2,7 +2,293 @@ import type { CliArgument } from '@deltabox/toolchain/shared/types';
 
 import type { ConfigValueType } from './definition.js';
 
-export type ConfigMeta = ConfigBaseMeta & ConfigEnvMeta & ConfigTypeMeta & ConfigCliMeta;
+/** One code example rendered by the fetch-docs/code-docs markdown templates. */
+export interface ConfigDocsCodeExample {
+    /** Language id used for the code fence (curl/bash/js/ts/python/http/graphql/json...). */
+    language: string;
+    /** Optional tab label (defaults to the language). */
+    label?: string;
+    /** Code sample content. */
+    code: string;
+    /** Optional example title. */
+    title?: string;
+}
+
+/** A request parameter/field description for API-style markdown docs. */
+export interface ConfigDocsParam {
+    name: string;
+    /** Parameter location (path/query/header/cookie/body/graphql). */
+    in?: 'path' | 'query' | 'header' | 'body' | 'cookie' | 'graphql' | (string & {});
+    type?: string;
+    required?: boolean;
+    default?: unknown;
+    description?: string;
+    example?: unknown;
+}
+
+/** One response block for API-style markdown docs. */
+export interface ConfigDocsResponse {
+    status?: number | string;
+    code?: number | string;
+    description?: string;
+    headers?: Record<string, string>;
+    body?: unknown;
+    data?: unknown;
+    example?: unknown;
+    contentType?: string;
+}
+
+/** Authentication metadata for API-style markdown docs. */
+export interface ConfigDocsAuth {
+    type?: string;
+    scheme?: string;
+    header?: string;
+    in?: string;
+    name?: string;
+    env?: string;
+    description?: string;
+    bearer?: boolean;
+    value?: string;
+}
+
+/** Request metadata for API-style markdown docs. */
+export interface ConfigDocsRequest {
+    method?: string;
+    path?: string;
+    url?: string;
+    headers?: Record<string, string>;
+    query?: Record<string, unknown>;
+    params?: ConfigDocsParam[] | Record<string, unknown>;
+    body?: unknown;
+    data?: unknown;
+    example?: unknown;
+    contentType?: string;
+    graphql?: ConfigDocsGraphQL;
+}
+
+/** GraphQL operation metadata for API-style markdown docs. */
+export interface ConfigDocsGraphQL {
+    endpoint?: string;
+    url?: string;
+    query?: string;
+    operationName?: string;
+    variables?: Record<string, unknown>;
+    headers?: Record<string, string>;
+}
+
+/** One method/function documented by the code-docs (SDK) markdown template. */
+export interface ConfigDocsSdkMethod {
+    name: string;
+    description?: string;
+    signature?: string;
+    params?: ConfigDocsParam[] | Record<string, unknown>;
+    options?: ConfigDocsParam[] | Record<string, unknown>;
+    returns?: string;
+    returnType?: string;
+    returnDescription?: string;
+    throws?: string | string[];
+    since?: string;
+    deprecated?: string | boolean;
+    examples?: Record<string, string> | ConfigDocsCodeExample[];
+    codeExamples?: Record<string, string> | ConfigDocsCodeExample[];
+    [key: string]: unknown;
+}
+
+/** SDK metadata consumed by the code-docs markdown template. */
+export interface ConfigDocsSdkMeta {
+    /** SDK package name (eg. `@deltabox/toolchain`). */
+    package?: string;
+    /** Alias for `package`. */
+    name?: string;
+    /** Import line to render in the quick-start block. */
+    import?: string;
+    /** Module specifier used to build an import line from `exports`. */
+    importPath?: string;
+    description?: string;
+    /** Named exports shown in the generated import line when `import` is omitted. */
+    exports?: string[];
+    /** Documented SDK methods/functions. */
+    methods?: ConfigDocsSdkMethod[];
+    /** Alias for `methods`. */
+    functions?: ConfigDocsSdkMethod[];
+    /** Named types rendered in the SDK types section. */
+    types?: Record<string, string>;
+    /** Getting-started / quick-start code examples. */
+    examples?: Record<string, string> | ConfigDocsCodeExample[];
+    codeExamples?: Record<string, string> | ConfigDocsCodeExample[];
+    [key: string]: unknown;
+}
+
+/** One CLI option row documented by the cli-docs template. */
+export interface ConfigDocsCliOption {
+    /** Long flag (eg. `--check`) or declaration (`-c, --config <file>`). */
+    flag?: string;
+    /** Option name used as fallback when `flag` is omitted. */
+    name?: string;
+    /** Shorthand/alias flag (eg. `-c`). */
+    short?: string;
+    /** Value type label. */
+    type?: string;
+    required?: boolean;
+    default?: unknown;
+    description?: string;
+    example?: unknown;
+    choices?: readonly string[];
+    hidden?: boolean;
+    [key: string]: unknown;
+}
+
+/** One CLI positional argument documented by the cli-docs template. */
+export interface ConfigDocsCliArgument {
+    name: string;
+    type?: string;
+    required?: boolean;
+    default?: unknown;
+    description?: string;
+    example?: unknown;
+    [key: string]: unknown;
+}
+
+/** One full CLI/TUI example (shell command, script or transcript). */
+export interface ConfigDocsCliExample {
+    title?: string;
+    description?: string;
+    /** Code fence language. @default "bash" */
+    language?: string;
+    code: string;
+    [key: string]: unknown;
+}
+
+/** One CLI command section documented by the cli-docs template. */
+export interface ConfigDocsCliCommand {
+    /** Command name (may include subcommands, eg. `project init`). */
+    name: string;
+    /** Full usage line (eg. `dbx sync [options]`). */
+    usage?: string;
+    description?: string;
+    aliases?: readonly string[];
+    args?: readonly ConfigDocsCliArgument[];
+    options?: readonly ConfigDocsCliOption[];
+    examples?: readonly (ConfigDocsCliExample | string)[] | Record<string, string>;
+    [key: string]: unknown;
+}
+
+/** One TUI keybinding row. */
+export interface ConfigDocsTuiKeyBinding {
+    key: string;
+    action: string;
+    context?: string;
+    description?: string;
+    [key: string]: unknown;
+}
+
+/** One TUI pane/view description. */
+export interface ConfigDocsTuiView {
+    name: string;
+    description?: string;
+    keys?: readonly string[];
+    [key: string]: unknown;
+}
+
+/** Interactive CLI/TUI metadata for the cli-docs template. */
+export interface ConfigDocsTuiMeta {
+    command?: string;
+    description?: string;
+    launch?: string;
+    features?: readonly string[];
+    views?: readonly ConfigDocsTuiView[];
+    keys?: readonly ConfigDocsTuiKeyBinding[];
+    examples?: readonly (ConfigDocsCliExample | string)[] | Record<string, string>;
+    [key: string]: unknown;
+}
+
+/** CLI/TUI metadata for the cli-docs markdown template. */
+export interface ConfigDocsCliMeta {
+    /** Binary name. @default "dbx" */
+    bin?: string;
+    /** Alias for `bin`. */
+    command?: string;
+    version?: string;
+    description?: string;
+    usage?: string;
+    /** Install command(s) shown in the CLI metadata table. */
+    install?: string | readonly string[];
+    /** Full CLI usage examples, shown prominently in Quick Start/Examples. */
+    examples?: readonly (ConfigDocsCliExample | string)[] | Record<string, string>;
+    commands?: readonly ConfigDocsCliCommand[];
+    /** Extra global CLI options not derived from the config schema. */
+    options?: readonly ConfigDocsCliOption[];
+    tui?: ConfigDocsTuiMeta;
+    [key: string]: unknown;
+}
+
+/**
+ * Documentation metadata consumed by the built-in markdown templates
+ * (`config-docs`, `fetch-docs` for REST/GraphQL API pages, `code-docs` for SDK
+ * guides, `cli-docs` for CLI/TUI guides). Also available to custom templates.
+ *
+ * Every field is optional: templates infer titles, summaries, options, examples
+ * and CLI commands from the general config meta first, and use `docs` fields as
+ * fine-tuning overrides or to add template-specific sections.
+ */
+export interface ConfigDocsMeta {
+    /**
+     * Markdown template override for this scope. `fetch-docs` renders REST /
+     * GraphQL API pages; `code-docs` renders SDK guides with code examples.
+     */
+    template?: 'config-docs' | 'fetch-docs' | 'code-docs' | 'cli-docs' | (string & {});
+    title?: string;
+    summary?: string;
+    description?: string;
+    apiVersion?: string;
+    apiVersions?: string[];
+    auth?: ConfigDocsAuth | ConfigDocsAuth[] | string | string[];
+    method?: string;
+    path?: string;
+    url?: string;
+    endpoint?: string;
+    operationId?: string;
+    tags?: string[];
+    baseUrl?: string;
+    headers?: Record<string, string>;
+    query?: Record<string, unknown>;
+    params?: ConfigDocsParam[] | Record<string, unknown>;
+    body?: unknown;
+    data?: unknown;
+    request?: ConfigDocsRequest;
+    response?: ConfigDocsResponse;
+    responses?: ConfigDocsResponse[];
+    statusCodes?: Record<string, string> | Array<number | string | ConfigDocsResponse>;
+    examples?: Record<string, unknown>;
+    codeExamples?: Record<string, string> | ConfigDocsCodeExample[];
+    codeSamples?: Record<string, string> | ConfigDocsCodeExample[];
+    graphql?: ConfigDocsGraphQL;
+    sdk?: ConfigDocsSdkMeta;
+    cli?: ConfigDocsCliMeta;
+    /**
+     * Extra link targets for referenced types/options/methods/status codes or
+     * any inline-code token (`\`Name\`` -> URL/anchor).
+     */
+    links?: Record<string, string>;
+    /**
+     * Base URL of the config-docs reference (eg. `/config/template-demos/config-docs`)
+     * used to link configuration option rows to their `#option-<path>` anchors.
+     */
+    configDocsUrl?: string;
+    [key: string]: unknown;
+}
+
+export type ConfigMeta = ConfigBaseMeta &
+    ConfigEnvMeta &
+    ConfigTypeMeta &
+    ConfigCliMeta &
+    ConfigDocsMetaContainer;
+
+/** Container keeping the `docs` metadata key strongly typed on ConfigMeta. */
+export interface ConfigDocsMetaContainer {
+    /** Documentation-template metadata (fetch-docs/code-docs/custom templates). */
+    docs?: ConfigDocsMeta;
+}
 
 /**
  * The metadata attached to a Zod leaf via `.meta()` to describe the

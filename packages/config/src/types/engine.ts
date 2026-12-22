@@ -1,5 +1,7 @@
 import type { CliCommand } from '@deltabox/toolchain/shared/types';
 
+import type { EnvSource } from '../env.js';
+import type { LoadedRemoteSchemaInput } from '../remote-types.js';
 import type {
     CliOptionDef,
     ConfigCliOptionsResult,
@@ -7,6 +9,7 @@ import type {
     GenerateCliOptionsOptions,
     GenerateConfigCliOptions,
 } from './cli/index.js';
+import type { ParseConfigOptions } from './collect.js';
 import type { ConfigDef, ConfigGroup } from './definition.js';
 import type {
     BuildConfigJsonOptions,
@@ -20,6 +23,7 @@ import type {
     GenerateMarkdownOptions,
     GenerateTypesOptions,
 } from './generators.js';
+import type { InferConfig } from './infer.js';
 import type { ConfigScopeKeys } from './resolved.js';
 import type { ConfigSchema } from './schema.js';
 
@@ -65,6 +69,12 @@ export interface ConfigEngineOptions<TSchema extends ConfigSchema = ConfigSchema
      * `path` (eg. to handle dual `PREFIX_`/`VITE_` prefixes).
      */
     envPathOf?: (env: string) => string;
+    /**
+     * Codegen the config TypeScript types during engine initialization. Pass
+     * `true` for defaults, a {@link GenerateTypesOptions} object (including
+     * `outputDir`, `extension`, `header`, ...), or `false` to disable.
+     */
+    types?: GenerateTypesOptions | boolean;
 }
 
 /** The file keys `generateConfigEnv` returns for the given options. */
@@ -228,9 +238,18 @@ export interface ConfigEngineConfigJson {
 }
 
 /** A reusable config engine bound to a schema, env prefix and project root. */
-export interface ConfigEngine<TSchema extends ConfigSchema = ConfigSchema> {
+export interface ConfigEngine<
+    TSchema extends ConfigSchema = ConfigSchema,
+    TConfig = InferConfig<TSchema>,
+> {
     /** The schema every generator reads from. */
     readonly schema: TSchema;
+    /** Remote source metadata when created through `createConfigEngineAsync`. */
+    readonly remote?: LoadedRemoteSchemaInput;
+    /** Generated type files keyed by scope (empty when init typegen is off). */
+    readonly typeFiles: Record<string, string>;
+    /** Absolute paths written during initialization typegen. */
+    readonly typePaths: string[];
     /** The resolved env-var prefix. */
     readonly envPrefix: string;
     /** The resolved schema key(s) holding the flat base config fields. */
@@ -241,6 +260,15 @@ export interface ConfigEngine<TSchema extends ConfigSchema = ConfigSchema> {
     collect(): ConfigDef[];
     /** Collect the definitions marked `required`, optionally for one scope. */
     requiredVars(scope?: ConfigScopeKeys<TSchema>): ConfigDef[];
+    /** Parse env + CLI (+ overrides) into the typed config. */
+    parse<O extends Record<string, any> | null | undefined = undefined>(
+        overrides?: O,
+        options?: ParseConfigOptions
+    ): TConfig;
+    /** Parse env vars into the typed config. */
+    parseEnv(env?: EnvSource, options?: ParseConfigOptions): TConfig;
+    /** Parse CLI argv into the typed config. */
+    parseCli(argv?: string[], options?: ParseConfigOptions): TConfig;
     /** `.env` file and env typing generation. */
     env: ConfigEngineEnv;
     /** Config TypeScript interface generation. */

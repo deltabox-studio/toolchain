@@ -11,8 +11,8 @@
 import type { CliCommand, CliCommandContext, CliOption } from '@deltabox/toolchain/shared/types';
 import { deepMerge } from '@deltabox/toolchain/shared/utils';
 
+import { isScopedSchemaMap } from '../convert/index.js';
 import { parseConfig } from '../parser.js';
-import { isSchemaType, isZodSchema } from '../schema.js';
 import type {
     CliOptionDef,
     ConfigCliDiagnostic,
@@ -24,14 +24,8 @@ import { cliScopeSchemas, keepsCliPath, scopeMetaOf, walkScopeCliOptions } from 
 import { parseCliValue, toToolchainOptions } from './cli.js';
 
 /** Whether a value is a scoped schema map (as opposed to a single schema). */
-function isScopedSchemaMap(schema: ConfigSchema): boolean {
-    return (
-        schema !== null &&
-        typeof schema === 'object' &&
-        !Array.isArray(schema) &&
-        !isZodSchema(schema) &&
-        !isSchemaType(schema)
-    );
+function hasScopedSchemaMap(schema: ConfigSchema): boolean {
+    return isScopedSchemaMap(schema);
 }
 
 /** The commander key for a long flag (`--no-format` -> `format`). */
@@ -125,7 +119,7 @@ export function generateConfigProgram<
     }
 ): CliCommand<readonly CliOption[], TContext>[] {
     const scopes = cliScopeSchemas(schema);
-    const scoped = isScopedSchemaMap(schema);
+    const scoped = hasScopedSchemaMap(schema);
     const diagnostics: ConfigCliDiagnostic[] = [];
     const generatedByScope = new Map<string, CliOptionDef[]>();
     for (const scope of scopes) {

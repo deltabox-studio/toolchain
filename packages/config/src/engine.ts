@@ -11,6 +11,7 @@ import type { CliCommand, CliCommandContext, CliOption } from '@deltabox/toolcha
 import { createConfigProgram } from './cli/program/index.js';
 import { collectDefinitions, DEFAULT_ENV_PREFIX } from './collect.js';
 import { buildConfigJson } from './config-json.js';
+import type { EnvSource } from './env.js';
 import { cliScopeSchemas } from './generators/cli-schema.js';
 import { generateConfigCliOptions, generateCliOptions } from './generators/cli.js';
 import { generateCliDocs } from './generators/commands.js';
@@ -24,6 +25,8 @@ import {
 } from './generators/markdown.js';
 import { generateConfigProgram } from './generators/program.js';
 import { generateConfigTypes } from './generators/types.js';
+import { parseCliConfig, parseConfig, parseEnvConfig } from './parser.js';
+import { assertNotRemoteSchemaInput } from './remote-types.js';
 import { findProjectRoot } from './root.js';
 import { normalizeBaseGroups } from './schema.js';
 import type {
@@ -46,6 +49,8 @@ import type {
     GenerateJsonSchemaOptions,
     GenerateMarkdownOptions,
     GenerateTypesOptions,
+    InferConfig,
+    ParseConfigOptions,
 } from './types/index.js';
 
 /**
@@ -53,10 +58,15 @@ import type {
  *
  * The schema type is preserved (`ConfigEngine<TSchema>`), so `engine.schema`
  * keeps the exact schema passed in instead of widening to `ConfigSchema`.
+ * `engine.parse*` helpers are typed from the schema (or from an explicit
+ * second generic for runtime-only schemas), and `types` runs initialization
+ * typegen.
  */
-export function createConfigEngine<const TSchema extends ConfigSchema>(
-    options: ConfigEngineOptions<TSchema>
-): ConfigEngine<TSchema> {
+export function createConfigEngine<
+    const TSchema extends ConfigSchema,
+    TConfig = InferConfig<TSchema>,
+>(options: ConfigEngineOptions<TSchema>): ConfigEngine<TSchema, TConfig> {
+    assertNotRemoteSchemaInput(options.schema);
     const schema = options.schema;
     const envPrefix = options.envPrefix ?? DEFAULT_ENV_PREFIX;
     const baseGroup = options.baseGroup ?? 'base';
@@ -65,6 +75,30 @@ export function createConfigEngine<const TSchema extends ConfigSchema>(
     const envPathOf = options.envPathOf;
     // Keep every configured base group; the generators merge them in order.
     const baseGroups = normalizeBaseGroups(baseGroup);
+    const initialTypeOptions =
+        options.types === true
+            ? {}
+            : options.types && typeof options.types === 'object'
+              ? options.types
+              : undefined;
+    const initialTypes =
+        initialTypeOptions !== undefined
+            ? generateConfigTypes(schema, {
+                  baseGroup: baseGroups,
+                  ...initialTypeOptions,
+                  ...(typeof initialTypeOptions.outputDir === 'string'
+                      ? { outputDir: path.resolve(root, initialTypeOptions.outputDir) }
+                      : {}),
+              })
+            : undefined;
+    const typeExtension = initialTypeOptions?.extension ?? 'ts';
+    const typeOutputDir = initialTypeOptions?.outputDir;
+    const initialTypePaths =
+        typeof typeOutputDir === 'string' && initialTypes
+            ? Object.keys(initialTypes).map(scope =>
+                  path.resolve(root, typeOutputDir, `${scope}.${typeExtension}`)
+              )
+            : undefined;
 
     const generateEnvTypes = (opts: GenerateEnvTypesOptions = {}) =>
         generateConfigEnv(schema, { envPrefix, envPathOf, ...opts });
@@ -370,6 +404,8 @@ export function createConfigEngine<const TSchema extends ConfigSchema>(
 
     return {
         schema,
+        typeFiles: initialTypes ?? {},
+        typePaths: initialTypePaths ?? [],
         envPrefix,
         baseGroup,
         root,
@@ -378,6 +414,12 @@ export function createConfigEngine<const TSchema extends ConfigSchema>(
             collectDefinitions(schema, { envPrefix, envPathOf }).filter(
                 def => def.required && (scope === undefined || def.scope === scope)
             ),
+        parse: (overrides?: Record<string, any> | null, parseOptions?: ParseConfigOptions) =>
+            parseConfig(schema as never, overrides, parseOptions) as unknown as TConfig,
+        parseEnv: (env?: EnvSource, parseOptions?: ParseConfigOptions) =>
+            parseEnvConfig(schema as never, env, parseOptions) as unknown as TConfig,
+        parseCli: (argv?: string[], parseOptions?: ParseConfigOptions) =>
+            parseCliConfig(schema as never, argv, parseOptions) as unknown as TConfig,
         env: {
             generate: (opts = {}) => generateEnvFile(schema, { envPrefix, envPathOf, ...opts }),
             write: opts => {

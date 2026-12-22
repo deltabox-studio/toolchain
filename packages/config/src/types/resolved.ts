@@ -2,7 +2,8 @@ import type { MergeDeep, PartialDeep, Simplify } from 'type-fest';
 import type { ZodType } from 'zod';
 
 import type { CollectOptions } from './collect.js';
-import type { ConfigSchemaType } from './schema.js';
+import type { InferConfig } from './infer.js';
+import type { SchemaInputWrapper } from './json-schema.js';
 
 type UnionToIntersection<U> = (U extends unknown ? (value: U) => void : never) extends (
     value: infer I
@@ -10,37 +11,14 @@ type UnionToIntersection<U> = (U extends unknown ? (value: U) => void : never) e
     ? I
     : never;
 
-/** Widen a literal default to its primitive type (a plain schema is a default). */
-type WidenPrimitive<P> = P extends string
-    ? string
-    : P extends number
-      ? number
-      : P extends boolean
-        ? boolean
-        : P extends bigint
-          ? bigint
-          : P extends symbol
-            ? symbol
-            : P;
-
 /**
- * Schema -> config object. Zod schemas infer their output; untyped/scoped
- * schemas resolve to a nested object (their runtime shape is not statically
- * known, so leaves stay `unknown`).
+ * Schema -> config object. Zod schemas infer their output; JSON Schema /
+ * OpenAPI / untyped literals infer statically where possible.
  */
-export type ConfigOf<P> = P extends ZodType<infer T> ? T : InferConfigSchema<P>;
+export type ConfigOf<P> = P extends ZodType<infer T> ? T : InferConfig<P>;
 
-/** Infer the shape of an untyped/scoped/plain config schema. */
-export type InferConfigSchema<P> =
-    P extends ZodType<infer T>
-        ? T
-        : P extends ConfigSchemaType
-          ? Record<string, unknown>
-          : P extends readonly (infer I)[]
-            ? Simplify<UnionToIntersection<InferConfigSchema<I>>>
-            : P extends Record<string, any>
-              ? Simplify<{ -readonly [K in keyof P]: InferConfigSchema<P[K]> }>
-              : WidenPrimitive<P>;
+/** Infer the shape of an untyped/scoped/plain/JSON Schema/OpenAPI config schema. */
+export type InferConfigSchema<P> = InferConfig<P>;
 
 /**
  * The scope names a schema exposes as statically known keys.
@@ -49,20 +27,32 @@ export type InferConfigSchema<P> =
  * array of schemas or an untyped schema yields `string` because its scopes are
  * resolved at runtime.
  */
-export type ConfigScopeKeys<TSchema> = TSchema extends ZodType
+type ConfigScopeKeysOf<TSchema> = TSchema extends ZodType
     ? string
-    : TSchema extends readonly unknown[]
+    : TSchema extends SchemaInputWrapper
       ? string
-      : TSchema extends Record<string, unknown>
-        ? 'type' extends keyof TSchema
-            ? string
-            : 'properties' extends keyof TSchema
-              ? string
-              : Extract<keyof TSchema, string>
-        : string;
+      : TSchema extends { openapi: string } | { swagger: string }
+        ? string
+        : TSchema extends readonly unknown[]
+          ? string
+          : TSchema extends Record<string, unknown>
+            ? 'type' extends keyof TSchema
+                ? string
+                : 'properties' extends keyof TSchema
+                  ? string
+                  : '$schema' extends keyof TSchema
+                    ? string
+                    : '$ref' extends keyof TSchema
+                      ? string
+                      : Extract<keyof TSchema, string>
+            : string;
+
+export type ConfigScopeKeys<TSchema> = ConfigScopeKeysOf<TSchema>;
 
 /** The validated config value for one schema scope. */
-export type ConfigScopeOf<TSchema, K extends string = string> = TSchema extends ZodType
+export type ConfigScopeOf<TSchema, K extends string = string> = ConfigScopeOfInner<TSchema, K>;
+
+type ConfigScopeOfInner<TSchema, K extends string> = TSchema extends ZodType
     ? ConfigOf<TSchema>
     : K extends keyof TSchema
       ? ConfigOf<TSchema[K]>
@@ -130,9 +120,13 @@ type ApplyExcludePaths<C, P extends string> = [P] extends [never]
     ? C
     : Simplify<UnionToIntersection<P extends string ? OmitPath<C, P> : never>>;
 
-export type FilteredConfig<C, O> = ApplyPaths<C, IncludePaths<O, C>>;
+export type FilteredConfig<C, O> = O extends { include: unknown }
+    ? ApplyPaths<C, IncludePaths<O, C>>
+    : C;
 
-export type ExcludedConfig<C, O> = ApplyExcludePaths<C, ExcludePaths<O, C>>;
+export type ExcludedConfig<C, O> = O extends { exclude: unknown }
+    ? ApplyExcludePaths<C, ExcludePaths<O, C>>
+    : C;
 
 /** The final correlated config result. */
 export type ResolvedConfig<P, O, Options extends CollectOptions = CollectOptions> = Simplify<
