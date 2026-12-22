@@ -2,9 +2,9 @@
 
 `@deltabox/toolchain/config` is a configuration engine.
 
-**A Zod, untyped or plain-value schema is the single source of truth**.
+**A Zod, untyped, plain-value, JSON Schema or OpenAPI 3.x+ schema is the single source of truth**, with static config type inference, optional initialization typegen and typed parse helpers on `createConfigEngine`, and async remote schema inputs via `createConfigEngineAsync`.
 
-1. Attach metadata with `.meta()` (or use the untyped/plain input)
+1. Attach metadata with `.meta()` (or use the untyped/plain/JSON Schema/OpenAPI input)
 2. Then generate the:
     - Env/config TypeScript types
     - JSON Schema

@@ -130,13 +130,22 @@ const files = generateConfigMarkdown(schema, {
     frontmatter: ctx => `title: ${ctx.options.title ?? 'Configuration'}`,
     combined: true, // one index.md instead of one file per scope
     includeEnv: false,
+    linkReferences: false, // unlinked markdown: no type/option/field links
 });
 ```
 
 `frontmatter: false` omits the frontmatter, a string replaces the body, and a
 callback builds it from the generator options. `combined: true` renders every
-scope into one file. `cliScope`, `shortFlags` and `references` control the CLI
-equivalents and footer links.
+scope into one file. `linkReferences: false` disables clickable reference
+links for types, methods, options, params, commands and config fields (default
+`true`; anchors are still emitted). `cliScope`, `shortFlags` and `references` control the CLI equivalents
+and footer links.
+
+Templates infer defaults from the general config meta (scope/field
+descriptions, `id`/`typeName`, examples, env/CLI flags and `cliCommand`
+metadata); `docs` metadata is optional and only fine-tunes the output. Links
+are only generated to sections actually rendered on the page, so templates can
+share metadata even when not every doc type/section is generated.
 
 ## JSON Schema
 

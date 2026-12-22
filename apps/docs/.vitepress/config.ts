@@ -55,6 +55,20 @@ const CONFIG_REFERENCE = {
         { text: 'CLI reference', link: '/config/cli' },
         { text: 'Environment variables', link: '/config/env' },
         { text: 'dbx.config', link: '/config/reference' },
+        {
+            text: 'Markdown template demos',
+            collapsed: true,
+            items: [
+                { text: 'Overview', link: '/config/template-demos/' },
+                {
+                    text: 'config-docs (default)',
+                    link: '/config/template-demos/config-docs',
+                },
+                { text: 'fetch-docs', link: '/config/template-demos/fetch-docs' },
+                { text: 'code-docs', link: '/config/template-demos/code-docs' },
+                { text: 'cli-docs', link: '/config/template-demos/cli-docs' },
+            ],
+        },
     ],
 };
 
@@ -69,6 +83,7 @@ const CONFIG_GENERATOR = {
         { text: 'CLI commands', link: '/guide/config-generator/cli-commands' },
         { text: 'Load the config', link: '/guide/config-generator/load-the-config' },
         { text: 'Generated outputs', link: '/guide/config-generator/generated-outputs' },
+        { text: 'Markdown docs meta', link: '/guide/config-generator/markdown-docs' },
         {
             text: 'Client and server',
             link: '/guide/config-generator/client-and-server',
