@@ -1,8 +1,21 @@
 # Changelog
 
-## 3.4.5 (December 2026)
+## 3.4.8 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Ci
+- Check and publish npm packages one by one, skipping only when all are published ([#3e2f66f](https://github.com/deltabox-studio/toolchain/commit/3e2f66f) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.4.5 (December 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -11,9 +24,6 @@
 - Publish already-versioned `dev` merges instead of opening an empty release PR ([#1de2e0c](https://github.com/deltabox-studio/toolchain/commit/1de2e0c) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.3.0 (December 2026)
 
