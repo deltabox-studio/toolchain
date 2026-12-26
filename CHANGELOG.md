@@ -1,8 +1,21 @@
 # Changelog
 
-## 3.4.3 (December 2026)
+## 3.4.4 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Documentation</summary>
+
+#### Vite
+- Use top-level `viteFmt()`/`viteLint()` in plugin-mode examples ([#0da5ddc](https://github.com/deltabox-studio/toolchain/commit/0da5ddc) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.4.3 (December 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -14,9 +27,6 @@
 - Add `viteFmt()`/`viteLint()` for top-level `fmt`/`lint` on vite-plus 1.11+ ([#900013b](https://github.com/deltabox-studio/toolchain/commit/900013b) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.4.2 (December 2026)
 
