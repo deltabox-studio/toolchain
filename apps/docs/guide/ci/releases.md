@@ -70,7 +70,7 @@ commit, it:
 - deletes a leftover `release/<version>` branch that `main` already contains;
 - sets its `publish` output, so the `publish` job below releases the version,
   unless it was already released (the GitHub Release tag exists, or with only
-  the npm preset, `name@version` is on npm).
+  the npm preset, every selected package's `name@version` is on npm).
 
 ## Publishing presets
 
@@ -92,6 +92,7 @@ toolchain: {
                 npm: {
                     access: 'public',
                     provenance: true,
+                    workspaces: true, // also publish the non-private workspaces
                     environment: 'release',
                 },
                 githubRelease: {
@@ -114,14 +115,34 @@ toolchain: {
 The `publish` job resolves `version` from the root `package.json`, packages the
 extension (if configured), then runs the enabled publishing steps:
 
-- **npm** (`true` or an object) - builds, checks whether `name@version` is
-  already published (skipping if so), then runs `npm publish`. Options:
-  `access` (`public` or `restricted`, default `public`), `provenance` (default
-  `true`, passes `--provenance`), `tag` (default: the prerelease identifier for
-  prerelease versions, otherwise `latest`), `command` (override the publish
-  command; the already-published check runs first and `$version` is available),
-  `tokenSecret` (secret exposed as `NODE_AUTH_TOKEN`, default `NPM_TOKEN`; set an
-  empty string for npm trusted publishing without a token) and `environment`.
+- **npm** (`true` or an object) - builds, checks every selected package's own
+  `name@version` on the registry, then publishes only the unpublished ones. The
+  step is skipped only when **every** package is already published, so one
+  published package never blocks the others, and rerunning after a partial
+  failure publishes what is left. Options:
+    - `workspaces` - which packages: by default only the root package; `true`
+      adds every non-private workspace (from `package.json` `workspaces` or
+      `pnpm-workspace.yaml`), and a list of package names (`*` wildcards, eg.
+      `['@org/*']`) picks those. Private packages are always left out.
+    - `access` (`public` or `restricted`, default `public`) and `provenance`
+      (default `true`, passes `--provenance`).
+    - `tag` - the dist-tag; by default each package uses the prerelease
+      identifier of its own version (`2.0.0-rc.1` -> `rc`), otherwise `latest`.
+    - `command` - overrides the publish command. It runs once when any selected
+      package is unpublished, with `$version`, `$tag` and `$DBX_NPM_PENDING`
+      (the unpublished package directories, one per line). A command that
+      publishes several packages should tolerate versions that are already
+      out, eg.
+      `yarn workspaces foreach --all --no-private npm publish --tolerate-republish --tag "$tag"`.
+    - `tokenSecret` (secret exposed as `NODE_AUTH_TOKEN`, default `NPM_TOKEN`;
+      set an empty string for npm trusted publishing without a token) and
+      `environment`.
+
+    The root package is published with `npm publish`. A workspace is first
+    packed with the package manager (`yarn pack`, `pnpm pack`, `bun pm pack` or
+    `npm pack`), so `workspace:` ranges are rewritten, and the tarball is then
+    published with `npm publish` (same auth and provenance).
+
 - **githubRelease** (`true` or an object) - creates a GitHub Release, skipping if
   one already exists, and pushes the tag when missing. Options: `draft`,
   `generateNotes` (use GitHub's auto-generated notes instead of
@@ -148,6 +169,44 @@ toolchain: {
                 publish: { 'timeout-minutes': 30 },
             },
             publish: { npm: true, githubRelease: true },
+        },
+    },
+}
+```
+
+### Publishing a monorepo
+
+Select the packages with `npm.workspaces`. With the default publish command,
+dbx publishes each unpublished package itself:
+
+```ts [dbx.config.ts]
+toolchain: {
+    ci: {
+        release: {
+            publish: {
+                // or `workspaces: true` for every non-private workspace
+                npm: { workspaces: ['@org/core', '@org/create-*'] },
+            },
+        },
+    },
+}
+```
+
+A custom `command` that publishes every package in one go still benefits:
+the step runs while any selected package is unpublished, so a rerun after a
+partial failure retries the rest. Let the command skip what is already out:
+
+```ts [dbx.config.ts]
+toolchain: {
+    ci: {
+        release: {
+            publish: {
+                npm: {
+                    workspaces: true,
+                    command:
+                        'yarn workspaces foreach --all --no-private npm publish --access public --provenance --tolerate-republish --tag "$tag"',
+                },
+            },
         },
     },
 }

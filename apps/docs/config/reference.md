@@ -2065,13 +2065,21 @@ Pass `--provenance` to npm publish (default true).
 
 npm dist-tag (default: the prerelease identifier for prerelease versions, otherwise npm's default `latest`).
 
+<a id="option-release-publish-npm-workspaces"></a>
+
+###### `workspaces`
+
+- **Type**: `boolean | Array<string>`
+
+Also publish workspace packages: `true` for every non-private workspace, or a list of package names (`*` wildcards). Each package is checked on its own and only unpublished ones are published (default: only the root package).
+
 <a id="option-release-publish-npm-command"></a>
 
 ###### `command`
 
 - **Type**: `string`
 
-Override the publish command (runs after the already-published check, with `$version` available).
+Override the publish command. It runs when any selected package is unpublished, with `$version`, `$tag` and `$DBX_NPM_PENDING` (the unpublished package directories, one per line) available; it should tolerate already-published versions (eg. `--tolerate-republish`).
 
 <a id="option-release-publish-npm-tokensecret"></a>
 

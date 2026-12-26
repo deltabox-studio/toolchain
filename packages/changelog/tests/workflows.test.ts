@@ -351,7 +351,8 @@ describe('workflow config', () => {
         expect(yaml).toContain('id-token: write');
         expect(yaml).toContain('Publish to npm');
         expect(yaml).toContain('secrets.NPM_TOKEN');
-        expect(yaml).toContain('args=(--access public --provenance --tag "$tag")');
+        expect(yaml).toContain('args=(--access public --provenance)');
+        expect(yaml).toContain('npm publish "${args[@]}" --tag "$pkg_tag"');
         expect(yaml).toContain('Package VS Code extension');
         expect(yaml).toContain('yarn ext:package --out ext.vsix');
         expect(yaml).toContain('Publish VS Code extension');
@@ -395,9 +396,7 @@ describe('workflow config', () => {
             tokens: DEFAULT_WORKFLOW_TOKENS,
             config: { publish: { npm: true } },
         })!;
-        expect(npmOnly).toContain(
-            'echo "$name@$version is already published; nothing to publish."'
-        );
+        expect(npmOnly).toContain('Every npm package is already published; nothing to publish.');
         expect(npmOnly).not.toContain('refs/tags/$tag');
     });
 
