@@ -194,6 +194,44 @@ describe('tsconfig auto alias rewriting', () => {
         expect(second.autoState.paths).not.toContain('@org/old-foo');
     });
 
+    it('owns the aliases of a restored workspaces file', async () => {
+        const cwd = makeRepo({ workspaces: ['cli'] });
+        fs.rmSync(path.join(cwd, 'tsconfig.workspaces.json'));
+        const first = await run(cwd, { auto: true });
+        expect(first.autoState.paths).toEqual(expect.arrayContaining(['@org/cli', '@org/cli/*']));
+        writeJson(path.join(cwd, 'tsconfig.workspaces.json'), first.autoConfig);
+
+        writeJson(path.join(cwd, 'packages/cli/package.json'), { name: '@org/create-cli' });
+        const paths = pathsOf(await run(cwd, { auto: true }, first.autoState));
+        expect(paths['@org/create-cli']).toBeDefined();
+        expect(paths['@org/cli']).toBeUndefined();
+        expect(paths['@org/cli/*']).toBeUndefined();
+    });
+
+    it('keeps the record in the committed manifest for a direct run', async () => {
+        const cwd = makeRepo({ workspaces: ['cli'] });
+        const manifest = path.join(cwd, '.dbx/toolchain/manifest.json');
+        writeJson(manifest, { versions: { dbx: '0.0.0' } });
+        const direct = () =>
+            generateWorkspaceTsconfigs({ cwd, config: { tsconfig: { auto: true } } });
+
+        await direct();
+        const stored = JSON.parse(fs.readFileSync(manifest, 'utf-8'));
+        expect(stored.versions).toEqual({ dbx: '0.0.0' });
+        expect(stored.tsconfigAuto.paths).toContain('@org/cli');
+
+        // A fresh clone: the gitignored sidecar is gone, the manifest is not.
+        fs.rmSync(path.join(cwd, '.dbx/toolchain/tsconfig-auto.json'), { force: true });
+        writeJson(path.join(cwd, 'packages/cli/package.json'), { name: '@org/create-cli' });
+        const second = await direct();
+        const paths = pathsOf(second);
+        expect(paths['@org/create-cli']).toBeDefined();
+        expect(paths['@org/cli']).toBeUndefined();
+        expect(JSON.parse(fs.readFileSync(manifest, 'utf-8')).tsconfigAuto.paths).not.toContain(
+            '@org/cli'
+        );
+    });
+
     it('filters aliases against the rewritten keys (include)', async () => {
         const cwd = makeRepo();
         const result = await run(cwd, {

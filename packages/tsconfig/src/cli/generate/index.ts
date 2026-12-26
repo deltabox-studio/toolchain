@@ -416,12 +416,28 @@ export async function generateWorkspaceTsconfigs(
               : rootMissing
                 ? buildRootWorkspacesBaseline(workspaces, cwd, path.dirname(rootTsconfigPath))
                 : undefined;
-    const previousAuto = options.previousAuto ?? readAutoState(autoStateFile);
+    // The committed manifest is the record of what auto-wiring owns (the
+    // sidecar is gitignored, so a fresh clone does not have it); the sidecar is
+    // only a fallback for a repo that was never synced.
+    const manifestAuto = readManifestAutoState(path.join(cwd, TSCONFIG_MANIFEST_PATH));
+    const recordedAuto = options.previousAuto ?? manifestAuto ?? readAutoState(autoStateFile);
+    const previousAuto = recordedAuto;
     const auto = buildAutoTsconfig(workspaces, {
         cwd,
         baseDir: path.dirname(rootTsconfigPath),
         existing,
-        previous: previousAuto,
+        ...(previousAuto ? { previous: previousAuto } : {}),
+        // A restored workspaces file is entirely generated: auto-wiring takes
+        // over its baseline entries, so a later rename or removal cleans them up
+        // instead of keeping them as hand-written entries forever.
+        ...(rootMissing && existing
+            ? {
+                  adopt: {
+                      paths: Object.keys(existing.compilerOptions?.paths ?? {}),
+                      references: (existing.references ?? []).map(reference => reference.path),
+                  },
+              }
+            : {}),
     });
     const baseAutoConfig = auto.config;
     const indent = rootOptions.indent ?? 4;
@@ -531,6 +547,22 @@ export async function generateWorkspaceTsconfigs(
             fs.mkdirSync(path.dirname(autoStateFile), { recursive: true });
             fs.writeFileSync(autoStateFile, autoStateContent, 'utf-8');
         }
+        // A direct run keeps the committed record in step, so the next
+        // `dbx sync` (or a fresh clone) knows which keys this run generated. A
+        // sync stores the record in its own manifest instead.
+        if (options.writeSidecar !== false && fs.existsSync(manifestPath)) {
+            if (!manifestFile || !manifest) {
+                manifestFile = manifestPath;
+                manifest = readJsonFile<Record<string, unknown>>(manifestPath) ?? {};
+            }
+            const before = JSON.stringify(manifest.tsconfigAuto);
+            setManifestAutoState(manifest, auto.state);
+            // Leave an unchanged manifest alone (unless the override block
+            // above already has to write it).
+            if (JSON.stringify(manifest.tsconfigAuto) === before && !rootReconciled) {
+                manifestFile = undefined;
+            }
+        }
         if (manifestFile && manifest) {
             fs.mkdirSync(path.dirname(manifestFile), { recursive: true });
             const existingManifest = fs.existsSync(manifestFile)
@@ -607,4 +639,23 @@ export function runTsconfigCli(argv: string[] = process.argv.slice(2)): void {
         ...(options['build-file'] ? { buildFile: options['build-file'] } : {}),
         ...(options['root-file'] ? { monorepoTsconfigFilename: options['root-file'] } : {}),
     });
+}
+
+/** The `tsconfigAuto` record in the committed manifest, if any. */
+function readManifestAutoState(file: string): TsconfigAutoState | undefined {
+    if (!fs.existsSync(file)) return undefined;
+    const record = readJsonFile<Record<string, unknown>>(file)?.tsconfigAuto as
+        | Partial<TsconfigAutoState>
+        | undefined;
+    if (!record || typeof record !== 'object') return undefined;
+    return {
+        paths: Array.isArray(record.paths) ? record.paths : [],
+        references: Array.isArray(record.references) ? record.references : [],
+    };
+}
+
+/** Store (or drop, when empty) the auto state in a manifest object. */
+function setManifestAutoState(manifest: Record<string, unknown>, state: TsconfigAutoState): void {
+    if (state.paths.length > 0 || state.references.length > 0) manifest.tsconfigAuto = state;
+    else delete manifest.tsconfigAuto;
 }
