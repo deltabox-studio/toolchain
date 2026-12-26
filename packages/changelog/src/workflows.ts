@@ -404,8 +404,49 @@ function configSecret(value: string | undefined, fallback: string): string {
     return name || fallback;
 }
 
-/** Build the release-PR step script from `ci.release.pr`. */
-function releasePrScript(tokens: Replacements, main: string, pr: ReleasePrOptions = {}): string[] {
+/**
+ * Shell lines that exit the release-PR step when `$version` was already
+ * released, so a merge without a version bump (eg. docs only) publishes nothing.
+ * They check the GitHub Release tag when that preset is on, else the npm
+ * registry when the npm preset is on.
+ */
+function releasedCheck(publish: ReleasePublishOptions | undefined): string[] {
+    const github = normalizePreset<ReleaseGithubPublishOptions>(publish?.githubRelease);
+    if (github) {
+        return [
+            `  tag="${shellVersionTemplate(github.tag ?? 'v{version}')}"`,
+            '  if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then',
+            '    echo "$tag is already released; nothing to publish."; exit 0',
+            '  fi',
+        ];
+    }
+    if (normalizePreset<ReleaseNpmPublishOptions>(publish?.npm)) {
+        return [
+            '  name="$(node -p "require(\'./package.json\').name")"',
+            '  if npm view "$name@$version" version >/dev/null 2>&1; then',
+            '    echo "$name@$version is already published; nothing to publish."; exit 0',
+            '  fi',
+        ];
+    }
+    return [];
+}
+
+/**
+ * Build the release-PR step script from `ci.release.pr`.
+ *
+ * The version is normally bumped on the dev branch (`chore: version packages`),
+ * so a dev -> main merge (squash or merge commit, whose message no longer
+ * carries that subject) arrives on main already versioned. There is nothing to
+ * put in a release PR then: the step skips the PR, removes a leftover release
+ * branch that main already contains, and sets the `publish` output so the
+ * `publish` job releases the version.
+ */
+function releasePrScript(
+    tokens: Replacements,
+    main: string,
+    pr: ReleasePrOptions = {},
+    publish?: ReleasePublishOptions
+): string[] {
     const branchPrefix = pr.branchPrefix ?? 'release/';
     const title = shellVersionTemplate(pr.title ?? 'release: {version}');
     const base = pr.base ? `"${shellDouble(pr.base)}"` : main;
@@ -423,14 +464,26 @@ function releasePrScript(tokens: Replacements, main: string, pr: ReleasePrOption
         'set -euo pipefail',
         'version="$(node -p "require(\'./package.json\').version")"',
         `branch="${shellDouble(branchPrefix)}$version"`,
+        'git add -A',
+        'if git diff --cached --quiet; then',
+        '  echo "$version is already versioned on this branch; no release PR needed."',
+        '  if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then',
+        '    git fetch --quiet origin "$branch"',
+        '    if git merge-base --is-ancestor FETCH_HEAD HEAD; then',
+        '      git push origin --delete "$branch" || true',
+        '    fi',
+        '  fi',
+        ...releasedCheck(publish),
+        '  echo "publish=true" >> "$GITHUB_OUTPUT"',
+        '  exit 0',
+        'fi',
         'if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then',
         '  echo "Release PR already open for $version."; exit 0',
         'fi',
         'git config user.name "github-actions[bot]"',
         'git config user.email "41898282+github-actions[bot]@users.noreply.github.com"',
         'git checkout -b "$branch"',
-        'git add -A',
-        'git commit -m "chore: version packages ($version)" || true',
+        'git commit -m "chore: version packages ($version)"',
         'git push origin "$branch"',
         `notes="$(${cli(tokens)} changelog --release-body "$version")"`,
         '[ -n "$notes" ] || notes="Release $version"',
@@ -585,7 +638,12 @@ function releasePublishJob(
     return {
         name: 'publish',
         'runs-on': 'ubuntu-latest',
-        if: "github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'chore: version packages') || contains(github.event.head_commit.message, 'release:')",
+        // Also runs when `create-release-pr` found main already versioned (a
+        // squash/merge-commit merge from dev drops the `chore: version packages`
+        // subject). `!cancelled()` lets it run when that job is skipped on a
+        // release commit.
+        needs: 'create-release-pr',
+        if: "!cancelled() && needs.create-release-pr.result != 'failure' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'chore: version packages') || contains(github.event.head_commit.message, 'release:') || needs.create-release-pr.outputs.publish == 'true')",
         ...(environment ? { environment } : {}),
         steps,
     };
@@ -1097,12 +1155,19 @@ export function defaultWorkflows(
                     'runs-on': 'ubuntu-latest',
                     if: "(github.event_name == 'push' || github.event_name == 'workflow_dispatch') && !startsWith(github.event.head_commit.message, 'chore: version packages ') && !startsWith(github.event.head_commit.message, 'release: ')",
                     env: { GITHUB_TOKEN: tokenExpression },
+                    outputs: { publish: '${{ steps.release_pr.outputs.publish }}' },
                     steps: [
                         ...setupSteps(tokens),
                         {
                             name: 'Open release PR',
+                            id: 'release_pr',
                             env: { GITHUB_TOKEN: tokenExpression },
-                            run: releasePrScript(tokens, main, options.releasePr).join('\n'),
+                            run: releasePrScript(
+                                tokens,
+                                main,
+                                options.releasePr,
+                                options.releasePublish
+                            ).join('\n'),
                         },
                     ],
                 },
