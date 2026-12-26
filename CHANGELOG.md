@@ -1,8 +1,21 @@
 # Changelog
 
-## 3.4.6 (December 2026)
+## 3.4.7 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Config
+- Add `envAliases` to the generated config docs template ([#36f6e28](https://github.com/deltabox-studio/toolchain/commit/36f6e28) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.4.6 (December 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -11,9 +24,6 @@
 - Resolve scope-relative `envPath`, reject unknown paths and add `envAliases` ([#c9aea9d](https://github.com/deltabox-studio/toolchain/commit/c9aea9d) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.4.5 (December 2026)
 
