@@ -1,8 +1,21 @@
 # Changelog
 
-## 3.3.0 (December 2026)
+## 3.4.5 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Ci
+- Publish already-versioned `dev` merges instead of opening an empty release PR ([#1de2e0c](https://github.com/deltabox-studio/toolchain/commit/1de2e0c) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.3.0 (December 2026)
 
 <details>
 <summary>New features</summary>
@@ -11,9 +24,6 @@
 - Add build and command overrides ([#1b2b038](https://github.com/deltabox-studio/toolchain/commit/1b2b038) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.2.1 (December 2026)
 

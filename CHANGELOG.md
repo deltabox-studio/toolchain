@@ -1,8 +1,21 @@
 # Changelog
 
-## 3.4.4 (December 2026)
+## 3.4.5 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Ci
+- Publish already-versioned `dev` merges instead of opening an empty release PR ([#1de2e0c](https://github.com/deltabox-studio/toolchain/commit/1de2e0c) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.4.4 (December 2026)
 
 <details>
 <summary>Documentation</summary>
@@ -11,9 +24,6 @@
 - Use top-level `viteFmt()`/`viteLint()` in plugin-mode examples ([#0da5ddc](https://github.com/deltabox-studio/toolchain/commit/0da5ddc) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.4.3 (December 2026)
 
