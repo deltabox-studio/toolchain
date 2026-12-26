@@ -1,8 +1,24 @@
 # Changelog
 
-## 3.4.2 (December 2026)
+## 3.4.3 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Tsconfig
+- Clean up stale generated `paths` keys after a restore or fresh clone ([#477397f](https://github.com/deltabox-studio/toolchain/commit/477397f) by [T0chi](https://github.com/T0chi))
+
+#### Vite
+- Add `viteFmt()`/`viteLint()` for top-level `fmt`/`lint` on vite-plus 1.11+ ([#900013b](https://github.com/deltabox-studio/toolchain/commit/900013b) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.4.2 (December 2026)
 
 <details>
 <summary>Chores</summary>
@@ -17,9 +33,6 @@
 #### Updated
 - `@deltabox/toolchain`
   - `vite-plugin-dbx` `^3.0.0-beta.15` → `workspace:*`
-
-<!-- release:end -->
-
 
 ## 3.4.1 (December 2026)
 
