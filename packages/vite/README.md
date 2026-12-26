@@ -77,21 +77,30 @@ need a `dbx.config.*` at all, and it can run `dbx sync` before dev/build or
 // vite.config.ts
 import { defineConfig } from 'vite-plus';
 
-import { dbx, DBX_TASKS } from '@deltabox/toolchain/vite';
+import { dbx, DBX_TASKS, viteFmt, viteLint } from '@deltabox/toolchain/vite';
 
 export default defineConfig({
     plugins: [
         dbx({
             toolchain: {
-                fmt: true,
-                lint: true,
-                // ...any other dbx sections
+                // ...any dbx sections
             },
         }),
     ],
+    fmt: viteFmt(),
+    lint: viteLint(),
     run: { tasks: { ...DBX_TASKS } },
 });
 ```
+
+`fmt` / `lint` go at the top level, not inside `dbx({ toolchain })`: from
+vite-plus 1.11 on, `vp fmt` / `vp lint` / `vp check` read them from the config
+as declared and never run plugin hooks. `viteFmt()` / `viteLint()` take the dbx
+section (`true`, `{ oxc: { ... } }`) and return the resolved Oxc config (the
+toolchain defaults with your options merged in, plus the workspace import
+groups for `viteFmt()`). dbx still reads them as its own `fmt` / `lint`
+sections, and they win over a same-named section inside the plugin. Only Oxc is
+supported; a section that selects another tool throws.
 
 ## What it does
 
@@ -101,7 +110,8 @@ export default defineConfig({
     - `logger` → `logLevel` / `customLogger`
     - `watch` → `server.watch`
     - `fmt` / `lint` → the Vite+ formatter/linter (only when `vite-plus` is
-      declared)
+      declared, and only before vite-plus 1.11; from 1.11 on the plugin throws
+      and asks for top-level `viteFmt()` / `viteLint()`)
 - Runs `dbx sync` before the dev server / build, or `dbx sync --check` when
   `CI` is set.
 - Re-syncs when a dbx input file changes in watch mode.

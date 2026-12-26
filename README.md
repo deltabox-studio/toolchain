@@ -257,20 +257,20 @@ toolchain config inline in the plugin:
 // vite.config.ts
 import { defineConfig } from 'vite-plus'; // or 'vite'
 
-import { dbx, DBX_TASKS } from '@deltabox/toolchain/vite';
+import { dbx, DBX_TASKS, viteFmt, viteLint } from '@deltabox/toolchain/vite';
 
 export default defineConfig({
     plugins: [
         dbx({
             toolchain: {
                 project: { name: 'my-app', scope: '@org' },
-                fmt: { oxc: true },
-                lint: { oxc: true },
                 ci: { sync: true },
                 changelog: { preset: 'conventional' },
             },
         }),
     ],
+    fmt: viteFmt({ oxc: true }),
+    lint: viteLint({ oxc: true }),
     run: { tasks: { ...DBX_TASKS } },
     // your usual Vite / Vite+ config
 });
@@ -281,9 +281,12 @@ export default defineConfig({
   every other dbx command work with **plugin-only** projects. A `dbx.config.*`
   is optional, and if both exist the plugin config is merged on top.
 - The plugin derives Vite options from the dbx sections: `logger` drives
-  `logLevel`/`customLogger`, `watch` drives `server.watch`, and (on Vite+ only)
-  `fmt`/`lint` drive the Vite+ formatter/linter. Pure Vite works without any
-  Vite+ API.
+  `logLevel`/`customLogger` and `watch` drives `server.watch`. Pure Vite works
+  without any Vite+ API.
+- `fmt`/`lint` go at the top level through `viteFmt()`/`viteLint()`: vite-plus
+  1.11+ reads them from the config as declared and never from a plugin, and dbx
+  still reads them as its own `fmt`/`lint` sections. On vite-plus 1.11+ the
+  plugin throws when they only live inside `dbx({ toolchain })`.
 - dbx never manages `vite.config.*` in plugin mode — the plugin lives there.
 - The plugin runs `dbx sync` before the dev server / build, or `dbx sync --check`
   in CI (which fails the build when generated files are out of date), and
