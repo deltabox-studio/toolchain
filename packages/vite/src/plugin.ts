@@ -35,6 +35,7 @@ import {
     assertWorkspaceEnabledScope,
     DBX_PLUGIN_NAME,
     DBX_PLUGIN_SYMBOL,
+    dbxToolingSection,
     resolveTokens,
     sectionConfig,
     sectionEnabled,
@@ -329,35 +330,108 @@ async function pluginViteConfig(
         out.server = { ...server, watch: { ...existing, ignored: watchSetting.exclude } };
     }
 
-    // Only a project that actually uses Vite+ gets its fmt/lint keys; pure Vite
-    // must not receive unknown options just because a global `vp` exists.
-    if (declaresVitePlus(root)) {
-        // Oxc is used only when it is the active formatter/linter. A bare
-        // `fmt: true` / `lint: true` falls back to the shared defaults; another
-        // tool disables the Vite+ formatter/linter instead of running Oxc.
-        const { fmt, lint } = viteToolingConfig(toolchain);
-        const derived = viteConfigObject({
-            fmt,
-            lint,
-        } as ToolchainViteConfig) as { fmt?: unknown; lint?: unknown };
-        for (const key of ['fmt', 'lint'] as const) {
-            const value = derived[key];
-            if (value === undefined) continue;
-            const existing = userConfig[key];
-            out[key] =
-                isPlainObject(existing) && isPlainObject(value)
-                    ? deepMerge(existing, value)
-                    : value;
-        }
-        if (isPlainObject(out.fmt)) {
-            const customGroups = await resolveFmtCustomGroups({ cwd: root });
-            out.fmt = applyFmtCustomGroups(out.fmt as ToolchainOxfmtConfig, customGroups);
-        }
-    }
+    const result =
+        Object.keys(out).length > 0
+            ? (applyReplacementsDeep(out, resolveTokens(toolchain)) as Record<string, unknown>)
+            : {};
+    Object.assign(result, await pluginToolingConfig(toolchain, userConfig, root));
+    return Object.keys(result).length > 0 ? (result as ViteUserConfig) : undefined;
+}
 
-    return Object.keys(out).length > 0
-        ? (applyReplacementsDeep(out, resolveTokens(toolchain)) as ViteUserConfig)
-        : undefined;
+/**
+ * The Vite+ `fmt` / `lint` the dbx sections resolve to, merged over the user's
+ * own top-level `fmt` / `lint`. Empty for a project that does not declare Vite+:
+ * pure Vite must not receive unknown options just because a global `vp` exists.
+ * A top-level value built by `viteFmt()` / `viteLint()` is already resolved, so it
+ * is left as it is.
+ */
+async function pluginToolingConfig(
+    toolchain: ToolchainConfig,
+    userConfig: Record<string, unknown>,
+    root: string
+): Promise<{ fmt?: unknown; lint?: unknown }> {
+    if (!declaresVitePlus(root)) return {};
+    // Oxc is used only when it is the active formatter/linter. A bare
+    // `fmt: true` / `lint: true` falls back to the shared defaults; another
+    // tool disables the Vite+ formatter/linter instead of running Oxc.
+    const { fmt, lint } = viteToolingConfig(toolchain);
+    const derived = viteConfigObject({
+        fmt,
+        lint,
+    } as ToolchainViteConfig) as { fmt?: unknown; lint?: unknown };
+    const out: { fmt?: unknown; lint?: unknown } = {};
+    for (const key of ['fmt', 'lint'] as const) {
+        const value = derived[key];
+        const existing = userConfig[key];
+        if (value === undefined || dbxToolingSection(existing) !== undefined) continue;
+        out[key] =
+            isPlainObject(existing) && isPlainObject(value) ? deepMerge(existing, value) : value;
+    }
+    if (isPlainObject(out.fmt)) {
+        const customGroups = await resolveFmtCustomGroups({ cwd: root });
+        out.fmt = applyFmtCustomGroups(out.fmt as ToolchainOxfmtConfig, customGroups);
+    }
+    return applyReplacementsDeep(out, resolveTokens(toolchain)) as {
+        fmt?: unknown;
+        lint?: unknown;
+    };
+}
+
+/**
+ * The toolchain config a `dbx()` plugin works with: the project's
+ * `dbx.config.*` (when one loads) with the plugin's inline options layered on
+ * top, or just the inline options.
+ */
+async function pluginToolchain(inline: DbxPluginToolchain, root: string): Promise<ToolchainConfig> {
+    const hasInline = Object.keys(inline).length > 0;
+    try {
+        const loaded = await loadToolchainConfig(root, {
+            tolerant: true,
+            skipHooks: true,
+            skipPluginProbe: true,
+        });
+        return hasInline
+            ? mergePluginLayer(loaded.config, inline as ToolchainConfig)
+            : loaded.config;
+    } catch {
+        // Keep the inline config when no dbx.config can be loaded.
+        return inline as ToolchainConfig;
+    }
+}
+
+/** The installed `vite-plus` version for `root`, if it can be read. */
+function installedVitePlusVersion(root: string): string | undefined {
+    let dir = path.resolve(root);
+    for (;;) {
+        try {
+            const pkg = JSON.parse(
+                fs.readFileSync(
+                    path.join(dir, 'node_modules', 'vite-plus', 'package.json'),
+                    'utf-8'
+                )
+            ) as { version?: unknown };
+            if (typeof pkg.version === 'string') return pkg.version;
+        } catch {
+            // Not installed here; keep walking up.
+        }
+        if (fs.existsSync(path.join(dir, '.git'))) return undefined;
+        const parent = path.dirname(dir);
+        if (parent === dir) return undefined;
+        dir = parent;
+    }
+}
+
+/**
+ * Whether this `vite-plus` reads `fmt` / `lint` only from the config as
+ * declared. From 1.11 on, `vp fmt` / `vp lint` / `vp check` read those fields
+ * without running any plugin `config` hook, so the plugin cannot supply them.
+ */
+export function vitePlusIgnoresPluginTooling(version: string | undefined): boolean {
+    const match = version ? /^(\d+)\.(\d+)/.exec(version) : null;
+    if (!match) return false;
+    const major = Number(match[1]);
+    const minor = Number(match[2]);
+    return major > 1 || (major === 1 && minor >= 11);
 }
 
 /**
@@ -374,7 +448,6 @@ export function dbx(options: DbxPluginOptions = {}): Plugin {
     const debounce = options.debounce ?? 150;
     const inline = options.toolchain ?? {};
     assertWorkspaceEnabledScope(inline as ToolchainConfig, 'vite plugin');
-    const hasInline = Object.keys(inline).length > 0;
 
     const descriptor: DbxPluginDescriptor = {
         toolchain: inline,
@@ -403,20 +476,26 @@ export function dbx(options: DbxPluginOptions = {}): Plugin {
         name: DBX_PLUGIN_NAME,
         enforce: 'pre',
         async config(userConfig) {
-            let toolchain: ToolchainConfig = inline as ToolchainConfig;
-            try {
-                const loaded = await loadToolchainConfig(root, {
-                    tolerant: true,
-                    skipHooks: true,
-                    skipPluginProbe: true,
-                });
-                toolchain = hasInline
-                    ? mergePluginLayer(loaded.config, inline as ToolchainConfig)
-                    : loaded.config;
-            } catch {
-                // Keep the inline config when no dbx.config can be loaded.
+            const toolchain = await pluginToolchain(inline, root);
+            const result = await pluginViteConfig(
+                toolchain,
+                userConfig as Record<string, unknown>,
+                root
+            );
+            if (
+                (result?.fmt !== undefined || result?.lint !== undefined) &&
+                vitePlusIgnoresPluginTooling(installedVitePlusVersion(root))
+            ) {
+                const keys = (['fmt', 'lint'] as const).filter(key => result?.[key] !== undefined);
+                throw new Error(
+                    `deltabox-toolchain: vite-plus 1.11+ does not read ${keys.join('/')} from plugins, so \`vp fmt\` / \`vp lint\` / \`vp check\` would ignore the dbx() settings. Move them to the top level of the config: ${keys
+                        .map(key =>
+                            key === 'fmt' ? '`fmt: viteFmt({ oxc })`' : '`lint: viteLint({ oxc })`'
+                        )
+                        .join(', ')}.`
+                );
             }
-            return pluginViteConfig(toolchain, userConfig as Record<string, unknown>, root);
+            return result;
         },
         configResolved(config) {
             root = options.cwd ?? config.root;

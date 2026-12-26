@@ -17,4 +17,5 @@ export * from './plugin.js';
 export * from './provider.js';
 export * from './resolve.js';
 export * from './sync.js';
+export * from './tooling.js';
 export * from './vp.js';

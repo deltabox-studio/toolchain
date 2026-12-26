@@ -1,8 +1,40 @@
 # Changelog
 
-## 3.4.1 (December 2026)
+## 3.4.3 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Tsconfig
+- Clean up stale generated `paths` keys after a restore or fresh clone ([#477397f](https://github.com/deltabox-studio/toolchain/commit/477397f) by [T0chi](https://github.com/T0chi))
+
+#### Vite
+- Add `viteFmt()`/`viteLint()` for top-level `fmt`/`lint` on vite-plus 1.11+ ([#900013b](https://github.com/deltabox-studio/toolchain/commit/900013b) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.4.2 (December 2026)
+
+<details>
+<summary>Chores</summary>
+
+- Removed unnecessary `vite-plugin-dbx` from `.yarnrc.yml` ([#7dac4ba](https://github.com/deltabox-studio/toolchain/commit/7dac4ba) by [T0chi](https://github.com/T0chi))
+- Changed `npmMinimalAgeGate` value in `.yarnrc.yml` to string ([#c1a3712](https://github.com/deltabox-studio/toolchain/commit/c1a3712) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+### Package changes
+
+#### Updated
+- `@deltabox/toolchain`
+  - `vite-plugin-dbx` `^3.0.0-beta.15` → `workspace:*`
+
+## 3.4.1 (December 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -20,9 +52,6 @@
 - Regenerate config artifacts ([#6320a8d](https://github.com/deltabox-studio/toolchain/commit/6320a8d) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.4.0 (December 2026)
 

@@ -10,6 +10,7 @@ import {
 import {
     assertWorkspaceEnabledScope,
     collectDbxPluginDescriptors,
+    collectDbxToolingSections,
     CONFIG_FILE_NAMES,
     projectFromPackageJson,
     resolveTokens,
@@ -269,6 +270,11 @@ async function readPluginConfig(
         for (const descriptor of descriptors) {
             config = mergeToolchainConfig(config, descriptorConfig(descriptor));
         }
+        // A top-level `fmt: viteFmt(...)` / `lint: viteLint(...)` is what Vite+
+        // runs, so its section wins over one in the plugin options.
+        // (`mergeToolchainConfig` is parent -> child inheritance, so it would
+        // drop the plugin's other sections; this is a plain override.)
+        config = { ...config, ...(collectDbxToolingSections(exported) as ToolchainConfig) };
         return { config, path: loaded.path };
     } catch (error) {
         if (!tolerant) throw error;

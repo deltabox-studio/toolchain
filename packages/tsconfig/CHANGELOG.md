@@ -1,8 +1,21 @@
 # Changelog
 
-## 3.1.9 (December 2026)
+## 3.4.3 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Tsconfig
+- Clean up stale generated `paths` keys after a restore or fresh clone ([#477397f](https://github.com/deltabox-studio/toolchain/commit/477397f) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.1.9 (December 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -11,9 +24,6 @@
 - Reformat existing changelog entries ([#f76f37b](https://github.com/deltabox-studio/toolchain/commit/f76f37b) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.1.6 (December 2026)
 

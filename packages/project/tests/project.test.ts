@@ -146,7 +146,7 @@ describe('project scaffolding', () => {
         expect(paths).not.toContain('.oxlintrc.json');
         const config = files.find(f => f.path === 'vite.config.ts')!.content;
         expect(config).not.toContain('fmt:');
-        expect(config).toContain('lint: { oxc: true }');
+        expect(config).toContain('lint: viteLint({ oxc: true })');
     });
 
     it('finds root Oxc files above a nested scaffold', () => {

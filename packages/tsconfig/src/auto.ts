@@ -43,6 +43,12 @@ export interface AutoTsconfigOptions {
     existing?: TsConfigJson;
     /** The previous auto state (from `.dbx/toolchain/tsconfig-auto.json`). */
     previous?: TsconfigAutoState;
+    /**
+     * Entries of `existing` that were generated (eg. the baseline of a restored
+     * workspaces file): this run may take them over like its own, but unlike
+     * {@link previous} an entry it does not regenerate is kept, not removed.
+     */
+    adopt?: TsconfigAutoState;
 }
 
 export interface AutoTsconfigResult {
@@ -534,6 +540,7 @@ export function buildAutoTsconfig(
     const paths: Record<string, string[]> = { ...compilerOptions.paths };
     let references = [...(config.references ?? [])];
     const previous = options.previous ?? { paths: [], references: [] };
+    const adopt = options.adopt ?? { paths: [], references: [] };
     const managedPaths = new Set<string>();
     const managedReferences = new Set<string>();
     const workspaceByTsconfig = new Map(
@@ -596,7 +603,9 @@ export function buildAutoTsconfig(
                 if (!matchesAutoFilter(key, switches.aliasAuto)) continue;
                 // A pre-existing key the previous auto run did not own is
                 // user-owned: never overwrite it and never start managing it.
-                if (key in paths && !previous.paths.includes(key)) continue;
+                if (key in paths && !previous.paths.includes(key) && !adopt.paths.includes(key)) {
+                    continue;
+                }
                 paths[key] = target;
                 managedPaths.add(key);
             }
@@ -616,7 +625,7 @@ export function buildAutoTsconfig(
             const existing = references.find(
                 item => normalizeReferencePath(item.path) === canonical
             );
-            const managedBefore = previous.references.some(
+            const managedBefore = [...previous.references, ...adopt.references].some(
                 item => normalizeReferencePath(item) === canonical
             );
             if (!existing || managedBefore) {

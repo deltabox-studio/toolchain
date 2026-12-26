@@ -132,6 +132,33 @@ export async function resolveFmtCustomGroups(
     input?: ResolveFmtCustomGroupsInput | null
 ): Promise<FmtCustomGroup[]> {
     const options = input ?? {};
+    if (!options.config) return resolveFmtCustomGroupsSync(options);
+    const cwd = options.cwd ? path.resolve(options.cwd) : process.cwd();
+    const root = findRepoRoot(cwd);
+    const file = path.isAbsolute(options.config)
+        ? options.config
+        : path.resolve(cwd, options.config);
+    const loaded = await loadToolchainConfig(root, {
+        config: file,
+        skipHooks: true,
+        tolerant: true,
+    });
+    return resolveFmtCustomGroupsSync(options, {
+        ...packageProject(path.dirname(file)),
+        ...loaded.config.project,
+    });
+}
+
+/**
+ * The synchronous form of {@link resolveFmtCustomGroups}, for a config value
+ * that must be ready when the module evaluates (eg. `viteFmt()` in a top-level
+ * `fmt`). It cannot load a `config` file; pass the project inline instead.
+ */
+export function resolveFmtCustomGroupsSync(
+    input?: Omit<ResolveFmtCustomGroupsInput, 'config'> | null,
+    loadedProject?: ToolchainProjectConfig
+): FmtCustomGroup[] {
+    const options = input ?? {};
     const cwd = options.cwd ? path.resolve(options.cwd) : process.cwd();
     const root = findRepoRoot(cwd);
     if (!importGroupsEnabled(cwd, root)) return [];
@@ -139,18 +166,8 @@ export async function resolveFmtCustomGroups(
         .dbxProjects.filter(node => !FIXTURE_DIR.test(node.dir))
         .map(node => splitPackageName(node.name));
 
-    let custom: ToolchainProjectConfig | undefined;
-    if (options.config) {
-        const file = path.isAbsolute(options.config)
-            ? options.config
-            : path.resolve(cwd, options.config);
-        const loaded = await loadToolchainConfig(root, {
-            config: file,
-            skipHooks: true,
-            tolerant: true,
-        });
-        custom = { ...packageProject(path.dirname(file)), ...loaded.config.project };
-    } else {
+    let custom: ToolchainProjectConfig | undefined = loadedProject;
+    if (!custom) {
         const inline = {
             ...options.toolchain?.project,
             ...options.project,
