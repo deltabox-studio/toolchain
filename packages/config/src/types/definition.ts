@@ -50,6 +50,11 @@ export interface ConfigDef {
     items?: ConfigValueType;
     /** The schema value kind (used by the error filters). */
     kind?: ConfigValueKind;
+    /**
+     * The allowed values of a string enum leaf. Env/CLI strings are trimmed and
+     * matched to them ignoring case (`DEBUG` -> `debug`).
+     */
+    enum?: readonly string[];
     /** The raw config metadata attached to the schema leaf. */
     meta?: ConfigMeta;
 }
