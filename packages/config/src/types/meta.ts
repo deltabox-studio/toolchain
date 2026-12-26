@@ -359,7 +359,8 @@ export interface ConfigEnvMeta {
     /**
      * Extra env var names read for this value when `envName` is unset, in
      * order, e.g. `['MYAPP_OUT_DIR']` next to `envName: 'MYAPP_CLI_OUT_DIR'`.
-     * Aliases are only read; the generated env files and docs list `envName`.
+     * The generated docs list aliases next to the env name; generated `.env`
+     * files only list `envName`.
      */
     envAliases?: string[];
     /**

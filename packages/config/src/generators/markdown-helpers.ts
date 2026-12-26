@@ -70,6 +70,7 @@ export interface SchemaNode {
     env?: string;
     envName?: string;
     envPath?: string;
+    envAliases?: string[];
     cliFlag?: string;
     cliFlagShort?: string;
     tsType?: string;
@@ -210,6 +211,12 @@ export function renderNode(
               ? schema.env
               : undefined;
     if (opts.includeEnv !== false && envName) lines.push(`- **Env**: \`${envName}\``);
+    const envAliases = Array.isArray(schema.envAliases)
+        ? schema.envAliases.filter(alias => typeof alias === 'string' && alias !== '')
+        : [];
+    if (opts.includeEnv !== false && envAliases.length > 0) {
+        lines.push(`- **Env aliases**: ${envAliases.map(alias => `\`${alias}\``).join(', ')}`);
+    }
     if (opts.includeCli !== false && typeof schema.cliFlag === 'string') {
         lines.push(`- **CLI**: \`${schema.cliFlag}\``);
     }

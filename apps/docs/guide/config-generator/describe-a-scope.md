@@ -106,8 +106,9 @@ Schema. Values JSON Schema cannot represent (functions) can declare
   reads the name generated from the field path (`MYAPP_AUTH_TOKEN_TTL` for
   `auth.tokenTtl` with the `MYAPP_` prefix).
 - `envAliases` lists extra env var names to read, in order, when `envName` is
-  unset (eg. a short `MYAPP_OUT_DIR` next to `MYAPP_CLI_OUT_DIR`). Aliases are
-  only read; the generated `.env` files and docs list `envName`.
+  unset (eg. a short `MYAPP_OUT_DIR` next to `MYAPP_CLI_OUT_DIR`). The generated
+  reference docs list them next to the env name (`- **Env aliases**`, or
+  `(aliases: ...)` in tables); generated `.env` files only list `envName`.
 - `envPath` stores the value at another field path. It is **relative to the
   scope**: in a `cli` scope, `envPath: 'outDir'` is stored at `cli.outDir`. A
   leading `cli.` is accepted and stripped, and a path that names no field of the

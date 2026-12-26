@@ -588,3 +588,32 @@ input Config @dbx(docs: { template: "fetch-docs", title: "GraphQL Docs", method:
         expect(doc).toContain('```js');
     });
 });
+
+describe('envAliases in the generated docs', () => {
+    const schema = {
+        cli: z.object({
+            outDir: z
+                .string()
+                .optional()
+                .meta({
+                    envName: 'X_CLI_OUT',
+                    envAliases: ['X_OUT', 'X_O'],
+                    cliFlag: '--out-dir',
+                    description: 'Out.',
+                }),
+        }),
+    };
+
+    it('lists the aliases next to the env name in every template', () => {
+        const plain = generateConfigMarkdown(schema, { envPrefix: 'X_' });
+        expect(plain['cli.md']).toContain('- **Env**: `X_CLI_OUT`');
+        expect(plain['cli.md']).toContain('- **Env aliases**: `X_OUT`, `X_O`');
+        expect(plain['index.md']).toContain('| `X_CLI_OUT` (aliases: `X_OUT`, `X_O`) |');
+
+        const table = generateConfigMarkdown(schema, { envPrefix: 'X_', template: 'fetch-docs' });
+        expect(table['cli.md']).toContain('X_CLI_OUT (aliases: X_OUT, X_O) / --out-dir');
+
+        const cli = generateConfigMarkdown(schema, { envPrefix: 'X_', template: 'cli-docs' });
+        expect(cli['cli.md']).toContain('`X_CLI_OUT` (aliases: `X_OUT`, `X_O`)');
+    });
+});

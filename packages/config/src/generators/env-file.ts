@@ -24,6 +24,25 @@ export function envNameOf(def: ConfigDef, envPrefix: string): string {
 }
 
 /**
+ * The extra env var names (`meta.envAliases`) read for a definition. They are
+ * documented next to the env name but never written to generated `.env` files.
+ */
+export function envAliasesOf(def: Pick<ConfigDef, 'meta'>): string[] {
+    const aliases = def.meta?.envAliases;
+    return Array.isArray(aliases)
+        ? aliases.filter((alias): alias is string => typeof alias === 'string' && alias !== '')
+        : [];
+}
+
+/** Code-formatted aliases for a markdown cell or line (`` (aliases: `A`, `B`) ``). */
+export function envAliasesSuffix(
+    aliases: readonly string[],
+    code: (name: string) => string
+): string {
+    return aliases.length > 0 ? ` (aliases: ${aliases.map(code).join(', ')})` : '';
+}
+
+/**
  * Whether a definition can be read from / written to an env var. Complex kinds
  * are never env-addressable, even when they carry an explicit `envName`: their
  * values cannot be represented and parsed back as a single env string.

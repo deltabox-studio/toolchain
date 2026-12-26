@@ -14,6 +14,7 @@ import {
     ConfigParseError,
     generateEnv,
     generateEnvFile,
+    generateEnvMarkdown,
     loadConfig,
     loadConfigAsync,
     loadConfigSync,
@@ -546,5 +547,25 @@ describe('envPath, envAliases and enum env values', () => {
                 validate: true,
             })
         ).toThrow(ConfigParseError);
+    });
+});
+
+describe('envAliases in the env reference', () => {
+    it('documents aliases in env markdown but keeps them out of the .env file', () => {
+        const schema = {
+            cli: z.object({
+                outDir: z
+                    .string()
+                    .optional()
+                    .meta({ envName: 'X_CLI_OUT', envAliases: ['X_OUT'], description: 'Out.' }),
+            }),
+        };
+        const markdown = generateEnvMarkdown(collectDefinitions(schema, { envPrefix: 'X_' }), {
+            envPrefix: 'X_',
+        });
+        expect(markdown).toContain('| `X_CLI_OUT` (aliases: `X_OUT`) | cli |');
+        const file = generateEnvFile(schema, { envPrefix: 'X_' });
+        expect(file).toContain('X_CLI_OUT=');
+        expect(file).not.toContain('X_OUT=');
     });
 });

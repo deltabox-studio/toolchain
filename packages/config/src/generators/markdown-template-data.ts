@@ -11,7 +11,7 @@ import type {
     ConfigDocsResponse,
     MarkdownTemplateScope,
 } from '../types/index.js';
-import { envNameOf, isEnvVariable } from './env-file.js';
+import { envAliasesOf, envNameOf, isEnvVariable } from './env-file.js';
 import { codeBlock } from './markdown-code.js';
 import {
     anchorTag,
@@ -647,7 +647,10 @@ export function configFieldsTable(
         '| Name | Type | Required | Default | Env / CLI | Description | Example |',
         '| ---- | ---- | -------- | ------- | --------- | ----------- | ------- |',
         ...defs.map(def => {
-            const env = isEnvVariable(def) ? envNameOf(def, envPrefix) : '';
+            const aliases = isEnvVariable(def) ? envAliasesOf(def) : [];
+            const env = isEnvVariable(def)
+                ? `${envNameOf(def, envPrefix)}${aliases.length > 0 ? ` (aliases: ${aliases.join(', ')})` : ''}`
+                : '';
             const cliFlag = cliFlagOfDef(def);
             const cliShort = cliShortOfDef(def);
             const cliLabel =
