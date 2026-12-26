@@ -92,6 +92,7 @@ toolchain: {
                 npm: {
                     access: 'public',
                     provenance: true,
+                    workspaces: true, // also publish the non-private workspaces
                     environment: 'release',
                 },
                 githubRelease: {
@@ -168,6 +169,44 @@ toolchain: {
                 publish: { 'timeout-minutes': 30 },
             },
             publish: { npm: true, githubRelease: true },
+        },
+    },
+}
+```
+
+### Publishing a monorepo
+
+Select the packages with `npm.workspaces`. With the default publish command,
+dbx publishes each unpublished package itself:
+
+```ts [dbx.config.ts]
+toolchain: {
+    ci: {
+        release: {
+            publish: {
+                // or `workspaces: true` for every non-private workspace
+                npm: { workspaces: ['@org/core', '@org/create-*'] },
+            },
+        },
+    },
+}
+```
+
+A custom `command` that publishes every package in one go still benefits:
+the step runs while any selected package is unpublished, so a rerun after a
+partial failure retries the rest. Let the command skip what is already out:
+
+```ts [dbx.config.ts]
+toolchain: {
+    ci: {
+        release: {
+            publish: {
+                npm: {
+                    workspaces: true,
+                    command:
+                        'yarn workspaces foreach --all --no-private npm publish --access public --provenance --tolerate-republish --tag "$tag"',
+                },
+            },
         },
     },
 }
