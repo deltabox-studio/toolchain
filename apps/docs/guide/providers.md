@@ -111,15 +111,21 @@ still gets dbx's generated/managed files:
 ```ts [vite.config.ts]
 import { defineConfig } from 'vite-plus';
 
-import { dbx, DBX_TASKS } from '@deltabox/toolchain/vite';
+import { dbx, DBX_TASKS, viteFmt, viteLint } from '@deltabox/toolchain/vite';
 
 export default defineConfig({
     plugins: [dbx()],
+    fmt: viteFmt({ oxc: true }),
+    lint: viteLint({ oxc: true }),
     run: { tasks: { ...DBX_TASKS } },
     // your usual Vite / Vite+ config
 });
 ```
 
+- `fmt: viteFmt(...)` / `lint: viteLint(...)` declare the dbx `fmt` / `lint`
+  sections at the top level, where vite-plus 1.11+ reads them for `vp fmt` /
+  `vp lint` / `vp check` (it skips plugin `config` hooks). See
+  [Vite plugin](/guide/vite-plugin#fmt-lint-at-the-top-level).
 - The `dbx()` plugin runs `dbx sync` before the dev server / build, or
   `dbx sync --check` in CI (which fails the build when generated files are out of
   date), and re-syncs when a `dbx.config.*` / `tsconfig.*.json` input changes.

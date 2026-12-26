@@ -925,6 +925,26 @@ describe('dbx() plugin config', () => {
         expect(sectionConfig(loaded.config.fmt)?.oxc).toEqual({ printWidth: 90 });
     });
 
+    it('reads top-level viteFmt()/viteLint() sections over the plugin ones', async () => {
+        const cwd = tmp();
+        const body = [
+            'const marker = Symbol.for("@deltabox/toolchain/vite-plugin");',
+            'const tooling = Symbol.for("@deltabox/toolchain/vite-tooling");',
+            'const plugin = { name: "deltabox-toolchain" };',
+            'plugin[marker] = { toolchain: { project: { name: "plugin-app" }, fmt: { oxc: { printWidth: 90 } } } };',
+            'const fmt = { printWidth: 120 };',
+            'Object.defineProperty(fmt, tooling, { value: { kind: "fmt", section: { oxc: { printWidth: 120 } } } });',
+            'export default { plugins: [plugin], fmt };',
+            '',
+        ].join('\n');
+        fs.writeFileSync(path.join(cwd, 'vite.config.mjs'), body);
+
+        const loaded = await loadToolchainConfig(cwd);
+        // The plugin's other sections survive the top-level override.
+        expect(loaded.config.project?.name).toBe('plugin-app');
+        expect(sectionConfig(loaded.config.fmt)?.oxc).toEqual({ printWidth: 120 });
+    });
+
     it('evaluates a config function so inline plugin options survive', async () => {
         const cwd = tmp();
         writePluginConfig(cwd, { project: { name: 'from-function' } }, 'function');

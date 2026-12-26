@@ -470,6 +470,8 @@ ${sections.join('\n')}
 /**
  * Render the scaffold's `vite.config.*`: Vite+ loads it, and `dbx()` carries the
  * toolchain config inline so the project does not need a `dbx.config.*`.
+ * `fmt` / `lint` sit at the top level (`viteFmt()` / `viteLint()`), since Vite+
+ * 1.11+ reads them from the config as declared, without plugin hooks.
  * Vitest (`test`) also lives here. Tasks are intentionally not declared: every
  * command is a `package.json` script, and Vite+ rejects a task that shadows one.
  */
@@ -528,9 +530,11 @@ export function renderPluginViteConfig(options: PluginViteConfigOptions): string
             ? "['packages/**/tests/**/*.test.ts']"
             : "['tests/**/*.test.ts']";
 
+    const imports = ['dbx', ...(fmt ? ['viteFmt'] : []), ...(lint ? ['viteLint'] : [])];
+
     return `import { defineConfig } from 'vite-plus';
 
-import { dbx } from '@deltabox/toolchain/vite';
+import { ${imports.join(', ')} } from '@deltabox/toolchain/vite';
 
 export default defineConfig({
     plugins: [
@@ -538,18 +542,20 @@ export default defineConfig({
             toolchain: {
                 project: {
 ${project}
-                },
-${[
-    catalogs,
-    tsconfig,
-    fmt ? `                fmt: ${fmt},` : undefined,
-    lint ? `                lint: ${lint},` : undefined,
-]
-    .filter(Boolean)
-    .join('\n')}
+                },${[catalogs, tsconfig]
+                    .filter(Boolean)
+                    .map(line => `\n${line}`)
+                    .join('')}
             },
         }),
-    ],
+    ],${[
+        // Vite+ reads fmt/lint from the top level (never from plugin hooks).
+        fmt ? `    fmt: viteFmt(${fmt}),` : undefined,
+        lint ? `    lint: viteLint(${lint}),` : undefined,
+    ]
+        .filter(Boolean)
+        .map(line => `\n${line}`)
+        .join('')}
     test: {
         include: ${testInclude},
         environment: 'node',

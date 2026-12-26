@@ -4,6 +4,8 @@ import path from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 
+import { collectDbxToolingSections, dbxToolingSection } from '@deltabox/toolchain/shared/config';
+
 import {
     createSerializedRunner,
     DBX_TASKS,
@@ -11,6 +13,9 @@ import {
     dbxTaskCommand,
     isDbxWatchInput,
     resolveDbx,
+    viteFmt,
+    viteLint,
+    vitePlusIgnoresPluginTooling,
 } from '../src/index.js';
 
 const tmpDirs: string[] = [];
@@ -236,6 +241,90 @@ describe('dbx() plugin config bridge', () => {
             toolchain: { project: { name: 'app' }, fmt: { oxc: { tabWidth: 8 } } },
         });
         expect((result.fmt as { tabWidth?: number } | undefined)?.tabWidth).toBe(8);
+    });
+});
+
+describe('viteFmt() / viteLint()', () => {
+    type ConfigHook = (config: Record<string, unknown>, env: unknown) => Promise<unknown> | unknown;
+
+    it('resolves the Oxc config with the dbx defaults', () => {
+        const fmt = viteFmt({ oxc: { tabWidth: 3 } }, { cwd: makeTmp() }) as Record<
+            string,
+            unknown
+        >;
+        expect(fmt.tabWidth).toBe(3);
+        // A dbx default the call did not override.
+        expect(fmt.semi).toBe(true);
+        expect(viteLint()).toBeTruthy();
+    });
+
+    it('marks the value with its section, invisibly to JSON', () => {
+        const section = { oxc: { tabWidth: 3 } };
+        const fmt = viteFmt(section, { cwd: makeTmp() });
+        expect(dbxToolingSection(fmt)).toEqual({ kind: 'fmt', section });
+        expect(JSON.stringify(fmt)).not.toContain('vite-tooling');
+        expect(collectDbxToolingSections({ fmt, lint: viteLint(true) })).toEqual({
+            fmt: section,
+            lint: true,
+        });
+    });
+
+    it('rejects a section that does not select Oxc', () => {
+        expect(() => viteFmt(false as never)).toThrow(/viteFmt\(\)/);
+    });
+
+    it('keeps the plugin from overriding a top-level viteFmt() value', async () => {
+        const dir = makeTmp();
+        fs.writeFileSync(
+            path.join(dir, 'package.json'),
+            JSON.stringify({ name: 'fixture', devDependencies: { 'vite-plus': '^1.12.0' } })
+        );
+        const plugin = dbx({ cwd: dir, toolchain: { fmt: { oxc: { tabWidth: 8 } }, lint: true } });
+        const hook = plugin.config as unknown as ConfigHook;
+        const result = (await hook(
+            { fmt: viteFmt({ oxc: { tabWidth: 3 } }, { cwd: dir }) },
+            { command: 'serve', mode: 'development' }
+        )) as Record<string, unknown> | undefined;
+        expect(result?.fmt).toBeUndefined();
+        // The unmarked lint is still derived by the plugin.
+        expect(result?.lint).toBeTruthy();
+    });
+
+    it('throws on vite-plus 1.11+ when fmt/lint only live in the plugin', async () => {
+        const dir = makeTmp();
+        fs.writeFileSync(
+            path.join(dir, 'package.json'),
+            JSON.stringify({ name: 'fixture', devDependencies: { 'vite-plus': '^1.12.0' } })
+        );
+        const installed = path.join(dir, 'node_modules', 'vite-plus');
+        fs.mkdirSync(installed, { recursive: true });
+        fs.writeFileSync(
+            path.join(installed, 'package.json'),
+            JSON.stringify({ name: 'vite-plus', version: '1.12.0' })
+        );
+        const env = { command: 'serve', mode: 'development' };
+
+        const nested = dbx({ cwd: dir, toolchain: { fmt: { oxc: true } } });
+        await expect(
+            (nested.config as unknown as ConfigHook)({}, env) as Promise<unknown>
+        ).rejects.toThrow(/viteFmt/);
+
+        // Moved to the top level, nothing is left for the plugin to derive.
+        const hoisted = dbx({ cwd: dir, toolchain: { project: { name: 'app' } } });
+        await expect(
+            (hoisted.config as unknown as ConfigHook)(
+                { fmt: viteFmt({ oxc: true }, { cwd: dir }) },
+                env
+            ) as Promise<unknown>
+        ).resolves.not.toThrow();
+    });
+
+    it('knows which vite-plus versions skip plugin fmt/lint', () => {
+        expect(vitePlusIgnoresPluginTooling('1.10.0')).toBe(false);
+        expect(vitePlusIgnoresPluginTooling('1.11.0')).toBe(true);
+        expect(vitePlusIgnoresPluginTooling('1.12.0')).toBe(true);
+        expect(vitePlusIgnoresPluginTooling('2.0.0')).toBe(true);
+        expect(vitePlusIgnoresPluginTooling(undefined)).toBe(false);
     });
 });
 
