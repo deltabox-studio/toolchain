@@ -349,8 +349,19 @@ export interface ConfigEnvMeta {
      * @deprecated use `envName` instead.
      */
     env?: string;
-    /** Use a different dotted config path, e.g. `auth.password` instead of the resolved one. */
+    /**
+     * Store the value at a different dotted config path, e.g. `auth.password`
+     * instead of the resolved one. The path is relative to the scope (`outDir`
+     * in the `cli` scope, stored at `cli.outDir`); a leading `<scope>.` is
+     * accepted and stripped. It must name a field of the schema.
+     */
     envPath?: string;
+    /**
+     * Extra env var names read for this value when `envName` is unset, in
+     * order, e.g. `['MYAPP_OUT_DIR']` next to `envName: 'MYAPP_CLI_OUT_DIR'`.
+     * Aliases are only read; the generated env files and docs list `envName`.
+     */
+    envAliases?: string[];
     /**
      * Use a different dotted config path, e.g. `auth.password` instead of the resolved one.
      * @deprecated use `envPath` instead.

@@ -55,6 +55,7 @@ interface JsonSchemaNode {
     env?: string;
     envName?: string;
     envPath?: string;
+    envAliases?: string[];
     path?: string;
     cliFlag?: string;
     cliFlagShort?: string;
@@ -431,6 +432,7 @@ function nodeMeta(
     let env = node.env ?? resolved?.env;
     let envName = node.envName ?? resolved?.envName;
     let envPath = node.envPath ?? resolved?.envPath;
+    let envAliases = node.envAliases ?? resolved?.envAliases;
     let pathMeta = node.path ?? resolved?.path;
     let cliFlag = node.cliFlag ?? resolved?.cliFlag;
     let cliFlagShort = node.cliFlagShort ?? resolved?.cliFlagShort;
@@ -466,6 +468,7 @@ function nodeMeta(
         env ??= variant.env ?? variantResolved?.env;
         envName ??= variant.envName ?? variantResolved?.envName;
         envPath ??= variant.envPath ?? variantResolved?.envPath;
+        envAliases ??= variant.envAliases ?? variantResolved?.envAliases;
         pathMeta ??= variant.path ?? variantResolved?.path;
         cliFlag ??= variant.cliFlag ?? variantResolved?.cliFlag;
         cliFlagShort ??= variant.cliFlagShort ?? variantResolved?.cliFlagShort;
@@ -492,6 +495,7 @@ function nodeMeta(
         ...(env !== undefined ? { env } : {}),
         ...(envName !== undefined ? { envName } : {}),
         ...(envPath !== undefined ? { envPath } : {}),
+        ...(envAliases !== undefined ? { envAliases } : {}),
         ...(pathMeta !== undefined ? { path: pathMeta } : {}),
         ...(cliFlag !== undefined ? { cliFlag } : {}),
         ...(cliFlagShort !== undefined ? { cliFlagShort } : {}),
@@ -822,6 +826,7 @@ const NON_JSON_SCHEMA_KEYS = [
     'env',
     'envName',
     'envPath',
+    'envAliases',
     'path',
     'cliFlag',
     'cliFlagShort',

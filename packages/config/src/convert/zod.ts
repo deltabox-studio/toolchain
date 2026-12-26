@@ -123,6 +123,7 @@ function hasValidationKeywords(node: JsonSchemaObject): boolean {
         'envName',
         'env',
         'envPath',
+        'envAliases',
         'path',
         'envExpose',
         'cliFlag',

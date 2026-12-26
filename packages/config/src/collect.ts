@@ -225,6 +225,22 @@ function zodKind(schema: ZodType, seen = new Set<unknown>()): ConfigValueKind | 
     return inner && isZodSchema(inner) ? zodKind(inner, seen) : (type as ConfigValueKind);
 }
 
+/** The string values of an enum leaf (Zod `z.enum` or a JSON `enum`), if any. */
+function schemaEnum(schema: ZodType | Schema): string[] | undefined {
+    let values: unknown;
+    if (isZodSchema(schema)) {
+        try {
+            values = (schema.toJSONSchema() as { enum?: unknown }).enum;
+        } catch {
+            return undefined;
+        }
+    } else {
+        values = (schema as Schema & { enum?: unknown }).enum;
+    }
+    if (!Array.isArray(values) || values.length === 0) return undefined;
+    return values.every(value => typeof value === 'string') ? (values as string[]) : undefined;
+}
+
 function schemaKind(schema: ZodType | Schema): ConfigValueKind | undefined {
     if (isZodSchema(schema)) return zodKind(schema);
     const kind = (schema as Schema & { configKind?: unknown }).configKind;
@@ -345,6 +361,7 @@ function walkSchema(
     const fallbackType = children ? 'object' : schemaType(schema);
     const itemType = fallbackType === 'array' ? arrayItemType(schema) : undefined;
     const kind = schemaKind(schema);
+    const enumValues = children ? undefined : schemaEnum(schema);
 
     if (!children || envName || meta?.cliFlag) {
         const defaultValue =
@@ -366,6 +383,7 @@ function walkSchema(
             ...(fallbackType ? { type: fallbackType } : {}),
             ...(itemType ? { items: itemType } : {}),
             ...(kind ? { kind } : {}),
+            ...(enumValues ? { enum: enumValues } : {}),
             ...(meta ? { meta } : {}),
         };
         out.push(def);
@@ -378,6 +396,76 @@ function walkSchema(
                 : undefined;
         walkSchema(child, out, scope, envPrefix, options, [...pathParts, key], childDefault);
     }
+}
+
+/**
+ * Whether a dotted `path` names a field of `schema`. Only object shapes are
+ * checked: a path that reaches a record, a catch-all object or a non-object
+ * node cannot be verified and is accepted.
+ */
+function schemaHasPath(schema: ZodType | Schema, path: string): boolean {
+    let node: ZodType | Schema = schema;
+    for (const part of path.split('.').filter(Boolean)) {
+        const children = schemaChildren(node);
+        if (!children) return true;
+        const child = Object.prototype.hasOwnProperty.call(children, part)
+            ? children[part]
+            : undefined;
+        if (child === undefined) {
+            if (isZodSchema(node)) {
+                const catchall = (
+                    zodDefOf(unwrapZodForWalk(node)) as { catchall?: ZodType } | undefined
+                )?.catchall;
+                return catchall !== undefined && zodDefOf(catchall)?.type !== 'never';
+            }
+            return Boolean(
+                (node as Schema & { additionalProperties?: unknown }).additionalProperties
+            );
+        }
+        node = child;
+    }
+    return true;
+}
+
+/**
+ * Normalize an explicit `envPath` (or deprecated `path`) to the scope-relative
+ * path the resolver stores the value at, and reject a path that names no field.
+ * A scoped value is stored under its scope, so `envPath: 'cli.outDir'` in the
+ * `cli` scope means `outDir`, not `cli.cli.outDir` (which validation would
+ * silently strip).
+ */
+function normalizeEnvPath(
+    def: ConfigDef,
+    scopeName: string,
+    scopeSchema: ZodType,
+    scoped: boolean
+): void {
+    const meta = def.meta;
+    const explicit = meta?.envPath ?? meta?.path;
+    if (explicit === undefined) return;
+    let path = explicit;
+    if (
+        scoped &&
+        path.startsWith(`${scopeName}.`) &&
+        !schemaHasPath(scopeSchema, path.split('.')[0]!)
+    ) {
+        path = path.slice(scopeName.length + 1);
+    }
+    if (!schemaHasPath(scopeSchema, path)) {
+        const owner = def.name ? `\`${def.name}\`` : `the field at \`${pathOf(def)}\``;
+        throw new Error(
+            `config: \`envPath: '${explicit}'\` on ${owner} names no field of the ` +
+                `\`${scopeName}\` scope. \`envPath\` is relative to the scope ` +
+                `(eg. \`outDir\` in the \`cli\` scope is stored at \`cli.outDir\`).`
+        );
+    }
+    if (path === explicit) return;
+    def.path = path;
+    def.meta = {
+        ...meta,
+        ...(meta?.envPath !== undefined ? { envPath: path } : {}),
+        ...(meta?.path !== undefined ? { path } : {}),
+    };
 }
 
 /**
@@ -397,10 +485,14 @@ export function collectDefinitions(
     const include = isPathFilter(options.include) ? options.include : undefined;
     const exclude = isPathFilter(options.exclude) ? options.exclude : undefined;
     const scopes = normalizeConfigZodSchema(schema);
+    const scoped = isScopedSchemaMap(schema);
     const out: ConfigDef[] = [];
     for (const [scopeName, scopeSchema] of Object.entries(scopes)) {
         const before = out.length;
         walkSchema(scopeSchema, out, scopeName, envPrefix, options);
+        for (let i = before; i < out.length; i++) {
+            normalizeEnvPath(out[i]!, scopeName, scopeSchema, scoped);
+        }
         // Two leaves in the same schema scope may declare the same env name;
         // keep the first. Different scopes keep sharing the env var name even
         // when their `meta.scope` label is identical.
@@ -523,8 +615,11 @@ function coerce(value: string, def: ConfigDef): unknown {
             }
             return items;
         }
-        default:
-            return value;
+        default: {
+            if (!def.enum) return value;
+            const normalized = value.trim().toLowerCase();
+            return def.enum.find(option => option.toLowerCase() === normalized) ?? value;
+        }
     }
 }
 
@@ -709,10 +804,15 @@ function buildFromSources(
         }
         if (raw === undefined && sources.includes('env') && def.meta?.envExpose !== false) {
             const named = def.name ? envSource[def.name] : undefined;
+            // `envAliases` are extra names read in order when `envName` is unset.
+            const aliased = (def.meta?.envAliases ?? [])
+                .map(alias => envSource[alias])
+                .find(item => item !== undefined);
             const path = def.meta?.envPath ?? def.meta?.path ?? def.path;
             const generated = envSource[envVarNameOf(path, prefix)];
             const value =
                 named ??
+                aliased ??
                 generated ??
                 (readEnvPath(envTree, path.toLowerCase()) as string | undefined) ??
                 (readEnvPath(envTree, path.toLowerCase().replace(/_/g, '.')) as string | undefined);

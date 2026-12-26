@@ -460,3 +460,91 @@ describe('bug regressions (hunt #8)', () => {
         expect(paths('{base.host,other}')).toEqual(['base.host', 'other']);
     });
 });
+
+describe('envPath, envAliases and enum env values', () => {
+    const cliScope = (envPath?: string) => ({
+        cli: z.object({
+            outDir: z
+                .string()
+                .optional()
+                .meta({
+                    envName: 'TC_CLI_OUT_DIR',
+                    envAliases: ['TC_OUT_DIR', 'TC_OUTPUT'],
+                    ...(envPath ? { envPath } : {}),
+                }),
+            logLevel: z
+                .enum(['debug', 'info', 'warn'])
+                .optional()
+                .meta({ envName: 'TC_LOG_LEVEL' }),
+        }),
+    });
+
+    it('strips a leading scope from envPath instead of nesting the value twice', () => {
+        for (const envPath of [undefined, 'outDir', 'cli.outDir']) {
+            const config = collect(cliScope(envPath), {
+                envSource: { TC_CLI_OUT_DIR: 'from-env' },
+                envPrefix: 'TC_',
+                validate: true,
+            });
+            expect(config).toEqual({ cli: { outDir: 'from-env' } });
+        }
+        const [def] = collectDefinitions(cliScope('cli.outDir'), { envPrefix: 'TC_' });
+        expect(def).toMatchObject({ path: 'outDir', meta: { envPath: 'outDir' } });
+    });
+
+    it('keeps a scope-named field as a real path', () => {
+        const schema = {
+            cli: z.object({
+                cli: z.object({
+                    outDir: z.string().optional().meta({ envName: 'TC_X', envPath: 'cli.outDir' }),
+                }),
+            }),
+        };
+        expect(collect(schema, { envSource: { TC_X: 'x' }, envPrefix: 'TC_' })).toEqual({
+            cli: { cli: { outDir: 'x' } },
+        });
+    });
+
+    it('rejects an envPath that names no field', () => {
+        expect(() => collectDefinitions(cliScope('cli.output'), { envPrefix: 'TC_' })).toThrow(
+            /`envPath: 'cli\.output'` on `TC_CLI_OUT_DIR` names no field of the `cli` scope/
+        );
+        // A record (or catch-all object) cannot be checked and is accepted.
+        const loose = {
+            cli: z.object({
+                extra: z.record(z.string(), z.string()),
+                outDir: z.string().optional().meta({ envName: 'TC_Y', envPath: 'extra.dir' }),
+            }),
+        };
+        expect(collect(loose, { envSource: { TC_Y: 'y' }, envPrefix: 'TC_' })).toEqual({
+            cli: { extra: { dir: 'y' } },
+        });
+    });
+
+    it('reads envAliases in order after envName', () => {
+        const read = (envSource: Record<string, string>) =>
+            collect(cliScope(), { envSource, envPrefix: 'TC_', validate: true });
+        expect(read({ TC_OUT_DIR: 'alias', TC_OUTPUT: 'second' })).toEqual({
+            cli: { outDir: 'alias' },
+        });
+        expect(read({ TC_OUTPUT: 'second' })).toEqual({ cli: { outDir: 'second' } });
+        expect(read({ TC_CLI_OUT_DIR: 'named', TC_OUT_DIR: 'alias' })).toEqual({
+            cli: { outDir: 'named' },
+        });
+        expect(generateEnvFile(cliScope(), { envPrefix: 'TC_' })).not.toContain('TC_OUT_DIR');
+    });
+
+    it('matches enum env values ignoring case and surrounding spaces', () => {
+        const read = (value: string) =>
+            collect(cliScope(), { envSource: { TC_LOG_LEVEL: value }, envPrefix: 'TC_' });
+        expect(read(' DEBUG ')).toEqual({ cli: { logLevel: 'debug' } });
+        expect(read('Warn')).toEqual({ cli: { logLevel: 'warn' } });
+        expect(() =>
+            collect(cliScope(), {
+                envSource: { TC_LOG_LEVEL: 'loud' },
+                envPrefix: 'TC_',
+                validate: true,
+            })
+        ).toThrow(ConfigParseError);
+    });
+});

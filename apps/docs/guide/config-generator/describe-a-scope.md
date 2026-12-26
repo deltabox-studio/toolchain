@@ -100,6 +100,36 @@ nullable values keep their shape in the generated types, markdown and JSON
 Schema. Values JSON Schema cannot represent (functions) can declare
 `.meta({ tsType: '...' })`.
 
+### Env names, paths and aliases
+
+- `envName` is the env var for the field. With no `envName`, the resolver also
+  reads the name generated from the field path (`MYAPP_AUTH_TOKEN_TTL` for
+  `auth.tokenTtl` with the `MYAPP_` prefix).
+- `envAliases` lists extra env var names to read, in order, when `envName` is
+  unset (eg. a short `MYAPP_OUT_DIR` next to `MYAPP_CLI_OUT_DIR`). Aliases are
+  only read; the generated `.env` files and docs list `envName`.
+- `envPath` stores the value at another field path. It is **relative to the
+  scope**: in a `cli` scope, `envPath: 'outDir'` is stored at `cli.outDir`. A
+  leading `cli.` is accepted and stripped, and a path that names no field of the
+  scope throws instead of being silently dropped by validation.
+- Enum values read from env or the CLI are trimmed and matched ignoring case
+  (`DEBUG` resolves to `debug`).
+
+```ts
+export const cli = z.object({
+    outDir: z
+        .string()
+        .optional()
+        .meta({
+            envName: 'MYAPP_CLI_OUT_DIR',
+            envAliases: ['MYAPP_OUT_DIR'],
+        }),
+    logLevel: z.enum(['debug', 'info', 'warn']).optional().meta({
+        envName: 'MYAPP_LOG_LEVEL',
+    }),
+});
+```
+
 ## Untyped
 
 An untyped schema is the resolved JSON-Schema-like shape. It is useful when the
@@ -747,7 +777,8 @@ fields used in the Zod/Untyped schemas:
 - `description`
 - `envName`
 - `env` (deprecated, use `envName` instead)
-- `envPath` (dotted config path)
+- `envPath` (dotted config path, relative to the scope)
+- `envAliases` (extra env var names read when `envName` is unset)
 - `path` (deprecated, use `envPath` instead)
 - `envExpose` (set `false` to keep a value out of env output)
 - `required`

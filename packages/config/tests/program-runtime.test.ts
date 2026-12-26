@@ -1388,3 +1388,32 @@ describe('program binary execution', () => {
         fs.rmSync(dir, { recursive: true, force: true });
     });
 });
+
+describe('program env resolution', () => {
+    it('resolves a scope-prefixed envPath and envAliases into the run config', async () => {
+        const cli = {
+            cli: z.object({
+                outDir: z
+                    .string()
+                    .optional()
+                    .meta({
+                        envName: 'TCP_CLI_OUT_DIR',
+                        envPath: 'cli.outDir',
+                        envAliases: ['TCP_OUT_DIR'],
+                    }),
+            }),
+        };
+        const seen: unknown[] = [];
+        const program = createConfigEngine({ schema: cli, envPrefix: 'TCP_' }).cli.program.create(
+            cmd => cmd('cli', { name: 'cli', run: ({ config }) => void seen.push(config) })
+        );
+        process.env.TCP_OUT_DIR = 'from-alias';
+        try {
+            await program.invokeAsync([]);
+            await program.invokeAsync(['--out-dir', 'from-flag']);
+        } finally {
+            delete process.env.TCP_OUT_DIR;
+        }
+        expect(seen).toEqual([{ outDir: 'from-alias' }, { outDir: 'from-flag' }]);
+    });
+});

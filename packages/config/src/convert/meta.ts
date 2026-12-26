@@ -24,6 +24,7 @@ export const CONFIG_META_KEYS = [
     'envName',
     'env',
     'envPath',
+    'envAliases',
     'path',
     'typeName',
     'cliFlag',
