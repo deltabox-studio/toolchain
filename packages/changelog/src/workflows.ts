@@ -405,10 +405,108 @@ function configSecret(value: string | undefined, fallback: string): string {
 }
 
 /**
+ * Node script (stdin) that prints the npm packages the release covers, one
+ * `dir<TAB>name<TAB>version` line each. `DBX_NPM_PACKAGES` selects them: `root`
+ * (the root package), `all` (the root plus every workspace) or a JSON array of
+ * package names (`*` matches any characters). Private packages and packages
+ * without a name/version are left out. Workspaces come from `package.json`
+ * `workspaces` (array or `{ packages }`) or `pnpm-workspace.yaml` `packages`,
+ * with `*`, `**` and `!` patterns.
+ */
+export const NPM_PACKAGES_SCRIPT = String.raw`const fs = require('fs');
+const path = require('path');
+const read = file => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return undefined; } };
+const root = read('package.json') || {};
+const mode = process.env.DBX_NPM_PACKAGES || 'root';
+const patterns = [];
+const ws = root.workspaces;
+patterns.push(...(Array.isArray(ws) ? ws : (ws && Array.isArray(ws.packages) ? ws.packages : [])));
+if (fs.existsSync('pnpm-workspace.yaml')) {
+  let inPackages = false;
+  for (const line of fs.readFileSync('pnpm-workspace.yaml', 'utf8').split(/\r?\n/)) {
+    if (/^\S/.test(line)) { inPackages = /^packages\s*:/.test(line); continue; }
+    const item = inPackages && /^\s*-\s*(['"]?)(.+?)\1\s*(#.*)?$/.exec(line);
+    if (item) patterns.push(item[2]);
+  }
+}
+const subdirs = dir => { try { return fs.readdirSync(dir, { withFileTypes: true }).filter(e => e.isDirectory() && e.name !== 'node_modules' && !e.name.startsWith('.')).map(e => path.posix.join(dir, e.name)); } catch { return []; } };
+const expand = pattern => {
+  let dirs = ['.'];
+  for (const part of pattern.replace(/^\.\//, '').replace(/\/+$/, '').split('/')) {
+    if (part === '**') {
+      const all = []; const walk = dir => { all.push(dir); subdirs(dir).forEach(walk); }; dirs.forEach(walk); dirs = all;
+    } else if (part.includes('*')) {
+      const re = new RegExp('^' + part.replace(/[.+?^\${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$');
+      dirs = dirs.flatMap(subdirs).filter(dir => re.test(path.posix.basename(dir)));
+    } else {
+      dirs = dirs.map(dir => path.posix.join(dir, part));
+    }
+  }
+  return dirs.map(dir => path.posix.normalize(dir));
+};
+const excluded = new Set(patterns.filter(p => p.startsWith('!')).flatMap(p => expand(p.slice(1))));
+const dirs = ['.', ...patterns.filter(p => !p.startsWith('!')).flatMap(expand)];
+const names = mode === 'root' || mode === 'all' ? undefined : JSON.parse(mode);
+const wanted = name => !names || names.some(n => new RegExp('^' + n.replace(/[.+?^\${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$').test(name));
+const seen = new Set();
+for (const dir of dirs) {
+  if (seen.has(dir) || excluded.has(dir) || (mode === 'root' && dir !== '.')) continue;
+  seen.add(dir);
+  const pkg = read(path.join(dir, 'package.json'));
+  if (!pkg || pkg.private || !pkg.name || !pkg.version || !wanted(pkg.name)) continue;
+  console.log(dir + '\t' + pkg.name + '\t' + pkg.version);
+}`;
+
+/** Pack the current workspace into the `dest` directory (a shell expression). */
+function packCommand(packageManager: string, dest: string): string {
+    switch (packageManager) {
+        case 'yarn':
+            return `yarn pack --out ${dest}/package.tgz`;
+        case 'pnpm':
+            return `pnpm pack --pack-destination ${dest}`;
+        case 'bun':
+            return `bun pm pack --destination ${dest}`;
+        default:
+            return `npm pack --pack-destination ${dest}`;
+    }
+}
+
+/** The `DBX_NPM_PACKAGES` selection for the npm preset's `workspaces` option. */
+function npmPackagesMode(npm: ReleaseNpmPublishOptions): string {
+    if (Array.isArray(npm.workspaces)) return JSON.stringify(npm.workspaces);
+    return npm.workspaces ? 'all' : 'root';
+}
+
+/**
+ * Shell lines that fill the `pending` array with the directories of the npm
+ * packages whose `name@version` is not on the registry yet (each package keeps
+ * its own version), printing the ones already published.
+ */
+function npmPendingLines(npm: ReleaseNpmPublishOptions, indent = ''): string[] {
+    return [
+        'packages="$(mktemp)"',
+        `DBX_NPM_PACKAGES=${shellSingle(npmPackagesMode(npm))} node > "$packages" <<'DBX_NPM_PACKAGES_JS'`,
+        // The heredoc body stays unindented (the terminator must start a line).
+        ...NPM_PACKAGES_SCRIPT.split('\n').map(line => `\u0000${line}`),
+        '\u0000DBX_NPM_PACKAGES_JS',
+        'pending=()',
+        "while IFS=$'\\t' read -r pkg_dir pkg_name pkg_version; do",
+        '  if npm view "$pkg_name@$pkg_version" version >/dev/null 2>&1; then',
+        '    echo "$pkg_name@$pkg_version is already published; skipping it."',
+        '  else',
+        '    echo "$pkg_name@$pkg_version will be published."',
+        '    pending+=("$pkg_dir")',
+        '  fi',
+        'done < "$packages"',
+    ].map(line => (line.startsWith('\u0000') ? line.slice(1) : `${indent}${line}`));
+}
+
+/**
  * Shell lines that exit the release-PR step when `$version` was already
  * released, so a merge without a version bump (eg. docs only) publishes nothing.
  * They check the GitHub Release tag when that preset is on, else the npm
- * registry when the npm preset is on.
+ * registry when the npm preset is on (released once every selected package is
+ * published).
  */
 function releasedCheck(publish: ReleasePublishOptions | undefined): string[] {
     const github = normalizePreset<ReleaseGithubPublishOptions>(publish?.githubRelease);
@@ -420,11 +518,12 @@ function releasedCheck(publish: ReleasePublishOptions | undefined): string[] {
             '  fi',
         ];
     }
-    if (normalizePreset<ReleaseNpmPublishOptions>(publish?.npm)) {
+    const npm = normalizePreset<ReleaseNpmPublishOptions>(publish?.npm);
+    if (npm) {
         return [
-            '  name="$(node -p "require(\'./package.json\').name")"',
-            '  if npm view "$name@$version" version >/dev/null 2>&1; then',
-            '    echo "$name@$version is already published; nothing to publish."; exit 0',
+            ...npmPendingLines(npm, '  '),
+            '  if [ -s "$packages" ] && [ "${#pending[@]}" -eq 0 ]; then',
+            '    echo "Every npm package is already published; nothing to publish."; exit 0',
             '  fi',
         ];
     }
@@ -532,29 +631,60 @@ function releasePublishJob(
         const access = npm.access ?? 'public';
         const provenance = npm.provenance !== false;
         const tokenSecret = npm.tokenSecret === undefined ? 'NPM_TOKEN' : npm.tokenSecret;
+        // Each selected package is checked on its own: the step only skips when
+        // every one is already published, so one published package never
+        // blocks the others (or a rerun after a partial failure).
         const lines = [
             'set -euo pipefail',
             'version="${{ steps.release.outputs.version }}"',
-            'name="$(node -p "require(\'./package.json\').name")"',
-            'if npm view "$name@$version" version >/dev/null 2>&1; then',
-            '  echo "$name@$version is already published; skipping."',
+            ...npmPendingLines(npm),
+            'if [ ! -s "$packages" ]; then',
+            '  echo "::warning::No npm package to publish (private, or no name/version). Set ci.release.publish.npm.workspaces to publish workspaces."',
             '  exit 0',
+            'fi',
+            'if [ "${#pending[@]}" -eq 0 ]; then',
+            '  echo "Every npm package is already published; skipping."',
+            '  exit 0',
+            'fi',
+            // The unpublished package directories, for a custom `command`.
+            'DBX_NPM_PENDING="$(printf \'%s\\n\' "${pending[@]}")"',
+            'export DBX_NPM_PENDING',
+            'if [[ "$version" == *-* ]]; then',
+            '  tag="${version#*-}"; tag="${tag%%.*}"',
+            'else',
+            '  tag="latest"',
             'fi',
         ];
         if (npm.command) {
             lines.push(...npm.command.split('\n'));
         } else {
-            lines.push(
-                'if [[ "$version" == *-* ]]; then',
-                '  tag="${version#*-}"; tag="${tag%%.*}"',
-                'else',
-                '  tag="latest"',
-                'fi'
-            );
             const args = [`--access ${access}`];
             if (provenance) args.push('--provenance');
-            args.push(npm.tag ? `--tag ${shellSingle(npm.tag)}` : '--tag "$tag"');
-            lines.push(`args=(${args.join(' ')})`, 'npm publish "${args[@]}"');
+            lines.push(`args=(${args.join(' ')})`);
+            lines.push(
+                'for pkg_dir in "${pending[@]}"; do',
+                '  pkg_version="$(node -p "require(\'./$pkg_dir/package.json\').version")"',
+                ...(npm.tag
+                    ? [`  pkg_tag=${shellSingle(npm.tag)}`]
+                    : [
+                          '  if [[ "$pkg_version" == *-* ]]; then',
+                          '    pkg_tag="${pkg_version#*-}"; pkg_tag="${pkg_tag%%.*}"',
+                          '  else',
+                          '    pkg_tag="latest"',
+                          '  fi',
+                      ]),
+                '  if [ "$pkg_dir" = "." ]; then',
+                '    npm publish "${args[@]}" --tag "$pkg_tag"',
+                '  else',
+                // Pack with the package manager so `workspace:` ranges are
+                // rewritten, then publish the tarball with npm (same auth and
+                // provenance as the root package).
+                '    out="$(mktemp -d)"',
+                `    (cd "$pkg_dir" && ${packCommand(packageManager, '"$out"')})`,
+                '    npm publish "$out"/*.tgz "${args[@]}" --tag "$pkg_tag"',
+                '  fi',
+                'done'
+            );
         }
         const secret = tokenSecret ? configSecret(tokenSecret, 'NPM_TOKEN') : '';
         steps.push({
