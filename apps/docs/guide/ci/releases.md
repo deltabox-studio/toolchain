@@ -57,12 +57,31 @@ toolchain: {
 | `branchPrefix` | `release/`           | Prefix for the release branch name (`release/<version>`). |
 | `title`        | `release: {version}` | PR title; `{version}` is replaced with the version.       |
 
+### Already-versioned merges
+
+With a separate dev branch, the [changelog workflow](/guide/ci/) bumps the
+version on dev (`chore: version packages ...`), so a dev → main merge reaches
+`main` already versioned. A squash or merge-commit merge also loses that
+subject: the pushed commit is just the PR title (eg.
+`chore: merge dev into main (#15)`). When `create-release-pr` finds nothing to
+commit, it:
+
+- opens no release PR (it would have no commits);
+- deletes a leftover `release/<version>` branch that `main` already contains;
+- sets its `publish` output, so the `publish` job below releases the version,
+  unless it was already released (the GitHub Release tag exists, or with only
+  the npm preset, `name@version` is on npm).
+
 ## Publishing presets
 
 The default release job only opens the release PR. Opt into common publishing
 tasks with `ci.release.publish`; dbx then appends a `publish` job to
 `release.yml` that runs on version-bump pushes to `main` (`chore: version
-packages ...` / `release: ...` commits) and `workflow_dispatch`:
+packages ...` / `release: ...` commits), on a merge that arrives already
+versioned (see [Already-versioned merges](#already-versioned-merges)) and on
+`workflow_dispatch`. It `needs: create-release-pr`, so a custom
+`ci.release.jobs['create-release-pr']` that should trigger publishing sets a
+`publish: 'true'` job output:
 
 ```ts [dbx.config.ts]
 toolchain: {

@@ -313,7 +313,9 @@ describe('workflow config', () => {
         expect(yaml).toContain("--reviewer 'octocat'");
         expect(yaml).toContain("--assignee 'hubot'");
         expect(yaml).toContain('--draft');
-        expect(yaml).not.toContain('publish:');
+        // No publish job without presets (the `publish` job output stays).
+        expect(yaml).not.toContain('name: publish');
+        expect(yaml).not.toContain('needs: create-release-pr');
     });
 
     it('appends opt-in npm, GitHub Release and VS Code publishing presets', () => {
@@ -362,6 +364,41 @@ describe('workflow config', () => {
         expect(yaml).toContain('args+=(--draft)');
         expect(yaml).toContain('prerelease="auto"');
         expect(yaml).toContain('gh release create "$tag" "${args[@]}"');
+    });
+
+    it('publishes a dev -> main merge that arrives already versioned', () => {
+        const yaml = renderWorkflow('release', {
+            tokens: DEFAULT_WORKFLOW_TOKENS,
+            config: { publish: { npm: true, githubRelease: true } },
+        })!;
+        // The release-PR step skips an empty PR, drops a merged leftover branch
+        // and hands off to `publish` through a job output.
+        expect(yaml).toContain('id: release_pr');
+        expect(yaml).toContain('publish: "${{ steps.release_pr.outputs.publish }}"');
+        expect(yaml).toContain('if git diff --cached --quiet; then');
+        expect(yaml).toContain('git merge-base --is-ancestor FETCH_HEAD HEAD');
+        expect(yaml).toContain('git push origin --delete "$branch" || true');
+        expect(yaml).toContain('echo "publish=true" >> "$GITHUB_OUTPUT"');
+        // An already released version (the GitHub Release tag exists) is skipped.
+        expect(yaml).toContain('tag="v$version"');
+        expect(yaml).toContain('git rev-parse -q --verify "refs/tags/$tag"');
+        // The empty-PR check runs before the "already open" early exit.
+        expect(yaml.indexOf('git diff --cached --quiet')).toBeLessThan(
+            yaml.indexOf('Release PR already open')
+        );
+        expect(yaml).toContain('needs: create-release-pr');
+        expect(yaml).toContain("needs.create-release-pr.outputs.publish == 'true'");
+        expect(yaml).toContain("!cancelled() && needs.create-release-pr.result != 'failure'");
+
+        // Without the GitHub preset the npm registry decides "already released".
+        const npmOnly = renderWorkflow('release', {
+            tokens: DEFAULT_WORKFLOW_TOKENS,
+            config: { publish: { npm: true } },
+        })!;
+        expect(npmOnly).toContain(
+            'echo "$name@$version is already published; nothing to publish."'
+        );
+        expect(npmOnly).not.toContain('refs/tags/$tag');
     });
 
     it('supports GitHub auto-generated notes and tag/title templates in preset releases', () => {
