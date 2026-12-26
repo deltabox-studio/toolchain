@@ -14,6 +14,7 @@ import {
     ConfigParseError,
     generateEnv,
     generateEnvFile,
+    generateEnvMarkdown,
     loadConfig,
     loadConfigAsync,
     loadConfigSync,
@@ -534,6 +535,33 @@ describe('envPath, envAliases and enum env values', () => {
         expect(generateEnvFile(cliScope(), { envPrefix: 'TC_' })).not.toContain('TC_OUT_DIR');
     });
 
+    it('skips blank env values so they never hide a later name', () => {
+        const read = (envSource: Record<string, string>) =>
+            collect(cliScope(), { envSource, envPrefix: 'TC_', validate: true });
+        // A blank `envName` variable falls through to the aliases.
+        expect(read({ TC_CLI_OUT_DIR: '', TC_OUT_DIR: 'alias' })).toEqual({
+            cli: { outDir: 'alias' },
+        });
+        // A blank alias falls through to the next alias.
+        expect(read({ TC_CLI_OUT_DIR: '  ', TC_OUT_DIR: '', TC_OUTPUT: 'second' })).toEqual({
+            cli: { outDir: 'second' },
+        });
+        // Blank everywhere: no value (the field stays unset).
+        expect(read({ TC_CLI_OUT_DIR: '', TC_OUT_DIR: ' ' })).toEqual({ cli: {} });
+
+        // Without aliases, a blank `envName` falls back to the path-generated name.
+        const schema = {
+            cli: z.object({ port: z.number().default(1).meta({ envName: 'TC_PORT_NUMBER' }) }),
+        };
+        expect(
+            collect(schema, {
+                envSource: { TC_PORT_NUMBER: '', TC_PORT: '8080' },
+                envPrefix: 'TC_',
+                validate: true,
+            })
+        ).toEqual({ cli: { port: 8080 } });
+    });
+
     it('matches enum env values ignoring case and surrounding spaces', () => {
         const read = (value: string) =>
             collect(cliScope(), { envSource: { TC_LOG_LEVEL: value }, envPrefix: 'TC_' });
@@ -546,5 +574,25 @@ describe('envPath, envAliases and enum env values', () => {
                 validate: true,
             })
         ).toThrow(ConfigParseError);
+    });
+});
+
+describe('envAliases in the env reference', () => {
+    it('documents aliases in env markdown but keeps them out of the .env file', () => {
+        const schema = {
+            cli: z.object({
+                outDir: z
+                    .string()
+                    .optional()
+                    .meta({ envName: 'X_CLI_OUT', envAliases: ['X_OUT'], description: 'Out.' }),
+            }),
+        };
+        const markdown = generateEnvMarkdown(collectDefinitions(schema, { envPrefix: 'X_' }), {
+            envPrefix: 'X_',
+        });
+        expect(markdown).toContain('| `X_CLI_OUT` (aliases: `X_OUT`) | cli |');
+        const file = generateEnvFile(schema, { envPrefix: 'X_' });
+        expect(file).toContain('X_CLI_OUT=');
+        expect(file).not.toContain('X_OUT=');
     });
 });

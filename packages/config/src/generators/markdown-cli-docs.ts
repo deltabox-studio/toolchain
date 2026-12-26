@@ -15,7 +15,7 @@ import type {
     MarkdownTemplateContext,
     MarkdownTemplateScope,
 } from '../types/index.js';
-import { envNameOf, isEnvVariable } from './env-file.js';
+import { envAliasesOf, envAliasesSuffix, envNameOf, isEnvVariable } from './env-file.js';
 import { codeBlock } from './markdown-code.js';
 import {
     anchorTag,
@@ -251,10 +251,11 @@ function configOptionsTable(
             ? `${anchorTag(anchorId)}${codeLink(label, target)}`
             : `${anchorTag(anchorId)}${codeCell(label)}`;
         const env = isEnvVariable(def) ? envNameOf(def, envPrefix) : '';
+        const aliases = env ? envAliasesOf(def) : [];
         const description = cliOptionDescription(option, links);
         const example = defaultCell(option.example);
         rows.push(
-            `| ${flagCell} | ${formatTypeWithLinks(String(option.type ?? 'string'), links)} | ${env ? codeCell(env) : ''} | ${defaultCell(option.default)} | ${option.required ? 'Yes' : 'No'} | ${description} | ${example} |`
+            `| ${flagCell} | ${formatTypeWithLinks(String(option.type ?? 'string'), links)} | ${env ? `${codeCell(env)}${envAliasesSuffix(aliases, codeCell)}` : ''} | ${defaultCell(option.default)} | ${option.required ? 'Yes' : 'No'} | ${description} | ${example} |`
         );
     }
     if (rows.length === 0) return [];

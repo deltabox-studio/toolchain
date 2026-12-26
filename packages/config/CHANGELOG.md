@@ -1,8 +1,31 @@
 # Changelog
 
-## 3.4.6 (December 2026)
+## 3.4.10 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Config
+- Skip blank env values so they fall through to `envAliases` and the path name ([#6506218](https://github.com/deltabox-studio/toolchain/commit/6506218) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.4.9 (December 2026)
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Config
+- List `envAliases` next to the env name in generated reference docs ([#1728529](https://github.com/deltabox-studio/toolchain/commit/1728529) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+## 3.4.6 (December 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -11,9 +34,6 @@
 - Resolve scope-relative `envPath`, reject unknown paths and add `envAliases` ([#c9aea9d](https://github.com/deltabox-studio/toolchain/commit/c9aea9d) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.4.1 (December 2026)
 

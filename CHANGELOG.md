@@ -1,8 +1,31 @@
 # Changelog
 
-## 3.4.8 (December 2026)
+## 3.4.10 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Config
+- Skip blank env values so they fall through to `envAliases` and the path name ([#6506218](https://github.com/deltabox-studio/toolchain/commit/6506218) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.4.9 (December 2026)
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Config
+- List `envAliases` next to the env name in generated reference docs ([#1728529](https://github.com/deltabox-studio/toolchain/commit/1728529) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+## 3.4.8 (December 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -19,9 +42,6 @@
 - Document `npm.workspaces` and monorepo publishing in the release guide ([#f1f28d4](https://github.com/deltabox-studio/toolchain/commit/f1f28d4) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.4.7 (December 2026)
 

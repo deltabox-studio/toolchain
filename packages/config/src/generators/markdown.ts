@@ -29,7 +29,7 @@ import type {
     MarkdownTemplateScope,
     RenderMarkdownOptions,
 } from '../types/index.js';
-import { envNameOf, isEnvVariable } from './env-file.js';
+import { envAliasesOf, envAliasesSuffix, envNameOf, isEnvVariable } from './env-file.js';
 import { renderCliDocs } from './markdown-cli-docs.js';
 import { renderConfigSectionsMarkdown } from './markdown-config-file.js';
 import type { RenderOptions, SchemaNode } from './markdown-helpers.js';
@@ -40,6 +40,7 @@ import { renderCodeDocs, renderFetchDocs } from './markdown-templates.js';
 import { resolveGeneratedFile } from './output.js';
 interface EnvVarRow {
     name: string;
+    aliases?: string[];
     scope: string;
     description?: string;
     default?: unknown;
@@ -134,6 +135,7 @@ function renderScopeMarkdown(
 function envRowOf(def: ConfigDef, scope: string, envPrefix: string): EnvVarRow {
     return {
         name: envNameOf(def, envPrefix),
+        ...(envAliasesOf(def).length > 0 ? { aliases: envAliasesOf(def) } : {}),
         scope,
         ...(def.description ? { description: def.description } : {}),
         ...(def.default !== undefined && !def.secret ? { default: def.default } : {}),
@@ -176,7 +178,7 @@ function renderConfigIndex(schema: ConfigSchema, options: RenderMarkdownOptions 
             '| -------- | ------- | ----------- |',
             ...rows.map(
                 row =>
-                    `| \`${escapeCodeText(row.name)}\` | ${
+                    `| \`${escapeCodeText(row.name)}\`${envAliasesSuffix(row.aliases ?? [], alias => `\`${escapeCodeText(alias)}\``)} | ${
                         row.default === undefined ? '-' : escapeCodeCell(formatDefault(row.default))
                     } | ${escapeTableCell(row.description ?? '')} |`
             ),
@@ -278,7 +280,7 @@ export function generateEnvMarkdown(
             '| -------- | ----- | ------- | ----------- |',
             ...rows.map(
                 variable =>
-                    `| \`${escapeCodeText(variable.name)}\` | ${escapeCodeText(variable.scope)} | ${
+                    `| \`${escapeCodeText(variable.name)}\`${envAliasesSuffix(envAliasesOf(variable), alias => `\`${escapeCodeText(alias)}\``)} | ${escapeCodeText(variable.scope)} | ${
                         variable.secret || variable.default === undefined
                             ? '-'
                             : escapeCodeCell(formatDefault(variable.default))
