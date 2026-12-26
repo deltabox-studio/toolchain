@@ -357,8 +357,10 @@ export interface ConfigEnvMeta {
      */
     envPath?: string;
     /**
-     * Extra env var names read for this value when `envName` is unset, in
-     * order, e.g. `['MYAPP_OUT_DIR']` next to `envName: 'MYAPP_CLI_OUT_DIR'`.
+     * Fallback env var names, read in order when the `envName` variable is
+     * not set or is blank, e.g. `['MYAPP_OUT_DIR']` next to
+     * `envName: 'MYAPP_CLI_OUT_DIR'`: the specific `envName` always wins over
+     * its aliases, and a blank variable never hides a later name.
      * The generated docs list aliases next to the env name; generated `.env`
      * files only list `envName`.
      */

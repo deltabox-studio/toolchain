@@ -803,20 +803,27 @@ function buildFromSources(
             }
         }
         if (raw === undefined && sources.includes('env') && def.meta?.envExpose !== false) {
-            const named = def.name ? envSource[def.name] : undefined;
-            // `envAliases` are extra names read in order when `envName` is unset.
-            const aliased = (def.meta?.envAliases ?? [])
-                .map(alias => envSource[alias])
-                .find(item => item !== undefined);
             const path = def.meta?.envPath ?? def.meta?.path ?? def.path;
-            const generated = envSource[envVarNameOf(path, prefix)];
-            const value =
-                named ??
-                aliased ??
-                generated ??
-                (readEnvPath(envTree, path.toLowerCase()) as string | undefined) ??
-                (readEnvPath(envTree, path.toLowerCase().replace(/_/g, '.')) as string | undefined);
-            raw = typeof value === 'string' && value.trim() !== '' ? value : undefined;
+            // The first non-blank value wins: `envName`, then each of
+            // `envAliases` in order, then the path-derived name. A set but
+            // blank variable counts as unset, so it never hides a later name.
+            const candidates = [
+                () => (def.name ? envSource[def.name] : undefined),
+                ...(def.meta?.envAliases ?? []).map(alias => () => envSource[alias]),
+                () => envSource[envVarNameOf(path, prefix)],
+                () => readEnvPath(envTree, path.toLowerCase()) as string | undefined,
+                () =>
+                    readEnvPath(envTree, path.toLowerCase().replace(/_/g, '.')) as
+                        | string
+                        | undefined,
+            ];
+            for (const candidate of candidates) {
+                const value = candidate();
+                if (typeof value === 'string' && value.trim() !== '') {
+                    raw = value;
+                    break;
+                }
+            }
         }
         if (raw !== undefined && raw.trim() !== '') {
             const value = coerce(raw, def);
