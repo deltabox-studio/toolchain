@@ -38,20 +38,20 @@ delegates to the same installed version.
 ```ts [vite.config.ts]
 import { defineConfig } from 'vite-plus'; // or 'vite' for plain Vite
 
-import { dbx } from '@deltabox/toolchain/vite';
+import { dbx, viteFmt, viteLint } from '@deltabox/toolchain/vite';
 
 export default defineConfig({
     plugins: [
         dbx({
             toolchain: {
                 project: { name: 'my-app', scope: '@org' },
-                fmt: { oxc: true },
-                lint: { oxc: true },
                 ci: { sync: true },
                 changelog: { preset: 'conventional' },
             },
         }),
     ],
+    fmt: viteFmt({ oxc: true }),
+    lint: viteLint({ oxc: true }),
     // your usual Vite config
 });
 ```
@@ -60,12 +60,15 @@ The plugin carries the config inline and the dbx CLI (sync, projects, watch and
 the VS Code extension) reads it back from `vite.config.*`. The plugin also
 derives the Vite options from the dbx sections:
 
-| dbx section | Vite option                            |
-| ----------- | -------------------------------------- |
-| `logger`    | `logLevel` / `customLogger`            |
-| `watch`     | `server.watch` (the `exclude` globs)   |
-| `fmt`       | Vite+ `fmt` (only on a Vite+ project)  |
-| `lint`      | Vite+ `lint` (only on a Vite+ project) |
+| dbx section | Vite option                          |
+| ----------- | ------------------------------------ |
+| `logger`    | `logLevel` / `customLogger`          |
+| `watch`     | `server.watch` (the `exclude` globs) |
+
+`fmt` / `lint` go at the top level with `viteFmt()` / `viteLint()`: from
+vite-plus 1.11 on, `vp fmt` / `vp lint` / `vp check` read them as declared and
+never run plugin hooks, and dbx still reads them as its own sections (see
+[`fmt` / `lint` at the top level](/guide/vite-plugin#fmt-lint-at-the-top-level)).
 
 The `vite` section is deliberately omitted from the plugin options: the Vite
 config is the user config in plugin mode. Vite+ keys are only added when the

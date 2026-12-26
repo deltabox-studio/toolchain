@@ -120,10 +120,11 @@ A project can also be configured by the `dbx()` Vite plugin instead of a
 ```ts [vite.config.ts]
 import { defineConfig } from 'vite-plus';
 
-import { dbx } from '@deltabox/toolchain/vite';
+import { dbx, viteFmt } from '@deltabox/toolchain/vite';
 
 export default defineConfig({
-    plugins: [dbx({ toolchain: { project: { name: 'app' }, fmt: { oxc: true } } })],
+    plugins: [dbx({ toolchain: { project: { name: 'app' } } })],
+    fmt: viteFmt({ oxc: true }),
 });
 ```
 

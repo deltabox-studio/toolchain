@@ -68,10 +68,12 @@ also accepts flags (`--name`, `--kind`, ...) for scripted use.
 Add the `dbx()` plugin to `vite.config.ts` (recommended, no `dbx.config.*` needed):
 
 ```ts
-import { dbx } from '@deltabox/toolchain/vite';
+import { dbx, viteFmt, viteLint } from '@deltabox/toolchain/vite';
 
 export default {
-    plugins: [dbx({ toolchain: { fmt: true, lint: true } })],
+    plugins: [dbx({ toolchain: { project: { name: 'my-app' } } })],
+    fmt: viteFmt(),
+    lint: viteLint(),
 };
 ```
 
