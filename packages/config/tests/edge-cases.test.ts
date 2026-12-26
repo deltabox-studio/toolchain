@@ -233,7 +233,10 @@ describe('markdown template edge cases', () => {
                 value: z.string().meta({ envPath: '__proto__.polluted', example: 'x' }),
             })
             .meta({ id: 'Proto' });
-        generateConfigMarkdown(schema, { template: 'fetch-docs' });
+        // The path names no field, so it is rejected before anything is written.
+        expect(() => generateConfigMarkdown(schema, { template: 'fetch-docs' })).toThrow(
+            /names no field/
+        );
         expect(({} as { polluted?: string }).polluted).toBeUndefined();
     });
 

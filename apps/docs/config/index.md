@@ -64,6 +64,6 @@ fields defined in Zod/Untyped schemas:
 - `public`
 - `defaultValue`
 - `envName` (the env fields)
-- `envPath`
+- `envPath` (relative to the scope) and `envAliases` (extra env var names)
 - `cli` / `cliCommand` (schema-driven CLI flags and commands)
 - `envExpose` (keep a value CLI-only) and more.
