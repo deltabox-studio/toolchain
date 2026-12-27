@@ -32,6 +32,7 @@ import type {
 import { envAliasesOf, envAliasesSuffix, envNameOf, isEnvVariable } from './env-file.js';
 import { renderCliDocs } from './markdown-cli-docs.js';
 import { renderConfigSectionsMarkdown } from './markdown-config-file.js';
+import { escapeMarkdownText } from './markdown-escape.js';
 import type { RenderOptions, SchemaNode } from './markdown-helpers.js';
 import { formatDefault, frontmatterLines, renderFields } from './markdown-helpers.js';
 import { slugAnchor } from './markdown-links.js';
@@ -233,14 +234,9 @@ export function generateMarkdownFile(options: GenerateMarkdownFileOptions): stri
     return options.onContent?.(content) ?? content;
 }
 
-/** Escape a table cell so Vue/Markdown do not parse its content as markup. */
+/** Escape a table cell, leaving its code spans raw (see {@link escapeMarkdownText}). */
 function escapeTableCell(value: string): string {
-    return value
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/\|/g, '\\|')
-        .replace(/\n/g, ' ');
+    return escapeMarkdownText(value, { table: true });
 }
 
 /** Escape content placed inside inline code in a markdown table cell. */

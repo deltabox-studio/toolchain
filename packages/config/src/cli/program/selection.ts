@@ -169,6 +169,25 @@ export function selectCommand(
                 level = match.command.commands ? [...match.command.commands] : [];
                 continue;
             }
+            // A sole root command that takes operands (`cep in.zxp`) reads
+            // this token as its first argument, not as a command name.
+            const root = level[0]!;
+            if (
+                !command &&
+                soleRoot &&
+                ((root.args?.length ?? 0) > 0 ||
+                    root.passthrough === true ||
+                    root.bin !== undefined)
+            ) {
+                return {
+                    selected: {
+                        command: root,
+                        path: [root.name],
+                        rest: [...leading, ...rest],
+                        ancestors: [root],
+                    },
+                };
+            }
             if (level.length > 0) {
                 // `dbx project` / `dbx project --help` shows the namespace's
                 // commands instead of an unknown-command error.

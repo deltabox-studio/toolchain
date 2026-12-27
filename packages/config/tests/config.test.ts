@@ -152,7 +152,7 @@ describe('generators', () => {
         expect(markdown).toContain('Custom intro.');
         expect(markdown).toContain('[`dbx deploy`](#deploy)');
         expect(markdown).toContain('Deploy the app \\| safely &lt;now&gt;');
-        expect(markdown).toContain('`‹target›`');
+        expect(markdown).toContain('`<target>`');
         expect(markdown).toContain('default: `prod`');
         expect(markdown).not.toContain('secret');
         expect(markdown).not.toContain('duplicate');

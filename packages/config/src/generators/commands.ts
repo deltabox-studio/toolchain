@@ -7,21 +7,17 @@
 import type { CliCommand } from '@deltabox/toolchain/shared/types';
 
 import type { GenerateCliDocsOptions } from '../types/index.js';
+import { escapeMarkdownText } from './markdown-escape.js';
 import { yamlScalar } from './yaml.js';
 
-/** Escape raw `<`/`>` so Vue does not parse option placeholders as tags. */
+/** Escape description text outside its code spans (see {@link escapeMarkdownText}). */
 function esc(value: string): string {
-    return value
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/\|/g, '\\|')
-        .replace(/\n/g, ' ');
+    return escapeMarkdownText(value);
 }
 
-/** Use typographic angles inside code spans (entities render literally there). */
+/** Code-span content: markdown escapes it, so placeholders stay `<dir>`. */
 function code(value: string): string {
-    return value.replace(/</g, '‹').replace(/>/g, '›');
+    return value.replace(/\r?\n/g, ' ');
 }
 
 /** The markdown anchor for a command name. */
@@ -95,7 +91,7 @@ export function generateCliDocs(
     ];
     for (const { command, name } of all) {
         lines.push(
-            `| [\`${prefix} ${name}\`](#${anchors.get(name)}) | ${esc(command.description)} |`
+            `| [\`${prefix} ${name}\`](#${anchors.get(name)}) | ${escapeMarkdownText(command.description, { table: true })} |`
         );
     }
     for (const { command, name } of all) {
