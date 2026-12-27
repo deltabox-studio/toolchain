@@ -156,6 +156,8 @@ Options include `configFileOptions` (filename, extensions, locations,
 `loadConfigAsync` also supports ESM and TypeScript.
 
 > The dotted path is the env name with the prefix removed and `_` folded to `.`,
-> so `MYAPP_AUTH_TOKEN_TTL` reads as `auth.token.ttl`. Env names live on the
-> schema as `.meta({ envName })`, so the generated `.env` file and the runtime
-> parser stay in step.
+> so `MYAPP_AUTH_TOKEN_TTL` reads as `auth.token.ttl`. camelCase is not split,
+> so a field at `auth.tokenTtl` reads `MYAPP_AUTH_TOKENTTL` instead; set an
+> explicit name for anything else. Env names live on the schema as
+> `.meta({ envName })` (with optional `envAliases`), so the generated `.env`
+> file and the runtime parser stay in step.

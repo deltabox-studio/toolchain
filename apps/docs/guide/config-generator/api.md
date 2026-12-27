@@ -617,6 +617,12 @@ command without a program; `cmd('name', spec)` / `createCommand('name', spec)`
 build a runtime-only command without a config scope. The callback may be async;
 `create()` then returns a promise.
 
+A program with a single command and no subcommands runs that command as its
+root: `cep -o dist`, `cep in.zxp` (when the command declares `args`) and
+`cep --help` all go to it, and its help shows its options under the program
+name (`Usage: cep [options]`). Short flags bind to their long option, so
+`-o, --out <dir>` reads `-o dist` and `-odist` as `out`.
+
 `ConfigScopeCommand` chains support `name`, `description`, `version`, `argv`,
 `bin`, `option`/`options`, `globalOption`/`globalOptions`, `inherit`,
 `command`/`commands`, `subcommand`/`subcommands`, `onError` and terminal `run`.
