@@ -9,32 +9,59 @@ import { camelCase } from '@deltabox/toolchain/shared/utils';
 
 import type { OptionDef } from './types.js';
 
-/** Expand one option's `-o, --out <path>` flags string into definitions. */
+/**
+ * Expand one option's `-o, --out <path>` flags string into definitions.
+ *
+ * The comma-separated flags of one option are aliases of a single value: the
+ * short flag joins the (first non-negated) long flag's definition, keyed by the
+ * long name, and the `<value>` / `[value]` placeholder applies to every alias
+ * wherever it is written (`-o, --out <dir>` or `--out, -o <dir>`). A short flag
+ * with no long flag keeps its own key (`-x` -> `x`).
+ */
 export function parseOptionFlags(option: CliOption): OptionDef[] {
-    const definitions: OptionDef[] = [];
+    const tokens: { flag: string; required?: string; optional?: string }[] = [];
     for (const raw of option.flags.split(',')) {
         const token = raw.trim();
         if (!token) continue;
         const match = token.match(/^(-{1,2}[^\s<[]+)\s*(?:<([^>]+)>|\[([^\]]+)\])?$/);
         if (!match) continue;
-        const flag = match[1]!;
-        const valueName = match[2] ?? match[3];
-        const takesValue = valueName !== undefined;
-        const optionalValue = match[3] !== undefined;
-        const variadic = valueName?.endsWith('...') ?? false;
-        const negated = flag.startsWith('--no-');
-        const name = flag.replace(/^--?/, '').replace(/^no-/, '');
-        definitions.push({
-            key: camelCase(name),
-            ...(flag.startsWith('--') ? { long: flag } : { short: flag }),
-            takesValue,
-            optionalValue,
-            multiple: Boolean(option.multiple || variadic),
-            negated,
-            option,
+        tokens.push({
+            flag: match[1]!,
+            ...(match[2] !== undefined ? { required: match[2] } : {}),
+            ...(match[3] !== undefined ? { optional: match[3] } : {}),
         });
     }
-    return definitions;
+    const placeholder = tokens.find(
+        token => token.required !== undefined || token.optional !== undefined
+    );
+    const valueName = placeholder?.required ?? placeholder?.optional;
+    const takesValue = valueName !== undefined;
+    const optionalValue = placeholder?.optional !== undefined;
+    const multiple = Boolean(option.multiple || valueName?.endsWith('...'));
+    const longs = tokens.filter(token => token.flag.startsWith('--'));
+    const shorts = tokens.filter(token => !token.flag.startsWith('--'));
+    const base = { takesValue, optionalValue, multiple, option };
+
+    if (longs.length === 0) {
+        return shorts.map(({ flag }) => ({
+            ...base,
+            key: camelCase(flag.replace(/^-/, '')),
+            short: flag,
+            negated: false,
+        }));
+    }
+    const primary = longs.find(token => !token.flag.startsWith('--no-'));
+    return longs.map(({ flag }) => {
+        const negated = flag.startsWith('--no-');
+        const short = flag === primary?.flag ? shorts[0]?.flag : undefined;
+        return {
+            ...base,
+            key: camelCase(flag.replace(/^--/, '').replace(/^no-/, '')),
+            long: flag,
+            ...(short ? { short } : {}),
+            negated,
+        };
+    });
 }
 
 /** Every option definition of a command. */
