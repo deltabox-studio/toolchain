@@ -1,8 +1,22 @@
 # Changelog
 
-## 3.4.11 (December 2026)
+## 3.4.12 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Config
+- Accept leading positionals on a sole root command and keep code spans raw in docs ([#916da1f](https://github.com/deltabox-studio/toolchain/commit/916da1f) by [T0chi](https://github.com/T0chi))
+- Show a sole root command's options for a leading `--help` ([#e44bc26](https://github.com/deltabox-studio/toolchain/commit/e44bc26) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.4.11 (December 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -11,9 +25,6 @@
 - Bind short CLI flags to their long option and value ([#c11cee2](https://github.com/deltabox-studio/toolchain/commit/c11cee2) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.4.10 (December 2026)
 
