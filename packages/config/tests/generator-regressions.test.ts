@@ -339,3 +339,37 @@ describe('CLI generator edge cases', () => {
         expect(docs).not.toContain('First\nSecond.');
     });
 });
+
+describe('angle brackets in generated docs', () => {
+    it('escapes `<`/`>` in prose but keeps code spans raw', () => {
+        const docs = generateCliDocs([
+            {
+                name: 'pack',
+                description: 'Pack `<name>@<version>` into <dir> | fast.',
+                options: [
+                    {
+                        flags: '-o, --out <dir>',
+                        description: 'Writes `<root>/out` (default <root>).',
+                    },
+                ],
+                run: () => {},
+            },
+        ]);
+        // Summary table: prose escaped, code raw, `|` escaped.
+        expect(docs).toContain('| Pack `<name>@<version>` into &lt;dir&gt; \\| fast. |');
+        // Option list: raw flag placeholder, raw code, escaped prose.
+        expect(docs).toContain('- `-o, --out <dir>` — Writes `<root>/out` (default &lt;root&gt;).');
+        expect(docs).not.toMatch(/[‹›]/);
+
+        const schema = {
+            cli: z.object({
+                name: z
+                    .string()
+                    .optional()
+                    .meta({ description: 'Written as `<scope>/<name>` for <reasons>.' }),
+            }),
+        };
+        const env = generateConfigMarkdown(schema, { envPrefix: 'X_' })['index.md']!;
+        expect(env).toContain('Written as `<scope>/<name>` for &lt;reasons&gt;.');
+    });
+});

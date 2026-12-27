@@ -86,9 +86,14 @@ export function selectCommand(
     let command: AnyCommand | undefined;
     let ancestors: AnyCommand[] = [];
 
+    // A sole command with no subcommands is the program's root command: its
+    // own parser shows its help, so a leading `--help` lists its options
+    // instead of a one-entry command list.
+    const soleRoot = level.length === 1 && (level[0]!.commands?.length ?? 0) === 0;
+
     while (true) {
         const token = rest[0];
-        if (token === '--help' || token === '-H') {
+        if ((token === '--help' || token === '-H') && (command || !soleRoot)) {
             return {
                 help: { ...(command ? { command } : {}), path, ancestors },
             };
@@ -163,6 +168,25 @@ export function selectCommand(
                 rest = rest.slice(match.length);
                 level = match.command.commands ? [...match.command.commands] : [];
                 continue;
+            }
+            // A sole root command that takes operands (`cep in.zxp`) reads
+            // this token as its first argument, not as a command name.
+            const root = level[0]!;
+            if (
+                !command &&
+                soleRoot &&
+                ((root.args?.length ?? 0) > 0 ||
+                    root.passthrough === true ||
+                    root.bin !== undefined)
+            ) {
+                return {
+                    selected: {
+                        command: root,
+                        path: [root.name],
+                        rest: [...leading, ...rest],
+                        ancestors: [root],
+                    },
+                };
             }
             if (level.length > 0) {
                 // `dbx project` / `dbx project --help` shows the namespace's

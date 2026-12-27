@@ -1464,3 +1464,90 @@ describe('short flags', () => {
         expect(seen).toEqual([{ outDir: 'dist' }]);
     });
 });
+
+describe('help for a sole root command', () => {
+    const program = (out: string[]) =>
+        createConfigProgram(
+            [
+                {
+                    name: 'sign',
+                    description: 'Sign a package.',
+                    options: [{ flags: '-o, --out <dir>', description: 'Out dir.' }],
+                    run: () => {
+                        throw new Error('the command must not run');
+                    },
+                },
+            ],
+            {
+                name: 'cep',
+                writeOut: text => void out.push(text),
+                format: { help: { template: 'plain' } },
+            }
+        );
+
+    it('lists the command options for a leading `--help`', async () => {
+        for (const argv of [['--help'], ['-H'], ['-o', 'dist', '--help']]) {
+            const out: string[] = [];
+            await program(out).invokeAsync(argv);
+            const text = out.join('');
+            expect(text, argv.join(' ')).toContain('Usage: cep [options]');
+            expect(text, argv.join(' ')).toContain('-o, --out <dir>');
+            expect(text, argv.join(' ')).not.toContain('Commands:');
+        }
+    });
+
+    it('keeps the command list for a program with several commands', async () => {
+        const out: string[] = [];
+        await createConfigProgram(
+            [
+                { name: 'a', description: 'A.', run: () => {} },
+                { name: 'b', description: 'B.', run: () => {} },
+            ],
+            {
+                name: 'cep',
+                writeOut: text => void out.push(text),
+                format: { help: { template: 'plain' } },
+            }
+        ).invokeAsync(['--help']);
+        expect(out.join('')).toContain('Commands:');
+    });
+});
+
+describe('positional args on a sole root command', () => {
+    it('reads a leading operand as an argument, not a command name', async () => {
+        const seen: Record<string, unknown>[] = [];
+        const program = createConfigProgram(
+            [
+                {
+                    name: 'sign',
+                    description: 'Sign a package.',
+                    args: [
+                        { name: 'input', description: 'Input.' },
+                        { name: 'output', description: 'Output.', required: false },
+                    ],
+                    options: [{ flags: '-o, --out <dir>', description: 'Out dir.' }],
+                    run: (values: Record<string, unknown>) => void seen.push(values),
+                },
+            ],
+            { name: 'cep', writeOut: () => {}, writeErr: () => {} }
+        );
+        await program.invokeAsync(['in.zxp']);
+        await program.invokeAsync(['in.zxp', 'out.zxp', '-o', 'd']);
+        await program.invokeAsync(['-o', 'd', 'in.zxp']);
+        await program.invokeAsync(['sign', 'in.zxp']);
+        expect(seen).toEqual([
+            { input: 'in.zxp' },
+            { input: 'in.zxp', output: 'out.zxp', out: 'd' },
+            { input: 'in.zxp', out: 'd' },
+            { input: 'in.zxp' },
+        ]);
+    });
+
+    it('still reports an unknown command when the sole command takes no operands', async () => {
+        const program = createConfigProgram(
+            [{ name: 'sign', description: 'Sign.', run: () => {} }],
+            { name: 'cep', writeOut: () => {}, writeErr: () => {} }
+        );
+        await expect(program.invokeAsync(['sgn'])).rejects.toThrow(/unknown command/);
+    });
+});
