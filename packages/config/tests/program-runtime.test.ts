@@ -1417,3 +1417,50 @@ describe('program env resolution', () => {
         expect(seen).toEqual([{ outDir: 'from-alias' }, { outDir: 'from-flag' }]);
     });
 });
+
+describe('short flags', () => {
+    it('binds a short flag to its long option and value', async () => {
+        const seen: Record<string, unknown>[] = [];
+        const program = createConfigProgram(
+            [
+                {
+                    name: 'build',
+                    description: 'Build.',
+                    options: [
+                        { flags: '-o, --out <dir>', description: 'Out dir.' },
+                        { flags: '-s, --silent', description: 'Quiet.' },
+                        { flags: '--out-file, -f <file>', description: 'Out file.' },
+                        { flags: '-t, --tag <tag...>', description: 'Tags.' },
+                        { flags: '-x', description: 'Short only.' },
+                    ],
+                    run: (values: Record<string, unknown>) => void seen.push(values),
+                },
+            ],
+            { name: 'cep', writeOut: () => {}, writeErr: () => {} }
+        );
+        await program.invokeAsync(['build', '-o', 'dist', '-s']);
+        await program.invokeAsync(['build', '--out', 'dist', '--silent']);
+        await program.invokeAsync(['build', '-odist', '-f', 'a.js', '-x']);
+        await program.invokeAsync(['build', '-t', 'a', 'b']);
+        expect(seen).toEqual([
+            { out: 'dist', silent: true },
+            { out: 'dist', silent: true },
+            { out: 'dist', outFile: 'a.js', x: true },
+            { tag: ['a', 'b'] },
+        ]);
+    });
+
+    it('accepts schema short flags (`cliFlagShort`) in a config program', async () => {
+        const cli = {
+            cli: z.object({
+                outDir: z.string().optional().meta({ cliFlag: '--out-dir', cliFlagShort: 'o' }),
+            }),
+        };
+        const seen: unknown[] = [];
+        const program = createConfigEngine({ schema: cli, envPrefix: 'SF_' }).cli.program.create(
+            cmd => cmd('cli', { name: 'cli', run: ({ config }) => void seen.push(config) })
+        );
+        await program.invokeAsync(['-o', 'dist']);
+        expect(seen).toEqual([{ outDir: 'dist' }]);
+    });
+});
