@@ -102,9 +102,12 @@ Schema. Values JSON Schema cannot represent (functions) can declare
 
 ### Env names, paths and aliases
 
-- `envName` is the env var for the field. The resolver also falls back to the
-  name generated from the field path (`MYAPP_AUTH_TOKEN_TTL` for
-  `auth.tokenTtl` with the `MYAPP_` prefix).
+- `envName` is the env var for the field. The resolver also falls back to a
+  name generated from the field's path inside its scope: the prefix, then the
+  path with `.` turned into `_`, upper-cased. The scope name is not part of it
+  and camelCase is not split, so `outDir` in the `cli` scope reads
+  `MYAPP_OUTDIR` and a nested `auth.tokenTtl` reads `MYAPP_AUTH_TOKENTTL`. Set
+  `envName` (and `envAliases`) for any other name, such as `MYAPP_CLI_OUT_DIR`.
 - `envAliases` lists fallback env var names (eg. a short `MYAPP_OUT_DIR` next
   to `MYAPP_CLI_OUT_DIR`). The resolver takes the first variable that is set and
   not blank, in this order: `envName`, each alias in order, then the

@@ -23,6 +23,37 @@ import { suggest } from './suggest.js';
 import type { ProgramState } from './types.js';
 import { hasTokenBeforeSeparator, isThenable } from './utils.js';
 
+/**
+ * Help for a selected command. A sole root command is the program itself, so
+ * its usage line shows the program's name (`zxp [options]`), not the command's.
+ */
+function selectedCommandHelp<TContext extends CliCommandContext>(
+    state: ProgramState<TContext>,
+    command: Parameters<typeof renderCommandHelp>[0],
+    commandPath: readonly string[],
+    format: Parameters<typeof renderCommandHelp>[2]
+): string {
+    const soleRoot =
+        state.list.length === 1 && commandPath.length === 1 && !command.commands?.length;
+    const shown =
+        soleRoot && state.name
+            ? {
+                  ...command,
+                  name: state.name,
+                  ...(command.description || !state.description
+                      ? {}
+                      : { description: state.description }),
+              }
+            : command;
+    return renderCommandHelp(
+        shown,
+        soleRoot ? [] : commandPath.slice(0, -1),
+        format,
+        state.groups,
+        state.sort
+    );
+}
+
 /** Run one invocation, awaiting async hooks and handlers. */
 export async function executeAsync<TContext extends CliCommandContext>(
     state: ProgramState<TContext>,
@@ -100,13 +131,7 @@ export async function executeAsync<TContext extends CliCommandContext>(
     if (hasTokenBeforeSeparator(rest, ['--help', '-H'])) {
         writeProgramOut(
             state,
-            renderCommandHelp(
-                withGlobalOptions(command, globals),
-                commandPath.slice(0, -1),
-                format,
-                state.groups,
-                state.sort
-            )
+            selectedCommandHelp(state, withGlobalOptions(command, globals), commandPath, format)
         );
         return;
     }
@@ -233,13 +258,7 @@ export function executeSync<TContext extends CliCommandContext>(
     if (hasTokenBeforeSeparator(rest, ['--help', '-H'])) {
         writeProgramOut(
             state,
-            renderCommandHelp(
-                withGlobalOptions(command, globals),
-                commandPath.slice(0, -1),
-                format,
-                state.groups,
-                state.sort
-            )
+            selectedCommandHelp(state, withGlobalOptions(command, globals), commandPath, format)
         );
         return;
     }

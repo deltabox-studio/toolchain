@@ -86,9 +86,14 @@ export function selectCommand(
     let command: AnyCommand | undefined;
     let ancestors: AnyCommand[] = [];
 
+    // A sole command with no subcommands is the program's root command: its
+    // own parser shows its help, so a leading `--help` lists its options
+    // instead of a one-entry command list.
+    const soleRoot = level.length === 1 && (level[0]!.commands?.length ?? 0) === 0;
+
     while (true) {
         const token = rest[0];
-        if (token === '--help' || token === '-H') {
+        if ((token === '--help' || token === '-H') && (command || !soleRoot)) {
             return {
                 help: { ...(command ? { command } : {}), path, ancestors },
             };

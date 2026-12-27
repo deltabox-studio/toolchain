@@ -1464,3 +1464,43 @@ describe('short flags', () => {
         expect(seen).toEqual([{ outDir: 'dist' }]);
     });
 });
+
+describe('help for a sole root command', () => {
+    const program = (out: string[]) =>
+        createConfigProgram(
+            [
+                {
+                    name: 'sign',
+                    description: 'Sign a package.',
+                    options: [{ flags: '-o, --out <dir>', description: 'Out dir.' }],
+                    run: () => {
+                        throw new Error('the command must not run');
+                    },
+                },
+            ],
+            { name: 'cep', writeOut: text => void out.push(text), format: { help: 'plain' } }
+        );
+
+    it('lists the command options for a leading `--help`', async () => {
+        for (const argv of [['--help'], ['-H'], ['-o', 'dist', '--help']]) {
+            const out: string[] = [];
+            await program(out).invokeAsync(argv);
+            const text = out.join('');
+            expect(text, argv.join(' ')).toContain('Usage: cep [options]');
+            expect(text, argv.join(' ')).toContain('-o, --out <dir>');
+            expect(text, argv.join(' ')).not.toContain('Commands:');
+        }
+    });
+
+    it('keeps the command list for a program with several commands', async () => {
+        const out: string[] = [];
+        await createConfigProgram(
+            [
+                { name: 'a', description: 'A.', run: () => {} },
+                { name: 'b', description: 'B.', run: () => {} },
+            ],
+            { name: 'cep', writeOut: text => void out.push(text), format: { help: 'plain' } }
+        ).invokeAsync(['--help']);
+        expect(out.join('')).toContain('Commands:');
+    });
+});
