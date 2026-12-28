@@ -457,7 +457,7 @@ Target job id (defaults to the primary/first job).
 
 - **Type**: `Array<WorkflowStep>`
 
-Steps inserted at the start.
+Steps inserted at the start of the job, before checkout.
 
 <a id="option-ci-ci-steps-before-name"></a>
 
@@ -530,6 +530,14 @@ Inputs for a `uses` action.
 - **Type**: `Record<string, string>`
 
 Environment variables for the step.
+
+<a id="option-ci-ci-steps-aftercheckout"></a>
+
+###### `afterCheckout`
+
+- **Type**: `Array<WorkflowStep>`
+
+Steps inserted right after the job's first `actions/checkout` step (at the start when the job has no checkout).
 
 <a id="option-ci-ci-steps-after"></a>
 

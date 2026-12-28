@@ -55,7 +55,16 @@ export const workflowStepSchema = z
 export const workflowStepsConfigSchema = z
     .object({
         job: z.string().describe('Target job id (defaults to the primary/first job).').optional(),
-        before: z.array(workflowStepSchema).describe('Steps inserted at the start.').optional(),
+        before: z
+            .array(workflowStepSchema)
+            .describe('Steps inserted at the start of the job, before checkout.')
+            .optional(),
+        afterCheckout: z
+            .array(workflowStepSchema)
+            .describe(
+                "Steps inserted right after the job's first `actions/checkout` step (at the start when the job has no checkout)."
+            )
+            .optional(),
         after: z.array(workflowStepSchema).describe('Steps appended at the end.').optional(),
     })
     .describe('Extra steps to inject into a workflow job.')

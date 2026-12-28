@@ -38,7 +38,7 @@ toolchain: {
 | `pullRequestBranches` | Replace `on.pull_request.branches`.                                                                                                            |
 | `triggers`            | Merge extra `on.*` triggers.                                                                                                                   |
 | `extra`               | Merge extra top-level keys (`permissions`, `concurrency`, `env`, ...).                                                                         |
-| `steps`               | Inject steps before/after a job's generated steps (one group or per-job).                                                                      |
+| `steps`               | Inject steps before, right after checkout or after a job's generated steps (one group or per-job).                                             |
 | `jobs`                | Merge extra complete jobs (replaces a built-in job with the same id).                                                                          |
 | `jobOverrides`        | Patch existing built-in jobs by id (`runs-on`, timeout, env, permissions, strategy, ...); `steps` replaces steps.                              |
 | `build` / `commands`  | CI-only: swap or disable the built-in build, sync, commitlint and install commands. See [CI checks](/guide/ci/ci#build-and-command-overrides). |
@@ -98,12 +98,20 @@ Shared tokens apply to built-in, custom and `provider` vendor workflows:
 ## Steps
 
 `steps` accepts one group or an array of groups. A group targets a job id
-(default: the first/primary job) and can add steps before or after the generated
-ones:
+(default: the first/primary job) and can add steps in three places:
+
+- `before`: at the very start of the job, ahead of checkout. These steps cannot
+  see the repository files.
+- `afterCheckout`: right after the job's first `actions/checkout` step, before
+  the generated setup and install steps. Use it for steps that need the files,
+  such as fetching extra refs or preparing generated inputs. In a job without
+  a checkout step, these steps start the job (after `before`).
+- `after`: at the end of the job.
 
 ```ts
 steps: [
-    { job: 'ci', before: [{ name: 'Install extras', run: 'yarn add -D foo' }] },
+    { job: 'ci', before: [{ name: 'Free disk space', run: 'sudo rm -rf /opt/ghc' }] },
+    { job: 'ci', afterCheckout: [{ name: 'Fetch tags', run: 'git fetch --tags' }] },
     { job: 'ci', after: [{ name: 'Smoke', run: 'yarn smoke' }] },
 ];
 ```

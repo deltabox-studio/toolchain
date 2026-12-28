@@ -813,7 +813,14 @@
                     "items": {
                         "$ref": "#/$defs/WorkflowStep"
                     },
-                    "description": "Steps inserted at the start."
+                    "description": "Steps inserted at the start of the job, before checkout."
+                },
+                "afterCheckout": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/WorkflowStep"
+                    },
+                    "description": "Steps inserted right after the job's first `actions/checkout` step (at the start when the job has no checkout)."
                 },
                 "after": {
                     "type": "array",

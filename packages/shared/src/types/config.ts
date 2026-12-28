@@ -400,8 +400,13 @@ export interface WorkflowExtra {
 export interface WorkflowStepsConfig {
     /** Target job id (defaults to the primary/first job). */
     job?: string;
-    /** Steps inserted at the start. */
+    /** Steps inserted at the start of the job, before checkout. */
     before?: Array<WorkflowStep>;
+    /**
+     * Steps inserted right after the job's first `actions/checkout` step (at the start when the job
+     * has no checkout).
+     */
+    afterCheckout?: Array<WorkflowStep>;
     /** Steps appended at the end. */
     after?: Array<WorkflowStep>;
 }
