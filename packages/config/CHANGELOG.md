@@ -1,8 +1,21 @@
 # Changelog
 
-## 3.4.12 (December 2026)
+## 3.4.14 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Config
+- Make env vars and CLI flags opt-in by field meta and add `public`/`secret` targets ([#2f637b3](https://github.com/deltabox-studio/toolchain/commit/2f637b3) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.4.12 (December 2026)
 
 <details>
 <summary>Bug fixes</summary>
@@ -12,9 +25,6 @@
 - Show a sole root command's options for a leading `--help` ([#e44bc26](https://github.com/deltabox-studio/toolchain/commit/e44bc26) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.4.11 (December 2026)
 

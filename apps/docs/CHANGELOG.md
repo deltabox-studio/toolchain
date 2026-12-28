@@ -1,8 +1,21 @@
 # Changelog
 
-## 3.4.13 (December 2026)
+## 3.4.14 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Config
+- Make env vars and CLI flags opt-in by field meta and add `public`/`secret` targets ([#2f637b3](https://github.com/deltabox-studio/toolchain/commit/2f637b3) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.4.13 (December 2026)
 
 <details>
 <summary>Documentation</summary>
@@ -11,9 +24,6 @@
 - Document `envAliases` rendering, camelCase env names and sole root command routing ([#34cc2cc](https://github.com/deltabox-studio/toolchain/commit/34cc2cc) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.4.12 (December 2026)
 
