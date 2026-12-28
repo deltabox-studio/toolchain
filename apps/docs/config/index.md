@@ -59,11 +59,9 @@ fields defined in Zod/Untyped schemas:
 - `required`
 - `deprecated`
 - `example`
-- `secret`
+- `secret` / `public` (`true` redacts / marks browser-safe; `{ env, cli, file }` hides targets from generated outputs)
 - `scope`
-- `public`
 - `defaultValue`
-- `envName` (the env fields)
-- `envPath` (relative to the scope) and `envAliases` (extra env var names)
-- `cli` / `cliCommand` (schema-driven CLI flags and commands)
-- `envExpose` (keep a value CLI-only) and more.
+- `envName`, `envPath` (relative to the scope) and `envAliases` (extra env var names), which opt a field into env vars
+- `cli` / `cliFlag` / `cliFlagShort`, which opt a field into a CLI flag, and `cliCommand` (schema-driven commands)
+- `envExpose` / `cliExpose` (deprecated: use the env and CLI keys above) and more.

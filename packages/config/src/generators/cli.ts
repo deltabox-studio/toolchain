@@ -34,7 +34,7 @@ import type {
     GenerateConfigCliOptions,
 } from '../types/index.js';
 import { keepsCliPath, cliScopeSchemas, scopeMetaOf, walkScopeCliOptions } from './cli-schema.js';
-import { isEnvVariable } from './env-file.js';
+import { isEnvBacked } from './env-file.js';
 
 /** Coerce one raw CLI value to the config definition's type. */
 export function parseCliValue(value: string, type: string | undefined): unknown {
@@ -273,13 +273,17 @@ export function generateCliOptions(
     for (const def of collectDefinitions(schema, {
         envPrefix: options.envPrefix,
         envPathOf: options.envPathOf,
-    }).filter(v => v.scope === scope && (v.name || v.cliFlag) && isEnvVariable(v))) {
+    }).filter(v => v.scope === scope && (v.name || v.cliFlag) && isEnvBacked(v))) {
         const short = def.meta?.cliFlagShort
             ? `-${def.meta.cliFlagShort.replace(/^-/, '')}`
             : cliShortOf(def.name ?? '', options);
         const type = def.type ?? 'string';
         defs.push({
-            flag: def.cliFlag ?? cliFlagOf(def.name ?? '', options),
+            // This generator names flags after the env vars (`MYAPP_CLI_TOKEN`
+            // -> `--cli-token`) unless the field sets its own `cliFlag`.
+            flag:
+                def.meta?.cliFlag ??
+                (def.name ? cliFlagOf(def.name, options) : (def.cliFlag ?? '')),
             env: def.name ?? '',
             type,
             ...(short ? { short } : {}),
@@ -297,6 +301,7 @@ export function generateCliOptions(
                   ? { default: def.default.join(',') }
                   : {}),
             ...(def.required ? { required: true } : {}),
+            ...(def.hidden?.cli ? { hidden: true } : {}),
             ...(type === 'array' ? { multiple: true } : {}),
             ...(def.scope ? { scope: def.scope } : {}),
             path: def.path,

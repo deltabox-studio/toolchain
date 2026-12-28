@@ -4,6 +4,7 @@
 
 import { collectDefinitions, DEFAULT_ENV_PREFIX, pathOf } from '../collect.js';
 import type { ConfigDef, ConfigSchema, GenerateEnvFileOptions } from '../types/index.js';
+import { hasEnvMeta } from '../visibility.js';
 
 /** Kinds that cannot be expressed as a single env value. */
 const COMPLEX_KINDS = new Set([
@@ -43,13 +44,22 @@ export function envAliasesSuffix(
 }
 
 /**
- * Whether a definition can be read from / written to an env var. Complex kinds
- * are never env-addressable, even when they carry an explicit `envName`: their
- * values cannot be represented and parsed back as a single env string.
+ * Whether a definition is read from an env var: its meta sets `envName`,
+ * `envAliases` or `envPath`. Complex kinds are never env-addressable, even
+ * when they carry an explicit `envName`: their values cannot be represented
+ * and parsed back as a single env string.
+ */
+export function isEnvBacked(def: ConfigDef): boolean {
+    return hasEnvMeta(def.meta) && !COMPLEX_KINDS.has(def.kind ?? '');
+}
+
+/**
+ * Whether a definition's env var is listed in the generated outputs (env
+ * docs, env types, `.env` files): it is env-backed and not hidden by
+ * `secret: { env: true }` / `public: { env: false }`.
  */
 export function isEnvVariable(def: ConfigDef): boolean {
-    if (def.meta?.envExpose === false) return false;
-    return !COMPLEX_KINDS.has(def.kind ?? '');
+    return isEnvBacked(def) && def.hidden?.env !== true;
 }
 
 function formatDefaultValue(def: ConfigDef): string {

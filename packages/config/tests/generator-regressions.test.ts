@@ -23,8 +23,8 @@ import {
 
 describe('path-derived env metadata', () => {
     const schema = z.object({
-        token: z.string().meta({ required: true, description: 'API token' }),
-        port: z.number().default(3000),
+        token: z.string().meta({ required: true, description: 'API token', envPath: 'token' }),
+        port: z.number().default(3000).meta({ envPath: 'port' }),
     });
 
     it('includes path-derived names in the index, env markdown and config.json', () => {
@@ -289,7 +289,9 @@ describe('generator onContent hooks', () => {
         const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dbx-oncontent-'));
         try {
             const engine = createConfigEngine({
-                schema: { server: z.object({ port: z.number().default(3000) }) },
+                schema: {
+                    server: z.object({ port: z.number().default(3000).meta({ envPath: 'port' }) }),
+                },
                 envPrefix: 'MYAPP_',
                 root,
             });
@@ -310,11 +312,13 @@ describe('CLI generator edge cases', () => {
     it('matches pathPrefix on segment boundaries only', () => {
         const schema = {
             config: z.object({
-                server: z.object({ port: z.number() }),
-                serverless: z.object({ region: z.string() }),
+                server: z.object({ port: z.number().meta({ cli: {} }) }),
+                serverless: z.object({ region: z.string().meta({ cli: {} }) }),
             }),
         };
-        const result = generateConfigCliOptions(schema, { pathPrefix: 'server' });
+        const result = generateConfigCliOptions(schema, {
+            pathPrefix: 'server',
+        });
         expect(result.options.some(option => option.path === 'server.port')).toBe(true);
         expect(result.options.some(option => option.path?.startsWith('serverless'))).toBe(false);
     });
@@ -363,10 +367,10 @@ describe('angle brackets in generated docs', () => {
 
         const schema = {
             cli: z.object({
-                name: z
-                    .string()
-                    .optional()
-                    .meta({ description: 'Written as `<scope>/<name>` for <reasons>.' }),
+                name: z.string().optional().meta({
+                    envName: 'X_NAME',
+                    description: 'Written as `<scope>/<name>` for <reasons>.',
+                }),
             }),
         };
         const env = generateConfigMarkdown(schema, { envPrefix: 'X_' })['index.md']!;

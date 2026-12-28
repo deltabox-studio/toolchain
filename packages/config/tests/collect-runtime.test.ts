@@ -226,9 +226,13 @@ describe('parse wrappers', () => {
 describe('env name and array coercion', () => {
     it('reads the env names generated from camelCase and underscore paths', () => {
         const generated = z.object({
-            logLevel: z.string().default('info'),
-            nestedThing: z.object({ someValue: z.number().default(1) }),
-            pdf_options: z.object({ paper: z.string().default('a4') }),
+            logLevel: z.string().default('info').meta({ envPath: 'logLevel' }),
+            nestedThing: z.object({
+                someValue: z.number().default(1).meta({ envPath: 'nestedThing.someValue' }),
+            }),
+            pdf_options: z.object({
+                paper: z.string().default('a4').meta({ envPath: 'pdf_options.paper' }),
+            }),
         });
 
         expect(
@@ -246,8 +250,8 @@ describe('env name and array coercion', () => {
 
     it('coerces array elements to the declared item type', () => {
         const arrays = z.object({
-            ports: z.array(z.number()).default([]),
-            flags: z.array(z.boolean()).default([]),
+            ports: z.array(z.number()).default([]).meta({ envPath: 'ports' }),
+            flags: z.array(z.boolean()).default([]).meta({ envPath: 'flags' }),
         });
 
         expect(parseEnvConfig(arrays, { APP_PORTS: '1,2', APP_FLAGS: 'true,no' })).toEqual({
@@ -391,10 +395,10 @@ describe('bug regressions (hunt #8)', () => {
 
     it('generates env vars for path-derived names', () => {
         const schema = z.object({
-            host: z.string().default('localhost'),
-            port: z.number().default(3000),
-            flags: z.array(z.string()).default([]),
-            rec: z.record(z.string(), z.string()),
+            host: z.string().default('localhost').meta({ envPath: 'host' }),
+            port: z.number().default(3000).meta({ envPath: 'port' }),
+            flags: z.array(z.string()).default([]).meta({ envPath: 'flags' }),
+            rec: z.record(z.string(), z.string()).meta({ envPath: 'rec' }),
         });
         const content = generateEnvFile(schema);
         expect(content).toContain('APP_HOST=localhost');
@@ -415,9 +419,9 @@ describe('bug regressions (hunt #8)', () => {
 
     it('quotes generated env values so they round-trip', () => {
         const schema = z.object({
-            url: z.string().default('https://example.com/path#fragment'),
-            multi: z.string().default('line1\nline2'),
-            spaced: z.string().default('  hello  '),
+            url: z.string().default('https://example.com/path#fragment').meta({ envPath: 'url' }),
+            multi: z.string().default('line1\nline2').meta({ envPath: 'multi' }),
+            spaced: z.string().default('  hello  ').meta({ envPath: 'spaced' }),
         });
         const content = generateEnvFile(schema, { envPrefix: 'APP_' });
 

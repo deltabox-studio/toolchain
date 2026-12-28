@@ -140,8 +140,18 @@ export const tsconfigConfigSchema = withEnabled(
                     description: 'Do not respect .gitignore files.',
                 },
             }),
-        refs: z.boolean().describe('Wire project references.').default(false).optional(),
-        composite: z.boolean().describe('Emit `composite: true`.').default(false).optional(),
+        refs: z
+            .boolean()
+            .describe('Wire project references.')
+            .default(false)
+            .meta({ cli: {} })
+            .optional(),
+        composite: z
+            .boolean()
+            .describe('Emit `composite: true`.')
+            .default(false)
+            .meta({ cli: {} })
+            .optional(),
         aliases: z
             .boolean()
             .describe('Inject path aliases.')
@@ -164,6 +174,7 @@ export const tsconfigConfigSchema = withEnabled(
                     'config already defines always win.'
             )
             .default(false)
+            .meta({ cli: {} })
             .optional(),
         auto: tsconfigAliasAutoSetting(
             'Auto-generate the root workspaces tsconfig paths/references from the project graph. ' +
@@ -193,7 +204,7 @@ export const tsconfigConfigSchema = withEnabled(
                     "does not declare `exports`/`main`/`types` (default: the workspace's " +
                     'final tsconfig `rootDir`/`baseUrl`, falling back to `src`).'
             )
-            .meta({ tsType: "'src' | '.' | (string & {})" })
+            .meta({ tsType: "'src' | '.' | (string & {})", cli: {} })
             .optional(),
         indent: z
             .number()
@@ -218,16 +229,19 @@ export const tsconfigConfigSchema = withEnabled(
             .string()
             .describe('The workspaces tsconfig file name that holds `paths` + `references`.')
             .default('tsconfig.workspaces.json')
+            .meta({ cli: {} })
             .optional(),
         defaultFile: z
             .string()
             .describe('The workspace default tsconfig file name that the generator expands.')
             .default('tsconfig.default.json')
+            .meta({ cli: {} })
             .optional(),
         buildFile: z
             .string()
             .describe('The workspace build tsconfig file name.')
             .default('tsconfig.build.json')
+            .meta({ cli: {} })
             .optional(),
         baseFile: z
             .string()

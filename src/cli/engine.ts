@@ -10,7 +10,10 @@ import { createConfigEngine, type ConfigEngineCliProgram } from '@deltabox/toolc
 import { section, syncConfigSchema, watchConfigSchema } from '@deltabox/toolchain/shared/config';
 import { type ToolchainCommandContext } from '@deltabox/toolchain/shared/types';
 
-/** The root command scopes (only the ones with config-backed CLI flags). */
+/**
+ * The root command scopes (only the ones with config-backed CLI flags). CLI
+ * flags are opt-in: each flag-backed field sets `cli` meta in its schema.
+ */
 export const rootCommandSchema = {
     sync: section(syncConfigSchema),
     watch: section(watchConfigSchema),

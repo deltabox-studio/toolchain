@@ -386,7 +386,7 @@ describe('bug regressions', () => {
             const loaded = await loadConfig({
                 cwd,
                 names: ['dbx.config.json'],
-                parser: z.object({ port: z.number().default(1) }),
+                parser: z.object({ port: z.number().default(1).meta({ envPath: 'port' }) }),
             });
             expect(loaded?.config).toEqual({ port: 999 });
         } finally {

@@ -5,7 +5,12 @@ import { withEnabled } from './meta.js';
 /** Watch behaviour for `dbx watch`. */
 export const watchConfigSchema = withEnabled(
     z.object({
-        debounce: z.number().describe('Debounce window in ms.').default(150).optional(),
+        debounce: z
+            .number()
+            .describe('Debounce window in ms.')
+            .default(150)
+            .meta({ cli: {} })
+            .optional(),
         exclude: z
             .union([z.string(), z.array(z.string())])
             .describe(

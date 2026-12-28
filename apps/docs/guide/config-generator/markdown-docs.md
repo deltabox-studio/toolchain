@@ -66,16 +66,17 @@ CLI command.
 3. **Generator options** win over metadata where applicable, e.g. an explicit
    `template` option wins over `docs.template`.
 
-| General meta                                                                                                                   | Where          | Markdown effect                                   |
-| ------------------------------------------------------------------------------------------------------------------------------ | -------------- | ------------------------------------------------- |
-| `description` / `.describe()`                                                                                                  | scope + fields | summary and option descriptions                   |
-| `example`                                                                                                                      | scope + fields | inferred examples, request bodies, table examples |
-| `default`, `required`, `secret`                                                                                                | fields         | default/required cells, secret-safe examples      |
-| `envName`/`envPath`/`envExpose`                                                                                                | fields         | env column and local option links                 |
-| `cli` (`flag`, `short`, `description`, `type`, `default`, `required`, `choices`, `hidden`) and legacy `cliFlag`/`cliFlagShort` | fields         | CLI option flags and labels                       |
-| `cliCommand` (`name`, `description`, `aliases`, `args`, `hidden`)                                                              | scope/object   | inferred CLI command                              |
-| `tsType`, `typeName`, `id`                                                                                                     | fields/scopes  | type labels, title fallback, type links           |
-| `deprecated`, `since`, `see`, `remarks`, `experimental`, `alpha`, `beta`                                                       | fields         | annotations and descriptions                      |
+| General meta                                                                                                                   | Where          | Markdown effect                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------ | -------------- | ---------------------------------------------------------------------------------------------- |
+| `description` / `.describe()`                                                                                                  | scope + fields | summary and option descriptions                                                                |
+| `example`                                                                                                                      | scope + fields | inferred examples, request bodies, table examples                                              |
+| `default`, `required`, `secret: true`                                                                                          | fields         | default/required cells, secret-safe examples                                                   |
+| `public` / `secret` `{ env, cli, file }`                                                                                       | scope + fields | hides the env var, the flag or the field itself from the generated docs                        |
+| `envName`/`envAliases`/`envPath`                                                                                               | fields         | env column for fields that opt in (aliases listed next to the env name) and local option links |
+| `cli` (`flag`, `short`, `description`, `type`, `default`, `required`, `choices`, `hidden`) and legacy `cliFlag`/`cliFlagShort` | fields         | CLI option flags and labels (only for fields that opt in)                                      |
+| `cliCommand` (`name`, `description`, `aliases`, `args`, `hidden`)                                                              | scope/object   | inferred CLI command                                                                           |
+| `tsType`, `typeName`, `id`                                                                                                     | fields/scopes  | type labels, title fallback, type links                                                        |
+| `deprecated`, `since`, `see`, `remarks`, `experimental`, `alpha`, `beta`                                                       | fields         | annotations and descriptions                                                                   |
 
 ```ts
 // Works without any template-specific docs metadata.

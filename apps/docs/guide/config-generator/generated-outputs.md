@@ -141,7 +141,8 @@ a scope with no `docs` metadata still renders from its general config meta.
   titles/descriptions), `commands` with `name`, `usage`, `aliases`, `args`,
   `options` and `examples`, `options` (global options) and `tui` (`command`,
   `launch`, `description`, `features`, `views`, `keys`, `examples`)). The
-  template also lists CLI flags derived from the schema's config definitions.
+  template also lists the CLI flags of schema fields that opt in (`cli`,
+  `cliFlag` or `cliFlagShort`) and are not hidden with `secret: { cli: true }`.
 - Cross-link fields: `links` maps any inline-code token (types, methods, options,
   custom names) to a URL/anchor. Type references also auto-link to their
   `sdk.types` entry, method references to their API Reference heading, method

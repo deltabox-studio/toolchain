@@ -128,7 +128,8 @@ describe('createConfigEngine typed init', () => {
     const schema = jsonSchema({
         type: 'object',
         properties: {
-            port: { type: 'integer', default: 3000, envName: 'APP_PORT' },
+            // `envName` opts into the env var; `cli` opts into the CLI flag.
+            port: { type: 'integer', default: 3000, envName: 'APP_PORT', cli: {} },
             host: { type: 'string', default: 'localhost', envName: 'APP_HOST' },
         },
         required: ['port'],

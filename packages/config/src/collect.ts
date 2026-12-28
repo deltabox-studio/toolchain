@@ -39,6 +39,16 @@ import type {
     RewriteMessage,
     RewriteMessageContext,
 } from './types/index.js';
+import {
+    type ConfigHidden,
+    hasCliMeta,
+    hasEnvMeta,
+    isCliDisabled,
+    hiddenOf,
+    hidesAny,
+    isPublicEnv,
+    isSecretValue,
+} from './visibility.js';
 
 /** The default env-var prefix used when none is configured. */
 export const DEFAULT_ENV_PREFIX = 'APP_';
@@ -328,33 +338,45 @@ function matchesPathFilter(def: ConfigDef, filter: CollectPathFilter | undefined
     return patterns.some(pattern => globToRegExp(pattern).test(pathOf(def)));
 }
 
+/** The kebab-case flag derived from a dotted path (`cli.outDir` -> `--cli-out-dir`). */
+function pathFlagOf(path: string): string | undefined {
+    if (!path) return undefined;
+    return `--${path
+        .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+        .replace(/[._]+/g, '-')
+        .toLowerCase()}`;
+}
+
 function walkSchema(
     schema: ZodType | Schema,
     out: ConfigDef[],
     scope: string,
-    envPrefix: string,
     options: CollectOptions,
     pathParts: string[] = [],
-    inheritedDefault?: unknown
+    inheritedDefault?: unknown,
+    inherited: { hidden: ConfigHidden; cliPruned: boolean } = { hidden: {}, cliPruned: false }
 ): void {
     const depth = pathParts.length;
     if (options.maxDepth !== undefined && depth > options.maxDepth) return;
     const meta = metaOf(schema);
     const children = schemaChildren(schema);
-    const envName = meta?.envExpose === false ? undefined : (meta?.envName ?? meta?.env);
+    const hidden = hiddenOf(meta, inherited.hidden);
+    // `cli: false` prunes the field and its subtree from the CLI.
+    const cliPruned = inherited.cliPruned || isCliDisabled(meta);
+    const cliOptedIn = !cliPruned && hasCliMeta(meta);
+    const envName = meta?.envName ?? meta?.env;
     const path =
         meta?.envPath ??
         meta?.path ??
         (envName ? options.envPathOf?.(envName) : undefined) ??
         pathParts.join('.');
-    const cliFlag =
-        meta?.cliFlag ??
-        (envName
-            ? `--${envName
-                  .slice(envName.startsWith(envPrefix) ? envPrefix.length : 0)
-                  .toLowerCase()
-                  .replace(/_/g, '-')}`
-            : undefined);
+    const cliOptionFlag =
+        typeof meta?.cli === 'object' && meta.cli !== null ? meta.cli.flag : undefined;
+    // The same flag the generated CLI program uses: `cli.flag`, `cliFlag`,
+    // else the kebab-case config path.
+    const cliFlag = !cliOptedIn
+        ? undefined
+        : (cliOptionFlag ?? meta?.cliFlag ?? pathFlagOf(pathParts.join('.')));
     const fallbackDefault = children ? defaultFromChildren(children) : undefined;
     const ownDefault = schemaDefault(schema);
     const effectiveDefault = ownDefault !== undefined ? ownDefault : inheritedDefault;
@@ -377,8 +399,9 @@ function walkSchema(
             ...(meta?.description ? { description: meta.description } : {}),
             ...(defaultValue !== undefined ? { default: defaultValue } : {}),
             ...(meta?.required ? { required: true } : {}),
-            ...(meta?.secret ? { secret: true } : {}),
-            ...(meta?.public ? { public: true } : {}),
+            ...(isSecretValue(meta) ? { secret: true } : {}),
+            ...(isPublicEnv(meta) ? { public: true } : {}),
+            ...(hidesAny(hidden) ? { hidden } : {}),
             ...(meta?.scope ? { scope: meta.scope } : { scope }),
             ...(fallbackType ? { type: fallbackType } : {}),
             ...(itemType ? { items: itemType } : {}),
@@ -394,7 +417,10 @@ function walkSchema(
             effectiveDefault !== undefined && isPlainRecord(effectiveDefault)
                 ? (effectiveDefault as Record<string, unknown>)[key]
                 : undefined;
-        walkSchema(child, out, scope, envPrefix, options, [...pathParts, key], childDefault);
+        walkSchema(child, out, scope, options, [...pathParts, key], childDefault, {
+            hidden,
+            cliPruned,
+        });
     }
 }
 
@@ -481,7 +507,6 @@ export function collectDefinitions(
     schema: ConfigSchema,
     options: CollectOptions = {}
 ): ConfigDef[] {
-    const envPrefix = options.envPrefix === null ? '' : (options.envPrefix ?? DEFAULT_ENV_PREFIX);
     const include = isPathFilter(options.include) ? options.include : undefined;
     const exclude = isPathFilter(options.exclude) ? options.exclude : undefined;
     const scopes = normalizeConfigZodSchema(schema);
@@ -489,7 +514,7 @@ export function collectDefinitions(
     const out: ConfigDef[] = [];
     for (const [scopeName, scopeSchema] of Object.entries(scopes)) {
         const before = out.length;
-        walkSchema(scopeSchema, out, scopeName, envPrefix, options);
+        walkSchema(scopeSchema, out, scopeName, options);
         for (let i = before; i < out.length; i++) {
             normalizeEnvPath(out[i]!, scopeName, scopeSchema, scoped);
         }
@@ -714,7 +739,8 @@ function passesValueFilters(def: ConfigDef, value: unknown, options: CollectOpti
 
 /** Read a CLI flag value for every definition sharing it. */
 function collectCliValues(entries: ScopedDef[], argv: string[]): Map<ScopedDef, string[]> {
-    const candidates = entries.filter(entry => entry.def.name || entry.def.cliFlag);
+    // Only fields that opt into the CLI (their `cliFlag`) are read from argv.
+    const candidates = entries.filter(entry => entry.def.cliFlag);
     const byFlag = new Map<string, ScopedDef[]>();
     const addFlag = (flag: string, entry: ScopedDef): void => {
         const current = byFlag.get(flag);
@@ -802,7 +828,7 @@ function buildFromSources(
                 raw = def.type === 'array' && list.length > 1 ? list.join(',') : list.at(-1);
             }
         }
-        if (raw === undefined && sources.includes('env') && def.meta?.envExpose !== false) {
+        if (raw === undefined && sources.includes('env') && hasEnvMeta(def.meta)) {
             const path = def.meta?.envPath ?? def.meta?.path ?? def.path;
             // The first non-blank value wins: `envName`, then each of
             // `envAliases` in order, then the path-derived name. A set but

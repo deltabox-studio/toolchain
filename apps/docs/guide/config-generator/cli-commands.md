@@ -55,7 +55,11 @@ const { commands } = engine.cli.program.create(cmd => [
 ]);
 ```
 
-Config-backed flags are derived recursively: objects and union object branches
+Config-backed flags are opt-in per field: a field gets one through its own
+`cli` metadata (`cli: {}` is enough) or `cliFlag`/`cliFlagShort`, and
+`secret: { cli: true }` hides a working flag from `--help` and the docs (see
+[Env vars and CLI flags are opt-in](./describe-a-scope.md#env-vars-and-cli-flags-are-opt-in)).
+Exposed flags are derived recursively: objects and union object branches
 expand to dotted paths (`sync.format` → `--format-*`), scalar arrays become list
 flags, and arrays of objects/records/maps are skipped unless the field defines
 `cli` metadata. Use `engine.cli.program.createCommand(scope, spec)` when you want the
@@ -76,8 +80,8 @@ format: z.union([z.boolean(), z.object({ fix: z.boolean() })]).meta({
 
 `cli: false` removes a field (and its subtree) from generated flags without
 hiding it from env/types/docs. `cliCommand: false` opts a scope out of automatic
-command generation. Env exposure still comes from `envName`/`envPath`; set
-`envExpose: false` for CLI-only values. Runtime-only flags (`--cwd`, `--json`,
+command generation. Env vars are opt-in separately, through `envName`,
+`envAliases` or `envPath`; an `envName` does not create a flag. Runtime-only flags (`--cwd`, `--json`,
 `--force`, `--dry-run`, output selectors) always stay in the command spec; an
 option with a `path` intentionally maps a runtime flag back to a config field.
 

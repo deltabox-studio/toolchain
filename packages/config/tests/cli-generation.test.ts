@@ -12,13 +12,18 @@ import {
     toToolchainOptions,
 } from '../src/index.js';
 
+function exposed(path: string) {
+    return { cli: {}, envPath: path };
+}
+
 const schema = z.object({
-    port: z.number().default(3000).describe('HTTP port'),
-    host: z.string().default('localhost').describe('Bind address'),
-    debug: z.boolean().default(false).describe('Debug logging'),
-    tags: z.array(z.string()).default([]).describe('Tags'),
+    // CLI flags and env vars are opt-in: `cli` and `envPath` expose each field.
+    port: z.number().default(3000).describe('HTTP port').meta(exposed('port')),
+    host: z.string().default('localhost').describe('Bind address').meta(exposed('host')),
+    debug: z.boolean().default(false).describe('Debug logging').meta(exposed('debug')),
+    tags: z.array(z.string()).default([]).describe('Tags').meta(exposed('tags')),
     auto: z.object({
-        aliases: z.boolean().default(true).describe('Auto aliases'),
+        aliases: z.boolean().default(true).describe('Auto aliases').meta(exposed('auto.aliases')),
     }),
 });
 
@@ -83,9 +88,9 @@ describe('config CLI options', () => {
     it('filters by exact paths and their descendants', () => {
         const scoped = {
             serve: z.object({
-                host: z.string().default('localhost'),
-                port: z.number().default(3000),
-                tls: z.object({ cert: z.string().optional() }),
+                host: z.string().default('localhost').meta({ cli: {} }),
+                port: z.number().default(3000).meta({ cli: {} }),
+                tls: z.object({ cert: z.string().optional().meta({ cli: {} }) }),
             }),
         };
         expect(
@@ -138,8 +143,8 @@ describe('config CLI options', () => {
 
     it('treats schema scopes as commands', () => {
         const scoped = {
-            serve: z.object({ port: z.number().default(3000) }),
-            build: z.object({ outDir: z.string().default('dist') }),
+            serve: z.object({ port: z.number().default(3000).meta({ cli: {} }) }),
+            build: z.object({ outDir: z.string().default('dist').meta({ cli: {} }) }),
         };
         const result = generateConfigCliOptions(scoped);
         expect(result.command.serve).toMatchObject({ name: 'serve', type: 'object' });
@@ -153,8 +158,8 @@ describe('config CLI options', () => {
     it('exposes the scoped result through engine.cli.options()', () => {
         const engine = createConfigEngine({
             schema: {
-                serve: z.object({ port: z.number().default(3000) }),
-                build: z.object({ outDir: z.string().default('dist') }),
+                serve: z.object({ port: z.number().default(3000).meta({ cli: {} }) }),
+                build: z.object({ outDir: z.string().default('dist').meta({ cli: {} }) }),
             },
         });
         const result = engine.cli.options();
@@ -212,7 +217,9 @@ describe('config CLI commands', () => {
         const command = configCliCommand({
             name: 'serve',
             description: 'Run the server.',
-            schema: { serve: z.object({ port: z.number().default(3000) }) },
+            schema: {
+                serve: z.object({ port: z.number().default(3000).meta({ cli: {} }) }),
+            },
             commandName: 'serve',
             run,
         });

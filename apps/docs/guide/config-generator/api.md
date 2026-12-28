@@ -617,6 +617,12 @@ command without a program; `cmd('name', spec)` / `createCommand('name', spec)`
 build a runtime-only command without a config scope. The callback may be async;
 `create()` then returns a promise.
 
+A program with a single command and no subcommands runs that command as its
+root: `cep -o dist`, `cep in.zxp` (when the command declares `args`) and
+`cep --help` all go to it, and its help shows its options under the program
+name (`Usage: cep [options]`). Short flags bind to their long option, so
+`-o, --out <dir>` reads `-o dist` and `-odist` as `out`.
+
 `ConfigScopeCommand` chains support `name`, `description`, `version`, `argv`,
 `bin`, `option`/`options`, `globalOption`/`globalOptions`, `inherit`,
 `command`/`commands`, `subcommand`/`subcommands`, `onError` and terminal `run`.
@@ -1030,12 +1036,20 @@ const serveConfig = z.object({
 });
 ```
 
-`cli: false` prunes a field and its subtree from generated flags (env/types/docs
+CLI flags are opt-in per field: a field gets one only through its own `cli`
+metadata (`cli: {}` is enough) or `cliFlag`/`cliFlagShort`. So above, `port`
+and `aliases` are flags while `format` is not; add `.meta({ cli: {} })` to
+`fix` and `command` to give them `--format-fix` and `--format-command`.
+`secret: { cli: true }` keeps a flag working but hides it from `--help` and the
+CLI docs. `cli: false` prunes a field and its subtree from generated flags (env/types/docs
 still include it). Arrays of scalars become list flags; arrays of objects,
 records, maps and sets are skipped unless a field defines `cli` explicitly.
 Ambiguous union paths are omitted and reported through the generator
-`diagnostics`. Env exposure stays on `envName`/`envPath`; set
-`envExpose: false` to keep a value CLI-only.
+`diagnostics`. Env vars are opt-in the same way, through `envName`,
+`envAliases` or `envPath` (see
+[Env vars and CLI flags are opt-in](./describe-a-scope.md#env-vars-and-cli-flags-are-opt-in)).
+The deprecated `cliExpose`/`envExpose` keys still opt a field in (`true`) or
+out (`false`).
 
 `configCommands` returns the library `config:*` generator commands; it does not
 add commands to the `dbx` binary.

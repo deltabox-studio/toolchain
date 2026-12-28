@@ -324,12 +324,24 @@ export interface ConfigBaseMeta {
     alpha?: boolean;
     /** Mark the option as beta (`@beta`). */
     beta?: boolean;
-    /** Whether the value is a secret (never emitted/logged). */
-    secret?: boolean;
+    /**
+     * `true` marks the value as a secret: it stays listed, but its default and
+     * examples are never emitted or logged. The object form hides the field
+     * from generated outputs per target ({@link ConfigVisibility}): `env`
+     * hides its env var, `cli` hides its flag, `file` hides the config field.
+     * @default false
+     */
+    secret?: ConfigVisibility;
     /** The scope the variable belongs to. */
     scope?: string;
-    /** Whether the variable is safe to expose to the browser (frontend). */
-    public?: boolean;
+    /**
+     * `true` marks the env var as safe to expose to the browser (typed on
+     * `import.meta.env`). The object form sets the field's visibility in
+     * generated outputs per target ({@link ConfigVisibility}): `false` hides
+     * the target, and `public: { env: true }` also marks the env var as
+     * browser-safe. Every target is public by default.
+     */
+    public?: ConfigVisibility;
     /**
      * The resolved-config default, when it differs from the raw env default
      * (e.g. the positive field behind a negative-named CLI flag).
@@ -371,13 +383,33 @@ export interface ConfigEnvMeta {
      */
     path?: string;
     /**
-     * Whether this value may be read from / documented as an environment
-     * variable. Set `false` to keep a CLI-only value out of the generated env
-     * reference and the runtime env collector.
-     * @default true
+     * `true` opts the field into an env var named after its config path;
+     * `false` keeps it out of the env vars (not read, not documented), even
+     * with `envName` set.
+     * @deprecated set `envName`, `envAliases` or `envPath` to opt in, and leave
+     * them out to keep a value CLI-only. Use `secret: { env: true }` to keep an
+     * env var out of the generated outputs.
      */
     envExpose?: boolean;
 }
+
+/** A generated-output target of {@link ConfigVisibility}. */
+export type ConfigVisibilityTarget = 'env' | 'cli' | 'file';
+
+/**
+ * The `public`/`secret` metadata: a boolean, or a per-target map.
+ *
+ * - `env`: the env var (env.md, the env types, the `.env` template, the env
+ *   column of the docs). It is still read at runtime.
+ * - `cli`: the CLI flag (help, CLI docs). It is still parsed.
+ * - `file`: the config field itself (the reference docs, the JSON Schema and
+ *   the generated types). Its env var and flag follow their own targets.
+ *
+ * `secret: { <target>: true }` or `public: { <target>: false }` hides the
+ * target. An object or scope passes its targets to every field below it; the
+ * nearest setting wins.
+ */
+export type ConfigVisibility = boolean | Partial<Record<ConfigVisibilityTarget, boolean>>;
 
 /**
  * The metadata attached to a Zod leaf via `.meta()` to describe the
@@ -460,4 +492,12 @@ export interface ConfigCliMeta {
     cli?: false | ConfigCliOptionMeta;
     /** Command metadata for object/scope schemas; `false` opts the scope out. */
     cliCommand?: false | ConfigCliCommandMeta;
+    /**
+     * `true` opts the field into a CLI flag named after its config path;
+     * `false` prunes the field (and its subtree) from the CLI, like `cli: false`.
+     * @deprecated set `cli` (`cli: {}` is enough), `cliFlag` or `cliFlagShort`
+     * to opt in, and `cli: false` to opt out. Use `secret: { cli: true }` to
+     * hide a flag from help and the CLI docs.
+     */
+    cliExpose?: boolean;
 }
