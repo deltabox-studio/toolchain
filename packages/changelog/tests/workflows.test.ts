@@ -109,6 +109,45 @@ describe('workflow config', () => {
         expect(yaml.indexOf('name: Before')).toBeLessThan(yaml.indexOf('name: Checkout'));
     });
 
+    it('injects `afterCheckout` steps right after the checkout step', () => {
+        const yaml = renderWorkflow('ci', {
+            tokens: {},
+            config: {
+                steps: {
+                    job: 'ci',
+                    before: [{ name: 'Before', run: 'echo before' }],
+                    afterCheckout: [{ name: 'After checkout', run: 'echo files' }],
+                },
+            },
+        })!;
+        const names = [...yaml.matchAll(/^\s*- name: (.+)$/gm)].map(match => match[1]);
+        const checkout = names.indexOf('Checkout');
+        expect(names.indexOf('Before')).toBeLessThan(checkout);
+        expect(names[checkout + 1]).toBe('After checkout');
+    });
+
+    it('starts a job without checkout with its `afterCheckout` steps', () => {
+        const yaml = renderWorkflow('ci', {
+            tokens: {},
+            config: {
+                jobs: {
+                    extra: {
+                        'runs-on': 'ubuntu-latest',
+                        steps: [{ name: 'Hello', run: 'echo hi' }],
+                    },
+                },
+                steps: {
+                    job: 'extra',
+                    before: [{ name: 'Before', run: 'echo before' }],
+                    afterCheckout: [{ name: 'Early', run: 'echo early' }],
+                },
+            },
+        })!;
+        const extra = yaml.slice(yaml.indexOf('extra:'));
+        const names = [...extra.matchAll(/^\s*- name: (.+)$/gm)].map(match => match[1]);
+        expect(names).toEqual(['Before', 'Early', 'Hello']);
+    });
+
     it('merges extra jobs', () => {
         const yaml = renderWorkflow('ci', {
             tokens: {},

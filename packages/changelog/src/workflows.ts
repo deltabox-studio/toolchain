@@ -1344,9 +1344,12 @@ export function defaultWorkflows(
 }
 
 /** Normalize a `steps` config into a list of per-job step groups. */
-function stepGroups(
-    config: WorkflowOptions
-): { job?: string; before?: WorkflowStep[]; after?: WorkflowStep[] }[] {
+function stepGroups(config: WorkflowOptions): {
+    job?: string;
+    before?: WorkflowStep[];
+    afterCheckout?: WorkflowStep[];
+    after?: WorkflowStep[];
+}[] {
     if (!config.steps) return [];
     return Array.isArray(config.steps) ? config.steps : [config.steps];
 }
@@ -1411,7 +1414,17 @@ export function applyWorkflowConfig(
         if (!jobId) continue;
         const job = next.jobs[jobId];
         if (!job) continue;
-        job.steps = [...(group.before ?? []), ...job.steps, ...(group.after ?? [])];
+        // `afterCheckout` goes right after the first checkout step, so it can
+        // use the repository files; without a checkout it starts the job.
+        const checkout = job.steps.findIndex(step => usesAction(step, 'actions/checkout'));
+        const split = checkout + 1;
+        job.steps = [
+            ...(group.before ?? []),
+            ...job.steps.slice(0, split),
+            ...(group.afterCheckout ?? []),
+            ...job.steps.slice(split),
+            ...(group.after ?? []),
+        ];
     }
 
     return next;
