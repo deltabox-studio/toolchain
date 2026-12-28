@@ -239,7 +239,7 @@ export function renderNode(
         }`
     );
     lines.push(...annotationLines(schema, opts));
-    if (schema.default !== undefined && !schema.secret)
+    if (schema.default !== undefined && schema.secret !== true)
         lines.push(`- **Default**: ${formatJsonDefault(schema.default)}`);
     if (typeof schema.description === 'string' && schema.description) {
         lines.push('', sanitizeText(schema.description));

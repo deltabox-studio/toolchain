@@ -74,8 +74,9 @@ describe('plain and untyped schema inputs', () => {
         };
         const defs = collectDefinitions(plain as ConfigSchema);
         expect(defs.map(def => def.path)).toEqual(['port', 'host', 'tags']);
+        // Plain values carry no env meta, so they are never read from env vars.
         expect(parseEnvConfig(plain as never, { APP_PORT: '4000' })).toEqual({
-            server: { port: 4000, host: 'localhost', tags: ['a', 'b'] },
+            server: { port: 3000, host: 'localhost', tags: ['a', 'b'] },
         });
     });
 
@@ -93,16 +94,17 @@ describe('plain and untyped schema inputs', () => {
         });
     });
 
-    it('parses primitive scopes as a single config leaf', () => {
+    it('keeps primitive scopes as a single config leaf', () => {
+        // A primitive carries no env meta, so `APP_CONFIG` is not read.
         expect(parseEnvConfig({ version: '1.0.0' } as never, { APP_CONFIG: '2.0.0' })).toEqual({
-            version: { config: '2.0.0' },
+            version: { config: '1.0.0' },
         });
     });
 
     it('merges arrays of schema parts', () => {
         const parts = [
             z.object({ host: z.string().default('localhost') }),
-            z.object({ port: z.number().default(3000) }),
+            z.object({ port: z.number().default(3000).meta({ envPath: 'port' }) }),
         ];
         expect(parseEnvConfig(parts, { APP_PORT: '4000' })).toEqual({
             host: 'localhost',

@@ -100,11 +100,80 @@ nullable values keep their shape in the generated types, markdown and JSON
 Schema. Values JSON Schema cannot represent (functions) can declare
 `.meta({ tsType: '...' })`.
 
+### Env vars and CLI flags are opt-in
+
+A field is private by default: it is not read from an env var and gets no CLI
+flag until its own metadata opts in. Opting in is per field; it is not
+inherited from an object or scope.
+
+- **Env vars**: a field is read from an env var when it sets `envName`,
+  `envAliases` or `envPath`.
+- **CLI flags**: a field gets a flag when it sets `cli` option metadata
+  (`cli: {}` is enough), `cliFlag` or `cliFlagShort`. An `envName` does not
+  create a flag. `cli: false` removes a field and its subtree from the flags,
+  even where a field below it opts in.
+
+Plain object schemas cannot carry metadata, so their fields are never read
+from env vars or flags.
+
+::: warning Deprecated: `envExpose` and `cliExpose`
+`envExpose` and `cliExpose` still work but are deprecated. `true` opts the
+field in under a name derived from its config path, like `envPath` or `cli: {}`.
+`envExpose: false` keeps the field out of env vars, even with `envName` set.
+`cliExpose: false` works like `cli: false`. Set the env or CLI keys above
+instead, and use `secret: { env: true }` or `secret: { cli: true }` to hide an
+env var or flag from the generated outputs.
+:::
+
+```ts
+const cli = z.object({
+    outDir: z.string().optional().meta({ envPath: 'outDir', cli: {} }), // MYAPP_OUTDIR, --out-dir
+    token: z.string().optional().meta({ envName: 'MYAPP_TOKEN' }), // env var only
+    cache: z.string().optional(), // config file only
+});
+```
+
+### Hide a field from generated outputs
+
+`public` and `secret` also take a per-target object, `{ env, cli, file }`,
+that decides where an opted-in field shows up in the generated outputs.
+Every target is public by default. `secret: { <target>: true }` or
+`public: { <target>: false }` hides it:
+
+| Target | Hides                                                                                    | At runtime                   |
+| ------ | ---------------------------------------------------------------------------------------- | ---------------------------- |
+| `env`  | the env var in `env.md`, the env types, generated `.env` files and the docs' env column  | still read                   |
+| `cli`  | the flag in `--help` and the CLI docs (the option is registered as `hidden`)             | still parsed                 |
+| `file` | the config field in the reference docs, the template docs, the JSON Schema and the types | still resolved and validated |
+
+`file` is independent of the other two: a field with `secret: { file: true }`
+keeps its env var and flag. Set on an object or scope, the targets apply to
+every field below it, and the nearest setting wins (hiding `file` on an object
+hides its whole subtree).
+
+```ts
+const server = z.object({
+    // Listed in the docs, but neither in env.md nor in --help.
+    token: z.string().meta({ envName: 'MYAPP_TOKEN', cli: {}, secret: { env: true, cli: true } }),
+    // Set only through MYAPP_DEBUG_PORT; left out of the reference and the JSON Schema.
+    debugPort: z
+        .number()
+        .optional()
+        .meta({ envName: 'MYAPP_DEBUG_PORT', secret: { file: true } }),
+});
+```
+
+The boolean forms keep their meaning: `secret: true` keeps the field listed
+but never emits its default or examples, and `public: true` (or
+`public: { env: true }`) marks the env var as browser-safe, so it is typed on
+`import.meta.env`.
+
 ### Env names, paths and aliases
 
-- `envName` is the env var for the field. The resolver also falls back to a
-  name generated from the field's path inside its scope: the prefix, then the
-  path with `.` turned into `_`, upper-cased. The scope name is not part of it
+- `envName` is the env var for the field. A field that opts in through
+  `envPath` or `envAliases` without an `envName` also reads a name generated
+  from the field's path inside its scope: the
+  prefix, then the path with `.` turned into `_`, upper-cased. The scope name is not part of it
   and camelCase is not split, so `outDir` in the `cli` scope reads
   `MYAPP_OUTDIR` and a nested `auth.tokenTtl` reads `MYAPP_AUTH_TOKENTTL`. Set
   `envName` (and `envAliases`) for any other name, such as `MYAPP_CLI_OUT_DIR`.
@@ -781,14 +850,18 @@ fields used in the Zod/Untyped schemas:
 
 - `id` (override the name of the generated type)
 - `typeName` (same as `id`)
-- `public` (safe to expose as public API, true by default)
+- `public` (`true` marks the env var as browser-safe; the
+  `{ env, cli, file }` object form sets where the field shows up in generated
+  outputs, every target public by default; see
+  [Hide a field from generated outputs](#hide-a-field-from-generated-outputs))
 - `description`
-- `envName`
+- `envName` (setting `envName`, `envAliases` or `envPath` opts the field into
+  env vars)
 - `env` (deprecated, use `envName` instead)
 - `envPath` (dotted config path, relative to the scope)
-- `envAliases` (extra env var names read when `envName` is unset)
+- `envAliases` (fallback env var names, read in order after `envName`)
 - `path` (deprecated, use `envPath` instead)
-- `envExpose` (set `false` to keep a value out of env output)
+- `envExpose` (deprecated: set `envName`, `envAliases` or `envPath` to opt in)
 - `required`
 - `deprecated`
 - `deprecationMessage`
@@ -799,12 +872,15 @@ fields used in the Zod/Untyped schemas:
 - `experimental`
 - `alpha`
 - `beta`
-- `secret`
+- `secret` (`true` hides the default and examples; the `{ env, cli, file }`
+  object form hides those targets from generated outputs)
 - `scope`
 - `defaultValue` (when the resolved default differs)
-- `cli` (`false`, or `ConfigCliOptionMeta`: `flag`, `short`, `description`, `type`, `parse`, `default`, `choices`, `multiple`, `required`, `hidden`)
+- `cli` (`false`, or `ConfigCliOptionMeta`, which opts the field into a flag: `flag`, `short`, `description`, `type`, `parse`, `default`, `choices`, `multiple`, `required`, `hidden`)
 - `cliCommand` (`false`, or `ConfigCliCommandMeta`: `name`, `description`, `aliases`, `hidden`, `passthrough`, `args`)
 - `cliFlag` / `cliFlagShort` (legacy aliases for `cli.flag` / `cli.short`)
+- `cliExpose` (deprecated: set `cli`, `cliFlag` or `cliFlagShort` to opt in,
+  `cli: false` to opt out)
 
 ### Annotations
 

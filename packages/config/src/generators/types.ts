@@ -227,6 +227,7 @@ function withJsDocTags(schema: Schema, options: JsDocOptions): Schema {
     delete out.cli;
     delete out.cliCommand;
     delete out.envExpose;
+    delete out.cliExpose;
     if (typeof out.description === 'string') out.description = escapeJsDoc(out.description);
     // A boolean `required` is metadata; an array is the object's required keys.
     if (requiredMeta) delete out.required;

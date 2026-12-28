@@ -290,7 +290,7 @@ describe('config markdown templates', () => {
                 verbose: z
                     .boolean()
                     .default(false)
-                    .meta({ envName: 'APP_VERBOSE', description: 'Verbose logs' }),
+                    .meta({ envName: 'APP_VERBOSE', cli: {}, description: 'Verbose logs' }),
             })
             .meta({
                 docs: {

@@ -22,8 +22,13 @@ import { resolveTsconfigAsync, serializeTsconfigAlias } from '../resolve/index.j
 import { restoreTsconfigOverrides } from '../snapshots.js';
 import type { TsconfigOverrideKind, TsconfigOverrides } from '../types/index.js';
 
-/** The engine the `tsconfig` command derives config-backed flags from. */
-const tsconfigCommandSchema = { tsconfig: section(tsconfigConfigSchema) };
+/**
+ * The engine the `tsconfig` command derives config-backed flags from. CLI
+ * flags are opt-in: each flag-backed field sets `cli` meta in its schema.
+ */
+const tsconfigCommandSchema = {
+    tsconfig: section(tsconfigConfigSchema),
+};
 const tsconfigCliEngine = createConfigEngine({
     schema: tsconfigCommandSchema,
     envPrefix: 'DBX_',

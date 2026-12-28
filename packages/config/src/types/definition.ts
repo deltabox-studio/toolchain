@@ -1,4 +1,4 @@
-import type { ConfigMeta } from './meta.js';
+import type { ConfigMeta, ConfigVisibilityTarget } from './meta.js';
 
 /** The value type a config value resolves to. */
 export type ConfigValueType = 'string' | 'number' | 'boolean' | 'array' | 'object';
@@ -42,8 +42,15 @@ export interface ConfigDef {
     description?: string;
     default?: unknown;
     required?: boolean;
+    /** `secret: true`: the value stays listed, but its default/examples are never emitted. */
     secret?: boolean;
+    /** The env var is browser-safe (`public: true` or `public: { env: true }`). */
     public?: boolean;
+    /**
+     * The generated-output targets the field is hidden from, resolved from the
+     * object form of `public`/`secret` on the field and its ancestors.
+     */
+    hidden?: Partial<Record<ConfigVisibilityTarget, true>>;
     scope: string;
     type?: ConfigValueType;
     /** The element type for `array` definitions. */

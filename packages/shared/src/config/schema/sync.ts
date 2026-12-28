@@ -41,6 +41,7 @@ const syncFormatSchema = z
                     'Override the formatter command. `{files}` expands to the managed files ' +
                         '(space-separated); when it is absent the files are appended.'
                 )
+                .meta({ cli: {} })
                 .optional(),
             exclude: z
                 .array(z.string())

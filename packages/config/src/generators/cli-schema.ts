@@ -21,6 +21,13 @@ import type {
     ConfigSchema,
     ConfigValueType,
 } from '../types/index.js';
+import {
+    type ConfigHidden,
+    hasCliMeta,
+    hiddenOf,
+    isCliDisabled,
+    isSecretValue,
+} from '../visibility.js';
 import { configFlagOf, parseCliValue } from './cli.js';
 
 /** A resolved walk target: one schema scope and its original schema value. */
@@ -34,6 +41,8 @@ interface CliWalkOptions {
     flags?: Record<string, string>;
     descriptions?: Record<string, string>;
     types?: Record<string, ConfigValueType | 'boolean'>;
+    /** The generated-output targets inherited from the ancestors' `public`/`secret`. */
+    hidden?: ConfigHidden;
     diagnostics: ConfigCliDiagnostic[];
 }
 
@@ -286,11 +295,15 @@ function emitLeaf(
     const defaultValue = defaultOf(node, meta);
     const description = legacyDescription ?? optionMeta?.description ?? meta?.description;
     const choices = choicesOf(node, meta);
-    const explicit =
-        legacyFlag !== undefined ||
-        legacyType !== undefined ||
-        legacyDescription !== undefined ||
-        isOptionMeta(meta?.cli);
+    const legacy =
+        legacyFlag !== undefined || legacyType !== undefined || legacyDescription !== undefined;
+    // CLI flags are opt-in: the field's meta must set `cli`, `cliFlag` or
+    // `cliFlagShort`, or the low-level `flags`/`types`/`descriptions`
+    // overrides must name its path. `public`/`secret` `{ cli }` hides it.
+    if (!legacy && !hasCliMeta(meta)) return;
+    const secret = isSecretValue(meta);
+    const hidden = optionMeta?.hidden === true || hiddenOf(meta, options.hidden).cli === true;
+    const explicit = legacy || isOptionMeta(meta?.cli);
     const short = shortOf(meta);
     const env = envNameOf(meta);
     const def: CliOptionDef = {
@@ -299,13 +312,13 @@ function emitLeaf(
         ...(env ? { env } : {}),
         type: resolvedType,
         ...(description ? { description } : {}),
-        ...(meta?.secret ? { secret: true } : {}),
-        ...(!meta?.secret && defaultString(defaultValue) !== undefined
+        ...(secret ? { secret: true } : {}),
+        ...(!secret && defaultString(defaultValue) !== undefined
             ? { default: defaultString(defaultValue) }
             : {}),
         ...(meta?.required ? { required: true } : {}),
         ...(choices && choices.length > 0 ? { choices } : {}),
-        ...(optionMeta?.hidden ? { hidden: true } : {}),
+        ...(hidden ? { hidden: true } : {}),
         ...(resolvedType === 'array' || optionMeta?.multiple ? { multiple: true } : {}),
         ...(meta?.scope ? { scope: meta.scope } : { scope: options.scope }),
         path,
@@ -322,7 +335,13 @@ function fallbackOptions(
 ): void {
     for (const def of collectDefinitions({ [scope]: schema })) {
         if (!def.path) continue;
-        if (def.meta?.cli === false) continue;
+        if (isCliDisabled(def.meta)) continue;
+        const legacy =
+            options.flags?.[def.path] !== undefined ||
+            options.types?.[def.path] !== undefined ||
+            options.descriptions?.[def.path] !== undefined;
+        // Only opted-in fields carry a `cliFlag` (`cli: false` on an ancestor prunes it).
+        if (!legacy && !def.cliFlag) continue;
         const optionMeta = isOptionMeta(def.meta?.cli) ? def.meta.cli : undefined;
         const resolvedType = options.types?.[def.path] ?? optionMeta?.type ?? def.type ?? 'string';
         const description =
@@ -348,7 +367,7 @@ function fallbackOptions(
                 ...(optionMeta?.choices && optionMeta.choices.length > 0
                     ? { choices: optionMeta.choices }
                     : {}),
-                ...(optionMeta?.hidden ? { hidden: true } : {}),
+                ...(optionMeta?.hidden || def.hidden?.cli ? { hidden: true } : {}),
                 ...(resolvedType === 'array' || optionMeta?.multiple ? { multiple: true } : {}),
                 scope: def.scope || scope,
                 path: def.path,
@@ -387,7 +406,11 @@ function walkZodNode(
 ): void {
     const inner = unwrapZod(node);
     const meta = metaOverride ?? metaChain(node);
-    if (meta?.cli === false) return;
+    if (isCliDisabled(meta)) return;
+    if (meta?.public !== undefined || meta?.secret !== undefined) {
+        // Children inherit this node's `public`/`secret` targets.
+        options = { ...options, hidden: hiddenOf(meta, options.hidden) };
+    }
     const def = zodDef(inner);
     const type = def?.type;
     const explicit = isOptionMeta(meta?.cli);

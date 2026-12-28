@@ -25,8 +25,8 @@ describe('recursive CLI option resolution', () => {
             format: z.union([
                 z.boolean(),
                 z.object({
-                    fix: z.boolean().describe('Rewrite files'),
-                    command: z.string().describe('Formatter command'),
+                    fix: z.boolean().describe('Rewrite files').meta({ cli: {} }),
+                    command: z.string().describe('Formatter command').meta({ cli: {} }),
                 }),
             ]),
         });
@@ -38,8 +38,11 @@ describe('recursive CLI option resolution', () => {
     it('prunes cli:false subtrees without affecting other fields', () => {
         const schema = z.object({
             enabled: z.boolean().meta({ cli: false }).optional(),
-            visible: z.string(),
-            nested: z.object({ hidden: z.string().meta({ cli: false }), shown: z.number() }),
+            visible: z.string().meta({ cli: {} }),
+            nested: z.object({
+                hidden: z.string().meta({ cli: false }),
+                shown: z.number().meta({ cli: {} }),
+            }),
         });
         expect(generateConfigCliOptions(schema).options.map(def => def.path)).toEqual([
             'visible',
@@ -49,8 +52,8 @@ describe('recursive CLI option resolution', () => {
 
     it('emits scalar arrays but skips arrays of objects', () => {
         const schema = z.object({
-            tags: z.array(z.string()).describe('Tags'),
-            rows: z.array(z.object({ name: z.string() })),
+            tags: z.array(z.string()).describe('Tags').meta({ cli: {} }),
+            rows: z.array(z.object({ name: z.string().meta({ cli: {} }) })),
         });
         const defs = generateConfigCliOptions(schema).options;
         expect(defs.map(def => def.path)).toEqual(['tags']);
@@ -60,9 +63,11 @@ describe('recursive CLI option resolution', () => {
     it('skips primitive-only unions unless cli metadata opts in', () => {
         const schema = z.object({
             mode: z.union([z.literal('a'), z.literal('b')]),
-            auto: z.union([z.boolean(), z.object({ include: z.array(z.string()) })]).meta({
-                cli: { flag: '--auto', type: 'boolean' },
-            }),
+            auto: z
+                .union([z.boolean(), z.object({ include: z.array(z.string()).meta({ cli: {} }) })])
+                .meta({
+                    cli: { flag: '--auto', type: 'boolean' },
+                }),
         });
         const defs = generateConfigCliOptions(schema).options;
         expect(defs.map(def => def.flag)).toEqual(['--auto-include', '--auto']);
@@ -71,12 +76,12 @@ describe('recursive CLI option resolution', () => {
 
     it('deduplicates compatible union paths and reports conflicts', () => {
         const compatible = z.union([
-            z.object({ port: z.number().describe('Port') }),
-            z.object({ port: z.number().describe('Port') }),
+            z.object({ port: z.number().describe('Port').meta({ cli: {} }) }),
+            z.object({ port: z.number().describe('Port').meta({ cli: {} }) }),
         ]);
         const conflict = z.union([
-            z.object({ port: z.number().describe('First') }),
-            z.object({ port: z.number().describe('Second') }),
+            z.object({ port: z.number().describe('First').meta({ cli: {} }) }),
+            z.object({ port: z.number().describe('Second').meta({ cli: {} }) }),
         ]);
         const ok = generateConfigCliOptions(compatible);
         expect(ok.options.map(def => def.path)).toEqual(['port']);
@@ -88,7 +93,7 @@ describe('recursive CLI option resolution', () => {
     });
 
     it('emits every field that reuses the same schema object', () => {
-        const shared = z.string().describe('Value');
+        const shared = z.string().describe('Value').meta({ cli: {} });
         const schema = z.object({ first: shared, second: shared });
         expect(generateConfigCliOptions(schema).options.map(def => def.path)).toEqual([
             'first',
@@ -123,10 +128,10 @@ describe('recursive CLI option resolution', () => {
 describe('schema-driven program generation', () => {
     const schema = {
         serve: z.object({
-            port: z.number().default(3000),
-            host: z.string().default('localhost'),
-            debug: z.boolean().default(false),
-            aliases: z.boolean().default(true),
+            port: z.number().default(3000).meta({ cli: {} }),
+            host: z.string().default('localhost').meta({ cli: {} }),
+            debug: z.boolean().default(false).meta({ cli: {} }),
+            aliases: z.boolean().default(true).meta({ cli: {} }),
         }),
     };
 
@@ -213,16 +218,11 @@ describe('schema-driven program generation', () => {
         expect(seen[0]).toMatchObject({ config: { port: 7000 }, values: { json: true } });
     });
 
-    it('does not expose env vars for values marked envExpose:false', async () => {
+    it('does not read env vars for fields without env meta', async () => {
         process.env.DBX_PORT = '9999';
         const engine = createConfigEngine({
             schema: {
-                serve: z.object({
-                    port: z.number().default(3000).meta({
-                        envName: 'DBX_PORT',
-                        envExpose: false,
-                    }),
-                }),
+                serve: z.object({ port: z.number().default(3000) }),
             },
             envPrefix: 'DBX_',
         });
@@ -392,7 +392,7 @@ describe('schema-driven program generation', () => {
 describe('standalone program generation', () => {
     it('accepts plain command specs and resolves their scoped config', async () => {
         const schema = {
-            serve: z.object({ port: z.number().default(3000) }),
+            serve: z.object({ port: z.number().default(3000).meta({ cli: {} }) }),
         };
         const seen: unknown[] = [];
         const commands = generateConfigProgram(schema, {

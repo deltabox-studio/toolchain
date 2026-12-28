@@ -259,9 +259,10 @@ export function generateEnvMarkdown(
     const intro =
         options.intro ??
         [
-            'The toolchain config is file/CLI backed; a schema leaf opts into an',
-            'environment variable with `.meta({ envName: "..." })` (see the',
-            '[Config Generator](/guide/config-generator/describe-a-scope)).',
+            'Env vars are opt-in: a schema field is read from one only when its meta sets',
+            '`envName`, `envAliases` or `envPath`. `secret: { env: true }` keeps one out of',
+            'this list (see the',
+            '[Config Generator](/guide/config-generator/describe-a-scope#env-vars-and-cli-flags-are-opt-in)).',
         ].join('\n');
     const envPrefix = options.envPrefix ?? DEFAULT_ENV_PREFIX;
     const rows = vars
@@ -338,17 +339,20 @@ function buildTemplateContext(
     scopeName?: string
 ): MarkdownTemplateContext {
     const outline = options.outline ?? [2, 3, 4];
+    // Fields hidden from generated outputs (`secret: { file: true }`) are
+    // left out of the template data; env.md and the CLI docs list their env
+    // vars and flags on their own terms.
     const allDefinitions = collectDefinitions(schema, {
         envPrefix: options.envPrefix,
         envPathOf: options.envPathOf,
-    });
+    }).filter(def => def.hidden?.file !== true);
     const templateScopes: MarkdownTemplateScope[] = Object.entries(scopes).map(
         ([name, scopeSchema]) => {
             const meta = metaOf(scopeSchema);
             const definitions = collectDefinitions(
                 { [name]: scopeSchema } as unknown as ConfigSchema,
                 { envPrefix: options.envPrefix, envPathOf: options.envPathOf }
-            );
+            ).filter(def => def.hidden?.file !== true);
             const scope: MarkdownTemplateScope = {
                 name,
                 schema: scopeSchema,

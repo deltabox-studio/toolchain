@@ -32,6 +32,7 @@ export const CONFIG_META_KEYS = [
     'cli',
     'cliCommand',
     'envExpose',
+    'cliExpose',
     'tsType',
     'docs',
 ] as const;

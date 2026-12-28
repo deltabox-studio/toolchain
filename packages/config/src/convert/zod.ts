@@ -126,6 +126,7 @@ function hasValidationKeywords(node: JsonSchemaObject): boolean {
         'envAliases',
         'path',
         'envExpose',
+        'cliExpose',
         'cliFlag',
         'cliFlagShort',
         'cli',

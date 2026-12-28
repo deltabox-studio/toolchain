@@ -131,7 +131,7 @@ describe('schema conversion edge cases', () => {
 
 describe('async local schemas and external refs', () => {
     it('does not corrupt local Zod schemas when externalRefs is resolve', async () => {
-        const schema = z.object({ port: z.number().default(3000) });
+        const schema = z.object({ port: z.number().default(3000).meta({ envPath: 'port' }) });
         const engine = await createConfigEngineAsync({
             schema,
             refs: { externalRefs: 'resolve' },
@@ -171,18 +171,14 @@ describe('async local schemas and external refs', () => {
 describe('engine bound parsing and output roots', () => {
     it('uses engine envPrefix and envPathOf for parse helpers', () => {
         const engine = createConfigEngine({
-            schema: z.object({
-                port: z.number().default(1),
-            }),
+            schema: z.object({ port: z.number().default(1).meta({ envPath: 'port' }) }),
             envPrefix: 'MYAPP_',
         });
         expect(engine.parseEnv({ MYAPP_PORT: '4000' })).toEqual({ port: 4000 });
         expectTypeOf(engine.parse()).toEqualTypeOf<{ port: number }>();
 
         const customPath = createConfigEngine({
-            schema: z.object({
-                port: z.number().default(1),
-            }),
+            schema: z.object({ port: z.number().default(1).meta({ envPath: 'port' }) }),
             envPrefix: 'MYAPP_',
             envPathOf: env => env.replace(/^MYAPP_/, '').toLowerCase(),
         });
@@ -255,13 +251,15 @@ describe('markdown template edge cases', () => {
         expect(doc).toContain('<a id="option-auth-port"></a>');
     });
 
-    it('hides secret defaults and envExpose false env names but keeps links optional', () => {
+    it('hides secret defaults and secret env names but keeps links optional', () => {
         const schema = z
             .object({
                 token: z
                     .string()
                     .meta({ secret: true, default: 'top-secret', envName: 'APP_TOKEN' }),
-                hidden: z.string().meta({ envExpose: false, default: 'x' }),
+                hidden: z
+                    .string()
+                    .meta({ envName: 'APP_HIDDEN', secret: { env: true }, default: 'x' }),
             })
             .meta({ docs: { template: 'code-docs' } });
         const doc = Object.values(generateConfigMarkdown(schema, { template: 'code-docs' }))[0]!;

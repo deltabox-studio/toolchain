@@ -33,6 +33,8 @@ import type {
     ConfigValueKind,
 } from './types/index.js';
 import type { SchemaConversionOptions } from './types/json-schema.js';
+import type { ConfigVisibility } from './types/meta.js';
+import { pruneFileHidden } from './visibility.js';
 
 /** A JSON Schema node produced by `z.toJSONSchema`. */
 interface JsonSchemaNode {
@@ -62,12 +64,13 @@ interface JsonSchemaNode {
     cli?: false | Record<string, unknown>;
     cliCommand?: false | Record<string, unknown>;
     envExpose?: boolean;
+    cliExpose?: boolean;
     docs?: ConfigMeta['docs'];
     typeName?: string;
     id?: string;
     scope?: string;
-    secret?: boolean;
-    public?: boolean;
+    secret?: ConfigVisibility;
+    public?: ConfigVisibility;
     deprecated?: boolean;
     deprecationMessage?: string;
     example?: string | string[];
@@ -139,6 +142,11 @@ export interface ToJsonSchemaSafeOptions {
     io?: 'input' | 'output';
     /** Use `'any'`/`'throw'` to skip the function-aware default handler. */
     unrepresentable?: 'throw' | 'any';
+    /**
+     * Keep the fields hidden from generated outputs (`secret: { file: true }`
+     * or `public: { file: false }`), which are dropped by default.
+     */
+    keepHidden?: boolean;
 }
 
 /**
@@ -150,15 +158,17 @@ export function toJsonSchemaSafe(
     schema: ZodType,
     options: ToJsonSchemaSafeOptions = {}
 ): JsonSchemaNode {
+    const { keepHidden, ...rest } = options;
     const params = {
         target: 'draft-2020-12',
         io: 'input',
-        ...options,
+        ...rest,
         ...(options.unrepresentable
             ? { unrepresentable: options.unrepresentable }
             : { unrepresentable: unrepresentableValue }),
     } as Parameters<typeof z.toJSONSchema>[1];
-    return z.toJSONSchema(schema, params) as JsonSchemaNode;
+    const json = z.toJSONSchema(schema, params) as JsonSchemaNode;
+    return keepHidden ? json : pruneFileHidden(json);
 }
 
 function zodMetaOf(schema: ZodType, seen: Set<object>): ConfigMeta | undefined {
@@ -405,8 +415,8 @@ interface NodeMeta {
     experimental?: boolean;
     alpha?: boolean;
     beta?: boolean;
-    secret?: boolean;
-    public?: boolean;
+    secret?: ConfigVisibility;
+    public?: ConfigVisibility;
     scope?: string;
     tsType?: string;
     docs?: ConfigMeta['docs'];
@@ -439,6 +449,7 @@ function nodeMeta(
     let cli = node.cli ?? resolved?.cli;
     let cliCommand = node.cliCommand ?? resolved?.cliCommand;
     let envExpose = node.envExpose ?? resolved?.envExpose;
+    let cliExpose = node.cliExpose ?? resolved?.cliExpose;
     let typeName = node.typeName ?? resolved?.typeName;
     let id = node.id ?? resolved?.id;
     let deprecated = node.deprecated ?? resolved?.deprecated;
@@ -475,6 +486,7 @@ function nodeMeta(
         cli ??= variant.cli ?? variantResolved?.cli;
         cliCommand ??= variant.cliCommand ?? variantResolved?.cliCommand;
         envExpose ??= variant.envExpose ?? variantResolved?.envExpose;
+        cliExpose ??= variant.cliExpose ?? variantResolved?.cliExpose;
         typeName ??= variant.typeName ?? variantResolved?.typeName;
         id ??= variant.id ?? variantResolved?.id;
         deprecated ??= variant.deprecated ?? variantResolved?.deprecated;
@@ -502,6 +514,7 @@ function nodeMeta(
         ...(cli !== undefined ? { cli } : {}),
         ...(cliCommand !== undefined ? { cliCommand } : {}),
         ...(envExpose !== undefined ? { envExpose } : {}),
+        ...(cliExpose !== undefined ? { cliExpose } : {}),
         ...(typeName !== undefined ? { typeName } : {}),
         ...(id !== undefined ? { id } : {}),
         ...(required !== undefined ? { required } : {}),
@@ -619,8 +632,8 @@ function jsonNodeToDefinition(
             ...(out.$schema as object | undefined),
             ...nodeMeta(node, defs),
             ...(node.scope ? { scope: node.scope } : {}),
-            ...(node.secret ? { secret: true } : {}),
-            ...(node.public ? { public: true } : {}),
+            ...(node.secret !== undefined ? { secret: node.secret } : {}),
+            ...(node.public !== undefined ? { public: node.public } : {}),
         };
         for (const [key, child] of Object.entries(node.properties)) {
             out[key] = jsonNodeToDefinition(
@@ -651,8 +664,8 @@ function jsonNodeToDefinition(
         ...(node.description ? { description: node.description } : {}),
         ...(node.env ? { env: node.env } : {}),
         ...(node.scope ? { scope: node.scope } : {}),
-        ...(node.secret ? { secret: true } : {}),
-        ...(node.public ? { public: true } : {}),
+        ...(node.secret !== undefined ? { secret: node.secret } : {}),
+        ...(node.public !== undefined ? { public: node.public } : {}),
         ...nodeMeta(node, defs),
         ...(node.defaultValue !== undefined && node.default !== undefined
             ? { envDefault: node.default }
@@ -833,6 +846,7 @@ const NON_JSON_SCHEMA_KEYS = [
     'cli',
     'cliCommand',
     'envExpose',
+    'cliExpose',
     'typeName',
     'scope',
     'secret',

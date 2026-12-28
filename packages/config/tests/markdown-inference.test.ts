@@ -92,10 +92,14 @@ describe('markdown template general config meta inference', () => {
             port: z.number().default(3000),
             host: z.string().optional(),
         });
-        for (const template of ['config-docs', 'fetch-docs', 'code-docs', 'cli-docs']) {
+        for (const template of ['config-docs', 'fetch-docs', 'code-docs']) {
             const doc = pageOf(generateConfigMarkdown(bare, { template }));
             expect(doc).toContain('port');
         }
+        // CLI flags are opt-in, so a bare schema documents no flags.
+        expect(pageOf(generateConfigMarkdown(bare, { template: 'cli-docs' }))).not.toContain(
+            '--port'
+        );
     });
 
     it('keeps template-specific docs metadata as optional overrides', () => {

@@ -15,9 +15,10 @@ import {
     type ResolveConfigProgramCommands,
 } from '../src/index.js';
 
+// CLI flags and env vars are opt-in: `cli` and `envPath` expose each field.
 const schema = {
-    serve: z.object({ port: z.number().default(3000) }),
-    build: z.object({ out: z.string().default('dist') }),
+    serve: z.object({ port: z.number().default(3000).meta({ cli: {}, envPath: 'port' }) }),
+    build: z.object({ out: z.string().default('dist').meta({ cli: {}, envPath: 'out' }) }),
 };
 
 function engine() {
@@ -1400,6 +1401,7 @@ describe('program env resolution', () => {
                         envName: 'TCP_CLI_OUT_DIR',
                         envPath: 'cli.outDir',
                         envAliases: ['TCP_OUT_DIR'],
+                        cli: {},
                     }),
             }),
         };

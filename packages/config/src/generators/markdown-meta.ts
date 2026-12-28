@@ -18,8 +18,8 @@ import type {
     ConfigMeta,
     MarkdownTemplateScope,
 } from '../types/index.js';
+import { isCliDisabled } from '../visibility.js';
 import { configFlagOf } from './cli.js';
-import { isEnvVariable } from './env-file.js';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -108,12 +108,13 @@ function cliOptionMetaOf(meta: unknown): ConfigCliOptionMeta | undefined {
     return isRecord(cli) ? (cli as ConfigCliOptionMeta) : undefined;
 }
 
-/** Whether a config definition can be documented as a CLI option. */
+/**
+ * Whether a config definition can be documented as a CLI option: it opts into
+ * the CLI (`cli`, `cliFlag` or `cliFlagShort`, which gives it a `cliFlag`) and
+ * is not hidden by `secret: { cli: true }` / `public: { cli: false }`.
+ */
 export function isCliOptionCandidate(def: ConfigDef): boolean {
-    if (isEnvVariable(def)) return true;
-    if (!isRecord(def.meta)) return typeof def.cliFlag === 'string';
-    const meta = def.meta as ConfigMeta;
-    return nonEmptyString(meta.cliFlag) !== undefined || isRecord(meta.cli);
+    return typeof def.cliFlag === 'string' && def.hidden?.cli !== true;
 }
 
 /** The effective CLI flag of a config definition, including `meta.cli.flag`. */
@@ -121,7 +122,7 @@ export function cliFlagOfDef(def: ConfigDef): string | undefined {
     if (def.meta === undefined) return def.cliFlag ?? configFlagOf(def.path);
     if (!isRecord(def.meta)) return undefined;
     const meta = def.meta as ConfigMeta;
-    if (meta.cli === false) return undefined;
+    if (isCliDisabled(meta)) return undefined;
     const cli = cliOptionMetaOf(meta);
     if (cli?.hidden === true) return undefined;
     if (nonEmptyString(cli?.flag)) return cli!.flag;
@@ -133,7 +134,7 @@ export function cliFlagOfDef(def: ConfigDef): string | undefined {
 export function cliShortOfDef(def: ConfigDef): string | undefined {
     if (!isRecord(def.meta)) return undefined;
     const meta = def.meta as ConfigMeta;
-    if (meta.cli === false) return undefined;
+    if (isCliDisabled(meta)) return undefined;
     const cli = cliOptionMetaOf(meta);
     const short = nonEmptyString(cli?.short) ?? nonEmptyString(meta.cliFlagShort);
     if (!short) return undefined;
