@@ -40,9 +40,47 @@ function configRoot(cwd: string): string | undefined {
     }
 }
 
-/** The repo root: the git checkout, falling back to the nearest ancestor config. */
+/** Whether `dir` is a workspace root: `package.json` `workspaces` or `pnpm-workspace.yaml`. */
+function isWorkspaceRoot(dir: string): boolean {
+    if (fs.existsSync(path.join(dir, 'pnpm-workspace.yaml'))) return true;
+    const workspaces = readJsonAt<PackageJson>(dir, 'package.json')?.workspaces as unknown;
+    return (
+        Array.isArray(workspaces) ||
+        (workspaces !== null &&
+            typeof workspaces === 'object' &&
+            Array.isArray((workspaces as { packages?: unknown }).packages))
+    );
+}
+
+/**
+ * The nearest ancestor workspace root (a `package.json` with `workspaces`, or
+ * a `pnpm-workspace.yaml`). Used when the source has neither `.git` nor a
+ * root `dbx.config.*`, e.g. a deploy platform's copy of the repository.
+ */
+function workspaceRoot(cwd: string): string | undefined {
+    let dir = path.dirname(path.resolve(cwd));
+    for (;;) {
+        if (isWorkspaceRoot(dir)) return dir;
+        const parent = path.dirname(dir);
+        if (parent === dir) return undefined;
+        dir = parent;
+    }
+}
+
+/**
+ * The repo root: the git checkout, falling back to the nearest ancestor config,
+ * then the nearest ancestor workspace root.
+ */
 function repoRoot(cwd: string): string | undefined {
-    return gitRoot(cwd) ?? configRoot(cwd);
+    return gitRoot(cwd) ?? configRoot(cwd) ?? workspaceRoot(cwd);
+}
+
+/** The `repository.directory` already in a `package.json`, if any. */
+function existingDirectory(pkg: PackageJson): string | undefined {
+    const repository = pkg.repository as unknown;
+    if (repository === null || typeof repository !== 'object') return undefined;
+    const directory = (repository as { directory?: unknown }).directory;
+    return typeof directory === 'string' && directory !== '' ? directory : undefined;
 }
 
 /**
@@ -63,11 +101,15 @@ export function projectSyncTask(): SyncTask {
             const pkg = readJsonAt<PackageJson>(ctx.cwd, 'package.json');
             if (!pkg) return [];
 
+            // Without any root marker (a copy of the source with no `.git`, no
+            // root config and no workspaces), keep the committed directory so
+            // the regenerated file does not drift from the repository.
             const root = repoRoot(ctx.cwd);
-            const directory =
-                root && path.resolve(root) !== path.resolve(ctx.cwd)
+            const directory = root
+                ? path.resolve(root) !== path.resolve(ctx.cwd)
                     ? path.relative(root, ctx.cwd).replace(/\\/g, '/')
-                    : undefined;
+                    : undefined
+                : existingDirectory(pkg);
 
             // The config wins. When it names the package but omits the scope,
             // fall back to the `package.json` scope so a nested workspace keeps

@@ -101,6 +101,51 @@ describe('projectSyncTask', () => {
         expect(pkg.repository.directory).toBe('packages/app');
     });
 
+    it('falls back to the workspace root for repository.directory without .git or config', async () => {
+        for (const marker of ['workspaces', 'pnpm'] as const) {
+            const root = tmp();
+            if (marker === 'pnpm') {
+                fs.writeFileSync(path.join(root, 'pnpm-workspace.yaml'), 'packages:\n  - docs\n');
+            } else {
+                writeJson(path.join(root, 'package.json'), { private: true, workspaces: ['docs'] });
+            }
+            const ws = path.join(root, 'docs');
+            writeJson(path.join(ws, 'package.json'), { name: 'docs' });
+
+            const files = await projectSyncTask().run(
+                ctx(ws, { project: { repo: 'https://github.com/myapp/app' } })
+            );
+            const pkg = JSON.parse(files!.find(f => f.path === 'package.json')!.content);
+            expect(pkg.repository.directory).toBe('docs');
+        }
+    });
+
+    it('keeps the committed repository.directory when no repo root can be found', async () => {
+        // A deploy platform's copy of the source: no `.git`, no root config,
+        // no workspaces.
+        const root = tmp();
+        writeJson(path.join(root, 'package.json'), { name: 'app', private: true });
+        const ws = path.join(root, 'docs');
+        writeJson(path.join(ws, 'package.json'), {
+            name: 'docs',
+            repository: {
+                type: 'git',
+                url: 'git+https://github.com/myapp/app.git',
+                directory: 'docs',
+            },
+        });
+
+        const files = await projectSyncTask().run(
+            ctx(ws, { project: { repo: 'https://github.com/myapp/app' } })
+        );
+        const pkg = JSON.parse(files!.find(f => f.path === 'package.json')!.content);
+        expect(pkg.repository).toEqual({
+            type: 'git',
+            url: 'git+https://github.com/myapp/app.git',
+            directory: 'docs',
+        });
+    });
+
     it('keeps a configless workspace identity while inheriting shared metadata', async () => {
         const root = tmp();
         fs.mkdirSync(path.join(root, '.git'));

@@ -104,8 +104,19 @@ repository, written as `repository.directory`:
 }
 ```
 
-The directory is computed relative to the repository root (the nearest ancestor
-with a `.git`), exactly like npm expects for a monorepo workspace.
+The directory is computed relative to the repository root, exactly like npm
+expects for a monorepo workspace. The root is the first match of:
+
+1. the nearest ancestor with a `.git`;
+2. the nearest ancestor with a `dbx.config.*`;
+3. the nearest ancestor workspace root (a `package.json` with `workspaces`, or a
+   `pnpm-workspace.yaml`).
+
+Some build environments copy the source without `.git`, for example deploy
+platforms such as Railway. If none of these roots is found there, the
+`repository.directory` already in the committed `package.json` is kept. The
+regenerated file then matches the committed one, so the CI check for
+up-to-date files still passes.
 
 ## When the section is absent
 
