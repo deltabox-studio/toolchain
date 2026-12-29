@@ -1,8 +1,21 @@
 # Changelog
 
-## 3.5.0 (December 2026)
+## 3.5.1 (December 2026)
 
 <!-- release:start -->
+
+<details>
+<summary>Bug fixes</summary>
+
+#### Project
+- Find `repository.directory` without `.git` via the workspace root or committed value ([#acb9496](https://github.com/deltabox-studio/toolchain/commit/acb9496) by [T0chi](https://github.com/T0chi))
+
+</details>
+
+<!-- release:end -->
+
+
+## 3.5.0 (December 2026)
 
 <details>
 <summary>New features</summary>
@@ -11,9 +24,6 @@
 - Add an `afterCheckout` slot to workflow `steps` that runs right after checkout ([#f865edb](https://github.com/deltabox-studio/toolchain/commit/f865edb) by [T0chi](https://github.com/T0chi))
 
 </details>
-
-<!-- release:end -->
-
 
 ## 3.4.14 (December 2026)
 
